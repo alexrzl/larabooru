@@ -1,0 +1,40 @@
+# ==============================================================================
+# .gitignore корневого репозитория «moebooru»
+# В репозитории: документы ТЗ (TZ_*.md, docs/, ADR) и проект в moebooru.develop/
+# Сам проект Laravel/Svelte имеет собственный .gitignore (создаётся starter kit).
+# ==============================================================================
+
+# --- Секреты: не коммитятся никогда -------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# --- Зависимости --------------------------------------------------------------
+vendor/
+node_modules/
+composer.phar
+
+# --- Пользовательские медиа (см. docs/adr/0005-file-storage-local-disk.md) -----
+/moebooru.develop/storage/app/media/
+
+# --- Сборка фронтенда ---------------------------------------------------------
+/moebooru.develop/public/build/
+/moebooru.develop/public/hot
+
+# --- Логи и кэши инструментов -------------------------------------------------
+*.log
+.phpunit.result.cache
+.phpunit.cache/
+.php-cs-fixer.cache
+.phpstan.cache/
+
+# --- IDE / ОС -----------------------------------------------------------------
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

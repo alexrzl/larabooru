@@ -1,0 +1,58 @@
+# Фаза 6 — Сложная бизнес-логика
+
+> Источник: [`TZ_DEVELOPER.md`](../TZ_DEVELOPER.md), раздел 2 (ФАЗА 6). Это выжимка фазы; при расхождении прав мастер-документ.
+> Роль-владелец и связь с AI-фазами — в [`docs/README.md`](README.md).
+
+### ФАЗА 6. Сложная бизнес-логика
+
+> **Все операции Фазы 6 реализуются как Actions или Services** (раздел 1.3).
+> Для каждой задачи из списка `TZ_AI.md` 0.5 AI создал **псевдокод** в `docs/pseudocode/{Module}/{ActionName}.md` (раздел 11) + заготовку Action/Service с `// TODO`.
+> Разработчик:
+> - читает псевдокод;
+> - задаёт вопросы AI, если нереализуемо или непонятно (цикл «AI уточняет»);
+> - реализует логику;
+> - документирует отклонения в PR и в `docs/pseudocode/`;
+> - не трогает сигнатуры контроллеров (только тела Actions/Services, если требуется — обновить props-контракт, раздел 10.4).
+
+#### 6.1. Голосование и рейтинг
+- [ ] `app/Actions/Posts/VotePostAction.php` — проверка (не свой пост, не повторно), создание `PostVote`
+- [ ] `PostVoteObserver` — пересчёт `posts.score`
+- [ ] Уникальный constraint + обработка ошибки
+- [ ] API `POST /api/v1/posts/{ulid}/vote`, `DELETE`
+- [ ] Svelte `components/posts/VoteWidget.svelte` — оптимистичный UI с откатом
+
+#### 6.2. Теги: алиасы и импликации
+- [ ] `app/Services/Tags/TagResolverService.php`:
+  - `resolve(array $names): array` — применение алиасов
+  - `applyImplications(array $ids): array` — транзитивные импликации
+  - `normalizeName(string): string` — нижний регистр, `_` → пробел
+- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string`
+- [ ] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация
+- [ ] Применение алиаса → job переименования во всех постах + уведомление
+- [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
+
+#### 6.3. Заметки (расширяемая модель)
+- [ ] `app/Services/Notes/GeometryService.php`:
+  - `validate(array $geometry, string $type): bool`
+  - `normalize(array $geometry, string $type): array` — координаты 0..1
+  - Типы: `rectangle`, `point`, `polygon`, `link`
+- [ ] `app/Actions/Notes/SaveNoteAction.php` — сохранение + `note_versions` + broadcast
+- [ ] Svelte `NoteEditor.svelte` — рисование прямоугольника поверх поста
+- [ ] Svelte `NoteOverlay.svelte` — рендер всех заметок
+- [ ] Опционально: GIN-индекс на `geometry` (jsonb_path_ops) для поиска по координатам
+
+#### 6.4. Художники
+- [ ] `app/Actions/Artists/MergeArtistsAction.php` — слияние
+- [ ] `app/Services/Artists/UrlNormalizerService.php` — нормализация pixiv/twitter/danbooru URL
+- [ ] Observer на `ArtistUrl` — автонормализация
+
+#### 6.5. Модерация
+- [ ] `FlagPostAction` — создание `FlaggedPostDetail` + broadcast
+- [ ] `ResolveFlagAction` — удаление/одобрение + лог
+- [ ] `BanUserAction` — `Ban` + инвалидация сессий + broadcast
+- [ ] `BanIpAction`
+- [ ] `AutoFlagPostJob` — автоправила по количеству жалоб
+
+**Приёмка фазы 6:** голосование с ограничениями; применение алиаса тега переименовывает во всех постах; заметки валидируются по типу; модерация логируется. Actions/Services не зависят от `Request`/`Response`. Отклонения от псевдокода задокументированы.
+
+---

@@ -1,0 +1,181 @@
+# Контракт Inertia props
+
+**Статус:** утверждён на Фазе 0 · **Источник:** [`TZ_DEVELOPER.md`](../TZ_DEVELOPER.md), раздел 10 (Inertia props contract).
+**Рабочая копия:** при расхождении прав мастер-документ. Обновляется тем же PR, что и `interface Props` + `assertInertia`-тест (раздел 10.4).
+
+> Единый источник правды для props, передаваемых из контроллеров в Svelte-страницы.
+> Фиксируется на Фазе 0 в файле `docs/props-contract.md`. Обновляется при изменении props в контроллере.
+
+### 10.1. Общие правила
+
+1. **Props — обычные `JsonResource`** (не JSON:API). Переиспользуются между Inertia и API v1.
+2. **`interface Props`** в каждой Svelte-странице — с типами из контракта.
+3. **Объект `can`** передаётся на каждой странице, где есть действия пользователя. Вычисляется через `Gate::allows()` на сервере — на клиенте только отображение.
+4. **Глобальные props** (`auth`, `flash`) — через `HandleInertiaRequests`, не дублируются в контроллерах.
+5. **Пагинация** — через стандартный `LengthAwarePaginator` или `CursorPaginator`; сериализуется в `data` / `meta` / `links`.
+6. **Изменение props в контроллере** — обязательное обновление `interface Props` и feature-теста `assertInertia`. Без этого PR не проходит ревью.
+
+### 10.2. Глобальные props (`HandleInertiaRequests`)
+
+```typescript
+interface GlobalProps {
+  auth: {
+    user: {
+      id: number;
+      name: string;
+      permissions: string[];    // из spatie
+      roles: string[];
+    } | null;
+  };
+  flash: {
+    success?: string;
+    error?: string;
+    info?: string;
+  };
+  locale: string;
+  translations: Record<string, string>;
+}
+```
+
+### 10.3. Контракты ключевых страниц
+
+#### `Posts/Index`
+
+```typescript
+interface Props {
+  posts: {
+    data: PostResource[];
+    meta: {
+      current_page: number;
+      last_page: number;
+      per_page: number;
+      total: number;
+    };
+    links: { url: string | null; label: string; active: boolean }[];
+  };
+  filters: {
+    tags: string;
+    rating: string | null;
+    sort: 'newest' | 'score' | 'favorites';
+  };
+  relatedTags: TagResource[];
+  can: {
+    create_post: boolean;
+  };
+}
+```
+
+**`PostResource` (краткий, для сетки):** `ulid`, `preview_url`, `sample_url`, `width`, `height`, `rating`, `score`, `tags` (string[]), `is_favorited` (bool), `file_ext` (для определения видео/картинки).
+
+#### `Posts/Show`
+
+```typescript
+interface Props {
+  post: PostDetailResource;
+  comments: CommentResource[];
+  notes: NoteResource[];
+  relatedPosts: PostResource[];
+  tagHistory: PostTagHistoryResource[];
+  can: {
+    edit: boolean;
+    delete: boolean;
+    vote: boolean;
+    favorite: boolean;
+    flag: boolean;
+    comment: boolean;
+    add_note: boolean;
+  };
+}
+```
+
+**`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
+
+#### `Tags/Index`
+
+```typescript
+interface Props {
+  tags: {
+    data: TagResource[];
+    meta: PaginationMeta;
+    links: PaginationLinks;
+  };
+  categories: { value: string; label: string }[];
+  filters: {
+    search: string;
+    category: string | null;
+    sort: 'name' | 'post_count';
+  };
+  can: {
+    manage_tags: boolean;
+  };
+}
+```
+
+**`TagResource`:** `id`, `name`, `slug`, `category`, `post_count`, `safe_post_count`, `is_ambiguous`, `cached_related` (по запросу).
+
+#### `Pools/Show`
+
+```typescript
+interface Props {
+  pool: PoolDetailResource;
+  posts: PostResource[];
+  can: {
+    update: boolean;
+    delete: boolean;
+    add_post: boolean;
+  };
+}
+```
+
+**`PoolDetailResource`:** `ulid`, `name`, `description`, `post_count`, `is_public`, `creator` (краткий `UserResource`), `created_at`.
+
+#### `Forum/TopicShow`
+
+```typescript
+interface Props {
+  topic: ForumTopicResource;
+  posts: ForumPostResource[];
+  can: {
+    reply: boolean;
+    lock: boolean;
+    sticky: boolean;
+    moderate: boolean;
+  };
+}
+```
+
+#### `Admin/Flagged/Index`
+
+```typescript
+interface Props {
+  flaggedPosts: {
+    data: FlaggedPostResource[];
+    meta: PaginationMeta;
+    links: PaginationLinks;
+  };
+  stats: {
+    total_pending: number;
+    resolved_today: number;
+  };
+  can: {
+    resolve: boolean;
+  };
+}
+```
+
+**`FlaggedPostResource`:** `id`, `post` (краткий `PostResource`), `reason`, `reporter` (имя), `created_at`, `is_resolved`.
+
+> Полный список страниц и их props — в `docs/props-contract.md`. Для страниц, не покрытых контрактом на Фазе 0, props определяются по образцу `*Resource` (Фаза 5 AI-ТЗ) и фиксируются в контракте по мере готовности.
+
+### 10.4. Правило изменения props
+
+При изменении props в контроллере разработчик **обязан**:
+
+- [ ] Обновить `interface Props` в соответствующей Svelte-странице.
+- [ ] Обновить/добавить feature-тест `assertInertia` с `hasAll([...])`.
+- [ ] Обновить `docs/props-contract.md`, если страница в нём есть.
+- [ ] Убедиться, что `tsc --noEmit` проходит без ошибок.
+
+PR без этих изменений не проходит ревью.
+
+---

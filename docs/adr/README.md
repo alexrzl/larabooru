@@ -1,0 +1,41 @@
+# ADR — архитектурные решения проекта (Фаза 0)
+
+> Архитектурные решения, принятые на Фазе 0 (`docs/dev-phase-00.md`). Источник истины по архитектуре — [`TZ_DEVELOPER.md`](../../TZ_DEVELOPER.md); ADR фиксирует **что решили и почему**, если решение не описано в ТЗ или уточняет его.
+>
+> **Правило:** зафиксированное решение не меняется молча. Изменение = новый ADR со статусом «заменяет ADR-NNNN» + правка мастер-документа в том же PR.
+>
+> Формат: `NNNN-kebab-case.md`. Статусы: `принято` · `заменено ADR-NNNN` · `отложено`.
+
+| ADR | Решение | Пункт чек-листа Фазы 0 |
+|-----|---------|------------------------|
+| [0001](0001-database-schema.md) | Финальная схема БД PostgreSQL 16 — по разделу 4 | Утвердить финальную схему БД |
+| [0002](0002-rbac-roles-and-permissions.md) | RBAC: `spatie/laravel-permission` + роли `guest/user/moderator/admin` + 30 разрешений | Утвердить роли и разрешения · ADR RBAC |
+| [0003](0003-realtime-reverb.md) | Real-time: Laravel Reverb + Redis pub/sub + каналы/события раздела 6 | ADR real-time · Утвердить каналы и события |
+| [0004](0004-search-tsvector.md) | Поиск: PostgreSQL `tsvector` + GIN, триггеры, `pg_trgm` опционально | ADR поиск |
+| [0005](0005-file-storage-local-disk.md) | Хранение файлов: локальный диск `media` + интерфейс `MediaStorage` под S3 | ADR хранение файлов |
+| [0006](0006-media-stack-imagick-ffmpeg.md) | Медиа-стек: `intervention/image` v4 (Imagick) + `pbmedia/laravel-ffmpeg` v8 | Зафиксировать медиа-стек |
+| [0007](0007-spatie-media-library.md) | `spatie/laravel-medialibrary` — **нужна** (было «опционально») | Зафиксировать медиа-стек |
+| [0008](0008-video-posts.md) | Видео-посты на старте: WebM + MP4 | Зафиксировать медиа-стек · Решить по видео-постам |
+| [0009](0009-api-jsonapi-cursor-pagination.md) | API v1: JSON:API + cursor-пагинация | Утвердить формат ответа API |
+| [0010](0010-post-tags-format.md) | `tags_array` / `tags_string`: подчёркивания, порядок по категориям, разделитель — пробел | Утвердить формат `tags_string`/`tags_array` |
+| [0011](0011-notes-geometry-format.md) | Геометрия заметок: `rectangle`/`point`/`polygon`/`link`, координаты 0..1 | Утвердить форматы геометрии заметок |
+| [0012](0012-passkeys.md) | Passkeys: таблица в миграциях сейчас, `Features::passkeys()` — позже | Решить по Passkeys |
+| [0013](0013-auth-policy.md) | Открытая регистрация · гость только читает · 2FA опционально для всех | Решить по 2FA · гостевой доступ · регистрация |
+| [0014](0014-upload-limits.md) | Лимиты загрузки: 50 МБ изображение / 500 МБ видео для авторизованных | Решить по лимитам загрузки |
+| [0015](0015-environments-and-hosting.md) | Окружения: local/staging/prod; хостинг — отложен, требования к prod зафиксированы | Согласовать окружения · Решить по хостингу |
+| [0016](0016-email-provider.md) | Email: SMTP + `log`/Mailpit на dev, без вендор-лока | Согласовать провайдера email |
+| [0017](0017-ai-docs-conventions.md) | `docs/props-contract.md` как есть + формат псевдокода (раздел 11) | Создать `docs/props-contract.md` · Согласовать формат псевдокода |
+
+## Связанные документы
+
+- Схема БД, роли, каналы, форматы — [`TZ_DEVELOPER.md`](../../TZ_DEVELOPER.md), разделы 4–7.
+- Контракт Inertia props — [`docs/props-contract.md`](../props-contract.md).
+- Что сделано и что дальше — [`docs/PROGRESS.md`](../PROGRESS.md).
+
+## Открытые вопросы, требующие правки мастер-документов (отдельным PR)
+
+| Что | Где | Почему |
+|-----|-----|--------|
+| `spatie/laravel-medialibrary` перевести из «опционально» в обязательные + добавить в composer-список Фазы 1 | `TZ_DEVELOPER.md` 1.4.2 · `TZ_AI.md` 1.2 | Решение ADR-0007 |
+| `TagResolverService::normalizeName()`: в БД подчёркивания, а не пробелы; уточнить формулировку «`_` → пробел» (это нормализация ввода, а не формат хранения) | `TZ_DEVELOPER.md` 6.2, примеры 11.4 | Решение ADR-0010 |
+| Хостинг prod (VPS / bare-metal / cloud) | `TZ_DEVELOPER.md` 8 · раздел 12 | Решение ADR-0015 |
