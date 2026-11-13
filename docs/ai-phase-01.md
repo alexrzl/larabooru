@@ -43,6 +43,7 @@
   - [x] Опубликовать `config/laravel-ffmpeg.php` — `FFMPEG_PATH` / `FFPROBE_PATH`, `threads: 12`, `timeout: 3600`
   - [x] Опубликовать `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007 (стоп-вопрос перед Фазой 3)
   - [x] Прописать в `.env`: `IMAGE_DRIVER=imagick`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*`
+  - [x] Создать `config/media.php` — лимиты и форматы по ADR-0014 (50 МБ / 500 МБ, гость не загружает, 1 файл на пост), `config/media-library.php` — потолок 500 МБ; тест `tests/Feature/MediaConfigTest.php`
 - [x] Тесты переведены на PostgreSQL: БД `moebooru_develop_test`, `phpunit.xml` → `pgsql`; неиспользуемый `database/database.sqlite` удалён
 
 **Приёмка:** `php artisan migrate` создаёт стандартные таблицы Laravel + spatie + sanctum (+ `media`, `passkeys`) в PostgreSQL — **выполнено**. `docker compose up` поднимает окружение и чек-лист 1.4.6 — **зона разработчика** (демон Docker не запущен, медиа-зависимости и Dockerfile — его зона).

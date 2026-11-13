@@ -37,6 +37,8 @@
 - [x] **Проверки блока 1.2:** `php artisan migrate` ✓, `php artisan test` на PostgreSQL ✓ 44 passed (152 assertions), `npm run build` ✓, `svelte-check` 0 ошибок, `pint --test` ✓ 66 файлов; живая проверка `/` → HTTP 200 + Inertia `data-page` + компонент `Dashboard`.
 - [x] **Правка ТЗ по `intervention/image-laravel`:** `^4.0` вместо `^1.0` (`TZ_DEVELOPER.md` 1.4.2, `TZ_AI.md` 1.2); в `TZ_AI.md` 1.2 добавлено примечание про заглушки `ext-posix`/`ext-pcntl` для Horizon.
 
+- [x] **ADR-0014 применён (2026-11-13, блок 1.2):** создан `config/media.php` — единый источник лимитов и форматов (50 МБ изображение / 500 МБ видео, гость не загружает, 1 файл на пост, списки расширений из `.env`); `config/media-library.php` — `max_file_size` поднят с 10 МБ до 500 МБ; регрессионный тест `tests/Feature/MediaConfigTest.php` (3 теста). Проверка размера в `StorePostRequest` — AI-Фаза 5, `ImageFileRule`/`VideoFileRule` — Фаза 3 (разработчик), rate limiting — Фаза 9.
+
 ## В работе (не закончено!)
 
 **AI-Фаза 1, блок 1.3 «Локализация» — не начат (следующий шаг):**
@@ -79,7 +81,7 @@
 
 ## Открытые вопросы к человеку
 
-1. **Граница Media Library ↔ `post_files`** (ADR-0007) — нужен ответ до Фазы 3; там же `max_file_size` в `config/media-library.php` (10 МБ) против лимитов ADR-0014 (50 МБ / 500 МБ).
+1. **Граница Media Library ↔ `post_files`** (ADR-0007) — нужен ответ до Фазы 3; лимиты уже приведены к ADR-0014 (`config/media.php`, потолок Media Library 500 МБ).
 2. **Хостинг prod** (VPS / bare-metal / cloud) — нужен до Фазы 12 (ADR-0015).
 3. **Русский полнотекст:** использовать ли словарь `russian` в `update_post_search_vector()` — решается на Фазе 4 (ADR-0004).
 4. **Версия PostgreSQL:** локально 18.6, в `docker-compose.yml` — `postgres:16` (по ТЗ). Оставляем так или выравниваем?

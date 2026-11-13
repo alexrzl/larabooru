@@ -49,8 +49,14 @@ return [
     /*
      * The maximum file size of an item in bytes.
      * Adding a larger file will result in an exception.
+     *
+     * ADR-0014: лимиты проекта — 50 МБ изображение / 500 МБ видео
+     * (config/media.php, MEDIA_MAX_IMAGE_SIZE / MEDIA_MAX_VIDEO_SIZE).
+     * У Media Library единый порог на файл, поэтому здесь верхняя граница (видео),
+     * а пер-типовые лимиты проверяются правилами проекта (FormRequest +
+     * ImageFileRule / VideoFileRule).
      */
-    'max_file_size' => 1024 * 1024 * 10, // 10MB
+    'max_file_size' => 500 * 1024 * 1024, // 500MB — верхняя граница по ADR-0014
 
     /*
      * Uploads whose file name contains any of these extensions will be rejected.

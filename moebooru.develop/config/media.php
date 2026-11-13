@@ -1,0 +1,58 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Медиа: лимиты и допустимые форматы
+|--------------------------------------------------------------------------
+|
+| Источник: TZ_DEVELOPER.md 1.4.4 (переменные .env) и ADR-0014 (лимиты загрузки).
+|
+| Правила (ADR-0014):
+|   - лимиты одинаковы для всех авторизованных ролей (user / moderator / admin);
+|   - гость не загружает ничего (ADR-0013: гость только читает);
+|   - одна единица контента на пост; множественная загрузка — вне первой версии;
+|   - значения не хардкодятся в коде: только этот конфиг и .env.
+|
+| Где проверяется:
+|   - размер и расширение — FormRequest (AI-Фаза 5, StorePostRequest);
+|   - реальная природа файла (MIME по содержимому, Imagick/ffprobe) —
+|     ImageFileRule / VideoFileRule (TZ_DEVELOPER.md 3.1, зона разработчика);
+|   - частота загрузок (rate limiting) — TZ_DEVELOPER.md 9.2, Фаза 9.
+|
+*/
+
+return [
+
+    // Диск хранения (ADR-0005): storage/app/media
+    'disk' => env('MEDIA_DISK', 'media'),
+
+    'limits' => [
+
+        // Человекочитаемые значения (1.4.4) — для сообщений об ошибках и .env.example.
+        // Перевод в байты делает правило валидации (Фаза 3/5), чтобы не дублировать числа.
+        'image_size' => env('MEDIA_MAX_IMAGE_SIZE', '50M'),
+        'video_size' => env('MEDIA_MAX_VIDEO_SIZE', '500M'),
+
+        // Гость (неавторизованный) загружать не может.
+        'guest_can_upload' => false,
+
+        // Первая версия: один файл на пост (posts.md5 / file_ext / width / height / file_size).
+        'per_post_files' => 1,
+
+    ],
+
+    'allowed' => [
+
+        'image_extensions' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('MEDIA_ALLOWED_IMAGE_EXTENSIONS', 'jpg,jpeg,png,gif,webp,avif,heic')),
+        ))),
+
+        'video_extensions' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('MEDIA_ALLOWED_VIDEO_EXTENSIONS', 'webm,mp4')),
+        ))),
+
+    ],
+
+];
