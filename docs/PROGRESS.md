@@ -154,3 +154,5 @@
 - **nginx в Docker** использует `resolver 127.0.0.11` + переменную `$app_upstream`: статический `fastcgi_pass app:9000` даёт 502 после пересоздания контейнера `app`.
 - **Vite в контейнере** работает в том же dev-образе (Wayfinder-плагину нужен PHP); `node_modules` — анонимный том, чтобы не затирать Windows-зависимости.
 - **ImageMagick в контейнере — 6.9.x** (Debian), AVIF/HEIC/WEBP поддерживаются через делегаты libavif/libheif; на Windows-хосте — ImageMagick 7.1.x.
+- **Reverb:** при пустых `REVERB_APP_ID`/`REVERB_APP_KEY`/`REVERB_APP_SECRET` команда `reverb:start` стартует и сразу завершается с кодом 0 (контейнер уходит в рестарт-цикл, в логах только «Starting server»). В `.env` локально прописаны dev-значения (`1` / `moebooru-local-key` / `moebooru-local-secret`), боевые — на Фазе 5.
+- **`.env` без BOM:** PowerShell 5.1 `Set-Content -Encoding UTF8` добавляет BOM, из-за которого портится первый ключ. Писать файл через `[IO.File]::WriteAllLines($path, $lines, (New-Object System.Text.UTF8Encoding($false)))`.
