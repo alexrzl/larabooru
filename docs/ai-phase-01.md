@@ -54,15 +54,29 @@
 - `IMAGE_DRIVER=imagick` в `.env` — алиас; маппинг в FQCN живёт в `config/intervention-image.php`, потому что Intervention Image v4 не принимает строку.
 
 ### 1.3. Локализация (каркас)
-- [ ] Создать `lang/ru/` и `lang/en/`
-- [ ] Создать `lang/ru/common.php`, `lang/ru/validation.php` (из `en`), `lang/ru/auth.php`
-- [ ] Настроить `config/app.php`: `locale = 'ru'`, `fallback_locale = 'en'`
-- [ ] Создать `app/Http/Middleware/SetLocale.php` (заготовка)
-- [ ] Зарегистрировать middleware в `bootstrap/app.php` (Laravel 13: без Kernel, всё в `bootstrap/app.php`)
-- [ ] Создать `resources/js/stores/locale.ts` (Svelte-стор с типами)
-- [ ] Создать `resources/js/composables/useT.ts` (функция `$t(key)`, fallback на ключ)
-- [ ] Передать `locale` и `translations` через Inertia shared props (`HandleInertiaRequests`)
+- [x] Создать `lang/ru/` и `lang/en/` — `lang/en/*` опубликован (`php artisan lang:publish`), `lang/ru/*` создан
+- [x] Создать `lang/ru/common.php`, `lang/ru/validation.php` (из `en`), `lang/ru/auth.php` — плюс `lang/ru/passwords.php`, `lang/ru/pagination.php` и `lang/en/common.php`; в `validation.php` переведены все 145 правил (тест «Russian validation file covers all English keys»)
+- [x] Настроить `config/app.php`: `locale = 'ru'`, `fallback_locale = 'en'` — дефолты в конфиге + `APP_LOCALE=ru` в `.env`/`.env.example`; добавлен `available_locales = ['ru','en']`
+- [x] Создать `app/Http/Middleware/SetLocale.php` (заготовка) — берёт `users.locale` (поле появится на AI-Фазе 2), иначе `config('app.locale')`, значение проверяется по `available_locales`
+- [x] Зарегистрировать middleware в `bootstrap/app.php` (Laravel 13: без Kernel, всё в `bootstrap/app.php`) — в web-группе **перед** `HandleInertiaRequests`
+- [x] Создать `resources/js/stores/locale.ts` (Svelte-стор с типами) — стор `t` (значение — функция, поэтому `$t('key')` работает как вызов), `translate()` с fallback на ключ и подстановками `:name`; типы `locale`/`translations` добавлены в `types/global.d.ts`
+- [x] Создать `resources/js/composables/useT.ts` (функция `$t(key)`, fallback на ключ) — для `<script>`: `const { t } = useT()`; в разметке — `$t` из стора
+- [x] Передать `locale` и `translations` через Inertia shared props (`HandleInertiaRequests`) — плоский словарь `'common.welcome' => 'Добро пожаловать'` из `lang/{locale}/*.php` с подстановкой отсутствующих ключей из fallback-локали
 
-**Приёмка:** в Svelte-компоненте доступен `$t('common.welcome')`, возвращает значение из `lang/ru/common.php`.
+**Приёмка:** в Svelte-компоненте доступен `$t('common.welcome')`, возвращает значение из `lang/ru/common.php` — **выполнено**: `Dashboard.svelte` рендерит `{$t('common.welcome')}`; тест `tests/Feature/LocalizationTest.php` (5 тестов) проверяет `locale = 'ru'`, значение `translations['common.welcome']`, `<html lang="ru">`, fallback на ключ и полноту `ru/validation.php`; `svelte-check` — 0 ошибок, `npm run build` — OK, живая проверка `/` — 200 + `lang="ru"`.
+
+---
+
+## Итог AI-Фазы 1
+
+| Блок | Статус |
+|------|--------|
+| 1.1 Установка и каркас | ✅ закрыт |
+| 1.2 Базовая инфраструктура | ✅ закрыт (системные медиа-зависимости и Dockerfile — зона разработчика) |
+| 1.3 Локализация | ✅ закрыт |
+
+**Проверки фазы:** `php artisan test` — 52 passed (183 assertions) на PostgreSQL · `npm run build` — OK · `svelte-check` — 0 ошибок · `pint --test` — 80 файлов · `composer run dev` поднимает serve + Vite + reverb (Horizon на Windows без `phpredis` не работает — ожидаемо).
+
+**Осталось за разработчиком (Фаза 1 `docs/dev-phase-01.md`):** Dockerfile с `imagick`/`ffmpeg`/`libvips`, чек-лист 1.4.6 `TZ_DEVELOPER.md`, Horizon, Reverb, `docker compose up`.
 
 ---

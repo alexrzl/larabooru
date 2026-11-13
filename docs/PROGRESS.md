@@ -10,8 +10,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 — закрыта 2026-11-13**                                   |
-| AI-фаза           | **AI-Фаза 1: блоки 1.1–1.2 закрыты; блок 1.3 (локализация) — следующий** |
-| Статус            | в работе; блоки 1.1–1.2 закоммичены и запушены (`main`)            |
+| AI-фаза           | **AI-Фаза 1 — закрыта 2026-11-13**; следующая — AI-Фаза 2 (миграции PostgreSQL) |
+| Статус            | фаза закрыта; коммиты в `main`, рабочее дерево чистое              |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 |
 
@@ -39,23 +39,24 @@
 
 - [x] **ADR-0014 применён (2026-11-13, блок 1.2):** создан `config/media.php` — единый источник лимитов и форматов (50 МБ изображение / 500 МБ видео, гость не загружает, 1 файл на пост, списки расширений из `.env`); `config/media-library.php` — `max_file_size` поднят с 10 МБ до 500 МБ; регрессионный тест `tests/Feature/MediaConfigTest.php` (3 теста). Проверка размера в `StorePostRequest` — AI-Фаза 5, `ImageFileRule`/`VideoFileRule` — Фаза 3 (разработчик), rate limiting — Фаза 9.
 
+- [x] **AI-Фаза 1, блок 1.3 «Локализация» (2026-11-13):** `lang/en/*` опубликован, `lang/ru/{common,validation,auth,passwords,pagination}.php` + `lang/en/common.php` (в `validation.php` — все 145 правил); `config/app.php` (`ru`/fallback `en`, `available_locales`); `APP_LOCALE=ru` в `.env`/`.env.example`; `app/Http/Middleware/SetLocale.php` + регистрация перед `HandleInertiaRequests`; shared props `locale` + `translations` (плоский словарь с fallback-локалью); `resources/js/stores/locale.ts` (стор `t`, `$t('key')` в разметке), `resources/js/composables/useT.ts`, типы в `types/global.d.ts`; демонстрация в `Dashboard.svelte`.
+- [x] **AI-Фаза 1 закрыта целиком.** Проверки: `php artisan test` **52 passed** (183 assertions) на PostgreSQL, `npm run build` OK, `svelte-check` 0 ошибок, `pint --test` 80 файлов, живая проверка `/` — 200 + `lang="ru"` + `locale: ru` + `common.welcome` в props.
+
 ## В работе (не закончено!)
 
-**AI-Фаза 1, блок 1.3 «Локализация» — не начат (следующий шаг):**
+Недоделок нет: AI-Фаза 1 закрыта целиком (1.1, 1.2, 1.3), незакоммиченных изменений нет.
 
-- [ ] `lang/ru/` и `lang/en/`: `common.php`, `validation.php`, `auth.php`
-- [ ] `config/app.php`: `locale = 'ru'`, `fallback_locale = 'en'` (в `.env` уже `APP_LOCALE=ru`, но ответ отдаёт `<html lang="en">` — нужны `SetLocale` и shared props)
-- [ ] `app/Http/Middleware/SetLocale.php` (заготовка) + регистрация в `bootstrap/app.php`
-- [ ] `resources/js/stores/locale.ts`, `resources/js/composables/useT.ts` (`$t(key)` с fallback на ключ)
-- [ ] `locale` + `translations` в `HandleInertiaRequests`
+За разработчиком (Фаза 1 `docs/dev-phase-01.md`, не входит в AI-зону):
 
-Недоделок по блокам 1.1–1.2 нет: живая проверка `/` (HTTP 200 + Inertia `data-page` + компонент `Dashboard`) и `composer run dev` выполнены.
+- [ ] `Dockerfile` с `imagick`, `ffmpeg`, `libvips`, `exiftool` + чек-лист 1.4.6 `TZ_DEVELOPER.md`
+- [ ] `docker compose up` (в `docker-compose.yml` сейчас только postgres:16 на 5433 и redis:7)
+- [ ] Horizon (локально на Windows не работает: нет `phpredis`, `ext-posix`/`ext-pcntl`) и Reverb (Фаза 5)
 
 ## Следующие шаги
 
-1. **Блок 1.3 (локализация)** → затем закрыть AI-Фазу 1 (чек-лист `docs/ai-phase-01.md`, этот файл, коммит + push).
-2. Параллельно — зона разработчика (`docs/dev-phase-01.md`): `Dockerfile` с `imagick`/`ffmpeg`/`libvips`, Horizon, Reverb, чек-лист 1.4.6 `TZ_DEVELOPER.md`.
-3. **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007); там же — `max_file_size` в `config/media-library.php` (по умолчанию 10 МБ) против лимитов ADR-0014 (50 МБ / 500 МБ).
+1. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts` с `tags_array text[]`, `search_vector tsvector`, GIN-индексы.
+2. Параллельно — зона разработчика: Dockerfile/медиа (Фаза 1), затем auth + RBAC (Фаза 2 разработчика).
+3. **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
 
 ## Принятые решения (не менять без ADR)
 

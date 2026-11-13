@@ -78,11 +78,23 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    'locale' => env('APP_LOCALE', 'ru'),
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
-    'faker_locale' => env('APP_FAKER_LOCALE', 'en_US'),
+    'faker_locale' => env('APP_FAKER_LOCALE', 'ru_RU'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Available Locales
+    |--------------------------------------------------------------------------
+    |
+    | Языки, доступные пользователю. Используется middleware SetLocale для
+    | проверки значения перед app()->setLocale() (TZ_AI 1.3).
+    |
+    */
+
+    'available_locales' => ['ru', 'en'],
 
     /*
     |--------------------------------------------------------------------------
