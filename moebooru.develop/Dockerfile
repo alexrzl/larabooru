@@ -18,12 +18,16 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # Системные зависимости (TZ_DEVELOPER.md 1.4.1):
 #   imagemagick (AVIF/HEIC/CMYK/ICC), ffmpeg + ffprobe, libvips, exiftool
-# Плюс библиотеки для сборки PHP-расширений.
+# Плюс библиотеки и dev-заголовки для сборки PHP-расширений.
+# Внимание: mbstring и fileinfo уже включены в официальном образе php:8.4-fpm,
+# их повторная сборка через docker-php-ext-install не нужна (и требует libonig/libmagickwand).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
         unzip \
         zip \
+        pkg-config \
         imagemagick \
+        libmagickwand-dev \
         ffmpeg \
         libvips42 \
         libimage-exiftool-perl \
@@ -37,7 +41,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libicu-dev \
         libpq-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
-    && docker-php-ext-install -j"$(nproc)" exif fileinfo mbstring gd intl pdo_pgsql zip opcache \
+    && docker-php-ext-install -j"$(nproc)" exif gd intl pdo_pgsql zip opcache \
     && pecl install imagick \
     && docker-php-ext-enable imagick \
     && apt-get clean \
@@ -103,7 +107,7 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
 
 COPY . .
-COPY --from=assets /app/public/build ./public/build
+COPY --from=assets /var/www/html/public/build ./public/build
 
 RUN composer dump-autoload --no-dev --classmap-authoritative \
     && chown -R www-data:www-data storage bootstrap/cache
