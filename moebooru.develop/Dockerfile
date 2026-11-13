@@ -86,7 +86,7 @@ WORKDIR /var/www/html
 
 # vendor нужен, чтобы работал `php artisan wayfinder:generate`
 COPY composer.json composer.lock ./
-RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
+RUN composer install --no-interaction --prefer-dist --no-scripts
 
 COPY . .
 
