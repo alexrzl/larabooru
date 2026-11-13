@@ -41,9 +41,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libicu-dev \
         libpq-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
-    && docker-php-ext-install -j"$(nproc)" exif gd intl pdo_pgsql zip opcache \
-    && pecl install imagick \
-    && docker-php-ext-enable imagick \
+    && docker-php-ext-install -j"$(nproc)" exif gd intl pdo_pgsql zip opcache pcntl posix \
+    && pecl install imagick redis \
+    && docker-php-ext-enable imagick redis \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -61,6 +61,17 @@ WORKDIR /var/www/html
 FROM base AS dev
 
 RUN pecl install xdebug && docker-php-ext-enable xdebug
+
+# Node.js нужен Vite dev-серверу: vite-плагин Wayfinder вызывает
+# `php artisan wayfinder:generate`, то есть требует полноценного PHP-окружения
+# (расширения, platform_check.php composer'а).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        curl \
+        ca-certificates \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 

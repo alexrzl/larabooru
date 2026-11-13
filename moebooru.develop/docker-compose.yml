@@ -123,14 +123,24 @@ services:
         condition: service_healthy
 
   vite:
-    image: node:22-alpine
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: dev
+    image: moebooru-app:dev
     restart: unless-stopped
     working_dir: /var/www/html
+    # Vite dev-сервер запускается в том же dev-образе, что и app: vite-плагин
+    # Wayfinder выполняет `php artisan wayfinder:generate` и требует PHP
+    # с расширениями медиа-стека.
     command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
     ports:
       - '5173:5173'
     volumes:
       - .:/var/www/html
+      # node_modules — отдельный анонимный том, чтобы контейнер не перезаписал
+      # Windows-зависимости на хосте
+      - /var/www/html/node_modules
 
   postgres:
     image: postgres:16

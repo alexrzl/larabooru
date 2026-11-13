@@ -9,11 +9,11 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта, кроме `docker compose up`** (Docker Desktop не поднимает движок) |
-| AI-фаза           | **AI-Фаза 1 — закрыта 2026-11-13**; следующая — AI-Фаза 2 (миграции PostgreSQL) |
-| Статус            | CI зелёный (оба джоба), образ в GHCR; локальный Docker заблокирован |
+| Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта 2026-11-13**                  |
+| AI-фаза           | **AI-Фаза 1 — закрыта**; следующая — AI-Фаза 2 (миграции PostgreSQL) |
+| Статус            | Docker-стек поднят (7/7), CI зелёный, образ в GHCR                  |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
-| Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 |
+| Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
 ## Сделано
 
@@ -50,22 +50,22 @@
   - Мониторинг: Sentry (`sentry/sentry-laravel ^4.30` + `@sentry/svelte`, DSN пустые), JSON-канал логов, `/health` (`HealthController`: PG/Redis/диск/очередь, 200/503, тесты + живая проверка), Gate `viewHorizon` (роль admin, local-исключение), `User` получил `HasRoles`
   - Проверки: `php artisan test` **54 passed** (196 assertions), PHPStan level 7 — 0 ошибок, `pint --test` 84 файла, `svelte-check` 0 ошибок, `npm run build` OK, `/health` → 200 `{"status":"ok",...}`
   - ТЗ: API Intervention Image в `TZ_DEVELOPER.md` 1.4.6, ADR-0006 и ADR-0017 приведён к v4 (`decodePath()`, `encodeUsingFormat(Format::WEBP)`)
+- [x] **Docker-стек проверен (2026-11-13):** 7/7 сервисов подняты, `GET /` → 200 (Inertia, `lang="ru"`), `/health` → 200, Horizon running, Vite в dev-режиме (`public/hot`), миграции в контейнерной БД применены; **чек-лист 1.4.6 пройден внутри контейнера** (PHP 8.4.27; imagick/exif/fileinfo/mbstring/redis/pcntl/posix; ImageMagick 6.9.11 с AVIF/HEIC/WEBP; FFmpeg 5.1.9; ExifTool 12.57). По ходу исправлено: добавлены расширения `redis`/`pcntl`/`posix` в образ (без них падали миграции и Reverb/Horizon), Node 22 в dev-стадию (для Vite/Wayfinder), динамический резолвинг `app` в nginx (502 после пересоздания контейнера), убран двойной загрузчик Xdebug.
 
 ## В работе (не закончено!)
 
-**Фаза 1 разработчика — закрыта, кроме одного пункта приёмки:**
+Недоделок нет: Фаза 0, Фаза 1 разработчика и AI-Фаза 1 закрыты, всё закоммичено и запушено.
 
-- [ ] `docker compose up` — **Docker Desktop не поднимает движок** (`Internal Server Error` на named pipe); нужно проверить его состояние (WSL2/обновление/логи) и повторить `docker compose build app` + `make up`
-- [ ] Сборка образа и прогон чек-листа 1.4.6 **внутри контейнера** — ждёт Docker (в CI образ `prod` уже собирается успешно)
-- [x] CI на GitHub — **оба джоба зелёные**: «Тесты и проверки» (Pint, PHPStan 7, Pest с покрытием ≥70%, svelte-check, build) и «Сборка образа» (prod + push в GHCR)
-- [x] Коммиты Фазы 1 разработчика запушены (`360929e` … `80faad4`)
+Открытые решения (не блокируют разработку):
+
+- [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
+- [ ] **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
 
 ## Следующие шаги
 
-1. Коммит + push изменений Фазы 1 разработчика → дождаться первого прогона CI (Pint, PHPStan 7, Pest+coverage, svelte-check, build, job сборки образа в GHCR).
-2. Поднять Docker Desktop, собрать образ, проверить `docker compose up` и 1.4.6 внутри контейнера → закрыть Фазу 1.
-3. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, индексы GIN/BRIN/btree, заготовки триггеров `search_vector`.
-4. **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
+1. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts`.
+2. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
+3. Локальный стек: `cd moebooru.develop && make up` (или `docker compose up -d`), приложение — <http://localhost:8000>, Vite — 5173, Reverb — 8080; остановка — `make down`.
 
 ## Принятые решения (не менять без ADR)
 
@@ -122,4 +122,8 @@
 - Медиа-стек локально: ImageMagick 7.1.2-34 (CLI, winget) + php_imagick 3.8.1 (PHP-расширение). Для расширения понадобился DLL `php_imagick-3.8.1-8.4-ts-vs17-x64.zip` из PECL (PHP — **ZTS**), а его зависимости ImageMagick пришлось положить **рядом с `php.exe`** (в `ext/` PHP их не ищет). `exif` и `imagick` включены в `php.ini`.
 - `make` 4.4.1 установлен (`winget install ezwinports.make`); цели — `make up/migrate/test/pint/stan/pg-extensions`.
 - FFmpeg пути локально в `.env` (`FFMPEG_PATH`/`FFPROBE_PATH` → Windows-пути winget-сборки), в `.env.example`/Docker — `/usr/bin/ffmpeg`.
-- Docker Desktop установлен, но **движок не стартует** (`Internal Server Error` на named pipe) — `docker compose up` пока невозможен.
+- Docker Desktop установлен и **работает** (Desktop 4.99.0, Engine 29.9.3, WSL2 Ubuntu-24.04). Стек поднят: `postgres:16` (5433), `redis:7` (6379), `app` (php-fpm), `nginx` (8000), `horizon` (running), `reverb` (8080), `vite` (5173). Остановка — `make down` / `docker compose down`.
+- **Образ `moebooru-app:dev`** (~1.3 ГБ) содержит PHP 8.4 + Node 22 (для Vite), imagemagick/ffmpeg/libvips/exiftool и расширения `imagick`, `exif`, `fileinfo`, `mbstring`, `gd`, `intl`, `pdo_pgsql`, `zip`, `opcache`, **`redis`**, **`pcntl`**, **`posix`**, Xdebug (dev).
+- **nginx в Docker** использует `resolver 127.0.0.11` + переменную `$app_upstream`: статический `fastcgi_pass app:9000` даёт 502 после пересоздания контейнера `app`.
+- **Vite в контейнере** работает в том же dev-образе (Wayfinder-плагину нужен PHP); `node_modules` — анонимный том, чтобы не затирать Windows-зависимости.
+- **ImageMagick в контейнере — 6.9.x** (Debian), AVIF/HEIC/WEBP поддерживаются через делегаты libavif/libheif; на Windows-хосте — ImageMagick 7.1.x.
