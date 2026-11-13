@@ -205,8 +205,8 @@ public function store(Request $request)
     if (Post::where('md5', $md5)->exists()) {
         return back()->withErrors(['image' => 'Duplicate']);
     }
-    $image = Image::make($file);
-    $preview = $image->resize(200, 200)->encode('jpg');
+    $image = Image::decode($file);                                  // Intervention Image v4
+    $preview = $image->scale(width: 200)->encodeUsingFormat(Format::WEBP);
     // ... 50 строк
 }
 
@@ -407,7 +407,7 @@ MEDIA_ALLOWED_VIDEO_EXTENSIONS=webm,mp4
 - [ ] `composer show intervention/image intervention/image-laravel pbmedia/laravel-ffmpeg` — все установлены
 - [ ] `config/intervention-image.php` — драйвер `Imagick`, `decodeAnimation: true`
 - [ ] `config/laravel-ffmpeg.php` — пути к бинарникам
-- [ ] Тестовый файл JPG/PNG/GIF/WebP/AVIF/HEIC обрабатывается через `Image::fromPath(...)`
+- [ ] Тестовый файл JPG/PNG/GIF/WebP/AVIF/HEIC обрабатывается через `Image::decodePath(...)` (Intervention Image v4; в v3 было `fromPath()`)
 - [ ] Тестовый файл WebM/MP4 обрабатывается через `FFMpeg::fromDisk(...)`
 - [ ] Анимированный GIF читается с `decodeAnimation: true`, кадры извлекаются
 - [ ] Docker-образ собирается, все бинарники на месте

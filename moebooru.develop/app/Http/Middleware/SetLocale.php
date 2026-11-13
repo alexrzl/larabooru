@@ -17,7 +17,9 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $locale = $request->user()?->locale ?? config('app.locale');
+        // `users.locale` появится в миграциях AI-Фазы 2; до этого getAttribute() вернёт null.
+        $user = $request->user();
+        $locale = $user?->getAttribute('locale') ?? config('app.locale');
 
         if (is_string($locale) && in_array($locale, config('app.available_locales', ['ru', 'en']), true)) {
             app()->setLocale($locale);

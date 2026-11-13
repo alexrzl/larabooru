@@ -96,7 +96,14 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
+            // sslmode: local — prefer, prod — require/verify-full (TZ_DEVELOPER.md 1.1, docs/dev-phase-01.md 1.3.3)
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Пул соединений: у Laravel своего пула нет — в prod перед приложением ставится
+            // PgBouncer (transaction pooling). При работе через PgBouncer PDO::ATTR_PERSISTENT
+            // должен быть выключен, иначе соединения «залипают» на бэкендах.
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOL),
+            ] : [],
         ],
 
         'sqlsrv' => [

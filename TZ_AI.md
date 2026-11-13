@@ -138,7 +138,7 @@ public function store(Request $request)
 4. **Псевдокод и заготовка кода — в одном PR.** Заготовка (`// TODO: реализация разработчиком`) + псевдокод в `docs/pseudocode/` связаны ссылкой `@see` в комментарии.
 5. **Псевдокод — рекомендация, не контракт.** Разработчик может отклониться по техническим причинам; отклонение документируется (раздел 11.5 `TZ_DEVELOPER.md`). AI обновляет псевдокод по итогам обсуждения.
 6. **Для инфраструктурных задач, CRUD и UI псевдокод не пишется** — только для алгоритмической логики (см. 11.2 `TZ_DEVELOPER.md`).
-7. **Для медиа-задач** (`ImageService`, `CreatePostAction` — извлечение метаданных, генерация превью) псевдокод пишется в терминах `Intervention Image` (методы `decode`, `cover`, `toWebp`, `sliceAnimation`) и `Laravel FFMpeg` (`FFMpeg::fromDisk`, `exportFrame`, `getFrameFromSeconds`). Точные вызовы библиотек — в `TZ_DEVELOPER.md` 1.4.
+7. **Для медиа-задач** (`ImageService`, `CreatePostAction` — извлечение метаданных, генерация превью) псевдокод пишется в терминах `Intervention Image` v4 (методы `decode`, `decodePath`, `cover`, `encodeUsingFormat(Format::WEBP)`, `sliceAnimation`) и `Laravel FFMpeg` (`FFMpeg::fromDisk`, `exportFrame`, `getFrameFromSeconds`). Точные вызовы библиотек — в `TZ_DEVELOPER.md` 1.4.
 
 #### Список задач, для которых AI пишет псевдокод
 

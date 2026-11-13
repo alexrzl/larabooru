@@ -28,7 +28,8 @@
 
 ## Последствия
 
-- Чек-лист 1.4.6 (Фаза 1) становится обязательным шлюзом перед Фазой 3: `php -m` (imagick/exif/fileinfo/mbstring), `identify -list format` (AVIF/HEIC), `ffmpeg -version`, тестовые файлы JPG/PNG/GIF/WebP/AVIF/HEIC через `Image::fromPath(...)`, WebM/MP4 через `FFMpeg::fromDisk(...)`.
+- Чек-лист 1.4.6 (Фаза 1) становится обязательным шлюзом перед Фазой 3: `php -m` (imagick/exif/fileinfo/mbstring), `identify -list format` (AVIF/HEIC), `ffmpeg -version`, тестовые файлы JPG/PNG/GIF/WebP/AVIF/HEIC через `Image::decodePath(...)`, WebM/MP4 через `FFMpeg::fromDisk(...)`.
+- **API Intervention Image v4** (проверено на 4.4.1): чтение — `decode()` / `decodePath()` / `decodeBinary()`, запись — `encode()` / `encodeUsingFormat(Format::WEBP)` / `encodeUsingPath()`. Устаревшие v3-вызовы `fromPath()`, `make()`, `toWebp()` **не существуют** и дают `Error: Call to undefined method`. Драйвер передаётся как FQCN класса (строка `'imagick'` не принимается).
 - Imagick тяжелее GD по памяти: обработка в очереди + лимиты воркеров Horizon (Фаза 10) обязательны.
 - `ext-imagick` ≥ 3.7 и свежий ImageMagick обязательны на dev/staging/prod — это требование к хостингу (ADR-0015).
 - Анимации и видео дают больше артефактов на пост → рост диска (ADR-0005) и времени обработки.

@@ -28,7 +28,7 @@
 - **Хранение:** `docs/pseudocode/{Module}/{ActionName}.md`; заготовка `app/Actions|Services/...` связана с псевдокодом комментарием `@see` (11.6).
 - **Список задач AI (`TZ_AI.md` 0.5) не расширяется и не сокращается** — псевдокод пишется для алгоритмической логики (голосование, загрузка поста, резолв тегов, модерация, заметки, художники, медиа, job'ы пересчёта), и **не пишется** для инфраструктуры, real-time-архитектуры, DDL, CRUD и UI (11.2).
 - **Псевдокод — рекомендация, не контракт:** разработчик вправе отклониться по техническим причинам, отклонения документируются (11.5) и псевдокод обновляется по итогам обсуждения.
-- **Медиа-задачи** описываются в терминах `Intervention Image` (`decode`, `cover`, `toWebp`, `sliceAnimation`) и `Laravel FFMpeg` (`FFMpeg::fromDisk`, `exportFrame`, `getFrameFromSeconds`), без рабочего PHP.
+- **Медиа-задачи** описываются в терминах `Intervention Image` v4 (`decode`, `decodePath`, `cover`, `encodeUsingFormat(Format::WEBP)`, `sliceAnimation`) и `Laravel FFMpeg` (`FFMpeg::fromDisk`, `exportFrame`, `getFrameFromSeconds`), без рабочего PHP.
 - Псевдокод и заготовка кода идут **в одном PR**.
 
 ### 3. Границы AI соблюдаются буквально

@@ -9,9 +9,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 — закрыта 2026-11-13**                                   |
+| Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — почти закрыта** (осталось `docker compose up` + проверка CI) |
 | AI-фаза           | **AI-Фаза 1 — закрыта 2026-11-13**; следующая — AI-Фаза 2 (миграции PostgreSQL) |
-| Статус            | фаза закрыта; коммиты в `main`, рабочее дерево чистое              |
+| Статус            | в работе; изменения Фазы 1 разработчика не закоммичены (см. ниже)  |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 |
 
@@ -41,22 +41,31 @@
 
 - [x] **AI-Фаза 1, блок 1.3 «Локализация» (2026-11-13):** `lang/en/*` опубликован, `lang/ru/{common,validation,auth,passwords,pagination}.php` + `lang/en/common.php` (в `validation.php` — все 145 правил); `config/app.php` (`ru`/fallback `en`, `available_locales`); `APP_LOCALE=ru` в `.env`/`.env.example`; `app/Http/Middleware/SetLocale.php` + регистрация перед `HandleInertiaRequests`; shared props `locale` + `translations` (плоский словарь с fallback-локалью); `resources/js/stores/locale.ts` (стор `t`, `$t('key')` в разметке), `resources/js/composables/useT.ts`, типы в `types/global.d.ts`; демонстрация в `Dashboard.svelte`.
 - [x] **AI-Фаза 1 закрыта целиком.** Проверки: `php artisan test` **52 passed** (183 assertions) на PostgreSQL, `npm run build` OK, `svelte-check` 0 ошибок, `pint --test` 80 файлов, живая проверка `/` — 200 + `lang="ru"` + `locale: ru` + `common.welcome` в props.
+- [x] **Фаза 1 разработчика (2026-11-13, по согласованию каждого пункта):**
+  - Docker: `Dockerfile` (стадии base/dev/assets/prod, медиа-зависимости из 1.4.1, Xdebug в dev, OPcache в prod), `docker-compose.yml` (app, nginx, horizon, reverb, vite, postgres:16 на 5433, redis:7), `docker/nginx/default.conf`, `docker/php/conf.d/{app,dev,opcache}.ini`, `docker/postgres/init/01-extensions.sql` (pg_trgm), `.dockerignore`, `Makefile` (+ `make` 4.4.1 локально)
+  - Медиа-стек локально: ImageMagick 7.1.2-34 (winget), php_imagick 3.8.1 (нужный DLL `8.4-ts-vs17-x64` + зависимости ImageMagick рядом с `php.exe`), FFmpeg 9.0.2, ExifTool 13.61; `exif` и `imagick` включены в `php.ini`
+  - **Чек-лист 1.4.6 пройден локально:** расширения, AVIF/HEIC, JPG/PNG/GIF/WebP/AVIF → WebP, mp4/webm через FFMpeg (`duration=1 s`), анимированные GIF/WebP (`isAnimated=true`, `sliceAnimation()` → 2 кадра)
+  - CI: `.github/workflows/tests.yml` — сервисы postgres:16 + redis:7, шаги Pint → PHPStan (level 7) → Pest (`--coverage --min=70`) → svelte-check → build; job сборки образа (стадия prod) с push в GHCR; автодеплой staging — закомментированная заготовка (ADR-0015)
+  - Конфиги: `config/app.php` (Europe/Moscow), `config/database.php` (`sslmode`, `DB_PERSISTENT` + комментарий про PgBouncer), `config/horizon.php` (5 супервизоров: default/images/video/analytics/notifications + окружения), `config/reverb.php`, `.env.example` с блоками local/staging/prod
+  - Мониторинг: Sentry (`sentry/sentry-laravel ^4.30` + `@sentry/svelte`, DSN пустые), JSON-канал логов, `/health` (`HealthController`: PG/Redis/диск/очередь, 200/503, тесты + живая проверка), Gate `viewHorizon` (роль admin, local-исключение), `User` получил `HasRoles`
+  - Проверки: `php artisan test` **54 passed** (196 assertions), PHPStan level 7 — 0 ошибок, `pint --test` 84 файла, `svelte-check` 0 ошибок, `npm run build` OK, `/health` → 200 `{"status":"ok",...}`
+  - ТЗ: API Intervention Image в `TZ_DEVELOPER.md` 1.4.6, ADR-0006 и ADR-0017 приведён к v4 (`decodePath()`, `encodeUsingFormat(Format::WEBP)`)
 
 ## В работе (не закончено!)
 
-Недоделок нет: AI-Фаза 1 закрыта целиком (1.1, 1.2, 1.3), незакоммиченных изменений нет.
+**Фаза 1 разработчика — не закоммичена и не закрыта полностью:**
 
-За разработчиком (Фаза 1 `docs/dev-phase-01.md`, не входит в AI-зону):
-
-- [ ] `Dockerfile` с `imagick`, `ffmpeg`, `libvips`, `exiftool` + чек-лист 1.4.6 `TZ_DEVELOPER.md`
-- [ ] `docker compose up` (в `docker-compose.yml` сейчас только postgres:16 на 5433 и redis:7)
-- [ ] Horizon (локально на Windows не работает: нет `phpredis`, `ext-posix`/`ext-pcntl`) и Reverb (Фаза 5)
+- [ ] `docker compose up` (приёмка фазы) — **Docker Desktop не поднимает движок** (`Internal Server Error` на `//./pipe/dockerDesktopLinuxEngine`); нужно проверить его состояние (WSL2/обновление) и повторить `docker compose build app`
+- [ ] Сборка образа и прогон чек-листа 1.4.6 **внутри контейнера** (`php -m`, `identify -list format`, `ffmpeg -version`) — ждёт Docker
+- [ ] CI на GitHub — workflow переписан, но ещё не запускался (проверим после push)
+- [ ] Коммит и push изменений Фазы 1 разработчика
 
 ## Следующие шаги
 
-1. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts` с `tags_array text[]`, `search_vector tsvector`, GIN-индексы.
-2. Параллельно — зона разработчика: Dockerfile/медиа (Фаза 1), затем auth + RBAC (Фаза 2 разработчика).
-3. **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
+1. Коммит + push изменений Фазы 1 разработчика → дождаться первого прогона CI (Pint, PHPStan 7, Pest+coverage, svelte-check, build, job сборки образа в GHCR).
+2. Поднять Docker Desktop, собрать образ, проверить `docker compose up` и 1.4.6 внутри контейнера → закрыть Фазу 1.
+3. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, индексы GIN/BRIN/btree, заготовки триггеров `search_vector`.
+4. **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
 
 ## Принятые решения (не менять без ADR)
 
@@ -110,3 +119,7 @@
 - Horizon на Windows ставится только с заглушками `config.platform` (`ext-posix`, `ext-pcntl`) и локально не запускается — работает в Docker/Linux.
 - `IMAGE_DRIVER` в `.env` — алиас (`imagick`); маппинг в FQCN класса драйвера живёт в `config/intervention-image.php` (Intervention Image v4 не принимает строку).
 - `composer run dev` поднимает 4 процесса: `artisan serve` (8000), `npm run dev` (Vite+, 5173), `reverb:start` (8080) и `horizon`. **Horizon локально падает** — «The PHP Redis extension is not installed» (нет `phpredis`; на Windows Horizon всё равно не работает). Это ожидаемо и не мешает разработке до Фазы 5.
+- Медиа-стек локально: ImageMagick 7.1.2-34 (CLI, winget) + php_imagick 3.8.1 (PHP-расширение). Для расширения понадобился DLL `php_imagick-3.8.1-8.4-ts-vs17-x64.zip` из PECL (PHP — **ZTS**), а его зависимости ImageMagick пришлось положить **рядом с `php.exe`** (в `ext/` PHP их не ищет). `exif` и `imagick` включены в `php.ini`.
+- `make` 4.4.1 установлен (`winget install ezwinports.make`); цели — `make up/migrate/test/pint/stan/pg-extensions`.
+- FFmpeg пути локально в `.env` (`FFMPEG_PATH`/`FFPROBE_PATH` → Windows-пути winget-сборки), в `.env.example`/Docker — `/usr/bin/ffmpeg`.
+- Docker Desktop установлен, но **движок не стартует** (`Internal Server Error` на named pipe) — `docker compose up` пока невозможен.

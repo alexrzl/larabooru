@@ -23,14 +23,22 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
     /**
      * Register the Horizon gate.
      *
-     * This gate determines who can access Horizon in non-local environments.
+     * Доступ к дашборду: роль `admin` (spatie/laravel-permission, TZ_DEVELOPER.md 5.2);
+     * в local — любой авторизованный, пока нет сидера ролей (AI-Фаза 4).
+     * docs/dev-phase-01.md 1.4.4.
      */
     protected function gate(): void
     {
-        Gate::define('viewHorizon', function ($user = null) {
-            return in_array(optional($user)->email, [
-                //
-            ]);
+        Gate::define('viewHorizon', function ($user = null): bool {
+            if ($user === null) {
+                return false;
+            }
+
+            if ($user->hasRole('admin')) {
+                return true;
+            }
+
+            return app()->environment('local');
         });
     }
 }

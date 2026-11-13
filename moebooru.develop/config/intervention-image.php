@@ -24,7 +24,8 @@ return [
 
     'driver' => match (strtolower((string) env('IMAGE_DRIVER', 'imagick'))) {
         'gd' => Driver::class,
-        'vips' => Intervention\Image\Drivers\Vips\Driver::class,
+        // Драйвер Vips в проект не установлен (ADR-0006: vips — не рабочий драйвер,
+        // только опциональная системная зависимость на будущее).
         default => Intervention\Image\Drivers\Imagick\Driver::class,
     },
 

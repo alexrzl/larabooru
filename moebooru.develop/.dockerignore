@@ -1,0 +1,37 @@
+# Контекст сборки Docker-образа: не тащим в образ лишнее.
+.git
+.github
+.idea
+.vscode
+.editorconfig
+
+# Зависимости ставятся внутри образа
+vendor
+node_modules
+
+# Сборка фронтенда делается стадией assets
+public/build
+public/hot
+
+# Пользовательские медиа и рантайм Laravel
+storage/app/media
+storage/app/private
+storage/framework/cache/data
+storage/framework/sessions
+storage/framework/views
+storage/logs
+bootstrap/cache/*.php
+
+# Локальные секреты и БД
+.env
+.env.*
+!.env.example
+database/database.sqlite
+
+# Документация и отчёты
+docs
+*.log
+.phpunit.result.cache
+.phpunit.cache
+.php-cs-fixer.cache
+.phpstan.cache

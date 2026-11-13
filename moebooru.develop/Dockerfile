@@ -1,0 +1,94 @@
+# syntax=docker/dockerfile:1
+
+# ==============================================================================
+# Имиджборд Moebooru — Docker-образ (TZ_DEVELOPER.md 1.4.1, docs/dev-phase-01.md 1.1)
+#
+# Стадии:
+#   base   — PHP 8.4-fpm + системные зависимости медиа-стека
+#   dev    — base + Xdebug (локальная разработка)
+#   assets — сборка фронтенда (Node)
+#   prod   — base без Xdebug, только production-зависимости
+# ==============================================================================
+
+FROM php:8.4-fpm-bookworm AS base
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    COMPOSER_ALLOW_SUPERUSER=1 \
+    COMPOSER_HOME=/composer
+
+# Системные зависимости (TZ_DEVELOPER.md 1.4.1):
+#   imagemagick (AVIF/HEIC/CMYK/ICC), ffmpeg + ffprobe, libvips, exiftool
+# Плюс библиотеки для сборки PHP-расширений.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        unzip \
+        zip \
+        imagemagick \
+        ffmpeg \
+        libvips42 \
+        libimage-exiftool-perl \
+        libfreetype6-dev \
+        libjpeg62-turbo-dev \
+        libpng-dev \
+        libwebp-dev \
+        libavif-dev \
+        libheif-dev \
+        libzip-dev \
+        libicu-dev \
+        libpq-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
+    && docker-php-ext-install -j"$(nproc)" exif fileinfo mbstring gd intl pdo_pgsql zip opcache \
+    && pecl install imagick \
+    && docker-php-ext-enable imagick \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Composer из официального образа
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Общие настройки PHP (лимиты загрузки по ADR-0014: 500 МБ видео)
+COPY docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/zz-app.ini
+
+WORKDIR /var/www/html
+
+# ------------------------------------------------------------------------------
+# dev: Xdebug для локальной отладки
+# ------------------------------------------------------------------------------
+FROM base AS dev
+
+RUN pecl install xdebug && docker-php-ext-enable xdebug
+
+COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
+
+# ------------------------------------------------------------------------------
+# assets: сборка фронтенда (Vite + Svelte)
+# ------------------------------------------------------------------------------
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY vite.config.ts svelte.config.js tsconfig.json components.json ./
+COPY resources ./resources
+COPY public ./public
+RUN npm run build
+
+# ------------------------------------------------------------------------------
+# prod: без Xdebug, только production-зависимости
+# ------------------------------------------------------------------------------
+FROM base AS prod
+
+COPY docker/php/conf.d/opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+
+COPY . .
+COPY --from=assets /app/public/build ./public/build
+
+RUN composer dump-autoload --no-dev --classmap-authoritative \
+    && chown -R www-data:www-data storage bootstrap/cache
+
+USER www-data
