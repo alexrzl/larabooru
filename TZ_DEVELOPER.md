@@ -667,8 +667,8 @@ MEDIA_ALLOWED_VIDEO_EXTENSIONS=webm,mp4
 - [ ] `app/Services/Tags/TagResolverService.php`:
   - `resolve(array $names): array` — применение алиасов
   - `applyImplications(array $ids): array` — транзитивные импликации
-  - `normalizeName(string): string` — нижний регистр, `_` → пробел
-- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string`
+  - `normalizeName(string): string` — приведение ввода к формату БД: `trim`, нижний регистр, пробелы → `_` (`Cat Ears` → `cat_ears`); формат хранения — 4.2, ADR-0010
+- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string` в каноническом порядке (категории → алфавит, ADR-0010)
 - [ ] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация
 - [ ] Применение алиаса → job переименования во всех постах + уведомление
 - [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
@@ -921,6 +921,14 @@ created_at        timestamp not null
 updated_at        timestamp not null
 ```
 **Индексы:** GIN(`tags_array`), GIN(`search_vector`), btree(`status`, `created_at` DESC), btree(`user_id`), unique(`md5`).
+
+**Формат `tags_array` / `tags_string` (ADR-0010):**
+- имена тегов в БД — нижний регистр, разделитель слов — `_` (`1girl`, `cat_ears`); пробелы внутри имён в БД не используются;
+- порядок — по категории (`general` → `artist` → `copyright` → `character` → `meta`), внутри категории — по алфавиту; дубликатов нет;
+- `tags_string` — тот же набор в том же порядке, склеенный **одним пробелом**, без ведущего и замыкающего пробела; пустой набор → `''`;
+- пример: `tags_array = ['1girl','cat_ears','blue_eyes']` → `tags_string = '1girl cat_ears blue_eyes'`;
+- оба поля заполняет **только** `UpdatePostTagsAction` (6.2); прямое обновление `tags_array` в обход Action запрещено (иначе массив и строка разъедутся);
+- в интерфейсе `_` отображается как пробел (`TagPill`), в БД и API имена остаются с подчёркиваниями.
 
 ### 4.3. Дополнительно (сокращённо)
 - **post_files:** `id`, `post_id`, `type` (original|preview|sample|frame), `disk`, `path`, `width`, `height`, `size`, `crc32`, `metadata` jsonb, `created_at`. Индекс `(post_id, type)`.

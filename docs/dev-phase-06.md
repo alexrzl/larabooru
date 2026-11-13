@@ -25,8 +25,8 @@
 - [ ] `app/Services/Tags/TagResolverService.php`:
   - `resolve(array $names): array` — применение алиасов
   - `applyImplications(array $ids): array` — транзитивные импликации
-  - `normalizeName(string): string` — нижний регистр, `_` → пробел
-- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string`
+  - `normalizeName(string): string` — приведение ввода к формату БД: `trim`, нижний регистр, пробелы → `_` (`Cat Ears` → `cat_ears`); формат хранения — 4.2, ADR-0010
+- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string` в каноническом порядке (категории → алфавит, ADR-0010)
 - [ ] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация
 - [ ] Применение алиаса → job переименования во всех постах + уведомление
 - [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
