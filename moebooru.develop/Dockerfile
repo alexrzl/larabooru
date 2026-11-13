@@ -65,39 +65,12 @@ RUN pecl install xdebug && docker-php-ext-enable xdebug
 COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 
 # ------------------------------------------------------------------------------
-# assets: сборка фронтенда (Vite + Svelte)
-#
-# FROM base — нужны PHP-расширения медиа-стека (ext-exif и др.), иначе
-# `composer install` не проходит по platform-требованиям.
-# PHP нужен и потому, что vite-плагин @laravel/vite-plugin-wayfinder при сборке
-# выполняет `php artisan wayfinder:generate --with-form`.
-# ------------------------------------------------------------------------------
-FROM base AS assets
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        curl \
-        ca-certificates \
-    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
-
-WORKDIR /var/www/html
-
-# vendor нужен, чтобы работал `php artisan wayfinder:generate`
-COPY composer.json composer.lock ./
-RUN composer install --no-interaction --prefer-dist --no-scripts
-
-COPY . .
-
-RUN cp .env.example .env \
-    && php artisan key:generate --ansi \
-    && composer dump-autoload --no-interaction \
-    && npm ci \
-    && npm run build
-
-# ------------------------------------------------------------------------------
 # prod: без Xdebug, только production-зависимости
+#
+# ВАЖНО: фронтенд собирается ДО сборки образа (`npm run build` в CI или локально),
+# потому что vite-плагин @laravel/vite-plugin-wayfinder вызывает
+# `php artisan wayfinder:generate` и требует полноценного PHP-окружения.
+# Собранные ассеты попадают в образ из контекста (`public/build`, см. .dockerignore).
 # ------------------------------------------------------------------------------
 FROM base AS prod
 
@@ -107,7 +80,6 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --optimize-autoloader
 
 COPY . .
-COPY --from=assets /var/www/html/public/build ./public/build
 
 RUN composer dump-autoload --no-dev --classmap-authoritative \
     && chown -R www-data:www-data storage bootstrap/cache

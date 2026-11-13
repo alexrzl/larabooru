@@ -9,8 +9,8 @@
 vendor
 node_modules
 
-# Сборка фронтенда делается стадией assets
-public/build
+# Сборка фронтенда делается ДО сборки образа (`npm run build`) — см. Dockerfile,
+# поэтому public/build НЕ исключается: ассеты попадают в образ из контекста.
 public/hot
 
 # Пользовательские медиа и рантайм Laravel
