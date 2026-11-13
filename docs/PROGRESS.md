@@ -7,12 +7,13 @@
 
 ## Где мы сейчас
 
-| Параметр          | Значение                                                        |
-|-------------------|-----------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 — закрыта 2026-11-13**                                 |
-| AI-фаза           | ещё не начата (Фаза 0 её больше не блокирует)                    |
-| Статус            | закрыто; закоммичено и запушено в GitHub (private, ветка `main`) |
-| Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                 |
+| Параметр          | Значение                                                          |
+|-------------------|-------------------------------------------------------------------|
+| Фаза разработчика | **Фаза 0 — закрыта 2026-11-13**                                   |
+| AI-фаза           | **AI-Фаза 1: блок 1.1 закрыт; блоки 1.2–1.3 в работе**            |
+| Статус            | в работе; изменения блока 1.1 закоммичены и запушены (`main`)      |
+| Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
+| Проект            | `moebooru.develop/` — Laravel 13.42 + `laravel/svelte-starter-kit`|
 
 ## Сделано
 
@@ -27,20 +28,29 @@
 - [x] **Репозиторий создан:** документы и проект перенесены в `AI Projects\moebooru\`, `git init` (ветка `main`), первый коммит `00d1bab` (53 файла), private-репозиторий <https://github.com/alexrzl/moebooru> и push.
 - [x] **Правки мастер-документов по ADR-0007 внесены (2026-11-13):** `spatie/laravel-medialibrary` переведена из «опционально» в обязательные — `TZ_DEVELOPER.md` 1.4.2 (плюс описание границы с `post_files`), Фаза 1 (1.1), раздел 8; `TZ_AI.md` 1.2; `docs/ai-phase-01.md` 1.2; `docs/dev-phase-01.md` 1.1. Добавлена публикация `config/media-library.php` и миграций пакета (таблица `media`).
 - [x] **Правки мастер-документов по ADR-0010 внесены (2026-11-13):** `TZ_DEVELOPER.md` 4.2 — добавлен явный формат `tags_array`/`tags_string` (подчёркивания в БД, порядок по категориям, разделитель — пробел, заполняет только `UpdatePostTagsAction`); 6.2 — `normalizeName()` как приведение ввода к формату БД; обновлён `docs/dev-phase-06.md` 6.2.
+- [x] **AI-Фаза 1, блок 1.1 (2026-11-13):** создан каркас `moebooru.develop/` — Laravel 13.42 + `laravel/svelte-starter-kit` (Svelte 5, Inertia 3, TS, Tailwind 4, shadcn-svelte, Fortify 1.42, Wayfinder, Pest 5.3); удалены демо-страница `pages/Welcome.svelte` и passkey-UI; **Passkeys выключены по ADR-0012** (таблица `passkeys` в миграциях сохранена, тест `PasskeysDisabledTest`); `/` рендерит `Dashboard` (тест `ExampleTest`); `AppLayout.svelte` дополнен футером.
+- [x] **Проверки блока 1.1:** `npm run build` ✓ · `npm run types:check` (svelte-check) 0 ошибок · `pint --test` ✓ 56 файлов · `php artisan test` ✓ 44 passed.
+- [x] **Правка ТЗ по Pest:** `TZ_AI.md` 1.2 и `docs/ai-phase-01.md` 1.2 — `pestphp/pest: ^5.0` (PHPUnit 13 как его зависимость) вместо `^4.0` / `phpunit ^12.0`.
 
 ## В работе (не закончено!)
 
-Блок закрыт, недописанных файлов нет. Ничего не «висит» в состоянии «начато и брошено».
+**AI-Фаза 1, блок 1.2 «Базовая инфраструктура» — не начат.** Ждёт логин/пароль PostgreSQL от человека.
 
-Отложенных недоделок нет: обе правки мастер-документов (ADR-0007, ADR-0010) внесены.
+- [ ] `.env.example`, `docker-compose.yml` (app, postgres:16, redis:7), `config/database.php` (pgsql), `config/broadcasting.php` (Reverb — заглушка), `config/filesystems.php` (диск `media`), каталоги `storage/app/media/{originals,previews,samples,frames}`
+- [ ] Пакеты: `spatie/laravel-permission ^8.3`, `laravel/horizon ^5.48`, `laravel/reverb ^1.11`, `laravel/sanctum ^4.3` + медиа-пакеты (`intervention/image ^4.0`, `intervention/image-laravel ^1.0`, `pbmedia/laravel-ffmpeg ^8.0`, `spatie/laravel-medialibrary ^11.0`) и публикация их конфигов
+- [ ] БД: создать `moebooru_develop` (вместо `moebooru.develop` с точкой), прописать в `.env`, убрать неиспользуемый `database/database.sqlite`
+
+**AI-Фаза 1, блок 1.3 «Локализация» — не начат:** `lang/ru|en`, `config/app.php` (`ru`/fallback `en`), `app/Http/Middleware/SetLocale.php` + регистрация в `bootstrap/app.php`, `resources/js/stores/locale.ts`, `resources/js/composables/useT.ts`, `locale`+`translations` в `HandleInertiaRequests`.
+
+**Хвосты блока 1.1 (ждут PostgreSQL):**
+
+- [ ] Живая проверка рендеринга `/` в браузере и `composer run dev` — в `.env` `SESSION_DRIVER`/`CACHE_STORE`/`QUEUE_CONNECTION` = `database`, без БД любой HTTP-запрос падает.
 
 ## Следующие шаги
 
-1. ~~Инициализировать git и закоммитить Фазу 0~~ — **сделано** (коммит `00d1bab`, репозиторий `alexrzl/moebooru`).
-2. ~~Правки мастер-документов (ADR-0007, ADR-0010)~~ — **сделано** 2026-11-13; новых правок ТЗ не требуется.
-3. **Старт следующей работы — на выбор:**
-   - Фаза 1 разработчика (`docs/dev-phase-01.md`): инфраструктура, Docker, медиа-зависимости (чек-лист 1.4.6), Redis, Horizon, Reverb — и параллельно AI-Фаза 1 (`docs/ai-phase-01.md`: Laravel 13 + Svelte starter kit, каркас, локализация) и AI-Фаза 2 (`docs/ai-phase-02.md`: миграции PostgreSQL). Точка синхронизации 🔗 — `docs/README.md`, «Соответствие дорожек».
-   - Не начинать AI-Фазу 3 (модели), пока не закрыта Фаза 2 разработчика (auth + RBAC) — 🔗 по разделу 3 `TZ_DEVELOPER.md`.
+1. **Получить от человека логин/пароль PostgreSQL** (пользователь с правом `CREATE DATABASE`) → блок 1.2.
+2. Блок 1.3 (локализация) → закрыть AI-Фазу 1 (чек-лист, этот файл, коммит + push).
+3. Параллельно — зона разработчика (`docs/dev-phase-01.md`): `Dockerfile` с `imagick`/`ffmpeg`/`libvips`, Horizon, Reverb, чек-лист 1.4.6 `TZ_DEVELOPER.md`.
 4. **Стоп-вопрос перед Фазой 3** (медиа): определить границу `spatie/laravel-medialibrary` ↔ `post_files` — какая модель получает коллекцию и какие конверсии делает пакет, а какие `ImageService` (ADR-0007).
 
 ## Принятые решения (не менять без ADR)
@@ -67,9 +77,11 @@
 
 ## Открытые вопросы к человеку
 
-1. **Граница Media Library ↔ `post_files`** (ADR-0007) — нужен ответ до Фазы 3 (медиа).
-2. **Хостинг prod** (VPS / bare-metal / cloud) — нужен до Фазы 12 (ADR-0015).
-3. **Русский полнотекст:** использовать ли словарь `russian` в `update_post_search_vector()` — решается на Фазе 4 (ADR-0004).
+1. **PostgreSQL (локальный):** пришлите логин/пароль пользователя с правом `CREATE DATABASE` — создам БД `moebooru_develop`, пропишу `.env` и закрою блок 1.2. (Текущее имя БД `moebooru.develop` с точкой меняем на `moebooru_develop`.)
+2. **Тесты на sqlite:** `phpunit.xml` сейчас `DB_CONNECTION=sqlite` / `:memory:`, а ТЗ требует PostgreSQL-специфику (`text[]`, `jsonb`, `tsvector`, GIN). Переводить тесты на PostgreSQL уже в блоке 1.2 или на AI-Фазе 2 (миграции)?
+3. **Граница Media Library ↔ `post_files`** (ADR-0007) — нужен ответ до Фазы 3 (медиа).
+4. **Хостинг prod** (VPS / bare-metal / cloud) — нужен до Фазы 12 (ADR-0015).
+5. **Русский полнотекст:** использовать ли словарь `russian` в `update_post_search_vector()` — решается на Фазе 4 (ADR-0004).
 
 ## Как продолжить
 
@@ -83,3 +95,11 @@
 ```
 
 Перед завершением вечера: обновить этот файл, отметить чек-лист фазы, сделать `git commit` и `git push` (репозиторий `origin` = <https://github.com/alexrzl/moebooru>).
+
+## Заметки по окружению (Windows, локальная машина)
+
+- Установлены: Git 2.56, GitHub CLI 2.104 (вход `alexrzl`), Composer 2.11, PHP 8.4.27 (winget), Node 26 + npm, Laravel Installer 5.33, Docker Desktop 27.3 (демон **не запущен**).
+- `git`/`gh` не видны в PATH процессов DSH — использовать полные пути или обновлять `$env:Path` из Machine + User.
+- **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла.
+- Локальный PostgreSQL 16 слушает `127.0.0.1:5432` (нужен пароль); в `.env` стоит `root` без пароля.
+- PHP (winget): `imagick` **отсутствует** (`php_imagick.dll` нет), `exif` есть в `ext/`, но не включён в `php.ini` — медиа-расширения ставить на Фазе 1 разработчика (Docker).

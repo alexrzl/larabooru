@@ -189,7 +189,7 @@ public function store(Request $request)
 - [ ] Установить `laravel/reverb` (`^1.11`)
 - [ ] Установить `laravel/sanctum` (`^4.3`)
 - [ ] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом
-- [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^4.0`, `phpunit/phpunit: ^12.0`
+- [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
 - [ ] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
   - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика)
   - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)

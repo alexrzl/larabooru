@@ -6,14 +6,20 @@
 ## ФАЗА 1. Инициализация проекта (Laravel 13 + Svelte 5)
 
 ### 1.1. Установка и каркас
-- [ ] Установить Laravel 13 через официальный installer (`laravel new`) и выбрать **Svelte starter kit**
+- [x] Установить Laravel 13 через официальный installer (`laravel new`) и выбрать **Svelte starter kit**
   - Включает: Svelte 5, Inertia 3, TypeScript, TailwindCSS 4, shadcn-svelte, Fortify, Wayfinder
-- [ ] Проверить, что starter kit содержит `resources/js/pages/`, `resources/js/components/`, `resources/js/layouts/`
-- [ ] Удалить неиспользуемые демо-страницы и компоненты starter kit
-- [ ] Создать layout `resources/js/layouts/AppLayout.svelte` (шапка, контент, футер)
-- [ ] Создать тестовую Inertia-страницу `pages/Dashboard.svelte`
-- [ ] Проверить рендеринг Svelte через Inertia на `/`
-- [ ] Убедиться, что `composer run dev` (из starter kit) запускает Vite + PHP-сервер
+  - Установлено: Laravel Installer 5.33.0 → `laravel/svelte-starter-kit` dev-main, `laravel/framework 13.42`, Fortify 1.42, Pest 5.3, Node 26 / npm
+- [x] Проверить, что starter kit содержит `resources/js/pages/`, `resources/js/components/`, `resources/js/layouts/` — есть, плюс `actions/`, `routes/`, `types/`, `wayfinder/` (Wayfinder)
+- [x] Удалить неиспользуемые демо-страницы и компоненты starter kit — удалены `pages/Welcome.svelte` и passkey-UI (`ManagePasskeys`, `PasskeyRegister`, `PasskeyVerify`, `PasskeyItem`); `PlaceholderPattern.svelte` оставлен (используется `Dashboard.svelte`)
+- [x] Создать layout `resources/js/layouts/AppLayout.svelte` (шапка, контент, футер) — стартер создал его как обёртку над `layouts/app/AppSidebarLayout.svelte` (sidebar-шелл, решение Фазы 1); добавлен футер с `© {year} {app_name}`
+- [x] Создать тестовую Inertia-страницу `pages/Dashboard.svelte` — уже есть в starter kit (заглушка на `PlaceholderPattern`)
+- [x] Проверить рендеринг Svelte через Inertia на `/` — маршрут `/` (name `home`) рендерит `Dashboard`; покрыто тестом `tests/Feature/ExampleTest.php` (`assertInertia()->component('Dashboard')`). Живая проверка в браузере — после подключения PostgreSQL (см. 1.2)
+- [ ] Убедиться, что `composer run dev` (из starter kit) запускает Vite + PHP-сервер — ждёт PostgreSQL: `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` в `.env` указывают на `database`
+
+**Отклонения от starter kit (по ADR):**
+- **Passkeys выключены** (ADR-0012): `Features::passkeys(...)` убран из `config/fortify.php`, удалены passkey-UI и маршрут `.well-known/passkey-endpoints`, из `SecurityController` убраны props `canManagePasskeys`/`passkeys`; таблица `passkeys` в миграциях **сохранена** — тест `tests/Feature/Auth/PasskeysDisabledTest.php`.
+- **Pest 5** вместо Pest ^4.0 из ТЗ (starter kit перевёл тесты на Pest 5; PHPUnit 13 идёт его зависимостью) — `TZ_AI.md` 1.2 обновлён.
+- 2FA включена (`Features::twoFactorAuthentication`) — соответствует ADR-0013 (опционально для всех ролей).
 
 **Приёмка:** `/` рендерит Svelte-компонент через Inertia; `npm run dev` и `npm run build` работают; TypeScript компилируется без ошибок.
 
@@ -29,7 +35,7 @@
 - [ ] Установить `laravel/reverb` (`^1.11`)
 - [ ] Установить `laravel/sanctum` (`^4.3`)
 - [ ] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом
-- [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^4.0`, `phpunit/phpunit: ^12.0`
+- [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
 - [ ] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
   - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика)
   - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)
