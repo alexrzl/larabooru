@@ -32,9 +32,10 @@
 - [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^4.0`, `phpunit/phpunit: ^12.0`
 - [ ] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
   - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика)
-  - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`
+  - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)
   - [ ] Опубликовать `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`)
   - [ ] Опубликовать `config/laravel-ffmpeg.php` (пути к `ffmpeg`/`ffprobe`)
+  - [ ] Опубликовать `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007
   - [ ] Прописать в `.env`: `IMAGE_DRIVER=imagick`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*`
 
 **Приёмка:** `php artisan migrate` создаёт стандартные таблицы Laravel + spatie + sanctum в PostgreSQL. `docker compose up` поднимает окружение. Чек-лист 1.4.6 `TZ_DEVELOPER.md` — все пункты зелёные.

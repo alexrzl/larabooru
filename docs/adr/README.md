@@ -36,6 +36,7 @@
 
 | Что | Где | Почему |
 |-----|-----|--------|
-| `spatie/laravel-medialibrary` перевести из «опционально» в обязательные + добавить в composer-список Фазы 1 | `TZ_DEVELOPER.md` 1.4.2 · `TZ_AI.md` 1.2 | Решение ADR-0007 |
 | `TagResolverService::normalizeName()`: в БД подчёркивания, а не пробелы; уточнить формулировку «`_` → пробел» (это нормализация ввода, а не формат хранения) | `TZ_DEVELOPER.md` 6.2, примеры 11.4 | Решение ADR-0010 |
 | Хостинг prod (VPS / bare-metal / cloud) | `TZ_DEVELOPER.md` 8 · раздел 12 | Решение ADR-0015 |
+
+> `spatie/laravel-medialibrary` (ADR-0007) — правка мастер-документов **выполнена 2026-11-13**: `TZ_DEVELOPER.md` 1.4.2, 1.1, раздел 8 · `TZ_AI.md` 1.2 · `docs/ai-phase-01.md` · `docs/dev-phase-01.md`.

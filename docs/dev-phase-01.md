@@ -12,9 +12,10 @@
 - [ ] `.dockerignore`, `Makefile` (`make up`, `make migrate`, `make test`)
 - [ ] Инициализационный SQL для dev: `CREATE EXTENSION IF NOT EXISTS pg_trgm;`
 - [ ] **Установить системные медиа-зависимости** (см. 1.4.1): `imagemagick`, `ffmpeg`, `libvips`, `libimage-exiftool-perl`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring`
-- [ ] **Установить Composer-пакеты медиа-стека** (см. 1.4.2): `intervention/image`, `intervention/image-laravel`, `pbmedia/laravel-ffmpeg`
+- [ ] **Установить Composer-пакеты медиа-стека** (см. 1.4.2): `intervention/image`, `intervention/image-laravel`, `pbmedia/laravel-ffmpeg`, `spatie/laravel-medialibrary` (обязательно — ADR-0007)
 - [ ] **Опубликовать и настроить** `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`)
 - [ ] **Опубликовать и настроить** `config/laravel-ffmpeg.php` (пути к `ffmpeg`/`ffprobe`)
+- [ ] **Опубликовать** `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007
 - [ ] **Прописать в `.env`** `IMAGE_DRIVER`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*` (см. 1.4.4)
 - [ ] **Пройти чек-лист 1.4.6** — все пункты зелёные
 

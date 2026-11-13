@@ -332,11 +332,13 @@ composer require pawlox/video-thumbnail:^1.0   # опционально: тол�
 # Метаданные (опционально, если нужен расширенный EXIF/IPTC/XMP)
 composer require lychee-org/php-exif:^0.4       # или PHPExif
 
-# Медиа-библиотека (опционально: для управления коллекциями файлов)
+# Медиа-библиотека (обязательно — ADR-0007: файлы и конверсии постов)
 composer require spatie/laravel-medialibrary:^11.0
 ```
 
 > **Важно:** `pbmedia/laravel-ffmpeg` требует установленного `php-ffmpeg/php-ffmpeg` (устанавливается как зависимость) и **системных** `ffmpeg` + `ffprobe`. Пути настраиваются в `.env`: `FFMPEG_PATH=/usr/bin/ffmpeg`, `FFPROBE_PATH=/usr/bin/ffprobe`.
+
+> **Граница с `post_files` (ADR-0007):** `spatie/laravel-medialibrary` отвечает за привязку файлов к моделям, генерацию конверсий и очистку файлов; `post_files` (раздел 4.3) остаётся **источником истины по метаданным** поста (`type`, `disk`, `path`, `width`, `height`, `size`, `crc32`, `metadata`) и единственной таблицей, которую читают `PostResource`/`PostDetailResource`. Один и тот же путь не дублируется в обеих таблицах.
 
 #### 1.4.3. Матрица: тип медиа → библиотека → формат результата
 
@@ -449,9 +451,10 @@ MEDIA_ALLOWED_VIDEO_EXTENSIONS=webm,mp4
 - [ ] `.dockerignore`, `Makefile` (`make up`, `make migrate`, `make test`)
 - [ ] Инициализационный SQL для dev: `CREATE EXTENSION IF NOT EXISTS pg_trgm;`
 - [ ] **Установить системные медиа-зависимости** (см. 1.4.1): `imagemagick`, `ffmpeg`, `libvips`, `libimage-exiftool-perl`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring`
-- [ ] **Установить Composer-пакеты медиа-стека** (см. 1.4.2): `intervention/image`, `intervention/image-laravel`, `pbmedia/laravel-ffmpeg`
+- [ ] **Установить Composer-пакеты медиа-стека** (см. 1.4.2): `intervention/image`, `intervention/image-laravel`, `pbmedia/laravel-ffmpeg`, `spatie/laravel-medialibrary` (обязательно — ADR-0007)
 - [ ] **Опубликовать и настроить** `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`)
 - [ ] **Опубликовать и настроить** `config/laravel-ffmpeg.php` (пути к `ffmpeg`/`ffprobe`)
+- [ ] **Опубликовать** `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007
 - [ ] **Прописать в `.env`** `IMAGE_DRIVER`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*` (см. 1.4.4)
 - [ ] **Пройти чек-лист 1.4.6** — все пункты зелёные
 
@@ -1097,7 +1100,7 @@ settings.update
 - [ ] Видео-посты (WebM/MP4): поддерживать на старте или только изображения/GIF
 - [ ] Лимиты загрузки для ролей
 - [ ] Хостинг (VPS / bare-metal / cloud)
-- [ ] Spatie Media Library: нужна или можно обойтись `Storage` + `PostFile`?
+- [x] Spatie Media Library: **нужна** — ADR-0007 (установка — 1.4.2, Фаза 1). Границы: `media` — файлы и конверсии, `post_files` — метаданные поста
 
 ---
 

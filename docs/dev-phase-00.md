@@ -31,7 +31,7 @@
 
 **Осталось после закрытия (не блокирует старт, отдельные PR):**
 
-- [ ] Правка `TZ_DEVELOPER.md` 1.4.2 + `TZ_AI.md` 1.2: `spatie/laravel-medialibrary` из «опционально» в обязательные (ADR-0007)
+- [x] Правка `TZ_DEVELOPER.md` 1.4.2, 1.1 и раздела 8 + `TZ_AI.md` 1.2 + `docs/ai-phase-01.md`, `docs/dev-phase-01.md`: `spatie/laravel-medialibrary` из «опционально» в обязательные — **сделано 2026-11-13** (ADR-0007)
 - [ ] Правка `TZ_DEVELOPER.md` 6.2 и примеров 11.4: `normalizeName()` — нормализация ввода, в БД подчёркивания (ADR-0010)
 - [ ] Выбор хостинга prod перед Фазой 12 (ADR-0015)
 
