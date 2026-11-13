@@ -14,7 +14,7 @@
 - [x] Создать layout `resources/js/layouts/AppLayout.svelte` (шапка, контент, футер) — стартер создал его как обёртку над `layouts/app/AppSidebarLayout.svelte` (sidebar-шелл, решение Фазы 1); добавлен футер с `© {year} {app_name}`
 - [x] Создать тестовую Inertia-страницу `pages/Dashboard.svelte` — уже есть в starter kit (заглушка на `PlaceholderPattern`)
 - [x] Проверить рендеринг Svelte через Inertia на `/` — маршрут `/` (name `home`) рендерит `Dashboard`; покрыто тестом `tests/Feature/ExampleTest.php` (`assertInertia()->component('Dashboard')`). Живая проверка в браузере — после подключения PostgreSQL (см. 1.2)
-- [ ] Убедиться, что `composer run dev` (из starter kit) запускает Vite + PHP-сервер — ждёт PostgreSQL: `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` в `.env` указывают на `database`
+- [x] Убедиться, что `composer run dev` (из starter kit) запускает Vite + PHP-сервер — поднимает `artisan serve` (8000), `npm run dev` (Vite+ 1.4.0, 5173), `reverb:start` (8080) и `horizon`; Horizon локально падает с «The PHP Redis extension is not installed» (нет `phpredis`, на Windows Horizon не работает) — ожидаемо
 
 **Отклонения от starter kit (по ADR):**
 - **Passkeys выключены** (ADR-0012): `Features::passkeys(...)` убран из `config/fortify.php`, удалены passkey-UI и маршрут `.well-known/passkey-endpoints`, из `SecurityController` убраны props `canManagePasskeys`/`passkeys`; таблица `passkeys` в миграциях **сохранена** — тест `tests/Feature/Auth/PasskeysDisabledTest.php`.
@@ -24,27 +24,33 @@
 **Приёмка:** `/` рендерит Svelte-компонент через Inertia; `npm run dev` и `npm run build` работают; TypeScript компилируется без ошибок.
 
 ### 1.2. Базовая инфраструктура
-- [ ] Создать `.env.example` с параметрами PostgreSQL, Redis и медиа-стека
-- [ ] Создать `docker-compose.yml` (app, **postgres:16**, redis:7 — по инструкции разработчика)
-- [ ] Настроить `config/database.php` для PostgreSQL (pgsql-драйвер)
-- [ ] Настроить `config/broadcasting.php` (Reverb — заглушка)
-- [ ] Настроить `config/filesystems.php`: диск `media` (`storage/app/media`)
-- [ ] Создать директории `storage/app/media/{originals,previews,samples,frames}`
-- [ ] Установить `spatie/laravel-permission` (`^8.3`) и опубликовать конфиг
-- [ ] Установить `laravel/horizon` (`^5.48`)
-- [ ] Установить `laravel/reverb` (`^1.11`)
-- [ ] Установить `laravel/sanctum` (`^4.3`)
-- [ ] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом
-- [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
-- [ ] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
-  - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика)
-  - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)
-  - [ ] Опубликовать `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`)
-  - [ ] Опубликовать `config/laravel-ffmpeg.php` (пути к `ffmpeg`/`ffprobe`)
-  - [ ] Опубликовать `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007
-  - [ ] Прописать в `.env`: `IMAGE_DRIVER=imagick`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*`
+- [x] Создать `.env.example` с параметрами PostgreSQL, Redis и медиа-стека — целевые драйверы (`SESSION/CACHE/QUEUE=redis`, `BROADCAST=reverb`), блок медиа (1.4.4), `APP_NAME=Moebooru`, `APP_LOCALE=ru`
+- [x] Создать `docker-compose.yml` (**postgres:16**, redis:7) — только БД и Redis; порт PostgreSQL проброшен на **5433** (локальный PG занимает 5432); сервисы app/nginx/reverb/horizon и Dockerfile — зона разработчика
+- [x] Настроить `config/database.php` для PostgreSQL (pgsql-драйвер) — `DB_CONNECTION=pgsql`, БД `moebooru_develop` создана, миграции применены
+- [x] Настроить `config/broadcasting.php` (Reverb — заглушка) — `laravel/reverb` установлен, соединение `reverb` есть; в `.env.example` `BROADCAST_CONNECTION=reverb`, локально `log` до запуска сервера Reverb (Фаза 5, разработчик)
+- [x] Настроить `config/filesystems.php`: диск `media` (`storage/app/media`, `visibility: private`)
+- [x] Создать директории `storage/app/media/{originals,previews,samples,frames}` (+ `.gitignore` в каждой: каталоги в git, файлы — нет)
+- [x] Установить `spatie/laravel-permission` (8.5.0) и опубликовать конфиг + миграцию таблиц ролей
+- [x] Установить `laravel/horizon` (5.51.0) — на Windows потребовались заглушки `ext-posix`/`ext-pcntl` в `composer.json` (`config.platform`); `config/horizon.php` и `app/Providers/HorizonServiceProvider.php` опубликованы, провайдер зарегистрирован в `bootstrap/providers.php`; сам Horizon работает только в Linux/Docker
+- [x] Установить `laravel/reverb` (1.13.0)
+- [x] Установить `laravel/sanctum` (4.4.0) — конфиг + миграция `personal_access_tokens`
+- [x] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом — 1.42.0
+- [x] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
+- [x] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
+  - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика) — **зона разработчика**; локально включён `exif` (DLL был в сборке PHP), `imagick` в winget-сборке отсутствует, `ffmpeg` не установлен
+  - [x] Composer: `intervention/image` (4.4.1), `intervention/image-laravel` (4.1.1), `pbmedia/laravel-ffmpeg` (8.9.0), `spatie/laravel-medialibrary` (11.23.13) — обязательно, ADR-0007
+  - [x] Опубликовать `config/intervention-image.php` — драйвер Imagick, `decodeAnimation: true`, `autoOrientation: true`, `strip: false`; **важно:** v4 принимает только FQCN драйвера, поэтому `IMAGE_DRIVER` из `.env` маппится в класс (`imagick` → `Intervention\Image\Drivers\Imagick\Driver`)
+  - [x] Опубликовать `config/laravel-ffmpeg.php` — `FFMPEG_PATH` / `FFPROBE_PATH`, `threads: 12`, `timeout: 3600`
+  - [x] Опубликовать `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007 (стоп-вопрос перед Фазой 3)
+  - [x] Прописать в `.env`: `IMAGE_DRIVER=imagick`, `FFMPEG_PATH`, `FFPROBE_PATH`, `MEDIA_*`
+- [x] Тесты переведены на PostgreSQL: БД `moebooru_develop_test`, `phpunit.xml` → `pgsql`; неиспользуемый `database/database.sqlite` удалён
 
-**Приёмка:** `php artisan migrate` создаёт стандартные таблицы Laravel + spatie + sanctum в PostgreSQL. `docker compose up` поднимает окружение. Чек-лист 1.4.6 `TZ_DEVELOPER.md` — все пункты зелёные.
+**Приёмка:** `php artisan migrate` создаёт стандартные таблицы Laravel + spatie + sanctum (+ `media`, `passkeys`) в PostgreSQL — **выполнено**. `docker compose up` поднимает окружение и чек-лист 1.4.6 — **зона разработчика** (демон Docker не запущен, медиа-зависимости и Dockerfile — его зона).
+
+**Отклонения, зафиксированные при выполнении:**
+- `intervention/image-laravel` — `^4.0` (в ТЗ `^1.0`, эта версия требует Laravel 10); поправлены `TZ_DEVELOPER.md` 1.4.2 и `TZ_AI.md` 1.2.
+- `laravel/horizon` — заглушки `config.platform` для `ext-posix`/`ext-pcntl` (Windows); примечание добавлено в `TZ_AI.md` 1.2.
+- `IMAGE_DRIVER=imagick` в `.env` — алиас; маппинг в FQCN живёт в `config/intervention-image.php`, потому что Intervention Image v4 не принимает строку.
 
 ### 1.3. Локализация (каркас)
 - [ ] Создать `lang/ru/` и `lang/en/`

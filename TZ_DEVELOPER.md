@@ -320,7 +320,7 @@ extension=mbstring.so
 # Основной стек изображений (Laravel 13 уже включает фасад Image,
 # но библиотека должна быть установлена явно для расширенных операций)
 composer require intervention/image:^4.0
-composer require intervention/image-laravel:^1.0
+composer require intervention/image-laravel:^4.0
 
 # Анимации (GIF, анимированный WebP) — часть Intervention Image v4,
 # отдельный пакет не требуется: driver-imagick поддерживает анимации «из коробки»

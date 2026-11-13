@@ -1,0 +1,46 @@
+# docker-compose.yml — инфраструктура для локальной разработки (AI-Фаза 1, п. 1.2).
+#
+# Здесь только БД и Redis. Сервисы app/nginx/reverb/horizon и Dockerfile с медиа-зависимостями
+# (imagick, ffmpeg, libvips) — зона разработчика: TZ_DEVELOPER.md 1.4.1, docs/dev-phase-01.md.
+#
+# ВНИМАНИЕ по портам: на этой машине локальный PostgreSQL слушает 5432, поэтому контейнер
+# проброшен на 5433. Если работаете через Docker, в .env поставьте DB_PORT=5433
+# и DB_USERNAME=moebooru / DB_PASSWORD=secret.
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: moebooru-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: moebooru_develop
+      POSTGRES_USER: moebooru
+      POSTGRES_PASSWORD: secret
+    ports:
+      - '5433:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U moebooru -d moebooru_develop']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7
+    container_name: moebooru-redis
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres-data:
+  redis-data:

@@ -185,14 +185,14 @@ public function store(Request $request)
 - [ ] Настроить `config/filesystems.php`: диск `media` (`storage/app/media`)
 - [ ] Создать директории `storage/app/media/{originals,previews,samples,frames}`
 - [ ] Установить `spatie/laravel-permission` (`^8.3`) и опубликовать конфиг
-- [ ] Установить `laravel/horizon` (`^5.48`)
+- [ ] Установить `laravel/horizon` (`^5.48`) — на Windows нужны заглушки `ext-posix`/`ext-pcntl` в `composer.json` (`config.platform`), сам Horizon работает только в Linux/Docker
 - [ ] Установить `laravel/reverb` (`^1.11`)
 - [ ] Установить `laravel/sanctum` (`^4.3`)
 - [ ] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом
 - [ ] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
 - [ ] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
   - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика)
-  - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^1.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)
+  - [ ] Composer: `intervention/image:^4.0`, `intervention/image-laravel:^4.0`, `pbmedia/laravel-ffmpeg:^8.0`, `spatie/laravel-medialibrary:^11.0` (обязательно — ADR-0007)
   - [ ] Опубликовать `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`)
   - [ ] Опубликовать `config/laravel-ffmpeg.php` (пути к `ffmpeg`/`ffprobe`)
   - [ ] Опубликовать `config/media-library.php` и выполнить миграции пакета (таблица `media`); границы с `post_files` — по ADR-0007

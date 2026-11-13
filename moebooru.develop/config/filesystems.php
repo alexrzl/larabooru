@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Медиа имиджборда: originals / previews / samples / frames (ADR-0005, TZ_DEVELOPER.md 1.4, 3.3).
+        // Раздача — через эндпоинт GET /media/{path}, а не напрямую из public/.
+        'media' => [
+            'driver' => 'local',
+            'root' => storage_path('app/media'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

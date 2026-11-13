@@ -18,7 +18,8 @@ node_modules/
 composer.phar
 
 # --- Пользовательские медиа (см. docs/adr/0005-file-storage-local-disk.md) -----
-/moebooru.develop/storage/app/media/
+# Содержимое storage/app/media игнорируется собственными .gitignore внутри проекта;
+# сами каталоги (originals/previews/samples/frames) остаются в репозитории.
 
 # --- Сборка фронтенда ---------------------------------------------------------
 /moebooru.develop/public/build/
