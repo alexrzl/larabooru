@@ -63,26 +63,22 @@ COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 # ------------------------------------------------------------------------------
 # assets: сборка фронтенда (Vite + Svelte)
 #
-# Нужен и PHP: vite-плагин @laravel/vite-plugin-wayfinder при сборке выполняет
-# `php artisan wayfinder:generate --with-form` (генерация TS-типов маршрутов).
+# FROM base — нужны PHP-расширения медиа-стека (ext-exif и др.), иначе
+# `composer install` не проходит по platform-требованиям.
+# PHP нужен и потому, что vite-плагин @laravel/vite-plugin-wayfinder при сборке
+# выполняет `php artisan wayfinder:generate --with-form`.
 # ------------------------------------------------------------------------------
-FROM php:8.4-cli-bookworm AS assets
+FROM base AS assets
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git \
-        unzip \
-        libpq-dev \
         curl \
         ca-certificates \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
-    && docker-php-ext-install -j"$(nproc)" pdo_pgsql \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
-
-WORKDIR /app
+WORKDIR /var/www/html
 
 # vendor нужен, чтобы работал `php artisan wayfinder:generate`
 COPY composer.json composer.lock ./
