@@ -1,9 +1,31 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-13** (Фаза 0 закрыта, репозиторий инициализирован и запушен, правки мастер-документов по ADR-0007 и ADR-0010 внесены).
+> Последнее обновление: **2026-11-13, конец дня.** Закрыты **Фаза 0**, **Фаза 1 разработчика** и **AI-Фаза 1**. Всё закоммичено и запушено (`main` = `origin/main`).
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
+
+## Итог дня 2026-11-13 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| Фаза 0 | закрыта: 17 ADR в `docs/adr/`, `docs/props-contract.md`, формат псевдокода |
+| AI-Фаза 1 | закрыта: Laravel 13.42 + Svelte starter kit, пакеты инфраструктуры и медиа-стека, локализация ru/en, Passkeys выключены (ADR-0012) |
+| Фаза 1 разработчика | закрыта: Docker (7 сервисов), CI зелёный (тесты + образ в GHCR), конфиги, Sentry/JSON-логи/`/health` |
+| Проверки на конец дня | `php artisan test` — **54 passed** (196 assertions) · PHPStan level 7 — 0 ошибок · `pint --test` — 84 файла · `svelte-check` — 0 ошибок · `npm run build` — OK · `GET /health` — 200 |
+| Docker | `docker compose up` — 7/7 сервисов; `GET /` → 200 (Inertia, `lang="ru"`); чек-лист 1.4.6 пройден локально и в контейнере |
+| Git | `main` = `origin/main`; последние коммиты: `d44b92e` (Docker-стек), `a3bf26c` (npm) |
+
+**Карта ключевых файлов, созданных/изменённых сегодня** (рабочее дерево чистое, всё в git):
+
+- Документы: `docs/adr/*` (17 ADR + `README.md`), `docs/dev-phase-00.md`, `docs/dev-phase-01.md`, `docs/ai-phase-01.md`, `docs/PROGRESS.md`, `TZ_AI.md`, `TZ_DEVELOPER.md`.
+- Docker: `moebooru.develop/Dockerfile`, `docker-compose.yml`, `.dockerignore`, `Makefile`, `docker/nginx/default.conf`, `docker/php/conf.d/{app,dev,opcache}.ini`, `docker/postgres/init/01-extensions.sql`.
+- CI: `.github/workflows/tests.yml`, `.github/dependabot.yml` (в **корне** репозитория).
+- Конфиги: `config/{app,database,horizon,reverb,sentry,logging,media,media-library,intervention-image,laravel-ffmpeg,filesystems}.php`, `.env.example`, `phpunit.xml`.
+- Код: `app/Http/Controllers/HealthController.php`, `app/Http/Middleware/{SetLocale,HandleInertiaRequests}.php`, `app/Providers/HorizonServiceProvider.php`, `app/Models/User.php` (трейт `HasRoles`).
+- Фронтенд: `resources/js/{stores/locale.ts, composables/useT.ts, types/global.d.ts, app.ts, pages/Dashboard.svelte, layouts/AppLayout.svelte}`.
+- Локализация: `lang/ru/{common,validation,auth,passwords,pagination}.php`, `lang/en/{common,validation,auth,passwords,pagination}.php`.
+- Тесты: `tests/Feature/{HealthCheckTest,LocalizationTest,MediaConfigTest,ExampleTest}.php`, `tests/Feature/Auth/PasskeysDisabledTest.php`.
 
 ## Где мы сейчас
 
@@ -42,7 +64,7 @@
 - [x] **AI-Фаза 1, блок 1.3 «Локализация» (2026-11-13):** `lang/en/*` опубликован, `lang/ru/{common,validation,auth,passwords,pagination}.php` + `lang/en/common.php` (в `validation.php` — все 145 правил); `config/app.php` (`ru`/fallback `en`, `available_locales`); `APP_LOCALE=ru` в `.env`/`.env.example`; `app/Http/Middleware/SetLocale.php` + регистрация перед `HandleInertiaRequests`; shared props `locale` + `translations` (плоский словарь с fallback-локалью); `resources/js/stores/locale.ts` (стор `t`, `$t('key')` в разметке), `resources/js/composables/useT.ts`, типы в `types/global.d.ts`; демонстрация в `Dashboard.svelte`.
 - [x] **AI-Фаза 1 закрыта целиком.** Проверки: `php artisan test` **52 passed** (183 assertions) на PostgreSQL, `npm run build` OK, `svelte-check` 0 ошибок, `pint --test` 80 файлов, живая проверка `/` — 200 + `lang="ru"` + `locale: ru` + `common.welcome` в props.
 - [x] **Фаза 1 разработчика (2026-11-13, по согласованию каждого пункта):**
-  - Docker: `Dockerfile` (стадии base/dev/assets/prod, медиа-зависимости из 1.4.1, Xdebug в dev, OPcache в prod), `docker-compose.yml` (app, nginx, horizon, reverb, vite, postgres:16 на 5433, redis:7), `docker/nginx/default.conf`, `docker/php/conf.d/{app,dev,opcache}.ini`, `docker/postgres/init/01-extensions.sql` (pg_trgm), `.dockerignore`, `Makefile` (+ `make` 4.4.1 локально)
+  - Docker: `Dockerfile` (стадии `base` / `dev` / `prod`; в `dev` — Xdebug и Node 22 для Vite, в `prod` — OPcache и `--no-dev`), `docker-compose.yml` (app, nginx, horizon, reverb, vite, postgres:16 на 5433, redis:7), `docker/nginx/default.conf`, `docker/php/conf.d/{app,dev,opcache}.ini`, `docker/postgres/init/01-extensions.sql` (pg_trgm), `.dockerignore`, `Makefile` (+ `make` 4.4.1 локально)
   - Медиа-стек локально: ImageMagick 7.1.2-34 (winget), php_imagick 3.8.1 (нужный DLL `8.4-ts-vs17-x64` + зависимости ImageMagick рядом с `php.exe`), FFmpeg 9.0.2, ExifTool 13.61; `exif` и `imagick` включены в `php.ini`
   - **Чек-лист 1.4.6 пройден локально:** расширения, AVIF/HEIC, JPG/PNG/GIF/WebP/AVIF → WebP, mp4/webm через FFMpeg (`duration=1 s`), анимированные GIF/WebP (`isAnimated=true`, `sliceAnimation()` → 2 кадра)
   - CI: workflow лежит в **корне репозитория** (`.github/workflows/tests.yml` — GitHub Actions читает только корневой `.github`), шаги выполняются с `working-directory: moebooru.develop`; сервисы postgres:16 + redis:7, шаги Pint → PHPStan (level 7) → Pest (`--coverage --min=70`) → svelte-check → build; job сборки образа (context `moebooru.develop`, стадия prod) с push в GHCR; автодеплой staging — закомментированная заготовка (ADR-0015); `dependabot.yml` тоже в корне (composer/npm → `/moebooru.develop`)
@@ -63,9 +85,12 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts`.
-2. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
-3. Локальный стек: `cd moebooru.develop && make up` (или `docker compose up -d`), приложение — <http://localhost:8000>, Vite — 5173, Reverb — 8080; остановка — `make down`.
+1. **Решения перед стартом (к человеку):**
+   - Dependabot PR: обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
+   - Локальный Docker-стек оставлен запущенным (7 контейнеров). Если не нужен — `cd moebooru.develop && make down` (освободит ~1.3 ГБ ОЗУ).
+2. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts`.
+3. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
+4. Локальный стенд: `cd moebooru.develop && make up` (или `docker compose up -d`), приложение — <http://localhost:8000>, Vite — 5173, Reverb — 8080; остановка — `make down`.
 
 ## Принятые решения (не менять без ADR)
 
@@ -103,19 +128,21 @@
 Скопировать в новую сессию:
 
 ```text
-Прочитай AGENTS.md, docs/PROGRESS.md и docs/dev-phase-01.md.
+Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-02.md.
 Продолжай с раздела «Следующие шаги». Сначала покажи план.
 ```
+
+Если нужен локальный стенд: `cd moebooru.develop && make up` (или `docker compose up -d`) — приложение на <http://localhost:8000>; остановить — `make down`.
 
 Перед завершением вечера: обновить этот файл, отметить чек-лист фазы, сделать `git commit` и `git push` (репозиторий `origin` = <https://github.com/alexrzl/moebooru>).
 
 ## Заметки по окружению (Windows, локальная машина)
 
-- Установлены: Git 2.56, GitHub CLI 2.104 (вход `alexrzl`), Composer 2.11, PHP 8.4.27 (winget), Node 26 + npm, Laravel Installer 5.33, Docker Desktop 27.3 (демон **не запущен**).
+- Установлены: Git 2.56, GitHub CLI 2.104 (вход `alexrzl`), Composer 2.11, PHP 8.4.27 (winget), Node 26 + npm, Laravel Installer 5.33, Docker Desktop 4.99.0 (Engine 29.9.3, **работает**), `make` 4.4.1 (ezwinports).
 - `git`/`gh` не видны в PATH процессов DSH — использовать полные пути или обновлять `$env:Path` из Machine + User.
 - **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла.
 - Локальный PostgreSQL **18.6** слушает `127.0.0.1:5432`: пользователь `raziel`, БД `moebooru_develop` и `moebooru_develop_test`; пароль — только в `.env` (в git не попадает).
-- PHP (winget): `ext-exif` **включён** в `php.ini`; `imagick` (`php_imagick.dll` отсутствует) и `ffmpeg` на хосте нет — зона разработчика/Docker.
+- PHP (winget): включены `ext-exif` и `ext-imagick` (php_imagick 3.8.1), локально поставлены ImageMagick 7.1.2-34, FFmpeg 9.0.2, ExifTool 13.61 — подробности ниже.
 - Horizon на Windows ставится только с заглушками `config.platform` (`ext-posix`, `ext-pcntl`) и локально не запускается — работает в Docker/Linux.
 - `IMAGE_DRIVER` в `.env` — алиас (`imagick`); маппинг в FQCN класса драйвера живёт в `config/intervention-image.php` (Intervention Image v4 не принимает строку).
 - `composer run dev` поднимает 4 процесса: `artisan serve` (8000), `npm run dev` (Vite+, 5173), `reverb:start` (8080) и `horizon`. **Horizon локально падает** — «The PHP Redis extension is not installed» (нет `phpredis`; на Windows Horizon всё равно не работает). Это ожидаемо и не мешает разработке до Фазы 5.

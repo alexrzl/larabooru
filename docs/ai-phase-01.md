@@ -37,7 +37,7 @@
 - [x] Убедиться, что `laravel/fortify` (`^1.38`) уже включён starter kit’ом — 1.42.0
 - [x] Обновить `composer.json`: `laravel/framework: ^13.0`, `laravel/tinker: ^3.0`, `pestphp/pest: ^5.0` (PHPUnit 13 ставится как зависимость Pest — отдельной строкой не требуется)
 - [x] **Установить медиа-зависимости** (см. `TZ_DEVELOPER.md` 1.4):
-  - [ ] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` (через Dockerfile — по инструкции разработчика) — **зона разработчика**; локально включён `exif` (DLL был в сборке PHP), `imagick` в winget-сборке отсутствует, `ffmpeg` не установлен
+  - [x] Системные: `imagemagick`, `ffmpeg`, `libvips`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` — **выполнено на Фазе 1 разработчика**: локально (ImageMagick 7.1.2-34, php_imagick 3.8.1, FFmpeg 9.0.2, ExifTool 13.61, `exif` и `imagick` включены в `php.ini`) и в Dockerfile (`imagemagick`/`ffmpeg`/`libvips`/`exiftool` + `imagick`, `exif`, `fileinfo`, `mbstring`, `gd`, `intl`, `pdo_pgsql`, `zip`, `opcache`, `redis`, `pcntl`, `posix`); проверено чек-листом 1.4.6 локально и внутри контейнера
   - [x] Composer: `intervention/image` (4.4.1), `intervention/image-laravel` (4.1.1), `pbmedia/laravel-ffmpeg` (8.9.0), `spatie/laravel-medialibrary` (11.23.13) — обязательно, ADR-0007
   - [x] Опубликовать `config/intervention-image.php` — драйвер Imagick, `decodeAnimation: true`, `autoOrientation: true`, `strip: false`; **важно:** v4 принимает только FQCN драйвера, поэтому `IMAGE_DRIVER` из `.env` маппится в класс (`imagick` → `Intervention\Image\Drivers\Imagick\Driver`)
   - [x] Опубликовать `config/laravel-ffmpeg.php` — `FFMPEG_PATH` / `FFPROBE_PATH`, `threads: 12`, `timeout: 3600`
