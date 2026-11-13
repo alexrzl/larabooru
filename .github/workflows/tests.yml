@@ -1,15 +1,28 @@
 name: tests
 
+# CI живёт в КОРНЕ репозитория: GitHub Actions читает workflow только из
+# `.github/workflows` на верхнем уровне. Сам проект — во вложенной папке
+# `moebooru.develop`, поэтому все шаги выполняются с working-directory.
 on:
   push:
     branches:
       - main
     tags:
       - 'v*'
+    paths:
+      - 'moebooru.develop/**'
+      - '.github/workflows/tests.yml'
   pull_request:
+    paths:
+      - 'moebooru.develop/**'
+      - '.github/workflows/tests.yml'
 
 permissions:
   contents: read
+
+defaults:
+  run:
+    working-directory: moebooru.develop
 
 jobs:
   tests:
@@ -72,6 +85,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+          cache-dependency-path: moebooru.develop/package-lock.json
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -134,7 +148,8 @@ jobs:
       - name: Build and push (prod stage)
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: moebooru.develop
+          file: moebooru.develop/Dockerfile
           target: prod
           push: true
           tags: |
