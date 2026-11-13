@@ -22,7 +22,7 @@
 - [x] **Пройти чек-лист 1.4.6** — локально все пункты зелёные (расширения, версии, AVIF/HEIC, JPG/PNG/GIF/WebP/AVIF → WebP, mp4/webm через FFMpeg, анимации GIF/WebP с извлечением кадров). Осталось: сборка Docker-образа и проверка бинарников внутри контейнера (ждёт Docker Desktop)
 
 #### 1.2. CI/CD
-- [x] GitHub Actions (GitLab CI не используется): Pint, PHPStan level 6+ (**level 7**), Pest, TypeScript check (`svelte-check`), Vite build — `.github/workflows/tests.yml` переписан: сервисы `postgres:16` + `redis:7`, отдельная тестовая БД, шаги Pint → PHPStan → Pest → svelte-check → build
+- [x] GitHub Actions (GitLab CI не используется): Pint, PHPStan level 6+ (**level 7**), Pest, TypeScript check (`svelte-check`), Vite build — workflow лежит в **корне репозитория** (`.github/workflows/tests.yml`: GitHub Actions читает только корневой `.github`, проект — во вложенной папке, поэтому все шаги с `working-directory: moebooru.develop`), сервисы `postgres:16` + `redis:7`, отдельная тестовая БД, порядок: Pint → PHPStan → Pest → svelte-check → build
 - [x] Покрытие (`--coverage --min=70`) — в CI-шаге Pest (`coverage: xdebug` в setup-php)
 - [x] Сборка Docker-образа и пуш в registry (master) — job `docker`: сборка стадии `prod` + push в **GHCR** (`ghcr.io/alexrzl/moebooru`) на push в `main` и по тегам `v*`
 - [x] Автодеплой на staging (по тегу/ветке) — **заготовка** (job закомментирован): хостинг ещё не выбран (ADR-0015), включим на Фазе 12

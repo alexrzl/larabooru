@@ -62,18 +62,39 @@ COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 
 # ------------------------------------------------------------------------------
 # assets: сборка фронтенда (Vite + Svelte)
+#
+# Нужен и PHP: vite-плагин @laravel/vite-plugin-wayfinder при сборке выполняет
+# `php artisan wayfinder:generate --with-form` (генерация TS-типов маршрутов).
 # ------------------------------------------------------------------------------
-FROM node:22-bookworm-slim AS assets
+FROM php:8.4-cli-bookworm AS assets
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        unzip \
+        libpq-dev \
+        curl \
+        ca-certificates \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && docker-php-ext-install -j"$(nproc)" pdo_pgsql \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci
+# vendor нужен, чтобы работал `php artisan wayfinder:generate`
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --no-autoloader
 
-COPY vite.config.ts svelte.config.js tsconfig.json components.json ./
-COPY resources ./resources
-COPY public ./public
-RUN npm run build
+COPY . .
+
+RUN cp .env.example .env \
+    && php artisan key:generate --ansi \
+    && composer dump-autoload --no-interaction \
+    && npm ci \
+    && npm run build
 
 # ------------------------------------------------------------------------------
 # prod: без Xdebug, только production-зависимости
