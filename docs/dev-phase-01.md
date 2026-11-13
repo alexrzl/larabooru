@@ -23,8 +23,8 @@
 
 #### 1.2. CI/CD
 - [x] GitHub Actions (GitLab CI не используется): Pint, PHPStan level 6+ (**level 7**), Pest, TypeScript check (`svelte-check`), Vite build — workflow лежит в **корне репозитория** (`.github/workflows/tests.yml`: GitHub Actions читает только корневой `.github`, проект — во вложенной папке, поэтому все шаги с `working-directory: moebooru.develop`), сервисы `postgres:16` + `redis:7`, отдельная тестовая БД, порядок: Pint → PHPStan → Pest → svelte-check → build
-- [x] Покрытие (`--coverage --min=70`) — в CI-шаге Pest (`coverage: xdebug` в setup-php)
-- [x] Сборка Docker-образа и пуш в registry (master) — job `docker`: сборка стадии `prod` + push в **GHCR** (`ghcr.io/alexrzl/moebooru`) на push в `main` и по тегам `v*`
+- [x] Покрытие (`--coverage --min=70`) — в CI-шаге Pest (`coverage: xdebug` в setup-php); первый прогон — **зелёный** (2026-11-13)
+- [x] Сборка Docker-образа и пуш в registry (master) — job `docker`: сборка стадии `prod` + push в **GHCR** (`ghcr.io/alexrzl/moebooru`) на push в `main` и по тегам `v*`; первый прогон — **зелёный**, образ запушен
 - [x] Автодеплой на staging (по тегу/ветке) — **заготовка** (job закомментирован): хостинг ещё не выбран (ADR-0015), включим на Фазе 12
 
 #### 1.3. Конфигурация (Laravel 13: без Kernel, всё в `bootstrap/app.php`)
@@ -44,7 +44,9 @@
 - [x] Health-check `/health` (PostgreSQL `SELECT 1`, Redis ping, диск, очередь) — `HealthController`: 200/503, JSON со всеми проверками; Redis проверяется только если реально используется; тесты `tests/Feature/HealthCheckTest.php` + живая проверка (200, `status: ok`)
 - [x] Horizon dashboard (защищён `auth` + `role:admin`) — Gate `viewHorizon` в `HorizonServiceProvider` (роль `admin` через spatie; в `local` — любой авторизованный, пока нет сидера ролей); `User` получил трейт `HasRoles`
 
-**Приёмка фазы 1:** `docker compose up` поднимает всё — ⏳ **ждёт Docker Desktop** (движок не стартует); `make test` зелёный в CI — ⏳ проверим на первом push; health-check 200 — ✅; чек-лист 1.4.6 пройден — ✅ (локально).
+**Приёмка фазы 1:** `docker compose up` поднимает всё — ⏳ **ждёт Docker Desktop** (движок не стартует); `make test` зелёный в CI — ✅ (оба джоба зелёные 2026-11-13); health-check 200 — ✅; чек-лист 1.4.6 пройден — ✅ (локально).
+
+**Особенности CI, которые пришлось решить:** (1) workflow должен лежать в **корне** репозитория, а не во вложенной папке проекта; (2) фронтенд собирается **до** сборки образа — vite-плагин Wayfinder вызывает `php artisan wayfinder:generate` и требует PHP+vendor (внутри Docker-стадии это работало нестабильно); (3) в образе `mbstring`/`fileinfo` уже есть, а для `pecl install imagick` нужны `libmagickwand-dev` и `pkg-config`.
 
 **Изменения в ТЗ по итогам фазы:** API Intervention Image в `TZ_DEVELOPER.md` 1.4.6 и ADR-0006/0017 приведён к v4 (`decodePath()`, `encodeUsingFormat(Format::WEBP)`; `fromPath()`/`make()`/`toWebp()` не существуют), `TZ_AI.md` 0.5 — то же.
 
