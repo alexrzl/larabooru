@@ -132,8 +132,9 @@ services:
     working_dir: /var/www/html
     # Vite dev-сервер запускается в том же dev-образе, что и app: vite-плагин
     # Wayfinder выполняет `php artisan wayfinder:generate` и требует PHP
-    # с расширениями медиа-стека.
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    # с расширениями медиа-стека. `npm ci` (не install) — чтобы контейнер
+    # не переписывал package-lock.json на хосте.
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     ports:
       - '5173:5173'
     volumes:
