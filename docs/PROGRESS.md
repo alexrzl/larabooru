@@ -1,9 +1,26 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-13, конец дня.** Закрыты **Фаза 0**, **Фаза 1 разработчика** и **AI-Фаза 1**. Всё закоммичено и запушено (`main` = `origin/main`).
+> Последнее обновление: **2026-11-14, конец дня.** Закрыты **Фазы 0–3 разработчика** и **AI-Фазы 1–3**. Всё закоммичено и запушено (`main` = `origin/main`).
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
+
+## Итог дня 2026-11-14 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| AI-Фаза 2 (миграции) | закрыта: 46 миграций в 4 батча, схема по разделу 4 |
+| Фаза 2 разработчика | закрыта: auth (2.1), RBAC (2.2), Inertia-props (2.3), 12 Policies + `#[Authorize]` |
+| AI-Фаза 3 (модели) | закрыта: 31 модель в 4 батча, 39 тестов |
+| Фаза 3 разработчика (медиа) | закрыта: сервисы, очередь, хранение/раздача, UI загрузки; ADR-0019/0020 |
+| Ручная проверка в Docker | изображение 1080×1080 и видео 2560×1440 загружены через UI и обработаны: `active`, `original/preview/sample`; `/media/...` → 200 |
+| Проверки на конец дня | `php artisan test` — **161 passed** (618 assertions) · PHPStan 0 · `pint --test` 256 файлов · `svelte-check` 0/0 · `npm run build` OK |
+| Docker | 6 сервисов Up (postgres/redis healthy), Vite остановлен (собранные ассеты), `public/hot` удалён |
+| Git | `main` = `origin/main`; последние коммиты: `dd5839f`, `f0353f6`, `1f6e523`, `25220c0`, `99e4aea` |
+
+**Найдено и исправлено при ручной проверке (3 бага):** видео уходило в image-job (`ImageDecoderException`); в контейнере использовались Windows-пути ffmpeg (`ExecutableNotFoundException`); Horizon создавал файлы с umask 077 (нечитаемы php-fpm) + `Storage::disk()->response()` падал на `fpassthru(null)`.
+
+**Ключевые файлы дня:** `app/Services/{ImageProcessing,Media}/*`, `app/Jobs/*`, `app/Http/Controllers/{PostController,MediaController}.php`, `app/Policies/*` (12), `app/Models/*` (31), `database/migrations/*` (46), `resources/js/pages/posts/Create.svelte`, `resources/js/components/posts/UploadZone.svelte`, `docker-compose.yml`, `vite.config.ts`, `docs/adr/0018–0020`.
 
 ## Итог дня 2026-11-13 (коротко)
 
@@ -33,7 +50,7 @@
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0, 1, 2 — закрыты; Фаза 3 (медиа) — закрыта 2026-11-14** |
 | AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель); следующая — AI-Фаза 4 |
-| Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
+| Статус            | Docker-стек запущен (6 сервисов, Vite остановлен — собранные ассеты); загрузка изображений и видео проверена вручную |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -105,7 +122,9 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **Фаза 3 разработчика (медиа) закрыта 2026-11-14**, как и Фазы 0–2 и AI-Фаза 3.
+Недоделок нет: **Фазы 0–3 разработчика и AI-Фазы 1–3 закрыты** (2026-11-14).
+
+**Локальный Docker-стек запущен:** 6 сервисов (postgres/redis healthy, app, nginx, horizon, reverb); Vite остановлен — фронтенд на собранных ассетах (`public/hot` удалён). Приложение: <http://localhost:8000>, вход `test@example.com` / `password`. Остановить: `cd moebooru.develop && docker compose down`.
 
 **Фаза 3 — итог:** сервисы (`ImageService`, `VideoService`, `MediaPathGenerator`, правила файлов), очередь (`ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` + уведомления), раздача (`MediaController`, `MediaStorage`), UI загрузки (`posts/Create` + `UploadZone`). Проверки на закрытии: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
 
@@ -175,13 +194,13 @@
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
 - [x] ~~**Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files`~~ — **решено 2026-11-14: ADR-0019** (вариант A: коллекции на `Post`, превью/сэмпл — конверсии пакета, кадры/видео — сервисы, путь только в `post_files.path`, кастомный `PathGenerator`)
-- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `make up`, когда понадобится.
+- [ ] Docker-стек **запущен** (6 сервисов) — если не нужен, остановить: `cd moebooru.develop && docker compose down`.
 
 ## Следующие шаги
 
 1. **AI-Фаза 4 — Factories и Seeders** (`docs/ai-phase-04.md`): сидеры контента для локальной разработки (модели и фабрики уже есть).
 2. **Фаза 4 разработчика — поиск и кэширование** (`docs/dev-phase-04.md`): реализация `update_*_search_vector()` (заготовки из AI-Фазы 2), scope `Tag::search`, кэш.
-3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
+3. Решения к человеку: Dependabot PR; Docker-стек сейчас запущен — остановить `docker compose down`, если не нужен.
 
 ## Принятые решения (не менять без ADR)
 

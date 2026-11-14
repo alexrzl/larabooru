@@ -55,6 +55,8 @@
 
 **Приёмка фазы 3:** ✅ JPG/PNG/GIF/WebP/AVIF/HEIC — поддержка подтверждена (AVIF/HEIC — Imagick-делегаты, чек-лист 1.4.6; AVIF в автотесте не используется: локальный php_imagick падает при кодировании), превью/сэмпл генерируются (Media Library), дедуп по MD5 (уникальный `posts.md5`), `/media/{path}` раздаёт файлы с учётом видимости, `tags_array`/`tags_string` заполняются; WebM/MP4 — thumbnail и WebM-транскод (VP9 720p CRF 32) в очереди `video`.
 
+> **Ручная проверка в Docker (2026-11-14):** изображение 1080×1080 и видео 2560×1440 загружены через UI, обработаны Horizon (`status=active`, `original/preview/sample`), `/media/...` отдаёт 200 с корректными Content-Type. По ходу исправлено три бага: видео уходило в `ProcessUploadedPostJob` (теперь `ProcessUploadedVideoJob`); в контейнере использовались Windows-пути ffmpeg (добавлены `FFMPEG_PATH`/`FFPROBE_PATH` в compose); Horizon создавал файлы с umask 077 (нечитаемы php-fpm) — добавлен `umask 022`, а `MediaController` отдаёт файлы через `response()->file()`.
+
 **Итог фазы 3:** `php artisan test` — **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
 
 ---
