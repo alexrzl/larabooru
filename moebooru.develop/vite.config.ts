@@ -37,6 +37,14 @@ export default defineConfig({
         // Без явного origin Laravel пишет в public/hot адрес 0.0.0.0:5173,
         // который браузер не открывает — страница остаётся пустой.
         origin: 'http://localhost:5173',
+        // Страницу открывают и как localhost:8000, и как 127.0.0.1:8000 —
+        // оба origin должны быть разрешены, иначе браузер режет ассеты с Vite.
+        cors: {
+            origin: [
+                'http://localhost:8000',
+                'http://127.0.0.1:8000',
+            ],
+        },
         hmr: {
             host: 'localhost',
         },
