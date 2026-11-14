@@ -48,29 +48,29 @@
 
 > **Отклонения/уточнения батча B:** `posts.created_at/updated_at` созданы через `timestamps()` (nullable в Laravel, в 4.2 указано `not null`); добавлен индекс `posts(parent_id)` (в 4.5 не указан, нужен для self-FK); у `post_files` поля `width/height/size/crc32/metadata` nullable; GIN на `post_tag_histories.tags_before/tags_after` не создан (4.1 упоминает массивы с GIN, но чек-лист 4.5 их не требует).
 
-### 2.4. Художники
-- [ ] `artists` (`id`, `ulid`, `name`, `alias_id`, `group_id`, `updater_id`, timestamps)
-- [ ] `artist_urls` (`id`, `artist_id`, `url`, `normalized_url`)
+### 2.4. Художники ✅ (2026-11-14)
+- [x] `artists` (`id`, `ulid`, `name`, `alias_id`, `group_id`, `updater_id`, timestamps) — `alias_id` и `group_id` — self-FK на `artists(id)` `SET NULL` (согласовано), `updater_id` → users `SET NULL`, индекс `name`
+- [x] `artist_urls` (`id`, `artist_id`, `url`, `normalized_url`) — FK cascade, `url` — text, индекс `normalized_url`
 
-### 2.5. Комментарии и форум
-- [ ] `comments` (`id`, `ulid`, `post_id`, `user_id`, `body`, `ip_addr`, `is_spam`, `search_vector` tsvector, `created_at`)
-  - [ ] GIN-индекс на `search_vector`
-- [ ] `comment_fragments` (`id`, `comment_id`, `source_lang`, `target_lang`, `body`)
-- [ ] `forum_topics` (`id`, `ulid`, `title`, `creator_id`, `is_sticky`, `is_locked`, `response_count`, `search_vector` tsvector, `created_at`)
-  - [ ] GIN-индекс на `search_vector`
-- [ ] `forum_posts` (`id`, `ulid`, `topic_id`, `parent_id`, `creator_id`, `body`, `search_vector` tsvector, `created_at`)
-  - [ ] GIN-индекс на `search_vector`
+### 2.5. Комментарии и форум ✅ (2026-11-14)
+- [x] `comments` (`id`, `ulid`, `post_id`, `user_id`, `body`, `ip_addr`, `is_spam`, `search_vector` tsvector, `created_at`) — append-only, FK `post_id` cascade / `user_id` set null, индекс `(post_id, created_at)`
+  - [x] GIN-индекс на `search_vector`
+- [x] `comment_fragments` (`id`, `comment_id`, `source_lang`, `target_lang`, `body`) — FK cascade, индекс `(comment_id, target_lang)`
+- [x] `forum_topics` (`id`, `ulid`, `title`, `creator_id`, `is_sticky`, `is_locked`, `response_count`, `search_vector` tsvector, `created_at`) — индекс `(is_sticky, created_at)`
+  - [x] GIN-индекс на `search_vector`
+- [x] `forum_posts` (`id`, `ulid`, `topic_id`, `parent_id`, `creator_id`, `body`, `search_vector` tsvector, `created_at`) — self-FK `parent_id` set null, индекс `(topic_id, created_at)`
+  - [x] GIN-индекс на `search_vector`
 
-### 2.6. Пулы
-- [ ] `pools` (`id`, `ulid`, `name`, `description`, `user_id`, `is_public`, `post_count`, `search_vector` tsvector, timestamps)
-  - [ ] GIN-индекс на `search_vector`
-- [ ] `pool_post` (`id`, `pool_id`, `post_id`, `sequence`, unique(pool_id, post_id))
+### 2.6. Пулы ✅ (2026-11-14)
+- [x] `pools` (`id`, `ulid`, `name`, `description`, `user_id`, `is_public`, `post_count`, `search_vector` tsvector, timestamps) — `is_public` default true, индекс `name`
+  - [x] GIN-индекс на `search_vector`
+- [x] `pool_post` (`id`, `pool_id`, `post_id`, `sequence`, unique(pool_id, post_id)) — плюс индексы `(pool_id, sequence)` и `post_id`
 
-### 2.7. Заметки
-- [ ] `notes` (`id`, `ulid`, `post_id`, `user_id`, `version`, `is_active`, `type`, `geometry` jsonb, `body`, `search_vector` tsvector, timestamps)
-  - [ ] GIN-индекс на `geometry` (jsonb_path_ops)
-  - [ ] GIN-индекс на `search_vector`
-- [ ] `note_versions` (`id`, `note_id`, `version`, `user_id`, `geometry` jsonb, `body`, `ip_addr`, `created_at`)
+### 2.7. Заметки ✅ (2026-11-14)
+- [x] `notes` (`id`, `ulid`, `post_id`, `user_id`, `version`, `is_active`, `type`, `geometry` jsonb, `body`, `search_vector` tsvector, timestamps) — CHECK `type IN (rectangle|point|polygon|link)` (ADR-0011), индекс `(post_id, is_active)`
+  - [x] GIN-индекс на `geometry` (jsonb_path_ops)
+  - [x] GIN-индекс на `search_vector`
+- [x] `note_versions` (`id`, `note_id`, `version`, `user_id`, `geometry` jsonb, `body`, `ip_addr`, `created_at`) — append-only, FK cascade / set null, индекс `(note_id, version)`
 
 ### 2.8. DMail
 - [ ] `dmail_threads` (`id`, `ulid`, `subject`, `creator_id`, `created_at`)
