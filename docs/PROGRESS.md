@@ -104,7 +104,13 @@
 
 - ✅ **Предусловие (2026-11-14): ADR-0019 + ADR-0020.** Границы Media Library ↔ `post_files` (вариант A) и видимость постов: миграция `2026_11_14_160000_add_visibility_to_posts_table` (`posts.visibility` + CHECK + индекс `(visibility, status)`), константы `Post::VISIBILITY_*`, `Post::scopeListed()`, `PostPolicy::view()` (private — автор/стафф), фабричные состояния `unlisted()`/`private()`, ТЗ 4.2 дополнено.
   - Проверки: **135 passed** (505 assertions), PHPStan 0, `pint --test` 228 файлов, `migrate:fresh --seed` ✓.
-- ⏳ **Блок 3.1** — `MediaPathGenerator`, `Post implements HasMedia` (коллекции/конверсии), `ImageService` (`process`, `extractFrames`, анимированный sample), `VideoService` (process, thumbnail, WebM VP9 720p CRF 32), DTO, `ImageFileRule`/`VideoFileRule`.
+- ✅ **Блок 3.1 (2026-11-14)** — сервисы и интеграция Media Library:
+  - `app/Services/Media/MediaPathGenerator.php` (`originals/{Y}/{m}/`, `frames/{md5}/`, `previews/{md5}/`, `responsive/`) + `config/media-library.php` (диск `media`, кастомный PathGenerator);
+  - `Post` теперь `implements HasMedia` + `InteractsWithMedia`: коллекции `original` (singleFile) / `frames`, конверсии `preview` 200×200 и `sample` 1500×1500 (WebP, `nonQueued`);
+  - `Services/ImageProcessing/ImageService.php` — `process()` → `ImageData`, `extractFrames()` (WebP-кадры), `generateAnimatedSample()`; `VideoService.php` — `process()` → `VideoData`, `generateThumbnail()`, `transcodeToWebm()`; `Formats/WebmVp9Format` (VP9, CRF 32, 720p, `-an`);
+  - DTO `App/DTO/{ImageData,VideoData}.php`; правила `App/Rules/{ImageFileRule,VideoFileRule}.php`;
+  - тесты `tests/Feature/Media/{ImageServiceTest,MediaPathTest,VideoFormatTest}.php` (6).
+  - Проверки: **141 passed** (536 assertions), PHPStan 0, `pint --test` 239 файлов.
 - ⏳ **Блок 3.2** — jobs `ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` (+ `#[Tries(3)]`, `#[MaxExceptions(3)]`, уведомление админу, `job_tasks.status`).
 - ⏳ **Блок 3.3** — дедуп по MD5, endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
 - ⏳ **Блок 3.4** — `pages/posts/Create.svelte`, `UploadZone.svelte`, прогресс через `useForm`.

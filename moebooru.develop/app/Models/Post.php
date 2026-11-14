@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /**
  * Пост — эталонная модель (TZ_DEVELOPER.md 4.2, docs/ai-phase-03.md).
@@ -25,10 +28,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'rating', 'status', 'visibility', 'parent_id', 'has_children', 'score', 'favorites_count',
     'is_warehoused', 'tags_string', 'tags_array', 'frames_count',
 ])]
-class Post extends Model
+class Post extends Model implements HasMedia
 {
     /** @use HasFactory<PostFactory> */
-    use HasFactory, HasPublicUlid, SoftDeletes;
+    use HasFactory, HasPublicUlid, InteractsWithMedia, SoftDeletes;
 
     public const RATING_SAFE = 'safe';
 
@@ -182,5 +185,35 @@ class Post extends Model
     public function scopeListed(Builder $query): Builder
     {
         return $query->where('visibility', self::VISIBILITY_PUBLIC);
+    }
+
+    /**
+     * Коллекции медиа (ADR-0019): оригинал (один файл) и кадры анимаций.
+     */
+    public function registerMediaCollections(): void
+    {
+        $disk = (string) config('media.disk', 'media');
+
+        $this->addMediaCollection('original')->useDisk($disk)->singleFile();
+        $this->addMediaCollection('frames')->useDisk($disk);
+    }
+
+    /**
+     * Конверсии (ADR-0019): превью 200×200 и сэмпл 1500×1500 в WebP.
+     *
+     * `nonQueued()` — конверсии генерируются синхронно в ProcessUploadedPostJob,
+     * чтобы строки `post_files` писались после появления файлов.
+     */
+    public function registerMediaConversions(?Media $media = null): void
+    {
+        $preview = $this->addMediaConversion('preview')->nonQueued();
+        $preview->width(200);
+        $preview->height(200);
+        $preview->format('webp');
+
+        $sample = $this->addMediaConversion('sample')->nonQueued();
+        $sample->width(1500);
+        $sample->height(1500);
+        $sample->format('webp');
     }
 }

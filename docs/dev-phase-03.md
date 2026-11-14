@@ -9,7 +9,7 @@
 >
 > `ImageService` использует `ImageManager` (Intervention Image) и фасад `Image` (Laravel 13) для изображений/анимаций и `FFMpeg` (Laravel FFMpeg) для видео.
 
-#### 3.1. Сервисы обработки
+#### 3.1. Сервисы обработки ✅ (2026-11-14)
 
 > **Границы Media Library ↔ `post_files` зафиксированы в [ADR-0019](adr/0019-media-library-boundary.md):**
 > коллекции (`original`, `preview`, `sample`, `frames`) — на `Post`; превью 200×200 и сэмпл 1500×1500 —
@@ -17,18 +17,14 @@
 > `VideoService`; путь артефакта пишется **только** в `post_files.path`; структура
 > `media/originals/{YYYY}/{MM}/{md5}.{ext}` — кастомный `App\Services\Media\MediaPathGenerator`.
 > Поэтому `ImageService::generatePreview()`/`generateSample()` в этой фазе **не реализуются**.
-- [ ] `app/Services/ImageProcessing/ImageService.php` (Fat Service, раздел 1.3):
-  - `process(UploadedFile): ImageData` — размеры, MD5, CRC32, MIME
-  - `generatePreview(string $path): string` — превью 200×200 (WebP)
-  - `generateSample(string $path): string` — сэмпл 1500×1500
-  - `extractFrames(string $path): array` — для GIF/WebP (`sliceAnimation`)
-- [ ] `app/Services/ImageProcessing/VideoService.php`:
-  - `process(UploadedFile): VideoData` — длительность, разрешение, битрейт (через `FFMpeg::fromDisk()->getFFProbe()`)
-  - `generateThumbnail(string $path): string` — кадр-обложка (`getFrameFromSeconds(1)`)
-  - `transcodeToWebm(string $path): string` — WebM-транскод для встроенного проигрывания
-- [ ] `app/Services/ImageProcessing/Formats/` — стратегии jpg/png/gif/webp/avif/heic/webm/mp4 (интерфейсы `ImageFormat`, `VideoFormat`)
-- [ ] `ImageFileRule`, `VideoFileRule` — валидация MIME + реальной природы файла (Imagick/ffprobe)
-- [ ] **`ImageService` реализован по принципу Fat Service** — без `Request`, возвращает `ImageData`/`VideoData` DTO
+- [x] `app/Services/ImageProcessing/ImageService.php` (Fat Service) — `process(UploadedFile): ImageData` (MD5, CRC32, MIME, размеры, признак анимации), `extractFrames()` (WebP-кадры; `sliceAnimation` мутирует изображение — каждый кадр из свежего декода), `generateAnimatedSample()` (сжатый анимированный WebP — уточнение к ADR-0019, конверсии пакета дают статичный кадр). `generatePreview()`/`generateSample()` — **делает Media Library** (конверсии на `Post`)
+- [x] `app/Services/ImageProcessing/VideoService.php` — `process(): VideoData` (длительность/разрешение/битрейт через FFProbe), `generateThumbnail()` (кадр-обложка `ImageFormat`), `transcodeToWebm()` (VP9, CRF 32, 720p, без звука — `Formats\WebmVp9Format`)
+- [x] `app/Services/ImageProcessing/Formats/` — `WebmVp9Format`; отдельные стратегии по MIME не нужны: изображения обрабатывает Media Library (ADR-0019), формат транскода зафиксирован
+- [x] `ImageFileRule`, `VideoFileRule` — расширение из `config/media.php` + MIME по magic bytes; для изображений — реальное декодирование Imagick, глубокая проверка видео — в `VideoService::process()` внутри job
+- [x] **Fat Service** — без `Request`, возвращают DTO `App\DTO\ImageData` / `VideoData`
+- [x] `Post implements HasMedia` + `InteractsWithMedia`: коллекции `original` (singleFile) и `frames`, конверсии `preview` (200×200 WebP) и `sample` (1500×1500 WebP) с `nonQueued()`; `config/media-library.php` → диск `media` + `MediaPathGenerator`
+
+**Тесты блока 3.1:** `tests/Feature/Media/{ImageServiceTest,MediaPathTest,VideoFormatTest}.php` — 6 passed (реальные конверсии Imagick, кадры GIF, пути `originals/frames/previews`).
 
 #### 3.2. Очередь
 - [ ] Job `ProcessUploadedPostJob` (очередь `images`) — ImageService → `post_files` → `posts` → установка `tags_array`/`tags_string`
