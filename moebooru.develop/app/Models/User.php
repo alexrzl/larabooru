@@ -168,4 +168,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Comment::class);
     }
+
+    /**
+     * Отправленные личные сообщения (TZ_AI.md 2.8).
+     *
+     * @return HasMany<Dmail, $this>
+     */
+    public function dmailsSent(): HasMany
+    {
+        return $this->hasMany(Dmail::class, 'from_id');
+    }
+
+    /**
+     * Полученные личные сообщения (TZ_AI.md 2.8).
+     *
+     * @return HasMany<Dmail, $this>
+     */
+    public function dmailsReceived(): HasMany
+    {
+        return $this->hasMany(Dmail::class, 'to_id');
+    }
 }

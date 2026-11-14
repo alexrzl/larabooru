@@ -2,7 +2,17 @@
 
 namespace App\Providers;
 
+use App\Models\Artist;
+use App\Models\Comment;
+use App\Models\Dmail;
+use App\Models\ForumTopic;
+use App\Models\Note;
+use App\Models\Pool;
+use App\Models\Post;
+use App\Models\Tag;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
@@ -10,6 +20,24 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Карта полиморфных связей: в БД хранятся имена таблиц, а не FQCN классов
+     * (см. `histories.group_by_table`, `moderation_actions.subject_type`).
+     *
+     * @var array<string, class-string>
+     */
+    private const MORPH_MAP = [
+        'posts' => Post::class,
+        'comments' => Comment::class,
+        'tags' => Tag::class,
+        'notes' => Note::class,
+        'pools' => Pool::class,
+        'artists' => Artist::class,
+        'users' => User::class,
+        'dmails' => Dmail::class,
+        'forum_topics' => ForumTopic::class,
+    ];
+
     /**
      * Register any application services.
      */
@@ -24,6 +52,15 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureMorphMap();
+    }
+
+    /**
+     * Полиморфные типы в БД — имена таблиц (аудит должен быть читаемым и стабильным).
+     */
+    protected function configureMorphMap(): void
+    {
+        Relation::enforceMorphMap(self::MORPH_MAP);
     }
 
     /**

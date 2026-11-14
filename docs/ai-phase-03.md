@@ -8,7 +8,7 @@
 > Для каждой модели: `$fillable`, `$casts` (jsonb → array, tsvector → не кастить), ULID-трейт, связи, скоупы.
 > **Использовать PHP-атрибуты Laravel 13** там, где это уместно: `#[Fillable([...])]`, `#[Hidden([...])]`, `#[Table('...')]` вместо свойств.
 
-- [ ] `User` (profile, settings, posts, comments, favorites, dmail, roles) — связи: профиль/настройки/чёрный список/подписки/ipLogs/bans/records (A), posts/favorites (B), comments (C); `dmails` — батч D
+- [x] `User` (profile, settings, posts, comments, favorites, dmail, roles) — все связи: профиль/настройки/чёрный список/подписки/ipLogs/bans/records (A), posts/favorites (B), comments (C), `dmailsSent`/`dmailsReceived` (D); `roles` — трейт spatie `HasRoles`
 - [x] `UserProfile`, `UserSetting`, `UserBlacklistedTag`, `TagSubscription` — батч A (2026-11-14)
 - [x] `IpLog`, `Ban`, `IpBan`, `UserRecord` — батч A (2026-11-14)
 
@@ -27,14 +27,20 @@
 - [x] `ForumTopic`, `ForumPost` — батч C (2026-11-14): self-связь `parent`/`children`
 - [x] `Pool` — батч C (2026-11-14): + модель `PoolPost` (pivot с `sequence` и собственным `id`) и `posts()` с `orderBy('pool_post.sequence')`
 - [x] `Note`, `NoteVersion` — батч C (2026-11-14): `geometry` jsonb (формат 7.3), константы типов, `versions`
-- [ ] `Dmail`, `DmailThread`
-- [ ] `ModerationAction`
-- [ ] `JobTask`
-- [ ] `AnalyticsEvent`, `AnalyticsDailyAggregate`
-- [ ] `History`, `HistoryChange`
+- [x] `Dmail`, `DmailThread` — батч D (2026-11-14): `sender`/`recipient`, `thread`/`dmails`, `has_seen`
+- [x] `ModerationAction` — батч D: полиморфный `subject` (morphTo), `actor`
+- [x] `JobTask` — батч D: `ulid`, `progress`/`data` casts, константы `STATUS_PENDING`/`STATUS_FAILED`
+- [x] `AnalyticsEvent`, `AnalyticsDailyAggregate` — батч D: `properties` jsonb, `date` cast
+- [x] `History`, `HistoryChange` — батч D: полиморфный `groupBy` (`group_by_table`/`group_by_id`), `changes()`, `value_array` jsonb
+
+> **Соглашение батча D:** полиморфные ссылки в БД хранят **имена таблиц**, а не FQCN классов — в `AppServiceProvider` зарегистрирован `Relation::enforceMorphMap()` (`posts`, `comments`, `tags`, `notes`, `pools`, `artists`, `users`, `dmails`, `forum_topics`). Это же правило действует для `moderation_actions.subject_type`.
 
 > **`PostFile`** — тип `type` (original|preview|sample|frame) отражает артефакты, сгенерированные медиа-стеком (1.4). Для видео `sample` — WebM-транскод, `preview` — кадр-обложка. Для анимаций `frame` — кадры из `sliceAnimation`.
 
 **Приёмка фазы 3:** для каждой модели — Pest-тест на создание через factory + проверку связей.
+
+**Статус: закрыта 2026-11-14.** 31 модель в 4 батчах (A — пользователи/доступ, B — посты/медиа/теги, C — художники/комментарии/форум/пулы/заметки, D — DMail/модерация/задачи/аналитика/история), 39 Pest-тестов:
+`tests/Feature/Models/{UserModelsTest,PostModelsTest,CommunityModelsTest,AdminModelsTest}.php`.
+Проверки на закрытии: `php artisan test` — **117 passed** (444 assertions) · PHPStan level 7 — 0 ошибок · `pint --test` — 211 файлов.
 
 ---

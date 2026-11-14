@@ -32,7 +32,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батчи A, B, C из 4 закрыты** (28 моделей) |
+| AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель, 4 батча); следующая — AI-Фаза 4 |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -100,7 +100,11 @@
 
 ## В работе (не закончено!)
 
-**AI-Фаза 3 «Eloquent-модели» (`docs/ai-phase-03.md`) — идёт батчами:**
+Недоделок в AI-Фазе 3 нет — **фаза закрыта** (31 модель, 39 тестов, всё запушено).
+
+**Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались **Policies (12) и `#[Authorize]`** — модели готовы (AI-Фаза 3), это следующий шаг.
+
+### Журнал AI-Фазы 3 (все батчи закрыты)
 
 - ✅ **Батч A (2026-11-14)** — инфраструктура + 8 моделей пользователей/доступа: трейт `app/Models/Concerns/HasPublicUlid.php`, каст `app/Casts/PostgresArray.php` (нативный `text[]`), модели `UserProfile`, `UserSetting`, `UserBlacklistedTag`, `TagSubscription`, `IpLog`, `Ban`, `IpBan`, `UserRecord` + связи в `User` (profile, settings, blacklistedTags, tagSubscriptions, ipLogs, bans, records); 8 фабрик в `database/factories/`; тесты `tests/Feature/Models/UserModelsTest.php` (8).
   - Проверки: 86 passed (333 assertions), PHPStan 0, `pint --test` 152 файла.
@@ -108,9 +112,10 @@
   - Проверки: **100 passed** (376 assertions), PHPStan 0, `pint --test` 173 файла.
 - ✅ **Батч C (2026-11-14)** — художники, комментарии/форум, пулы, заметки: `Artist` (self-связи `alias`/`group`, `updater`, `urls`), `ArtistUrl`, `Comment` (+`fragments`), `CommentFragment`, `ForumTopic` (+`posts`), `ForumPost` (self-связь `parent`/`children`), `Pool` (+`posts()` с `orderBy('pool_post.sequence')`), `PoolPost` (pivot-модель с `$incrementing = true`), `Note` (константы типов, `geometry` jsonb), `NoteVersion`; `Post::comments/notes/pools`, `User::comments()`; 10 фабрик; тесты `tests/Feature/Models/CommunityModelsTest.php` (9).
   - Проверки: **109 passed** (414 assertions), PHPStan 0, `pint --test` 194 файла.
-- ⏳ **Батч D** — `Dmail`, `DmailThread`, `ModerationAction`, `JobTask`, `AnalyticsEvent`, `AnalyticsDailyAggregate`, `History`, `HistoryChange` (+ `User::dmailsSent/dmailsReceived`).
+- ✅ **Батч D (2026-11-14)** — DMail, модерация, задачи, аналитика, история: `DmailThread` (+`dmails`), `Dmail` (`sender`/`recipient`, `thread`), `ModerationAction` (полиморфный `subject`, `actor`), `JobTask` (константы `STATUS_PENDING`/`STATUS_FAILED`, `progress`/`data`), `AnalyticsEvent` (`properties` jsonb), `AnalyticsDailyAggregate` (`date` cast), `History` (полиморфный `groupBy`, `changes()`), `HistoryChange`; `User::dmailsSent/dmailsReceived`; 8 фабрик; **morph map** в `AppServiceProvider` (в БД хранятся имена таблиц: `posts`, `comments`, …); тесты `tests/Feature/Models/AdminModelsTest.php` (8).
+  - Проверки: **117 passed** (444 assertions), PHPStan 0, `pint --test` 211 файлов.
 
-**Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались Policies (12) и `#[Authorize]` — после AI-Фазы 3.
+### Журнал Фазы 2 разработчика (блоки 2.1–2.3 закрыты)
 
 - ✅ **Блок 2.1 «Аутентификация» (2026-11-14)**: email-верификация через `FORTIFY_EMAIL_VERIFICATION` (local off / staging-prod on, ADR-0013) + `User::hasVerifiedEmail()`; лимитеры `register` и `forgot` 3/час по IP (Fortify их не имеет) + `App\Http\Middleware\ThrottleAuthRoutes`; `App\Http\Middleware\EnsureUserIsNotBanned` (alias `not-banned`, web-группа); слушатель `App\Listeners\LogUserLoginIp` (`ip_logs` + `users.last_logged_in_at`); `HasApiTokens` у `User`; тексты `common.account_banned`; тесты `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php`.
   - Проверки: 58 passed, 9 skipped (тесты email-верификации: на тот момент фича была выключена; в блоке 2.3 схема изменена → 78 passed / 0 skipped), PHPStan 0 ошибок, `pint --test` 129 файлов.
@@ -130,8 +135,8 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`): Eloquent-модели, связи, скоупы, PHP-атрибуты Laravel 13 — после неё станут возможны Policies.
-2. Затем **Policies (12) + `#[Authorize]`** и закрытие Фазы 2 разработчика.
+1. **Policies (12) + `#[Authorize]`** — закрытие Фазы 2 разработчика (`docs/dev-phase-02.md`): `PostPolicy`, `CommentPolicy`, `TagPolicy`, `TagAliasPolicy`, `TagImplicationPolicy`, `ArtistPolicy`, `PoolPolicy`, `NotePolicy`, `DmailPolicy`, `ForumTopicPolicy`, `UserPolicy`, `AnalyticsPolicy`; модели для них готовы (AI-Фаза 3), плюс feature-тесты «403 для чужого/не-владельца».
+2. Затем **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая в очереди AI-дорожки.
 3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
