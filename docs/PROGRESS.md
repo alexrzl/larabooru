@@ -111,7 +111,15 @@
   - DTO `App/DTO/{ImageData,VideoData}.php`; правила `App/Rules/{ImageFileRule,VideoFileRule}.php`;
   - тесты `tests/Feature/Media/{ImageServiceTest,MediaPathTest,VideoFormatTest}.php` (6).
   - Проверки: **141 passed** (536 assertions), PHPStan 0, `pint --test` 239 файлов.
-- ⏳ **Блок 3.2** — jobs `ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` (+ `#[Tries(3)]`, `#[MaxExceptions(3)]`, уведомление админу, `job_tasks.status`).
+- ✅ **Блок 3.2 (2026-11-14)** — очередь и обработка загрузок:
+  - `Jobs/ProcessUploadedPostJob` (очередь `images`, `#[Tries(3)]`/`#[MaxExceptions(3)]`/`#[Backoff([10,30,60])]`): ImageService → оригинал + конверсии → `post_files` → поля поста → кадры анимации (`post_frames` + коллекция `frames`);
+  - `Jobs/ProcessUploadedVideoJob` (`video`): VideoService → original/preview (кадр)/sample (WebM); кадр для коротких видео — с `duration/2`;
+  - `Jobs/RegeneratePreviewsJob` (копия оригинала → очистка коллекций → повторная обработка), трейт `Jobs/Concerns/WritesPostFiles`;
+  - `Services/Media/JobFailureReporter` + `Notifications/JobFailedNotification` (уведомление админов, `job_tasks.status = failed`);
+  - тесты `tests/Feature/Media/{ProcessUploadedJobTest,JobFailureReporterTest}.php` (5).
+  - Проверки: **146 passed** (557 assertions), PHPStan 0, `pint --test` 246 файлов.
+  - **Важно:** дедуп по MD5 сводится к уникальному `posts.md5` (дубликат отклонит `CreatePostAction`, Фаза 6); ветка «переиспользовать физический файл» в job не нужна — уточнение записано в ADR-0019.
+- ⏳ **Блок 3.3** — endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), контракт `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
 - ⏳ **Блок 3.3** — дедуп по MD5, endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
 - ⏳ **Блок 3.4** — `pages/posts/Create.svelte`, `UploadZone.svelte`, прогресс через `useForm`.
 

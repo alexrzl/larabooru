@@ -33,11 +33,11 @@ final class VideoService
     /**
      * Кадр-обложка (1-я секунда) в JPEG на диск `media`.
      */
-    public function generateThumbnail(string $path, string $targetPath): void
+    public function generateThumbnail(string $path, string $targetPath, float $atSecond = 1.0): void
     {
         FFMpeg::fromDisk($this->disk)
             ->open($path)
-            ->getFrameFromSeconds(1)
+            ->getFrameFromSeconds($atSecond)
             ->export()
             ->inFormat(new ImageFormat)
             ->toDisk($this->disk)

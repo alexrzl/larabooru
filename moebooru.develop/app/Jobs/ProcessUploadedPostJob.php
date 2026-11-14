@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Jobs\Concerns\WritesPostFiles;
+use App\Models\Post;
+use App\Models\PostFile;
+use App\Models\PostFrame;
+use App\Services\ImageProcessing\ImageService;
+use App\Services\Media\JobFailureReporter;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
+
+/**
+ * Обработка загруженного изображения/анимации (TZ_DEVELOPER.md 3.2).
+ *
+ * ImageService → оригинал в Media Library (+ конверсии preview/sample) → `post_files`
+ * → поля поста → кадры анимации в `post_frames` (ADR-0019).
+ */
+#[Tries(3)]
+#[MaxExceptions(3)]
+#[Backoff([10, 30, 60])]
+final class ProcessUploadedPostJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, WritesPostFiles;
+
+    /**
+     * @param  list<string>  $tags
+     */
+    public function __construct(
+        public readonly int $postId,
+        public readonly string $tempPath,
+        public readonly array $tags = [],
+        public readonly ?int $jobTaskId = null,
+    ) {
+        $this->onQueue('images');
+    }
+
+    public function handle(ImageService $images): void
+    {
+        $disk = Storage::disk($this->mediaDisk());
+        $absolutePath = $disk->path($this->tempPath);
+        $post = Post::query()->findOrFail($this->postId);
+
+        $data = $images->process(new UploadedFile($absolutePath, basename($absolutePath), null, null, true));
+
+        $post->update([
+            'md5' => $data->md5,
+            'file_ext' => $data->extension,
+            'file_size' => $data->size,
+            'width' => $data->width,
+            'height' => $data->height,
+            'status' => Post::STATUS_ACTIVE,
+            'tags_array' => $this->tags,
+            'tags_string' => implode(' ', $this->tags),
+        ]);
+
+        // Дубликат по MD5 отсекается уникальным индексом `posts.md5`
+        // (DuplicatePostException — CreatePostAction, Фаза 6), поэтому здесь
+        // просто сохраняем оригинал и конверсии.
+        $media = $post->addMedia($absolutePath)
+            ->usingFileName($data->md5.'.'.$data->extension)
+            ->toMediaCollection('original');
+
+        $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height, $data->crc32);
+        $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
+        $this->writeFrames($post, $media, $images, $data->animated);
+        $disk->delete($this->tempPath);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        app(JobFailureReporter::class)->report(
+            $this->jobTaskId,
+            'ProcessUploadedPostJob (post '.$this->postId.')',
+            $exception,
+        );
+    }
+
+    private function writeFrames(Post $post, Media $media, ImageService $images, bool $animated): void
+    {
+        if (! $animated) {
+            return;
+        }
+
+        $disk = Storage::disk($this->mediaDisk());
+        $post->clearMediaCollection('frames');
+
+        $directory = $disk->path('tmp/frames-'.$post->id);
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+
+        $files = $images->extractFrames($disk->path($media->getPathRelativeToRoot()), $directory);
+        $post->update(['frames_count' => count($files)]);
+
+        foreach ($files as $index => $absolute) {
+            $frameMedia = $post->addMedia($absolute)
+                ->usingFileName($index.'.webp')
+                ->toMediaCollection('frames');
+
+            PostFrame::query()->updateOrCreate(
+                ['post_id' => $post->id, 'frame_index' => $index],
+                [
+                    'is_active' => true,
+                    'file_path' => $frameMedia->getPathRelativeToRoot(),
+                ],
+            );
+        }
+
+        foreach (glob($directory.'/*') ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir($directory);
+    }
+}

@@ -26,13 +26,15 @@
 
 **Тесты блока 3.1:** `tests/Feature/Media/{ImageServiceTest,MediaPathTest,VideoFormatTest}.php` — 6 passed (реальные конверсии Imagick, кадры GIF, пути `originals/frames/previews`).
 
-#### 3.2. Очередь
-- [ ] Job `ProcessUploadedPostJob` (очередь `images`) — ImageService → `post_files` → `posts` → установка `tags_array`/`tags_string`
-  - Использовать `#[Tries(3)]`, `#[MaxExceptions(3)]` атрибуты Laravel 13 вместо свойств
-- [ ] Job `ProcessUploadedVideoJob` (очередь `video`) — VideoService → `post_files` (thumbnail, sample) → `posts`
-- [ ] Job `RegeneratePreviewsJob`
-- [ ] Retry: 3 попытки, exponential backoff
-- [ ] Failed job → уведомление админу, `job_tasks.status = failed`
+#### 3.2. Очередь ✅ (2026-11-14)
+- [x] Job `ProcessUploadedPostJob` (очередь `images`) — ImageService → оригинал в Media Library (+ конверсии preview/sample) → `post_files` → поля `posts` → кадры анимации в `post_frames`/коллекцию `frames`; теги (`tags_array`/`tags_string`) берутся из payload (прямая запись, `UpdatePostTagsAction` — Фаза 6)
+  - [x] Атрибуты Laravel 13: `#[Tries(3)]`, `#[MaxExceptions(3)]`, `#[Backoff([10, 30, 60])]` (у видео — `[30, 60, 120]`)
+- [x] Job `ProcessUploadedVideoJob` (очередь `video`) — VideoService → `post_files` (original, preview-кадр, WebM-sample) → поля `posts`; кадр-обложка для коротких видео берётся с `duration/2` (иначе `getFrameFromSeconds(1)` не находил кадр)
+- [x] Job `RegeneratePreviewsJob` — копирует оригинал во временный файл, очищает коллекции и `post_files`, перезапускает обработку
+- [x] Retry: 3 попытки, exponential backoff (backoff-атрибуты выше)
+- [x] Failed job → уведомление админу (`App\Notifications\JobFailedNotification`), `job_tasks.status = failed` (`App\Services\Media\JobFailureReporter`)
+
+**Тесты блока 3.2:** `tests/Feature/Media/{ProcessUploadedJobTest,JobFailureReporterTest}.php` — 5 passed (изображение → артефакты, кадры GIF, видео с WebM, репортер ошибок).
 
 #### 3.3. Хранение
 - [ ] Диск `media`: originals/previews/samples/frames

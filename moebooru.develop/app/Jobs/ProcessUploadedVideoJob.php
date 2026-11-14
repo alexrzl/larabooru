@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Jobs\Concerns\WritesPostFiles;
+use App\Models\Post;
+use App\Models\PostFile;
+use App\Services\ImageProcessing\VideoService;
+use App\Services\Media\JobFailureReporter;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\Backoff;
+use Illuminate\Queue\Attributes\MaxExceptions;
+use Illuminate\Queue\Attributes\Tries;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+/**
+ * Обработка загруженного видео (TZ_DEVELOPER.md 3.2, ADR-0008).
+ *
+ * VideoService → оригинал в Media Library → thumbnail (preview) и WebM-транскод (sample)
+ * → `post_files` → поля поста.
+ */
+#[Tries(3)]
+#[MaxExceptions(3)]
+#[Backoff([30, 60, 120])]
+final class ProcessUploadedVideoJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels, WritesPostFiles;
+
+    /**
+     * @param  list<string>  $tags
+     */
+    public function __construct(
+        public readonly int $postId,
+        public readonly string $tempPath,
+        public readonly array $tags = [],
+        public readonly ?int $jobTaskId = null,
+    ) {
+        $this->onQueue('video');
+    }
+
+    public function handle(VideoService $videos): void
+    {
+        $disk = Storage::disk($this->mediaDisk());
+        $post = Post::query()->findOrFail($this->postId);
+
+        $extension = strtolower((string) pathinfo($this->tempPath, PATHINFO_EXTENSION));
+        $md5 = (string) md5_file($disk->path($this->tempPath));
+
+        $data = $videos->process($this->tempPath);
+
+        $post->update([
+            'md5' => $md5,
+            'file_ext' => $extension,
+            'file_size' => (int) $disk->size($this->tempPath),
+            'width' => $data->width ?? 0,
+            'height' => $data->height ?? 0,
+            'status' => Post::STATUS_ACTIVE,
+            'tags_array' => $this->tags,
+            'tags_string' => implode(' ', $this->tags),
+        ]);
+
+        $media = $post->addMedia($disk->path($this->tempPath))
+            ->usingFileName($md5.'.'.$extension)
+            ->toMediaCollection('original');
+
+        $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height);
+
+        // Кадр-обложка и WebM-транскод (на диске `media`).
+        $previewPath = 'previews/'.$md5.'/'.$md5.'-preview.jpg';
+        $samplePath = 'samples/'.$md5.'/'.$md5.'-sample.webm';
+
+        $atSecond = $data->duration > 1 ? 1.0 : max(0.0, $data->duration / 2);
+        $videos->generateThumbnail($media->getPathRelativeToRoot(), $previewPath, $atSecond);
+        $this->writeFileRow($post, PostFile::TYPE_PREVIEW, $previewPath);
+
+        $videos->transcodeToWebm($media->getPathRelativeToRoot(), $samplePath);
+        $this->writeFileRow($post, PostFile::TYPE_SAMPLE, $samplePath);
+
+        $disk->delete($this->tempPath);
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        app(JobFailureReporter::class)->report(
+            $this->jobTaskId,
+            'ProcessUploadedVideoJob (post '.$this->postId.')',
+            $exception,
+        );
+    }
+}
