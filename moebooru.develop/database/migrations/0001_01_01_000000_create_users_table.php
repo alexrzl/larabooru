@@ -17,6 +17,9 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            // TZ_DEVELOPER.md 4.1 / TZ_AI.md 2.1: расширенная таблица users
+            $table->string('locale', 5)->default('ru');
+            $table->timestamp('last_logged_in_at')->nullable();
             $table->rememberToken();
             $table->timestamps();
         });

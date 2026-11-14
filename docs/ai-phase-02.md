@@ -9,17 +9,22 @@
 > Каждая таблица — отдельная миграция. Порядок — с учётом внешних ключей.
 > Все индексы (GIN, BRIN, btree) создаются в той же миграции, что и таблица.
 
-### 2.1. Пользователи и доступ
-- [ ] `users` (расширенная: `name`, `email`, `password`, `locale`, `last_logged_in_at`, timestamps)
-- [ ] `user_profiles` (`user_id`, `avatar_path`, `bio`)
-- [ ] `user_settings` (`user_id`, `per_page`, `default_image_size`, `show_samples`, `hide_ads`, `receive_dmails`, `comment_filter`)
-- [ ] `user_blacklisted_tags` (`id`, `user_id`, `tags`)
-- [ ] `tag_subscriptions` (`id`, `ulid`, `user_id`, `name`, `tag_query`, `cached_post_ids` jsonb, `is_visible_on_profile`)
-- [ ] `ip_logs` (`id`, `user_id`, `ip_addr`, `created_at`)
-- [ ] `bans` (`id`, `user_id`, `reason`, `expires_at`, `banned_by`, `created_at`)
-- [ ] `ip_bans` (`id`, `ip_addr`, `reason`, `expires_at`, `banned_by`, `created_at`)
-- [ ] `user_records` (`id`, `user_id`, `reported_by`, `is_positive`, `body`, `created_at`)
-- [ ] Добавить поля для Passkeys, если решено на Фазе 0 (таблица `passkeys` из Fortify)
+### 2.1. Пользователи и доступ ✅ (2026-11-14)
+- [x] `users` (расширенная: `name`, `email`, `password`, `locale`, `last_logged_in_at`, timestamps) — добавлено в существующую миграцию стартера: `locale` (varchar(5), default `'ru'`), `last_logged_in_at` (timestamp null)
+- [x] `user_profiles` (`user_id`, `avatar_path`, `bio`) — `unique(user_id)` + FK cascade, поля nullable
+- [x] `user_settings` (`user_id`, `per_page`, `default_image_size`, `show_samples`, `hide_ads`, `receive_dmails`, `comment_filter`) — дефолты как в оригинальном Moebooru: `20` / `sample` / `true` / `false` / `true` / `''`
+- [x] `user_blacklisted_tags` (`id`, `user_id`, `tags`) — `tags` — нативный `text[]` (TZ_AI 0.2, TZ_DEVELOPER 4.1) + GIN-индекс
+- [x] `tag_subscriptions` (`id`, `ulid`, `user_id`, `name`, `tag_query`, `cached_post_ids` jsonb, `is_visible_on_profile`) — `cached_post_ids` jsonb, `is_visible_on_profile` default false
+- [x] `ip_logs` (`id`, `user_id`, `ip_addr`, `created_at`) — append-only (только `created_at`), FK `set null`, индексы `(user_id, created_at)` и `ip_addr`
+- [x] `bans` (`id`, `user_id`, `reason`, `expires_at`, `banned_by`, `created_at`) — FK `user_id` cascade, `banned_by` set null, индекс `(user_id, expires_at)`
+- [x] `ip_bans` (`id`, `ip_addr`, `reason`, `expires_at`, `banned_by`, `created_at`) — `unique(ip_addr)`, `banned_by` set null
+- [x] `user_records` (`id`, `user_id`, `reported_by`, `is_positive`, `body`, `created_at`) — FK cascade / set null, индекс `user_id`
+- [x] Добавить поля для Passkeys, если решено на Фазе 0 (таблица `passkeys` из Fortify) — таблица есть из starter kit (ADR-0012: создаётся, фича выключена)
+
+> **Согласованные соглашения (2026-11-14, действуют для всей фазы):**
+> - **Временные метки** — по спискам этого файла: у сущностей `timestamps()`, у append-only записей (`ip_logs`, `bans`, `ip_bans`, `user_records`, `post_tag_histories`, `moderation_actions`, `analytics_events`, `histories`, `history_changes`, `comments`, `forum_posts`, `dmails`) только `created_at` (уточнение к 4.1).
+> - **ON DELETE** — `cascade` для «принадлежащих» строк, `set null` для необязательных ссылок; у логов аудита (`analytics_events`, `histories`, `history_changes`) FK нет.
+> - **Техника:** Laravel умеет `jsonb()` и `tsvector()`, но не умеет `text[]`, `CHECK` и индексы GIN/BRIN — они создаются сырым `DB::statement` в той же миграции.
 
 ### 2.2. Посты и медиа
 - [ ] `posts` (см. схему в `TZ_DEVELOPER.md`, раздел 4.2)

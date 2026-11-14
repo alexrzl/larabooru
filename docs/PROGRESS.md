@@ -32,8 +32,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта 2026-11-13**                  |
-| AI-фаза           | **AI-Фаза 1 — закрыта**; следующая — AI-Фаза 2 (миграции PostgreSQL) |
-| Статус            | Docker-стек поднят (7/7), CI зелёный, образ в GHCR                  |
+| AI-фаза           | **AI-Фаза 2 (миграции) — в работе: батч A/4 (пункт 2.1) закрыт**   |
+| Статус            | 8 из ~37 миграций; Docker не запущен (после перезагрузки ПК), работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -76,21 +76,30 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: Фаза 0, Фаза 1 разработчика и AI-Фаза 1 закрыты, всё закоммичено и запушено.
+**AI-Фаза 2 «Миграции БД» (`docs/ai-phase-02.md`) — идёт батчами по согласованию:**
 
-Открытые решения (не блокируют разработку):
+- ✅ **Батч A (пункт 2.1, 2026-11-14)** — 9 файлов в `moebooru.develop/database/migrations/`:
+  - правка `0001_01_01_000000_create_users_table.php` (`locale`, `last_logged_in_at`);
+  - `2026_11_14_120000_create_user_profiles_table.php` … `2026_11_14_120700_create_user_records_table.php`:
+    `user_profiles`, `user_settings`, `user_blacklisted_tags` (`tags text[]` + GIN), `tag_subscriptions`,
+    `ip_logs`, `bans`, `ip_bans`, `user_records`.
+  - Проверки: `php artisan migrate:fresh` ✓ (16 миграций), схема сверена запросами к `information_schema`/`pg_indexes`/`pg_constraint`, `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 92 файла.
+- ⏳ **Батч B (2.2 Посты и медиа + 2.3 Теги)** — не начат: `posts` (эталон 4.2: `tags_array text[]`, `search_vector tsvector`, `tags_string`, GIN-индексы), `post_files`, `post_votes`, `favorites`, `post_frames`, `post_tag_histories`, `flagged_post_details`, `tags`, `post_tag`, `tag_aliases`, `tag_implications` (11 миграций).
+- ⏳ **Батч C (2.4–2.7)** — художники, комментарии/форум, пулы, заметки (10 миграций).
+- ⏳ **Батч D (2.8–2.13)** — DMail, модерация, задачи, аналитика, история + заготовки функций/триггеров `search_vector` (8 + 1–2 миграции).
+
+Открытые решения (не блокируют):
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
 - [ ] **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
+- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `make up`, когда понадобится (для миграций не требуется).
 
 ## Следующие шаги
 
-1. **Решения перед стартом (к человеку):**
-   - Dependabot PR: обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
-   - Локальный Docker-стек оставлен запущенным (7 контейнеров). Если не нужен — `cd moebooru.develop && make down` (освободит ~1.3 ГБ ОЗУ).
-2. **AI-Фаза 2 — миграции БД** (`docs/ai-phase-02.md`): 40+ таблиц по `TZ_DEVELOPER.md` раздел 4, одна таблица = одна миграция, индексы GIN/BRIN/btree в тех же миграциях, заготовки триггеров `search_vector`. Приёмка: `php artisan migrate:fresh` + `\d+ posts`.
+1. **Батч B AI-Фазы 2** (2.2 Посты и медиа + 2.3 Теги): `posts` строго по `TZ_DEVELOPER.md` 4.2 (эталон: `ulid char(26)`, `md5 unique`, `rating`/`status` через `CHECK`, `parent_id` self-FK `set null`, `tags_string`, `tags_array text[]` + GIN, `search_vector tsvector` + GIN, btree `(status, created_at DESC)`/`user_id`), затем `post_files`, `post_votes`, `favorites`, `post_frames`, `post_tag_histories`, `flagged_post_details`, `tags`, `post_tag`, `tag_aliases`, `tag_implications`.
+2. Затем батчи C (2.4–2.7) и D (2.8–2.13 + триггеры-заготовки) → закрытие AI-Фазы 2.
 3. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
-4. Локальный стенд: `cd moebooru.develop && make up` (или `docker compose up -d`), приложение — <http://localhost:8000>, Vite — 5173, Reverb — 8080; остановка — `make down`.
+4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд — приложение <http://localhost:8000>.
 
 ## Принятые решения (не менять без ADR)
 
