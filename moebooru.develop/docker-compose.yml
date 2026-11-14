@@ -45,6 +45,9 @@ services:
       REVERB_HOST: reverb
       REVERB_PORT: 8080
       MAIL_MAILER: log
+      # бинарники медиа внутри контейнера (в .env на хосте Windows-пути)
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      FFPROBE_PATH: /usr/bin/ffprobe
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     depends_on:
@@ -86,6 +89,9 @@ services:
       DB_PASSWORD: secret
       REDIS_HOST: redis
       QUEUE_CONNECTION: redis
+      # бинарники медиа внутри контейнера (в .env на хосте Windows-пути)
+      FFMPEG_PATH: /usr/bin/ffmpeg
+      FFPROBE_PATH: /usr/bin/ffprobe
     depends_on:
       postgres:
         condition: service_healthy
