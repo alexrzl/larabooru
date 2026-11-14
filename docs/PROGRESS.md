@@ -32,8 +32,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта 2026-11-13**                  |
-| AI-фаза           | **AI-Фаза 2 (миграции) — в работе: батч A/4 (пункт 2.1) закрыт**   |
-| Статус            | 8 из ~37 миграций; Docker не запущен (после перезагрузки ПК), работаем на локальном PostgreSQL 18.6 |
+| AI-фаза           | **AI-Фаза 2 (миграции) — в работе: батчи A и B из 4 закрыты (18 миграций)** |
+| Статус            | 18 из ~37 миграций; Docker не запущен (после перезагрузки ПК), работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -84,8 +84,12 @@
     `user_profiles`, `user_settings`, `user_blacklisted_tags` (`tags text[]` + GIN), `tag_subscriptions`,
     `ip_logs`, `bans`, `ip_bans`, `user_records`.
   - Проверки: `php artisan migrate:fresh` ✓ (16 миграций), схема сверена запросами к `information_schema`/`pg_indexes`/`pg_constraint`, `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 92 файла.
-- ⏳ **Батч B (2.2 Посты и медиа + 2.3 Теги)** — не начат: `posts` (эталон 4.2: `tags_array text[]`, `search_vector tsvector`, `tags_string`, GIN-индексы), `post_files`, `post_votes`, `favorites`, `post_frames`, `post_tag_histories`, `flagged_post_details`, `tags`, `post_tag`, `tag_aliases`, `tag_implications` (11 миграций).
-- ⏳ **Батч C (2.4–2.7)** — художники, комментарии/форум, пулы, заметки (10 миграций).
+- ✅ **Батч B (пункты 2.2 + 2.3, 2026-11-14)** — 11 файлов:
+  - `2026_11_14_130000_create_posts_table.php` (эталон 4.2: все 23 колонки, `tags_array text[]`, `search_vector tsvector`, CHECK `rating`/`status`, GIN на `tags_array`/`search_vector`, btree `(status, created_at DESC)`/`user_id`/`parent_id`, unique `md5`/`ulid`);
+  - `…130100_create_post_files_table.php` (CHECK `type`, индекс `(post_id, type)`), `…130200_create_post_votes_table.php`, `…130300_create_favorites_table.php`, `…130400_create_post_frames_table.php`, `…130500_create_post_tag_histories_table.php` (`tags_before`/`tags_after text[]`), `…130600_create_flagged_post_details_table.php`;
+  - `…130700_create_tags_table.php` (CHECK категории, GIN `search_vector`, btree `category`/`post_count DESC`), `…130800_create_post_tag_table.php` (PK на пару + индекс `tag_id`), `…130900_create_tag_aliases_table.php`, `…131000_create_tag_implications_table.php`.
+  - Проверки: `php artisan migrate:fresh` ✓ (**27 миграций**), схема сверена (`information_schema`/`pg_indexes`/`pg_constraint`), FK-действия и CHECK-констрейнты подтверждены, `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 103 файла.
+- ⏳ **Батч C (2.4–2.7)** — не начат: `artists`, `artist_urls`, `comments`, `comment_fragments`, `forum_topics`, `forum_posts`, `pools`, `pool_post`, `notes`, `note_versions` (10 миграций).
 - ⏳ **Батч D (2.8–2.13)** — DMail, модерация, задачи, аналитика, история + заготовки функций/триггеров `search_vector` (8 + 1–2 миграции).
 
 Открытые решения (не блокируют):
@@ -96,8 +100,8 @@
 
 ## Следующие шаги
 
-1. **Батч B AI-Фазы 2** (2.2 Посты и медиа + 2.3 Теги): `posts` строго по `TZ_DEVELOPER.md` 4.2 (эталон: `ulid char(26)`, `md5 unique`, `rating`/`status` через `CHECK`, `parent_id` self-FK `set null`, `tags_string`, `tags_array text[]` + GIN, `search_vector tsvector` + GIN, btree `(status, created_at DESC)`/`user_id`), затем `post_files`, `post_votes`, `favorites`, `post_frames`, `post_tag_histories`, `flagged_post_details`, `tags`, `post_tag`, `tag_aliases`, `tag_implications`.
-2. Затем батчи C (2.4–2.7) и D (2.8–2.13 + триггеры-заготовки) → закрытие AI-Фазы 2.
+1. **Батч C AI-Фазы 2** (2.4 Художники + 2.5 Комментарии/форум + 2.6 Пулы + 2.7 Заметки): `artists` (`alias_id`/`group_id` → `artists.id` self-FK, `updater_id` → users), `artist_urls`, `comments` (+ `search_vector` tsvector + GIN), `comment_fragments`, `forum_topics`, `forum_posts` (self-FK `parent_id`, `search_vector` + GIN), `pools` (+ GIN), `pool_post` (unique `(pool_id, post_id)`, `sequence`), `notes` (GIN `geometry jsonb_path_ops` + GIN `search_vector`), `note_versions`.
+2. Затем батч D (2.8–2.13 + триггеры-заготовки) → закрытие AI-Фазы 2.
 3. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
 4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд — приложение <http://localhost:8000>.
 

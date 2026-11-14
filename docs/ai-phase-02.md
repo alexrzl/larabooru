@@ -26,25 +26,27 @@
 > - **ON DELETE** — `cascade` для «принадлежащих» строк, `set null` для необязательных ссылок; у логов аудита (`analytics_events`, `histories`, `history_changes`) FK нет.
 > - **Техника:** Laravel умеет `jsonb()` и `tsvector()`, но не умеет `text[]`, `CHECK` и индексы GIN/BRIN — они создаются сырым `DB::statement` в той же миграции.
 
-### 2.2. Посты и медиа
-- [ ] `posts` (см. схему в `TZ_DEVELOPER.md`, раздел 4.2)
-  - [ ] Поле `tags_array text[]` (нативный массив)
-  - [ ] Поле `search_vector tsvector`
-  - [ ] Поле `tags_string text`
-  - [ ] GIN-индексы на `tags_array` и `search_vector`
-- [ ] `post_files` (`id`, `post_id`, `type`, `disk`, `path`, `width`, `height`, `size`, `crc32`, `metadata` jsonb)
-- [ ] `post_votes` (`id`, `user_id`, `post_id`, `score`, timestamps, unique(user_id, post_id))
-- [ ] `favorites` (`id`, `user_id`, `post_id`, `created_at`, unique(user_id, post_id))
-- [ ] `post_frames` (`id`, `post_id`, `frame_index`, `is_active`, `file_path`, `width`, `height`)
-- [ ] `post_tag_histories` (`id`, `post_id`, `user_id`, `tags_before text[]`, `tags_after text[]`, `created_at`)
-- [ ] `flagged_post_details` (`id`, `post_id`, `user_id`, `reason`, `is_resolved`, `resolved_by`, `resolved_at`)
+### 2.2. Посты и медиа ✅ (2026-11-14)
+- [x] `posts` (см. схему в `TZ_DEVELOPER.md`, раздел 4.2) — все 23 колонки эталона, схема сверена запросом к `information_schema`
+  - [x] Поле `tags_array text[]` (нативный массив) — `NOT NULL DEFAULT '{}'`
+  - [x] Поле `search_vector tsvector`
+  - [x] Поле `tags_string text` — `NOT NULL DEFAULT ''` (формат — ADR-0010)
+  - [x] GIN-индексы на `tags_array` и `search_vector` (+ `md5`/`ulid` unique, btree `(status, created_at DESC)`, `user_id`, `parent_id`)
+- [x] `post_files` (`id`, `post_id`, `type`, `disk`, `path`, `width`, `height`, `size`, `crc32`, `metadata` jsonb) — CHECK `type IN (original|preview|sample|frame)`, индекс `(post_id, type)`
+- [x] `post_votes` (`id`, `user_id`, `post_id`, `score`, timestamps, unique(user_id, post_id)) — `score` smallint default 1
+- [x] `favorites` (`id`, `user_id`, `post_id`, `created_at`, unique(user_id, post_id)) — append-only
+- [x] `post_frames` (`id`, `post_id`, `frame_index`, `is_active`, `file_path`, `width`, `height`) — индекс `(post_id, frame_index)`
+- [x] `post_tag_histories` (`id`, `post_id`, `user_id`, `tags_before text[]`, `tags_after text[]`, `created_at`) — append-only, индекс `(post_id, created_at)`
+- [x] `flagged_post_details` (`id`, `post_id`, `user_id`, `reason`, `is_resolved`, `resolved_by`, `resolved_at`) — + `created_at` (в списке не указан, но нужен для очереди модерации), индекс `is_resolved`
 
-### 2.3. Теги
-- [ ] `tags` (`id`, `name` unique, `slug` unique, `category`, `post_count`, `safe_post_count`, `cached_related` jsonb, `cached_related_expires_at`, `is_ambiguous`, `search_vector` tsvector)
-  - [ ] GIN-индекс на `search_vector`
-- [ ] `post_tag` (связующая: `post_id`, `tag_id`, PK на пару, индексы на оба)
-- [ ] `tag_aliases` (`id`, `name`, `alias_id`, `is_pending`, `creator_id`, `reason`, `created_at`)
-- [ ] `tag_implications` (`id`, `predicate_id`, `consequent_id`, `is_pending`, `creator_id`, `reason`, `created_at`)
+### 2.3. Теги ✅ (2026-11-14)
+- [x] `tags` (`id`, `name` unique, `slug` unique, `category`, `post_count`, `safe_post_count`, `cached_related` jsonb, `cached_related_expires_at`, `is_ambiguous`, `search_vector` tsvector) — CHECK категории (`general|artist|copyright|character|meta`), btree `category` и `post_count DESC`
+  - [x] GIN-индекс на `search_vector`
+- [x] `post_tag` (связующая: `post_id`, `tag_id`, PK на пару, индексы на оба) — PK `(post_id, tag_id)` + отдельный индекс `tag_id`
+- [x] `tag_aliases` (`id`, `name`, `alias_id`, `is_pending`, `creator_id`, `reason`, `created_at`) — FK `alias_id → tags(id)` cascade, `creator_id` set null, индекс `is_pending`
+- [x] `tag_implications` (`id`, `predicate_id`, `consequent_id`, `is_pending`, `creator_id`, `reason`, `created_at`) — обе ссылки → `tags(id)` cascade, индекс `is_pending`
+
+> **Отклонения/уточнения батча B:** `posts.created_at/updated_at` созданы через `timestamps()` (nullable в Laravel, в 4.2 указано `not null`); добавлен индекс `posts(parent_id)` (в 4.5 не указан, нужен для self-FK); у `post_files` поля `width/height/size/crc32/metadata` nullable; GIN на `post_tag_histories.tags_before/tags_after` не создан (4.1 упоминает массивы с GIN, но чек-лист 4.5 их не требует).
 
 ### 2.4. Художники
 - [ ] `artists` (`id`, `ulid`, `name`, `alias_id`, `group_id`, `updater_id`, timestamps)
