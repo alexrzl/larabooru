@@ -160,10 +160,14 @@ return [
     |
     */
 
-    'features' => [
+    'features' => array_values(array_filter([
         Features::registration(),
         Features::resetPasswords(),
-        Features::emailVerification(),
+
+        // Email-верификация управляется переменной окружения (ADR-0013):
+        // local — off (письма идут в лог), staging/prod — on.
+        env('FORTIFY_EMAIL_VERIFICATION', true) ? Features::emailVerification() : null,
+
         Features::twoFactorAuthentication([
             'confirm' => true,
             'confirmPassword' => true,
@@ -173,6 +177,6 @@ return [
         // Passkeys не включены на старте (ADR-0012).
         // Таблица `passkeys` в миграциях есть; включение — отдельным ADR:
         // Features::passkeys(['confirmPassword' => true]),
-    ],
+    ])),
 
 ];

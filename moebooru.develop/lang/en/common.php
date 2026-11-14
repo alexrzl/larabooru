@@ -33,6 +33,7 @@ return [
     'no' => 'No',
     'error' => 'Error',
     'success' => 'Done',
+    'account_banned' => 'Your account has been banned.',
 
     'footer' => '© :year Moebooru',
 

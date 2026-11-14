@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleAuthRoutes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,9 +20,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
+        // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5).
+        // `role`/`permission` регистрирует spatie/laravel-permission сам.
+        $middleware->alias([
+            'not-banned' => EnsureUserIsNotBanned::class,
+        ]);
+
         $middleware->web(append: [
             HandleAppearance::class,
             SetLocale::class,
+            EnsureUserIsNotBanned::class,
+            ThrottleAuthRoutes::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

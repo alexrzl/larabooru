@@ -34,6 +34,7 @@ return [
     'no' => 'Нет',
     'error' => 'Ошибка',
     'success' => 'Готово',
+    'account_banned' => 'Ваш аккаунт заблокирован.',
 
     'footer' => '© :year Moebooru',
 

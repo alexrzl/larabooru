@@ -5,16 +5,18 @@
 
 ### ФАЗА 2. Аутентификация и авторизация 🔗
 
-#### 2.1. Аутентификация (Fortify ^1.38)
-- [ ] Laravel Fortify: регистрация, логин, восстановление пароля (starter kit уже включает)
-- [ ] Email-верификация (опционально, конфигом)
-- [ ] Rate limiting на login/register/forgot
-- [ ] 2FA (TOTP) — если решено на Фазе 0
-- [ ] **Passkeys (Laravel 13):** если решено — включить `Features::passkeys()` в `config/fortify.php`, добавить UI на странице логина/настроек
-- [ ] Сессии в Redis
-- [ ] Sanctum: конфиг, токены для API
-- [ ] Middleware `EnsureEmailIsVerified`, `EnsureUserIsNotBanned`
-- [ ] Логирование IP при логине → `ip_logs`
+#### 2.1. Аутентификация (Fortify ^1.38) ✅ (2026-11-14)
+- [x] Laravel Fortify: регистрация, логин, восстановление пароля (starter kit уже включает) — проверено: вьюхи на Inertia (`auth/Login`, `auth/Register`, `auth/ForgotPassword`, `auth/ResetPassword`, `auth/VerifyEmail`, `auth/TwoFactorChallenge`, `auth/ConfirmPassword`), `home` = `/dashboard`
+- [x] Email-верификация (опционально, конфигом) — управляется `FORTIFY_EMAIL_VERIFICATION` (ADR-0013): local — `false`, staging/prod — `true`; `User::hasVerifiedEmail()` учитывает флаг; локально 9 тестов starter kit по верификации пропускаются, в CI (`.env.example` = true) выполняются
+- [x] Rate limiting на login/register/forgot — `login` 5/мин по IP+email (было), **`register` 3/час по IP** (9.2) и **`forgot` 3/час по IP** — новые лимитеры + `App\Http\Middleware\ThrottleAuthRoutes`, потому что Fortify ограничивает только login/two-factor/passkeys/verification
+- [x] 2FA (TOTP) — если решено на Фазе 0 — включена `Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true])` (ADR-0013: опционально для всех ролей), UI в `settings/Security`, тесты `SecurityTest`
+- [x] **Passkeys (Laravel 13):** если решено — **не включаем** (ADR-0012): `Features::passkeys()` в `config/fortify.php` закомментирован, UI удалён, `PasskeysDisabledTest` фиксирует решение
+- [x] Сессии в Redis — `.env.example` и `docker-compose.yml` используют `SESSION_DRIVER=redis` (staging/prod); локально `database`, т.к. Redis в Windows не установлен (согласовано 2026-11-14)
+- [x] Sanctum: конфиг, токены для API — `HasApiTokens` добавлен `User`, `config/sanctum.php` опубликован, миграция `personal_access_tokens` применена; эндпоинты `/api/v1/auth/*` — Фаза 7
+- [x] Middleware `EnsureEmailIsVerified`, `EnsureUserIsNotBanned` — `verified` (встроенный) работает с учётом флага верификации; `App\Http\Middleware\EnsureUserIsNotBanned` создан, зарегистрирован alias `not-banned` и добавлен в web-группу (активный бан → разлогин + сообщение `common.account_banned`)
+- [x] Логирование IP при логине → `ip_logs` — слушатель `App\Listeners\LogUserLoginIp` пишет `ip_logs` и обновляет `users.last_logged_in_at`
+
+**Тесты блока 2.1:** `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php` — 13 passed; полный прогон: 58 passed, 9 skipped (только тесты email-верификации), PHPStan 0 ошибок, `pint --test` 129 файлов.
 
 #### 2.2. RBAC
 - [ ] `spatie/laravel-permission` (`^8.3`): настройка

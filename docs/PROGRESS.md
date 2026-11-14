@@ -31,9 +31,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта 2026-11-13**                  |
-| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14** (46 миграций, 4 батча) |
-| Статус            | Схема БД готова; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
+| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блок 2.1 (аутентификация) закрыт** |
+| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14**; AI-Фаза 3 ждёт закрытия Фазы 2 разработчика 🔗 |
+| Статус            | Схема БД готова, auth-слой доработан; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -100,7 +100,12 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **AI-Фаза 2 закрыта**, всё закоммичено и запушено.
+**Фаза 2 разработчика (`docs/dev-phase-02.md`) — идёт блоками по согласованию:**
+
+- ✅ **Блок 2.1 «Аутентификация» (2026-11-14)**: email-верификация через `FORTIFY_EMAIL_VERIFICATION` (local off / staging-prod on, ADR-0013) + `User::hasVerifiedEmail()`; лимитеры `register` и `forgot` 3/час по IP (Fortify их не имеет) + `App\Http\Middleware\ThrottleAuthRoutes`; `App\Http\Middleware\EnsureUserIsNotBanned` (alias `not-banned`, web-группа); слушатель `App\Listeners\LogUserLoginIp` (`ip_logs` + `users.last_logged_in_at`); `HasApiTokens` у `User`; тексты `common.account_banned`; тесты `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php`.
+  - Проверки: 58 passed, 9 skipped (тесты email-верификации starter kit — фича выключена локально), PHPStan 0 ошибок, `pint --test` 129 файлов.
+- ⏳ **Блок 2.2 «RBAC»** — не начат: `RoleAndPermissionSeeder` (роли/разрешения 5.2 + матрица 5.3), alias `role:admin`, feature-тесты «403 для не-владельца роли»; **Policies — после AI-Фазы 3** (нужны модели; согласовано).
+- ⏳ **Блок 2.3 «Интеграция с Inertia»** — не начат: `auth.user {id, name, permissions, roles}` + `flash` по 10.2, Svelte-стор `useAuth.ts`.
 
 Открытые решения (не блокируют):
 
@@ -110,9 +115,10 @@
 
 ## Следующие шаги
 
-1. **Фаза 2 разработчика** (`docs/dev-phase-02.md`): Fortify-поток (регистрация/вход/сброс пароля, 2FA — ADR-0013), RBAC (`spatie/laravel-permission`, сидер ролей), Policies + `#[Authorize]`, интеграция с Inertia (`auth.user`, `permissions`, `roles`) — 🔗 эта точка разблокирует AI-Фазу 3.
-2. **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`): Eloquent-модели, связи, скоупы, PHP-атрибуты Laravel 13 — **после закрытия Фазы 2 разработчика** (`TZ_DEVELOPER.md` раздел 3).
-3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
+1. **Блок 2.2 «RBAC»** Фазы 2 разработчика: `RoleAndPermissionSeeder` (4 роли + 30 разрешений из 5.2 и матрица 5.3), alias `role:admin`, feature-тесты на 403 для не-владельца роли. Policies — сразу после AI-Фазы 3 (появятся модели).
+2. **Блок 2.3 «Inertia»**: `auth.user {id, name, permissions, roles}` + `flash` (раздел 10.2), стор `useAuth.ts`, синхронизация `docs/props-contract.md` и `assertInertia`-тестов.
+3. Затем **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`), после неё — Policies и остальные пункты 2.2.
+4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
 
