@@ -130,13 +130,13 @@
 Открытые решения (не блокируют):
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
-- [ ] **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
+- [x] ~~**Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files`~~ — **решено 2026-11-14: ADR-0019** (вариант A: коллекции на `Post`, превью/сэмпл — конверсии пакета, кадры/видео — сервисы, путь только в `post_files.path`, кастомный `PathGenerator`)
 - [ ] Docker-стек не запущен (ПК перезагружался) — поднять `make up`, когда понадобится.
 
 ## Следующие шаги
 
-1. **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая AI-фаза по плану.
-2. **Фаза 3 разработчика — медиа** (`docs/dev-phase-03.md`) — перед стартом нужен стоп-вопрос: граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
+1. **Фаза 3 разработчика — медиа** (`docs/dev-phase-03.md`): разблокирована **ADR-0019** (границы Media Library ↔ `post_files` зафиксированы). Начать можно с `MediaPathGenerator` + `ImageService`/`VideoService`.
+2. **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая AI-фаза по плану.
 3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
@@ -160,10 +160,12 @@
 | Окружения: local / staging / prod; хостинг — отложен до Фазы 12        | `docs/adr/0015-environments-and-hosting.md`          |
 | Email: SMTP, на local — `log`/Mailpit                                 | `docs/adr/0016-email-provider.md`                    |
 | `docs/props-contract.md` как есть + формат псевдокода (раздел 11)     | `docs/adr/0017-ai-docs-conventions.md`               |
+| Полная матрица разрешений (41) по ролям                              | `docs/adr/0018-permissions-matrix.md`                |
+| Медиа: коллекции на `Post`, превью/сэмпл — конверсии пакета, путь только в `post_files` | `docs/adr/0019-media-library-boundary.md`            |
 
 ## Открытые вопросы к человеку
 
-1. **Граница Media Library ↔ `post_files`** (ADR-0007) — нужен ответ до Фазы 3; лимиты уже приведены к ADR-0014 (`config/media.php`, потолок Media Library 500 МБ).
+1. ~~**Граница Media Library ↔ `post_files`**~~ — **решено 2026-11-14, ADR-0019** (вариант A).
 2. **Хостинг prod** (VPS / bare-metal / cloud) — нужен до Фазы 12 (ADR-0015).
 3. **Русский полнотекст:** использовать ли словарь `russian` в `update_post_search_vector()` — решается на Фазе 4 (ADR-0004).
 4. **Версия PostgreSQL:** локально 18.6, в `docker-compose.yml` — `postgres:16` (по ТЗ). Оставляем так или выравниваем?

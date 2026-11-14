@@ -10,6 +10,13 @@
 > `ImageService` использует `ImageManager` (Intervention Image) и фасад `Image` (Laravel 13) для изображений/анимаций и `FFMpeg` (Laravel FFMpeg) для видео.
 
 #### 3.1. Сервисы обработки
+
+> **Границы Media Library ↔ `post_files` зафиксированы в [ADR-0019](adr/0019-media-library-boundary.md):**
+> коллекции (`original`, `preview`, `sample`, `frames`) — на `Post`; превью 200×200 и сэмпл 1500×1500 —
+> **конверсии пакета** (Imagick); кадры анимаций — `ImageService::extractFrames()`, видео-артефакты —
+> `VideoService`; путь артефакта пишется **только** в `post_files.path`; структура
+> `media/originals/{YYYY}/{MM}/{md5}.{ext}` — кастомный `App\Services\Media\MediaPathGenerator`.
+> Поэтому `ImageService::generatePreview()`/`generateSample()` в этой фазе **не реализуются**.
 - [ ] `app/Services/ImageProcessing/ImageService.php` (Fat Service, раздел 1.3):
   - `process(UploadedFile): ImageData` — размеры, MD5, CRC32, MIME
   - `generatePreview(string $path): string` — превью 200×200 (WebP)
