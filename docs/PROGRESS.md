@@ -32,8 +32,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 — закрыта; Фаза 1 — закрыта 2026-11-13**                  |
-| AI-фаза           | **AI-Фаза 2 (миграции) — в работе: батчи A, B, C из 4 закрыты (28 миграций)** |
-| Статус            | 28 миграций (из ~37); остался батч D; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
+| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14** (46 миграций, 4 батча) |
+| Статус            | Схема БД готова; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -74,9 +74,9 @@
   - ТЗ: API Intervention Image в `TZ_DEVELOPER.md` 1.4.6, ADR-0006 и ADR-0017 приведён к v4 (`decodePath()`, `encodeUsingFormat(Format::WEBP)`)
 - [x] **Docker-стек проверен (2026-11-13):** 7/7 сервисов подняты, `GET /` → 200 (Inertia, `lang="ru"`), `/health` → 200, Horizon running, Vite в dev-режиме (`public/hot`), миграции в контейнерной БД применены; **чек-лист 1.4.6 пройден внутри контейнера** (PHP 8.4.27; imagick/exif/fileinfo/mbstring/redis/pcntl/posix; ImageMagick 6.9.11 с AVIF/HEIC/WEBP; FFmpeg 5.1.9; ExifTool 12.57). По ходу исправлено: добавлены расширения `redis`/`pcntl`/`posix` в образ (без них падали миграции и Reverb/Horizon), Node 22 в dev-стадию (для Vite/Wayfinder), динамический резолвинг `app` в nginx (502 после пересоздания контейнера), убран двойной загрузчик Xdebug.
 
-## В работе (не закончено!)
+## Сделано: AI-Фаза 2 — детали по батчам (2026-11-14)
 
-**AI-Фаза 2 «Миграции БД» (`docs/ai-phase-02.md`) — идёт батчами по согласованию:**
+> Все четыре батча закрыты: **46 миграций**. Проверка каждого батча — `php artisan migrate:fresh` + сверка схемы запросами к системным каталогам PostgreSQL (`information_schema`, `pg_indexes`, `pg_constraint`, `pg_proc`, `pg_trigger`) + `php artisan test` (54 passed) + `pint --test`.
 
 - ✅ **Батч A (пункт 2.1, 2026-11-14)** — 9 файлов в `moebooru.develop/database/migrations/`:
   - правка `0001_01_01_000000_create_users_table.php` (`locale`, `last_logged_in_at`);
@@ -95,20 +95,24 @@
   - `…140600_create_pools_table.php` (+GIN), `…140700_create_pool_post_table.php` (unique `(pool_id, post_id)`, `sequence`);
   - `…140800_create_notes_table.php` (CHECK `type`, GIN `search_vector` + GIN `geometry jsonb_path_ops`), `…140900_create_note_versions_table.php`.
   - Проверки: `php artisan migrate:fresh` ✓ (**37 миграций**), схема сверена (индексы, CHECK `notes.type`, FK-действия), `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 113 файлов.
-- ⏳ **Батч D (2.8–2.13)** — не начат: `dmail_threads`, `dmails`, `moderation_actions`, `job_tasks`, `analytics_events` (+BRIN), `analytics_daily_aggregates` (unique date+metric+dimension), `histories`, `history_changes` + заготовки 7 функций/триггеров `search_vector`.
+- ✅ **Батч D (2.8–2.13, 2026-11-14)** — 9 файлов: `dmail_threads`, `dmails` (индекс `(to_id, has_seen)`), `moderation_actions` (полиморфные ссылки без FK), `job_tasks`, `analytics_events` (+**BRIN** `created_at`, без FK), `analytics_daily_aggregates` (unique `date+metric+dimension`), `histories` (без FK), `history_changes` (FK на histories cascade), плюс миграция `2026_11_14_150800_create_search_vector_triggers.php` — 7 функций `update_*_search_vector()` (тело `RETURN NEW`) и 7 триггеров `BEFORE INSERT OR UPDATE`. Смоук-тест: вставка поста прогоняет триггер без ошибки (`search_vector` остаётся NULL до реализации логики разработчиком на Фазе 4).
+  - Проверки: `php artisan migrate:fresh` ✓ (**46 миграций**), 7 функций и 7 триггеров подтверждены в `pg_proc`/`pg_trigger`, `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 122 файла.
+
+## В работе (не закончено!)
+
+Недоделок нет: **AI-Фаза 2 закрыта**, всё закоммичено и запушено.
 
 Открытые решения (не блокируют):
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
 - [ ] **Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
-- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `make up`, когда понадобится (для миграций не требуется).
+- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `make up`, когда понадобится.
 
 ## Следующие шаги
 
-1. **Батч D AI-Фазы 2** (2.8 DMail + 2.9 Модерация + 2.10 Задачи + 2.11 Аналитика + 2.12 История + 2.13 триггеры): `dmail_threads`, `dmails`, `moderation_actions` (polymorphic `subject_type`/`subject_id`), `job_tasks`, `analytics_events` (+BRIN `created_at`), `analytics_daily_aggregates` (unique `date+metric+dimension`), `histories`, `history_changes` + миграции заготовок: 7 функций `update_*_search_vector()` (`RETURN NEW`) и 7 триггеров `BEFORE INSERT OR UPDATE`.
-2. Затем закрытие AI-Фазы 2 (чек-лист + приёмка `migrate:fresh` + `\d+ posts`).
-3. После миграций — AI-Фаза 3 (модели) **только после закрытия Фазы 2 разработчика** (auth + RBAC): точка синхронизации 🔗 по `TZ_DEVELOPER.md` раздел 3.
-4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд — приложение <http://localhost:8000>.
+1. **Фаза 2 разработчика** (`docs/dev-phase-02.md`): Fortify-поток (регистрация/вход/сброс пароля, 2FA — ADR-0013), RBAC (`spatie/laravel-permission`, сидер ролей), Policies + `#[Authorize]`, интеграция с Inertia (`auth.user`, `permissions`, `roles`) — 🔗 эта точка разблокирует AI-Фазу 3.
+2. **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`): Eloquent-модели, связи, скоупы, PHP-атрибуты Laravel 13 — **после закрытия Фазы 2 разработчика** (`TZ_DEVELOPER.md` раздел 3).
+3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
 

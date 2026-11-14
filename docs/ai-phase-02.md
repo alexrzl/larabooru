@@ -72,32 +72,35 @@
   - [x] GIN-индекс на `search_vector`
 - [x] `note_versions` (`id`, `note_id`, `version`, `user_id`, `geometry` jsonb, `body`, `ip_addr`, `created_at`) — append-only, FK cascade / set null, индекс `(note_id, version)`
 
-### 2.8. DMail
-- [ ] `dmail_threads` (`id`, `ulid`, `subject`, `creator_id`, `created_at`)
-- [ ] `dmails` (`id`, `ulid`, `thread_id`, `from_id`, `to_id`, `body`, `has_seen`, `created_at`)
+### 2.8. DMail ✅ (2026-11-14)
+- [x] `dmail_threads` (`id`, `ulid`, `subject`, `creator_id`, `created_at`) — FK creator set null
+- [x] `dmails` (`id`, `ulid`, `thread_id`, `from_id`, `to_id`, `body`, `has_seen`, `created_at`) — FK thread cascade, `from_id`/`to_id` set null, индекс `(to_id, has_seen)` (4.5)
 
-### 2.9. Модерация
-- [ ] `moderation_actions` (`id`, `actor_id`, `action`, `subject_type`, `subject_id`, `reason`, `metadata` jsonb, `created_at`)
+### 2.9. Модерация ✅ (2026-11-14)
+- [x] `moderation_actions` (`id`, `actor_id`, `action`, `subject_type`, `subject_id`, `reason`, `metadata` jsonb, `created_at`) — полиморфные `subject_type`/`subject_id` без FK (аудит), индексы `(subject_type, subject_id)` и `(actor_id, created_at)`
 
-### 2.10. Задачи
-- [ ] `job_tasks` (`id`, `ulid`, `user_id`, `type`, `status`, `progress`, `data` jsonb, `error_message`, timestamps)
+### 2.10. Задачи ✅ (2026-11-14)
+- [x] `job_tasks` (`id`, `ulid`, `user_id`, `type`, `status`, `progress`, `data` jsonb, `error_message`, timestamps) — `status` без CHECK (полный список в ТЗ не задан), `progress` default 0, индекс `(user_id, status)`
 
-### 2.11. Аналитика
-- [ ] `analytics_events` (`id`, `event_type`, `user_id`, `session_hash`, `subject_type`, `subject_id`, `properties` jsonb, `ip_hash`, `created_at`)
-  - [ ] BRIN-индекс на `created_at`
-- [ ] `analytics_daily_aggregates` (`id`, `date`, `metric`, `dimension`, `value`, unique(date, metric, dimension))
+### 2.11. Аналитика ✅ (2026-11-14)
+- [x] `analytics_events` (`id`, `event_type`, `user_id`, `session_hash`, `subject_type`, `subject_id`, `properties` jsonb, `ip_hash`, `created_at`) — FK нет (аудит), индекс `event_type`
+  - [x] BRIN-индекс на `created_at`
+- [x] `analytics_daily_aggregates` (`id`, `date`, `metric`, `dimension`, `value`, unique(date, metric, dimension)) — `dimension` NOT NULL DEFAULT `''` (иначе unique не дедуплицирует NULL), `value` bigint default 0
 
-### 2.12. История
-- [ ] `histories` (`id`, `user_id`, `group_by_id`, `group_by_table`, `aux` jsonb, `created_at`)
-- [ ] `history_changes` (`id`, `history_id`, `column_name`, `remote_id`, `table_name`, `value`, `previous_id`, `value_array` jsonb)
+### 2.12. История ✅ (2026-11-14)
+- [x] `histories` (`id`, `user_id`, `group_by_id`, `group_by_table`, `aux` jsonb, `created_at`) — FK нет (аудит), индексы `(group_by_table, group_by_id)` и `(user_id, created_at)`
+- [x] `history_changes` (`id`, `history_id`, `column_name`, `remote_id`, `table_name`, `value`, `previous_id`, `value_array` jsonb) — FK только на `histories` (cascade), `remote_id`/`previous_id` без FK, индекс `history_id`
 
-### 2.13. Триггеры и функции PostgreSQL (заготовки)
-- [ ] Функция `update_post_search_vector()` — обновление `search_vector` из `tags_string` + `source` (заполнит разработчик, миграция создаёт заглушку)
-- [ ] Триггер `posts_search_vector_trigger` (заготовка)
-- [ ] Триггер `comments_search_vector_trigger` (заготовка)
-- [ ] Триггер `forum_posts_search_vector_trigger` (заготовка)
-- [ ] Аналогичные триггеры для `tags`, `pools`, `notes`
+### 2.13. Триггеры и функции PostgreSQL (заготовки) ✅ (2026-11-14)
+- [x] Функция `update_post_search_vector()` — заготовка с телом `RETURN NEW` (логику пишет разработчик на Фазе 4)
+- [x] Триггер `posts_search_vector_trigger` (заготовка)
+- [x] Триггер `comments_search_vector_trigger` (заготовка)
+- [x] Триггер `forum_posts_search_vector_trigger` (заготовка)
+- [x] Аналогичные триггеры для `tags`, `pools`, `notes` — `update_{comment,forum_topic,forum_post,tag,pool,note}_search_vector()` + одноимённые триггеры
+- [x] Все триггеры — `BEFORE INSERT OR UPDATE` (одна миграция `2026_11_14_150800_create_search_vector_triggers.php`)
 
-**Приёмка фазы 2:** `php artisan migrate:fresh` проходит без ошибок. `\d+ posts` в psql показывает `tags_array text[]`, `search_vector tsvector` и GIN-индексы. `\di` перечисляет все индексы.
+**Приёмка фазы 2:** `php artisan migrate:fresh` проходит без ошибок ✅ (**46 миграций**) · схема `posts` проверена запросами к `information_schema`/`pg_indexes`/`pg_constraint` (эквивалент `\d+ posts`: `tags_array text[]`, `search_vector tsvector`, GIN-индексы) ✅ · `\di`-эквивалент: все индексы перечислены ✅ · `php artisan test` — 54 passed · `pint --test` — 122 файла ✅.
+
+> Литеральная проверка `\d+ posts` в psql возможна в Docker-контейнере (`docker compose exec postgres psql -U moebooru -d moebooru_develop -c '\d+ posts'`); локально psql не установлен, поэтому использованы запросы к системным каталогам PostgreSQL.
 
 ---
