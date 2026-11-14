@@ -31,8 +31,8 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14**; AI-Фаза 3 ждёт Policies/Фазу 2 разработчика 🔗 |
+| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
+| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батч A/4 закрыт** (9 моделей + инфраструктура) |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -100,10 +100,18 @@
 
 ## В работе (не закончено!)
 
-**Фаза 2 разработчика (`docs/dev-phase-02.md`) — идёт блоками по согласованию:**
+**AI-Фаза 3 «Eloquent-модели» (`docs/ai-phase-03.md`) — идёт батчами:**
+
+- ✅ **Батч A (2026-11-14)** — инфраструктура + 8 моделей пользователей/доступа: трейт `app/Models/Concerns/HasPublicUlid.php`, каст `app/Casts/PostgresArray.php` (нативный `text[]`), модели `UserProfile`, `UserSetting`, `UserBlacklistedTag`, `TagSubscription`, `IpLog`, `Ban`, `IpBan`, `UserRecord` + связи в `User` (profile, settings, blacklistedTags, tagSubscriptions, ipLogs, bans, records); 8 фабрик в `database/factories/`; тесты `tests/Feature/Models/UserModelsTest.php` (8).
+  - Проверки: 86 passed (333 assertions), PHPStan 0, `pint --test` 152 файла.
+- ⏳ **Батч B** — `Post`, `PostFile`, `PostVote`, `Favorite`, `PostFrame`, `PostTagHistory`, `FlaggedPostDetail`, `Tag`, `TagAlias`, `TagImplication` (+ `User::posts/comments/favorites`, `Tag::scopeSearch` — заглушка с псевдокодом).
+- ⏳ **Батч C** — `Artist`, `ArtistUrl`, `Comment`, `CommentFragment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `NoteVersion`.
+- ⏳ **Батч D** — `Dmail`, `DmailThread`, `ModerationAction`, `JobTask`, `AnalyticsEvent`, `AnalyticsDailyAggregate`, `History`, `HistoryChange`.
+
+**Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались Policies (12) и `#[Authorize]` — после AI-Фазы 3.
 
 - ✅ **Блок 2.1 «Аутентификация» (2026-11-14)**: email-верификация через `FORTIFY_EMAIL_VERIFICATION` (local off / staging-prod on, ADR-0013) + `User::hasVerifiedEmail()`; лимитеры `register` и `forgot` 3/час по IP (Fortify их не имеет) + `App\Http\Middleware\ThrottleAuthRoutes`; `App\Http\Middleware\EnsureUserIsNotBanned` (alias `not-banned`, web-группа); слушатель `App\Listeners\LogUserLoginIp` (`ip_logs` + `users.last_logged_in_at`); `HasApiTokens` у `User`; тексты `common.account_banned`; тесты `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php`.
-  - Проверки: 58 passed, 9 skipped (тесты email-верификации starter kit — фича выключена локально), PHPStan 0 ошибок, `pint --test` 129 файлов.
+  - Проверки: 58 passed, 9 skipped (тесты email-верификации: на тот момент фича была выключена; в блоке 2.3 схема изменена → 78 passed / 0 skipped), PHPStan 0 ошибок, `pint --test` 129 файлов.
 - ✅ **Блок 2.2 «RBAC» (2026-11-14)**: `database/seeders/RoleAndPermissionSeeder.php` — 41 разрешение, роли `user` (25) / `moderator` (38) / `admin` (41), идемпотентно, сброс кэша spatie; полная матрица — **ADR-0018** (`docs/adr/0018-permissions-matrix.md`); гостевые view-гейты в `app/Providers/AuthServiceProvider.php` (5 abilities); alias-ы `role`/`permission`/`role_or_permission` в `bootstrap/app.php` (Laravel 11+ требует ручной регистрации); `DatabaseSeeder` идемпотентен, локально тестовый юзер — `admin`; тесты `tests/Feature/Auth/RbacTest.php` (8).
   - Проверки: `php artisan db:seed` вживую (3 роли, 41 разрешение, 25/38/41, повторный запуск не дублирует), 66 passed / 10 skipped, PHPStan 0 ошибок, `pint --test` 132 файла.
   - **Отложено:** Policies (12 штук) и `#[Authorize]` — сразу после AI-Фазы 3 (нужны модели); согласовано.

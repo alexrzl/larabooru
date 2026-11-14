@@ -7,6 +7,8 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -61,8 +63,72 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_logged_in_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Профиль пользователя (1:1, TZ_AI.md 2.1).
+     */
+    /** @return HasOne<UserProfile, $this> */
+    public function profile(): HasOne
+    {
+        return $this->hasOne(UserProfile::class);
+    }
+
+    /**
+     * Настройки пользователя (1:1, TZ_AI.md 2.1).
+     */
+    /** @return HasOne<UserSetting, $this> */
+    public function settings(): HasOne
+    {
+        return $this->hasOne(UserSetting::class);
+    }
+
+    /**
+     * Чёрный список тегов (TZ_AI.md 2.1).
+     */
+    /** @return HasMany<UserBlacklistedTag, $this> */
+    public function blacklistedTags(): HasMany
+    {
+        return $this->hasMany(UserBlacklistedTag::class);
+    }
+
+    /**
+     * Подписки на теги (TZ_AI.md 2.1).
+     */
+    /** @return HasMany<TagSubscription, $this> */
+    public function tagSubscriptions(): HasMany
+    {
+        return $this->hasMany(TagSubscription::class);
+    }
+
+    /**
+     * Журнал IP (TZ_AI.md 2.1).
+     */
+    /** @return HasMany<IpLog, $this> */
+    public function ipLogs(): HasMany
+    {
+        return $this->hasMany(IpLog::class);
+    }
+
+    /**
+     * Баны пользователя (TZ_AI.md 2.1).
+     */
+    /** @return HasMany<Ban, $this> */
+    public function bans(): HasMany
+    {
+        return $this->hasMany(Ban::class);
+    }
+
+    /**
+     * Записи о пользователе (TZ_AI.md 2.1).
+     */
+    /** @return HasMany<UserRecord, $this> */
+    public function records(): HasMany
+    {
+        return $this->hasMany(UserRecord::class);
     }
 }
