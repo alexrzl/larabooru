@@ -107,6 +107,8 @@
 
 **Фаза 3 — итог:** сервисы (`ImageService`, `VideoService`, `MediaPathGenerator`, правила файлов), очередь (`ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` + уведомления), раздача (`MediaController`, `MediaStorage`), UI загрузки (`posts/Create` + `UploadZone`). Проверки на закрытии: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
 
+- **Исправлен баг маршрутизации загрузок (2026-11-14, ручная проверка в Docker).** `PostController::store` отправлял **все** файлы в `ProcessUploadedPostJob` — видео падало с `ImageDecoderException` (MP4 декодировали как картинку), пост оставался `pending` без файлов. Теперь по расширению выбирается `ProcessUploadedVideoJob`; добавлен регрессионный тест `tests/Feature/Media/PostUploadDispatchTest.php` (image → image-job, video → video-job, video end-to-end: original/preview/sample). Ручная проверка: изображения и видео загружаются и обрабатываются.
+
 ### Журнал Фазы 3 (блоки закрыты)
 
 - ✅ **Предусловие (2026-11-14): ADR-0019 + ADR-0020.** Границы Media Library ↔ `post_files` (вариант A) и видимость постов: миграция `2026_11_14_160000_add_visibility_to_posts_table` (`posts.visibility` + CHECK + индекс `(visibility, status)`), константы `Post::VISIBILITY_*`, `Post::scopeListed()`, `PostPolicy::view()` (private — автор/стафф), фабричные состояния `unlisted()`/`private()`, ТЗ 4.2 дополнено.

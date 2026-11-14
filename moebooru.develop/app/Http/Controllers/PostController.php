@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Jobs\ProcessUploadedPostJob;
+use App\Jobs\ProcessUploadedVideoJob;
 use App\Models\Post;
 use App\Rules\ImageFileRule;
 use App\Rules\VideoFileRule;
@@ -88,7 +89,13 @@ final class PostController extends Controller
         $tempPath = 'tmp/'.Str::uuid().'.'.$extension;
         $file->storeAs('tmp', basename($tempPath), ['disk' => (string) config('media.disk', 'media')]);
 
-        ProcessUploadedPostJob::dispatch($post->id, $tempPath, $this->parseTags($data['tags'] ?? null));
+        $tags = $this->parseTags($data['tags'] ?? null);
+
+        if ($isVideo) {
+            ProcessUploadedVideoJob::dispatch($post->id, $tempPath, $tags);
+        } else {
+            ProcessUploadedPostJob::dispatch($post->id, $tempPath, $tags);
+        }
 
         return redirect()
             ->route('home')
