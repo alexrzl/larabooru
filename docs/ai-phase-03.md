@@ -18,10 +18,10 @@
 > - у моделей с `created_at` без `updated_at` — `public const UPDATED_AT = null`;
 > - все связи имеют generic-аннотации (`@return BelongsTo<User, $this>`) — требование PHPStan level 7;
 > - PHP-атрибуты Laravel 13: `#[Fillable([...])]`; `#[Table]` не нужен — имена таблиц совпадают с конвенцией.
-- [ ] `Post` (user, files, votes, favorites, tags, comments, notes, parent, children, pools, flaggedDetails; scopes: `active`, `flagged`, `pending`)
-- [ ] `PostFile`, `PostVote`, `Favorite`, `PostFrame`, `PostTagHistory`, `FlaggedPostDetail`
-- [ ] `Tag` (posts; scopes: `byCategory`, `search`)
-- [ ] `TagAlias`, `TagImplication`
+- [ ] `Post` (user, files, votes, favorites, tags, comments, notes, parent, children, pools, flaggedDetails; scopes: `active`, `flagged`, `pending`) — ✅ связи user/files/votes/favorites/tags/parent/children/flaggedDetails и все три скоупа (батч B); `comments`, `notes`, `pools` — батч C
+- [x] `PostFile`, `PostVote`, `Favorite`, `PostFrame`, `PostTagHistory`, `FlaggedPostDetail` — батч B (2026-11-14)
+- [x] `Tag` (posts; scopes: `byCategory`, `search`) — батч B: `scopeByCategory` реализован, `scopeSearch` — заглушка (поиск через `search_vector` — Фаза 4, псевдокод `docs/pseudocode/Tag/search.md`)
+- [x] `TagAlias`, `TagImplication` — батч B (2026-11-14)
 - [ ] `Artist`, `ArtistUrl`
 - [ ] `Comment`, `CommentFragment`
 - [ ] `ForumTopic`, `ForumPost`

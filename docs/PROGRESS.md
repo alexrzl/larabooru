@@ -32,7 +32,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батч A/4 закрыт** (9 моделей + инфраструктура) |
+| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батчи A и B из 4 закрыты** (19 моделей) |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -104,8 +104,9 @@
 
 - ✅ **Батч A (2026-11-14)** — инфраструктура + 8 моделей пользователей/доступа: трейт `app/Models/Concerns/HasPublicUlid.php`, каст `app/Casts/PostgresArray.php` (нативный `text[]`), модели `UserProfile`, `UserSetting`, `UserBlacklistedTag`, `TagSubscription`, `IpLog`, `Ban`, `IpBan`, `UserRecord` + связи в `User` (profile, settings, blacklistedTags, tagSubscriptions, ipLogs, bans, records); 8 фабрик в `database/factories/`; тесты `tests/Feature/Models/UserModelsTest.php` (8).
   - Проверки: 86 passed (333 assertions), PHPStan 0, `pint --test` 152 файла.
-- ⏳ **Батч B** — `Post`, `PostFile`, `PostVote`, `Favorite`, `PostFrame`, `PostTagHistory`, `FlaggedPostDetail`, `Tag`, `TagAlias`, `TagImplication` (+ `User::posts/comments/favorites`, `Tag::scopeSearch` — заглушка с псевдокодом).
-- ⏳ **Батч C** — `Artist`, `ArtistUrl`, `Comment`, `CommentFragment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `NoteVersion`.
+- ✅ **Батч B (2026-11-14)** — посты, медиа и теги: `Post` (SoftDeletes, `HasPublicUlid`, `tags_array` через `PostgresArray`, скоупы `active`/`flagged`/`pending`), `PostFile` (константы type), `PostVote`, `Favorite`, `PostFrame` (без timestamps), `PostTagHistory` (массивы before/after), `FlaggedPostDetail`, `Tag` (`scopeByCategory` + заглушка `scopeSearch`), `TagAlias`, `TagImplication`; `User::posts()` и `User::favorites()`; 10 фабрик; псевдокод `docs/pseudocode/Tag/search.md`; тесты `tests/Feature/Models/PostModelsTest.php` (14).
+  - Проверки: **100 passed** (376 assertions), PHPStan 0, `pint --test` 173 файла.
+- ⏳ **Батч C** — `Artist`, `ArtistUrl`, `Comment`, `CommentFragment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `NoteVersion` (+ `Post::comments/notes/pools`, `User::comments`).
 - ⏳ **Батч D** — `Dmail`, `DmailThread`, `ModerationAction`, `JobTask`, `AnalyticsEvent`, `AnalyticsDailyAggregate`, `History`, `HistoryChange`.
 
 **Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались Policies (12) и `#[Authorize]` — после AI-Фазы 3.

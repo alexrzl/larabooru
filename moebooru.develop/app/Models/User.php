@@ -71,8 +71,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Профиль пользователя (1:1, TZ_AI.md 2.1).
+     *
+     * @return HasOne<UserProfile, $this>
      */
-    /** @return HasOne<UserProfile, $this> */
     public function profile(): HasOne
     {
         return $this->hasOne(UserProfile::class);
@@ -80,8 +81,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Настройки пользователя (1:1, TZ_AI.md 2.1).
+     *
+     * @return HasOne<UserSetting, $this>
      */
-    /** @return HasOne<UserSetting, $this> */
     public function settings(): HasOne
     {
         return $this->hasOne(UserSetting::class);
@@ -89,8 +91,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Чёрный список тегов (TZ_AI.md 2.1).
+     *
+     * @return HasMany<UserBlacklistedTag, $this>
      */
-    /** @return HasMany<UserBlacklistedTag, $this> */
     public function blacklistedTags(): HasMany
     {
         return $this->hasMany(UserBlacklistedTag::class);
@@ -98,8 +101,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Подписки на теги (TZ_AI.md 2.1).
+     *
+     * @return HasMany<TagSubscription, $this>
      */
-    /** @return HasMany<TagSubscription, $this> */
     public function tagSubscriptions(): HasMany
     {
         return $this->hasMany(TagSubscription::class);
@@ -107,8 +111,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Журнал IP (TZ_AI.md 2.1).
+     *
+     * @return HasMany<IpLog, $this>
      */
-    /** @return HasMany<IpLog, $this> */
     public function ipLogs(): HasMany
     {
         return $this->hasMany(IpLog::class);
@@ -116,8 +121,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Баны пользователя (TZ_AI.md 2.1).
+     *
+     * @return HasMany<Ban, $this>
      */
-    /** @return HasMany<Ban, $this> */
     public function bans(): HasMany
     {
         return $this->hasMany(Ban::class);
@@ -125,10 +131,31 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Записи о пользователе (TZ_AI.md 2.1).
+     *
+     * @return HasMany<UserRecord, $this>
      */
-    /** @return HasMany<UserRecord, $this> */
     public function records(): HasMany
     {
         return $this->hasMany(UserRecord::class);
+    }
+
+    /**
+     * Посты пользователя (TZ_AI.md 2.2).
+     *
+     * @return HasMany<Post, $this>
+     */
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class);
+    }
+
+    /**
+     * Избранное пользователя (TZ_AI.md 2.2).
+     *
+     * @return HasMany<Favorite, $this>
+     */
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(Favorite::class);
     }
 }
