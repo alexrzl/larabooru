@@ -26,6 +26,7 @@ class PostFactory extends Factory
             'height' => 1080,
             'rating' => Post::RATING_SAFE,
             'status' => Post::STATUS_ACTIVE,
+            'visibility' => Post::VISIBILITY_PUBLIC,
             'parent_id' => null,
             'has_children' => false,
             'score' => 0,
@@ -51,6 +52,22 @@ class PostFactory extends Factory
     public function flagged(): static
     {
         return $this->state(fn (): array => ['status' => Post::STATUS_FLAGGED]);
+    }
+
+    /**
+     * Скрыт из листингов, но доступен по прямой ссылке (ADR-0020).
+     */
+    public function unlisted(): static
+    {
+        return $this->state(fn (): array => ['visibility' => Post::VISIBILITY_UNLISTED]);
+    }
+
+    /**
+     * Виден только автору и стаффу (ADR-0020).
+     */
+    public function private(): static
+    {
+        return $this->state(fn (): array => ['visibility' => Post::VISIBILITY_PRIVATE]);
     }
 
     /**

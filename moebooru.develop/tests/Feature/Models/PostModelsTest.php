@@ -56,6 +56,17 @@ test('post scopes filter by status', function () {
         ->and(Post::query()->flagged()->count())->toBe(1);
 });
 
+test('post visibility defaults to public and listed scope excludes unlisted', function () {
+    $public = Post::factory()->create();
+    $unlisted = Post::factory()->unlisted()->create();
+    $private = Post::factory()->private()->create();
+
+    expect($public->visibility)->toBe(Post::VISIBILITY_PUBLIC)
+        ->and($unlisted->visibility)->toBe(Post::VISIBILITY_UNLISTED)
+        ->and($private->visibility)->toBe(Post::VISIBILITY_PRIVATE)
+        ->and(Post::query()->listed()->count())->toBe(1);
+});
+
 test('post soft delete keeps the row', function () {
     $post = Post::factory()->create();
 

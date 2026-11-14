@@ -907,6 +907,7 @@ width             int not null
 height            int not null
 rating            varchar(16) not null check (rating in ('safe','questionable','explicit'))
 status            varchar(16) not null default 'pending' check (status in ('pending','active','flagged','deleted'))
+visibility        varchar(16) not null default 'public' check (visibility in ('public','unlisted','private'))  -- ADR-0020
 parent_id         bigint FK posts(id) null on delete set null
 has_children      boolean not null default false
 score             int not null default 0
@@ -920,7 +921,9 @@ deleted_at        timestamp null
 created_at        timestamp not null
 updated_at        timestamp not null
 ```
-**Индексы:** GIN(`tags_array`), GIN(`search_vector`), btree(`status`, `created_at` DESC), btree(`user_id`), unique(`md5`).
+**Индексы:** GIN(`tags_array`), GIN(`search_vector`), btree(`status`, `created_at` DESC), btree(`user_id`), unique(`md5`), btree(`visibility`, `status`).
+
+**Видимость поста (ADR-0020):** `public` — в листингах/поиске и по ссылке; `unlisted` — только по прямой ссылке (не в листингах/поиске); `private` — виден автору, модераторам и админам, остальным 404.
 
 **Формат `tags_array` / `tags_string` (ADR-0010):**
 - имена тегов в БД — нижний регистр, разделитель слов — `_` (`1girl`, `cat_ears`); пробелы внутри имён в БД не используются;

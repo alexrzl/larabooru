@@ -100,7 +100,16 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **Фаза 2 разработчика закрыта** (Policies + `#[Authorize]`) и **AI-Фаза 3 закрыта**.
+**Фаза 3 разработчика — медиа (`docs/dev-phase-03.md`). Идёт блоками 3.1 → 3.4.**
+
+- ✅ **Предусловие (2026-11-14): ADR-0019 + ADR-0020.** Границы Media Library ↔ `post_files` (вариант A) и видимость постов: миграция `2026_11_14_160000_add_visibility_to_posts_table` (`posts.visibility` + CHECK + индекс `(visibility, status)`), константы `Post::VISIBILITY_*`, `Post::scopeListed()`, `PostPolicy::view()` (private — автор/стафф), фабричные состояния `unlisted()`/`private()`, ТЗ 4.2 дополнено.
+  - Проверки: **135 passed** (505 assertions), PHPStan 0, `pint --test` 228 файлов, `migrate:fresh --seed` ✓.
+- ⏳ **Блок 3.1** — `MediaPathGenerator`, `Post implements HasMedia` (коллекции/конверсии), `ImageService` (`process`, `extractFrames`, анимированный sample), `VideoService` (process, thumbnail, WebM VP9 720p CRF 32), DTO, `ImageFileRule`/`VideoFileRule`.
+- ⏳ **Блок 3.2** — jobs `ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` (+ `#[Tries(3)]`, `#[MaxExceptions(3)]`, уведомление админу, `job_tasks.status`).
+- ⏳ **Блок 3.3** — дедуп по MD5, endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
+- ⏳ **Блок 3.4** — `pages/posts/Create.svelte`, `UploadZone.svelte`, прогресс через `useForm`.
+
+**Фаза 2 разработчика и AI-Фаза 3 — закрыты** (см. журналы ниже).
 
 ### Журнал AI-Фазы 3 (все батчи закрыты)
 
@@ -135,9 +144,10 @@
 
 ## Следующие шаги
 
-1. **Фаза 3 разработчика — медиа** (`docs/dev-phase-03.md`): разблокирована **ADR-0019** (границы Media Library ↔ `post_files` зафиксированы). Начать можно с `MediaPathGenerator` + `ImageService`/`VideoService`.
-2. **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая AI-фаза по плану.
-3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
+1. **Фаза 3, блок 3.1** (`docs/dev-phase-03.md`): `MediaPathGenerator`, `Post implements HasMedia` (коллекции + конверсии preview 200×200 / sample 1500×1500), `ImageService`, `VideoService` (VP9 720p CRF 32), DTO, правила валидации файлов.
+2. Затем блоки 3.2 (очередь), 3.3 (хранение/endpoint), 3.4 (UI загрузки).
+3. После Фазы 3 — **AI-Фаза 4** (`docs/ai-phase-04.md`).
+4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
 
@@ -162,6 +172,7 @@
 | `docs/props-contract.md` как есть + формат псевдокода (раздел 11)     | `docs/adr/0017-ai-docs-conventions.md`               |
 | Полная матрица разрешений (41) по ролям                              | `docs/adr/0018-permissions-matrix.md`                |
 | Медиа: коллекции на `Post`, превью/сэмпл — конверсии пакета, путь только в `post_files` | `docs/adr/0019-media-library-boundary.md`            |
+| Видимость поста: `public`/`unlisted`/`private` (private — автор и стафф, остальным 404) | `docs/adr/0020-post-visibility.md`                   |
 
 ## Открытые вопросы к человеку
 

@@ -68,6 +68,24 @@ test('post policy: guest views active post but not deleted one', function () {
         ->and(Gate::forUser($moderator)->allows('view', $deleted))->toBeTrue();
 });
 
+test('post policy: private post visible only to author and staff', function () {
+    ['owner' => $owner, 'user' => $user, 'moderator' => $moderator] = policyUsers();
+    $post = Post::factory()->private()->create(['user_id' => $owner->id]);
+
+    expect(Gate::forUser($owner)->allows('view', $post))->toBeTrue()
+        ->and(Gate::forUser($moderator)->allows('view', $post))->toBeTrue()
+        ->and(Gate::forUser($user)->allows('view', $post))->toBeFalse()
+        ->and(Gate::forUser(null)->allows('view', $post))->toBeFalse();
+});
+
+test('post policy: unlisted post visible by direct link to everyone', function () {
+    ['user' => $user] = policyUsers();
+    $post = Post::factory()->unlisted()->create();
+
+    expect(Gate::forUser(null)->allows('view', $post))->toBeTrue()
+        ->and(Gate::forUser($user)->allows('view', $post))->toBeTrue();
+});
+
 test('comment policy: author deletes own comment, stranger cannot', function () {
     ['owner' => $owner, 'user' => $user, 'moderator' => $moderator] = policyUsers();
     $comment = Comment::factory()->create(['user_id' => $owner->id]);

@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'user_id', 'source', 'md5', 'file_ext', 'file_size', 'width', 'height',
-    'rating', 'status', 'parent_id', 'has_children', 'score', 'favorites_count',
+    'rating', 'status', 'visibility', 'parent_id', 'has_children', 'score', 'favorites_count',
     'is_warehoused', 'tags_string', 'tags_array', 'frames_count',
 ])]
 class Post extends Model
@@ -43,6 +43,15 @@ class Post extends Model
     public const STATUS_FLAGGED = 'flagged';
 
     public const STATUS_DELETED = 'deleted';
+
+    /**
+     * Видимость поста (ADR-0020).
+     */
+    public const VISIBILITY_PUBLIC = 'public';
+
+    public const VISIBILITY_UNLISTED = 'unlisted';
+
+    public const VISIBILITY_PRIVATE = 'private';
 
     /**
      * @return array<string, string>
@@ -162,5 +171,16 @@ class Post extends Model
     public function scopePending(Builder $query): Builder
     {
         return $query->where('status', self::STATUS_PENDING);
+    }
+
+    /**
+     * Только посты, попадающие в листинги/поиск (ADR-0020): `unlisted` исключается.
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeListed(Builder $query): Builder
+    {
+        return $query->where('visibility', self::VISIBILITY_PUBLIC);
     }
 }

@@ -15,11 +15,21 @@ class PostPolicy
     use ChecksRoles;
 
     /**
-     * Гость видит посты, кроме удалённых (ADR-0013: только чтение).
+     * Гость видит публичные и unlisted посты (ADR-0013, ADR-0020);
+     * `private` — только автор и стафф; удалённые — только стафф.
      */
     public function view(?User $user, Post $post): bool
     {
-        return $post->status !== Post::STATUS_DELETED || $this->isStaff($user);
+        if ($post->status === Post::STATUS_DELETED && ! $this->isStaff($user)) {
+            return false;
+        }
+
+        if ($post->visibility === Post::VISIBILITY_PRIVATE) {
+            return $user !== null
+                && ($post->user_id === $user->id || $this->isStaff($user));
+        }
+
+        return true;
     }
 
     public function create(User $user): bool
