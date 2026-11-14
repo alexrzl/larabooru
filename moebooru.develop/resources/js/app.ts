@@ -1,5 +1,4 @@
 import { createInertiaApp } from '@inertiajs/svelte';
-import * as Sentry from '@sentry/svelte';
 import AppLayout from '@/layouts/AppLayout.svelte';
 import AuthLayout from '@/layouts/AuthLayout.svelte';
 import SettingsLayout from '@/layouts/settings/Layout.svelte';
@@ -8,17 +7,20 @@ import { initializeTheme } from '@/lib/theme.svelte';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-// Sentry (docs/dev-phase-01.md 1.4.1): без VITE_SENTRY_DSN SDK не инициализируется,
-// поэтому локально ничего не отправляется.
+// Sentry (docs/dev-phase-01.md 1.4.1): SDK подключается ТОЛЬКО при заданном DSN.
+// Ленивый импорт важен: статический `import '@sentry/svelte'` тянет инструментацию
+// (PerformanceObserver) даже без инициализации и роняет консоль на F5/навигации.
 const sentryDsn = import.meta.env.VITE_SENTRY_DSN;
 
 if (typeof sentryDsn === 'string' && sentryDsn !== '') {
-    Sentry.init({
-        dsn: sentryDsn,
-        environment: String(import.meta.env.MODE),
-        tracesSampleRate: Number(
-            import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? 0,
-        ),
+    void import('@sentry/svelte').then((Sentry) => {
+        Sentry.init({
+            dsn: sentryDsn,
+            environment: String(import.meta.env.MODE),
+            tracesSampleRate: Number(
+                import.meta.env.VITE_SENTRY_TRACES_SAMPLE_RATE ?? 0,
+            ),
+        });
     });
 }
 
@@ -42,5 +44,5 @@ void createInertiaApp({
 // This will set light / dark mode on page load...
 initializeTheme();
 
-// This will listen for flash toast data from the server...
+// This will listen for flash toast data from the page props and Inertia flash events...
 initializeFlashToast();
