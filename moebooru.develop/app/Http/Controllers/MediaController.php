@@ -34,10 +34,13 @@ final class MediaController extends Controller
             abort_unless($allowed, 404);
         }
 
-        return $storage->disk()->response($path, null, [
+        // Отдаём через BinaryFileResponse: Storage::disk()->response() в FPM
+        // падал на fpassthru(null) для медиа-файлов.
+        return response()->file($storage->absolutePath($path), [
             'Cache-Control' => $post === null || $post->visibility === Post::VISIBILITY_PUBLIC
                 ? 'public, max-age=31536000, immutable'
                 : 'private, no-store',
+            'Content-Type' => $storage->disk()->mimeType($path) ?: 'application/octet-stream',
         ]);
     }
 

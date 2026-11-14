@@ -75,7 +75,9 @@ services:
     image: moebooru-app:dev
     restart: unless-stopped
     working_dir: /var/www/html
-    command: php artisan horizon
+    # umask 022: медиа-файлы должны быть читаемы php-fpm (www-data),
+    # иначе horzion создаёт их с правами 600/700 и /media отдаёт 404/500.
+    command: sh -c "umask 022 && php artisan horizon"
     volumes:
       - .:/var/www/html
       - ./storage/app/media:/var/www/html/storage/app/media
