@@ -1,17 +1,27 @@
+/**
+ * Пользователь в глобальных props `auth.user` (TZ_DEVELOPER.md 10.2,
+ * расширено полями `email`/`avatar` для UI starter kit — 2026-11-14).
+ */
 export type User = {
     id: number;
     name: string;
     email: string;
-    avatar?: string;
-    two_factor_enabled?: boolean;
-    email_verified_at: string | null;
-    created_at: string;
-    updated_at: string;
-    [key: string]: unknown;
+    avatar: string | null;
+    /** Разрешения spatie (имена, напр. `posts.create`) */
+    permissions: string[];
+    /** Роли spatie: `user` | `moderator` | `admin` */
+    roles: string[];
 };
 
 export type Auth = {
-    user: User;
+    user: User | null;
+};
+
+/** Сообщения для тостов и баннеров (TZ_DEVELOPER.md 10.2) */
+export type FlashMessages = {
+    success?: string;
+    error?: string;
+    info?: string;
 };
 
 export type TwoFactorConfigContent = {

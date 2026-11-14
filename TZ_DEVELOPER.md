@@ -1157,8 +1157,10 @@ interface GlobalProps {
     user: {
       id: number;
       name: string;
+      email: string;
+      avatar: string | null;    // avatar_path из user_profiles
       permissions: string[];    // из spatie
-      roles: string[];
+      roles: string[];          // user | moderator | admin
     } | null;
   };
   flash: {

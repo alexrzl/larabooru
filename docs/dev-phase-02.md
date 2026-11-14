@@ -33,11 +33,17 @@
 
 **Тесты блока 2.2:** `RbacTest` — 8 passed; полный прогон 66 passed / 10 skipped; `php artisan db:seed` проверен вживую (3 роли, 41 разрешение, 25/38/41, повторный запуск не дублирует).
 
-#### 2.3. Интеграция с Inertia
-- [ ] `HandleInertiaRequests`: `auth.user` (id, name, permissions), `roles`, `flash`, `locale`, `translations` — см. раздел 10.2
-- [ ] Svelte-стор `useAuth.ts` с типами
-- [ ] **Правило**: при изменении props в любом контроллере — обновить `interface Props` в Svelte-странице и `assertInertia`-тест (раздел 10.4)
+#### 2.3. Интеграция с Inertia ✅ (2026-11-14)
+- [x] `HandleInertiaRequests`: `auth.user` (`id`, `name`, `email`, `avatar`, `permissions`, `roles`) + `flash` (`success`/`error`/`info` из сессии) + `locale` + `translations` + `name` — см. раздел 10.2; форма `auth.user` расширена полями `email`/`avatar` (нужны UI starter kit) — TZ 10.2 и `docs/props-contract.md` обновлены в этом же коммите
+- [x] Svelte-стор `useAuth.ts` с типами — `resources/js/composables/useAuth.ts` (`user()`, `isAuthenticated()`, `can(permission)`, `hasRole(role)`); типы — `resources/js/types/auth.ts` (`User`, `Auth`, `FlashMessages`), `types/global.d.ts` дополнен `flash`
+- [x] **Правило**: при изменении props — обновлять `interface Props` и `assertInertia`-тест — зафиксировано; пример: `tests/Feature/SharedPropsTest.php` (гость → `auth.user = null`, авторизованный → id/name/email/avatar/permissions/roles, `flash` из сессии)
 
-**Приёмка фазы 2:** все Policies протестированы, роли работают, DMail недоступен чужому, Passkeys работают (если включены).
+**Дополнительно по ходу блока:**
+- Email-верификация: фича Fortify теперь **включена всегда** (нужны маршруты/UI/Wayfinder — иначе сборка падала на `@/routes/verification`), а требование подтверждения управляется ключом `fortify.enforce_email_verification` (`FORTIFY_EMAIL_VERIFICATION`): local — false, staging/prod — true. В `phpunit.xml` выставлено `true`, поэтому тесты starter kit по верификации выполняются (было 9 skipped → 0).
+- Тосты: `lib/flash-toast.ts` слушает и `flash`-prop (10.2), и flash-события Inertia (`Inertia::flash('toast')` starter kit).
+
+**Тесты блока 2.3:** `SharedPropsTest` — 3 passed; полный прогон **78 passed** (308 assertions, 0 skipped); PHPStan 0 ошибок; `pint --test` 133 файла; `svelte-check` 0 ошибок; `npm run build` OK.
+
+**Приёмка фазы 2:** роли работают ✅ (RbacTest), DMail недоступен чужому и остальные Policies — **⏳ после AI-Фазы 3** (нужны модели; согласовано), Passkeys выключены по ADR-0012 ✅.
 
 ---

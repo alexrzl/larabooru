@@ -41,11 +41,41 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $this->currentUser($request),
+            ],
+            'flash' => [
+                'success' => fn (): ?string => $request->session()->get('success'),
+                'error' => fn (): ?string => $request->session()->get('error'),
+                'info' => fn (): ?string => $request->session()->get('info'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
+        ];
+    }
+
+    /**
+     * Минимальный срез пользователя для фронтенда (TZ_DEVELOPER.md 10.2,
+     * расширено полями email/avatar для UI starter kit — 2026-11-14).
+     *
+     * @return array{id: int, name: string, email: string, avatar: ?string, permissions: list<string>, roles: list<string>}|null
+     */
+    protected function currentUser(Request $request): ?array
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $user->getKey(),
+            'name' => (string) $user->name,
+            'email' => (string) $user->email,
+            // avatar_path лежит в user_profiles; связь появится на AI-Фазе 3 (модели)
+            'avatar' => null,
+            'permissions' => array_values(array_map(strval(...), $user->getAllPermissions()->pluck('name')->all())),
+            'roles' => array_values(array_map(strval(...), $user->getRoleNames()->all())),
         ];
     }
 

@@ -11,7 +11,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\Features;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
@@ -38,12 +37,15 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasApiTokens, HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
-     * Верификация e-mail учитывает настройку Fortify (ADR-0013):
-     * если фича выключена (local), пользователь считается подтверждённым.
+     * Требуется ли подтверждённый e-mail (ADR-0013).
+     *
+     * Флаг `fortify.enforce_email_verification` (env `FORTIFY_EMAIL_VERIFICATION`):
+     * local — false (верификация не требуется), staging/prod — true.
+     * Сама фича Fortify включена всегда, чтобы существовали маршруты и UI.
      */
     public function hasVerifiedEmail(): bool
     {
-        if (! Features::enabled(Features::emailVerification())) {
+        if (! config('fortify.enforce_email_verification', true)) {
             return true;
         }
 

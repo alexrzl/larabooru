@@ -50,7 +50,7 @@
                     id="name"
                     name="name"
                     class="mt-1 block w-full"
-                    value={user.name}
+                    value={user?.name ?? ''}
                     required
                     autocomplete="name"
                     placeholder="Full name"
@@ -65,7 +65,7 @@
                     type="email"
                     name="email"
                     class="mt-1 block w-full"
-                    value={user.email}
+                    value={user?.email ?? ''}
                     required
                     autocomplete="username"
                     placeholder="Email address"
@@ -73,7 +73,7 @@
                 <InputError class="mt-2" message={errors.email} />
             </div>
 
-            {#if Boolean(page.props.mustVerifyEmail) && !user.email_verified_at}
+            {#if Boolean(page.props.mustVerifyEmail) && !page.props.emailVerified}
                 <div>
                     <p class="-mt-4 text-sm text-muted-foreground">
                         Your email address is unverified.

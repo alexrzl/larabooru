@@ -160,13 +160,14 @@ return [
     |
     */
 
-    'features' => array_values(array_filter([
+    'features' => [
         Features::registration(),
         Features::resetPasswords(),
 
-        // Email-верификация управляется переменной окружения (ADR-0013):
-        // local — off (письма идут в лог), staging/prod — on.
-        env('FORTIFY_EMAIL_VERIFICATION', true) ? Features::emailVerification() : null,
+        // Email-верификация всегда включена как фича (нужны маршруты/UI/Wayfinder),
+        // а её ПРОВЕРКА управляется ключом enforce_email_verification ниже — ADR-0013:
+        // local — не требуется, staging/prod — обязательна.
+        Features::emailVerification(),
 
         Features::twoFactorAuthentication([
             'confirm' => true,
@@ -177,6 +178,19 @@ return [
         // Passkeys не включены на старте (ADR-0012).
         // Таблица `passkeys` в миграциях есть; включение — отдельным ADR:
         // Features::passkeys(['confirmPassword' => true]),
-    ])),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Проверка email-верификации (ADR-0013)
+    |--------------------------------------------------------------------------
+    |
+    | Отдельно от `features`: маршруты и UI верификации существуют всегда
+    | (нужны Wayfinder и страницам), но требовать подтверждённый e-mail
+    | или нет — решает этот флаг. Читается в App\Models\User::hasVerifiedEmail().
+    |
+    */
+
+    'enforce_email_verification' => env('FORTIFY_EMAIL_VERIFICATION', true),
 
 ];

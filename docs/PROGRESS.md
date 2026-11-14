@@ -31,9 +31,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блоки 2.1 и 2.2 закрыты** (Policies отложены до AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14**; AI-Фаза 3 ждёт закрытия Фазы 2 разработчика 🔗 |
-| Статус            | Схема БД готова, auth + RBAC работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
+| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
+| AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14**; AI-Фаза 3 ждёт Policies/Фазу 2 разработчика 🔗 |
+| Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -107,7 +107,10 @@
 - ✅ **Блок 2.2 «RBAC» (2026-11-14)**: `database/seeders/RoleAndPermissionSeeder.php` — 41 разрешение, роли `user` (25) / `moderator` (38) / `admin` (41), идемпотентно, сброс кэша spatie; полная матрица — **ADR-0018** (`docs/adr/0018-permissions-matrix.md`); гостевые view-гейты в `app/Providers/AuthServiceProvider.php` (5 abilities); alias-ы `role`/`permission`/`role_or_permission` в `bootstrap/app.php` (Laravel 11+ требует ручной регистрации); `DatabaseSeeder` идемпотентен, локально тестовый юзер — `admin`; тесты `tests/Feature/Auth/RbacTest.php` (8).
   - Проверки: `php artisan db:seed` вживую (3 роли, 41 разрешение, 25/38/41, повторный запуск не дублирует), 66 passed / 10 skipped, PHPStan 0 ошибок, `pint --test` 132 файла.
   - **Отложено:** Policies (12 штук) и `#[Authorize]` — сразу после AI-Фазы 3 (нужны модели); согласовано.
-- ⏳ **Блок 2.3 «Интеграция с Inertia»** — не начат: `auth.user {id, name, permissions, roles}` + `flash` по 10.2, Svelte-стор `useAuth.ts`.
+- ✅ **Блок 2.3 «Интеграция с Inertia» (2026-11-14)**: `HandleInertiaRequests` отдаёт `auth.user {id, name, email, avatar, permissions, roles}` и `flash {success, error, info}` (10.2); `resources/js/composables/useAuth.ts` (`user/isAuthenticated/can/hasRole`), типы `types/auth.ts` + `flash` в `types/global.d.ts`; `lib/flash-toast.ts` слушает и prop, и flash-события Inertia; `tests/Feature/SharedPropsTest.php` (3); `ProfileController::edit` отдаёт `emailVerified`, `Profile.svelte` больше не читает `auth.user.email_verified_at`.
+  - По ходу: email-верификация — **фича Fortify включена всегда** (маршруты/UI/Wayfinder), требование подтверждения — по ключу `fortify.enforce_email_verification` (`FORTIFY_EMAIL_VERIFICATION`); в `phpunit.xml` `true` → все тесты верификации выполняются (78 passed, 0 skipped).
+  - Проверки: 78 passed (308 assertions), PHPStan 0, `pint --test` 133 файла, `svelte-check` 0 ошибок, `npm run build` OK.
+  - ⏳ **Осталось в Фазе 2:** Policies (12) и `#[Authorize]` — после AI-Фазы 3 (модели).
 
 Открытые решения (не блокируют):
 
@@ -117,8 +120,8 @@
 
 ## Следующие шаги
 
-1. **Блок 2.3 «Inertia»**: `auth.user {id, name, permissions, roles}` + `flash` (раздел 10.2), стор `useAuth.ts`, синхронизация `docs/props-contract.md` и `assertInertia`-тестов → закрытие Фазы 2 разработчика.
-2. Затем **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`), после неё — Policies (12) и `#[Authorize]`.
+1. **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`): Eloquent-модели, связи, скоупы, PHP-атрибуты Laravel 13 — после неё станут возможны Policies.
+2. Затем **Policies (12) + `#[Authorize]`** и закрытие Фазы 2 разработчика.
 3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
