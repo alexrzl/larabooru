@@ -33,6 +33,13 @@ export default defineConfig({
         }),
     ]),
     server: {
+        // Vite запускается и на хосте, и в Docker (--host 0.0.0.0).
+        // Без явного origin Laravel пишет в public/hot адрес 0.0.0.0:5173,
+        // который браузер не открывает — страница остаётся пустой.
+        origin: 'http://localhost:5173',
+        hmr: {
+            host: 'localhost',
+        },
         watch: {
             ignored: [
                 '**/.agents/**',
