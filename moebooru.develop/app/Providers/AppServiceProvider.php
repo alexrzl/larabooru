@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Contracts\MediaStorage;
 use App\Models\Artist;
 use App\Models\Comment;
 use App\Models\Dmail;
@@ -11,6 +12,7 @@ use App\Models\Pool;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Media\LocalMediaStorage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
@@ -43,7 +45,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Хранилище медиа (TZ_DEVELOPER.md 3.3): локальный диск; S3 — замена по контракту.
+        $this->app->bind(MediaStorage::class, fn (): LocalMediaStorage => new LocalMediaStorage(
+            (string) config('media.disk', 'media'),
+        ));
     }
 
     /**

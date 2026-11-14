@@ -119,7 +119,13 @@
   - тесты `tests/Feature/Media/{ProcessUploadedJobTest,JobFailureReporterTest}.php` (5).
   - Проверки: **146 passed** (557 assertions), PHPStan 0, `pint --test` 246 файлов.
   - **Важно:** дедуп по MD5 сводится к уникальному `posts.md5` (дубликат отклонит `CreatePostAction`, Фаза 6); ветка «переиспользовать физический файл» в job не нужна — уточнение записано в ADR-0019.
-- ⏳ **Блок 3.3** — endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), контракт `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
+- ✅ **Блок 3.3 (2026-11-14)** — хранение и раздача:
+  - `Contracts/MediaStorage` + `Services/Media/{LocalMediaStorage,S3MediaStorage}` (биндинг в `AppServiceProvider`, S3 — заготовка);
+  - `Http/Controllers/MediaController` + маршрут `GET /media/{path}`: `public`/`unlisted` — всем, `private` — автор/стафф (иначе 404), кэш `immutable` для публичных; файл сопоставляется с постом через `post_files.path` / `post_frames.file_path`;
+  - дедуп по MD5 — за счёт уникального `posts.md5` (дубликат отклонит `CreatePostAction`, Фаза 6);
+  - тесты `tests/Feature/Media/MediaEndpointTest.php` (6).
+  - Проверки: **152 passed** (566 assertions), PHPStan 0, `pint --test` — зелёный.
+- ⏳ **Блок 3.4** — Inertia-загрузка: `pages/posts/Create.svelte`, `components/posts/UploadZone.svelte`, прогресс `useForm`, редирект после загрузки.
 - ⏳ **Блок 3.3** — дедуп по MD5, endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
 - ⏳ **Блок 3.4** — `pages/posts/Create.svelte`, `UploadZone.svelte`, прогресс через `useForm`.
 

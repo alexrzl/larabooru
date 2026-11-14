@@ -36,12 +36,14 @@
 
 **Тесты блока 3.2:** `tests/Feature/Media/{ProcessUploadedJobTest,JobFailureReporterTest}.php` — 5 passed (изображение → артефакты, кадры GIF, видео с WebM, репортер ошибок).
 
-#### 3.3. Хранение
-- [ ] Диск `media`: originals/previews/samples/frames
-- [ ] Структура: `media/originals/{YYYY}/{MM}/{md5}.{ext}`
-- [ ] Dedup по MD5
-- [ ] Endpoint `GET /media/{path}` (auth + `Storage::disk('media')->response()`)
-- [ ] `MediaStorage` интерфейс + `LocalMediaStorage` (реализация) + `S3MediaStorage` (заготовка)
+#### 3.3. Хранение ✅ (2026-11-14)
+- [x] Диск `media` — `storage/app/media` (`config/filesystems.php`), каталоги `originals/`, `previews/`, `samples/`, `frames/`, `responsive/` (струкрура — `MediaPathGenerator`, ADR-0019)
+- [x] Структура: `originals/{YYYY}/{MM}/{md5}.{ext}` (+ `previews/{md5}/{md5}-preview.webp`, `samples/{md5}/{md5}-sample.webm`, `frames/{md5}/{index}.webp`)
+- [x] **Dedup по MD5** — через уникальный `posts.md5` (один файл = один пост); попытка дубликата отклоняется `CreatePostAction` (`DuplicatePostException`, Фаза 6), отдельная ветка в job не нужна (ADR-0019, уточнение)
+- [x] Endpoint `GET /media/{path}` — `App\Http\Controllers\MediaController`: `public`/`unlisted` — доступны всем (в т.ч. гостям, ADR-0013), `private` — только автор и стафф, остальным 404 (ADR-0020); кэш-заголовки `immutable` для публичных файлов
+- [x] `App\Contracts\MediaStorage` + `LocalMediaStorage` (реализация, биндинг в `AppServiceProvider`) + `S3MediaStorage` (заготовка, `absolutePath()` запрещён)
+
+**Тесты блока 3.3:** `tests/Feature/Media/MediaEndpointTest.php` — 6 passed (контракт, public/unlisted/private, 404 для отсутствующего файла).
 
 #### 3.4. Inertia-интеграция
 - [ ] `pages/posts/Create.svelte` — drag&drop (`svelte-dnd-action` или HTML5), превью для изображений и видео
