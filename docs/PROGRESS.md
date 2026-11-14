@@ -31,8 +31,8 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель, 4 батча); следующая — AI-Фаза 4 |
+| Фаза разработчика | **Фазы 0, 1, 2 — закрыты** (Фаза 2 закрыта 2026-11-14: auth + RBAC + Policies) |
+| AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель); следующая — AI-Фаза 4 |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -100,9 +100,7 @@
 
 ## В работе (не закончено!)
 
-Недоделок в AI-Фазе 3 нет — **фаза закрыта** (31 модель, 39 тестов, всё запушено).
-
-**Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались **Policies (12) и `#[Authorize]`** — модели готовы (AI-Фаза 3), это следующий шаг.
+Недоделок нет: **Фаза 2 разработчика закрыта** (Policies + `#[Authorize]`) и **AI-Фаза 3 закрыта**.
 
 ### Журнал AI-Фазы 3 (все батчи закрыты)
 
@@ -125,7 +123,9 @@
 - ✅ **Блок 2.3 «Интеграция с Inertia» (2026-11-14)**: `HandleInertiaRequests` отдаёт `auth.user {id, name, email, avatar, permissions, roles}` и `flash {success, error, info}` (10.2); `resources/js/composables/useAuth.ts` (`user/isAuthenticated/can/hasRole`), типы `types/auth.ts` + `flash` в `types/global.d.ts`; `lib/flash-toast.ts` слушает и prop, и flash-события Inertia; `tests/Feature/SharedPropsTest.php` (3); `ProfileController::edit` отдаёт `emailVerified`, `Profile.svelte` больше не читает `auth.user.email_verified_at`.
   - По ходу: email-верификация — **фича Fortify включена всегда** (маршруты/UI/Wayfinder), требование подтверждения — по ключу `fortify.enforce_email_verification` (`FORTIFY_EMAIL_VERIFICATION`); в `phpunit.xml` `true` → все тесты верификации выполняются (78 passed, 0 skipped).
   - Проверки: 78 passed (308 assertions), PHPStan 0, `pint --test` 133 файла, `svelte-check` 0 ошибок, `npm run build` OK.
-  - ⏳ **Осталось в Фазе 2:** Policies (12) и `#[Authorize]` — после AI-Фазы 3 (модели).
+  - ⏳ **Осталось в Фазе 2:** ~~Policies (12) и `#[Authorize]`~~ — **сделано 2026-11-14**:
+- ✅ **Policies + `#[Authorize]` (2026-11-14)**: 12 политик в `app/Policies/` (`Post`, `Comment`, `Tag`, `TagAlias`, `TagImplication`, `Artist`, `Pool`, `Note`, `Dmail`, `ForumTopic`, `User`, `Analytics`) + трейт `Concerns\ChecksRoles`; `AnalyticsPolicy` зарегистрирована через `Gate::policy`; атрибут `#[Authorize]` проверен фикстурой `tests/Fixtures/AuthorizedPostController.php` (owner 200 / stranger 403 / guest → login).
+  - Проверки: **132 passed** (495 assertions), PHPStan 0, `pint --test` 227 файлов. **Фаза 2 разработчика закрыта.**
 
 Открытые решения (не блокируют):
 
@@ -135,8 +135,8 @@
 
 ## Следующие шаги
 
-1. **Policies (12) + `#[Authorize]`** — закрытие Фазы 2 разработчика (`docs/dev-phase-02.md`): `PostPolicy`, `CommentPolicy`, `TagPolicy`, `TagAliasPolicy`, `TagImplicationPolicy`, `ArtistPolicy`, `PoolPolicy`, `NotePolicy`, `DmailPolicy`, `ForumTopicPolicy`, `UserPolicy`, `AnalyticsPolicy`; модели для них готовы (AI-Фаза 3), плюс feature-тесты «403 для чужого/не-владельца».
-2. Затем **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая в очереди AI-дорожки.
+1. **AI-Фаза 4** (`docs/ai-phase-04.md`) — следующая AI-фаза по плану.
+2. **Фаза 3 разработчика — медиа** (`docs/dev-phase-03.md`) — перед стартом нужен стоп-вопрос: граница `spatie/laravel-medialibrary` ↔ `post_files` (ADR-0007).
 3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
