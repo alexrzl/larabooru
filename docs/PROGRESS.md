@@ -32,7 +32,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — блоки 2.1–2.3 закрыты**, остались Policies (после AI-Фазы 3) |
-| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батчи A и B из 4 закрыты** (19 моделей) |
+| AI-фаза           | **AI-Фаза 3 (модели) — в работе: батчи A, B, C из 4 закрыты** (28 моделей) |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -106,8 +106,9 @@
   - Проверки: 86 passed (333 assertions), PHPStan 0, `pint --test` 152 файла.
 - ✅ **Батч B (2026-11-14)** — посты, медиа и теги: `Post` (SoftDeletes, `HasPublicUlid`, `tags_array` через `PostgresArray`, скоупы `active`/`flagged`/`pending`), `PostFile` (константы type), `PostVote`, `Favorite`, `PostFrame` (без timestamps), `PostTagHistory` (массивы before/after), `FlaggedPostDetail`, `Tag` (`scopeByCategory` + заглушка `scopeSearch`), `TagAlias`, `TagImplication`; `User::posts()` и `User::favorites()`; 10 фабрик; псевдокод `docs/pseudocode/Tag/search.md`; тесты `tests/Feature/Models/PostModelsTest.php` (14).
   - Проверки: **100 passed** (376 assertions), PHPStan 0, `pint --test` 173 файла.
-- ⏳ **Батч C** — `Artist`, `ArtistUrl`, `Comment`, `CommentFragment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `NoteVersion` (+ `Post::comments/notes/pools`, `User::comments`).
-- ⏳ **Батч D** — `Dmail`, `DmailThread`, `ModerationAction`, `JobTask`, `AnalyticsEvent`, `AnalyticsDailyAggregate`, `History`, `HistoryChange`.
+- ✅ **Батч C (2026-11-14)** — художники, комментарии/форум, пулы, заметки: `Artist` (self-связи `alias`/`group`, `updater`, `urls`), `ArtistUrl`, `Comment` (+`fragments`), `CommentFragment`, `ForumTopic` (+`posts`), `ForumPost` (self-связь `parent`/`children`), `Pool` (+`posts()` с `orderBy('pool_post.sequence')`), `PoolPost` (pivot-модель с `$incrementing = true`), `Note` (константы типов, `geometry` jsonb), `NoteVersion`; `Post::comments/notes/pools`, `User::comments()`; 10 фабрик; тесты `tests/Feature/Models/CommunityModelsTest.php` (9).
+  - Проверки: **109 passed** (414 assertions), PHPStan 0, `pint --test` 194 файла.
+- ⏳ **Батч D** — `Dmail`, `DmailThread`, `ModerationAction`, `JobTask`, `AnalyticsEvent`, `AnalyticsDailyAggregate`, `History`, `HistoryChange` (+ `User::dmailsSent/dmailsReceived`).
 
 **Фаза 2 разработчика:** блоки 2.1–2.3 закрыты, остались Policies (12) и `#[Authorize]` — после AI-Фазы 3.
 

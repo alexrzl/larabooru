@@ -158,4 +158,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Favorite::class);
     }
+
+    /**
+     * Комментарии пользователя (TZ_AI.md 2.5).
+     *
+     * @return HasMany<Comment, $this>
+     */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
 }

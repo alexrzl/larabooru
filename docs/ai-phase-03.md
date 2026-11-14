@@ -8,7 +8,7 @@
 > Для каждой модели: `$fillable`, `$casts` (jsonb → array, tsvector → не кастить), ULID-трейт, связи, скоупы.
 > **Использовать PHP-атрибуты Laravel 13** там, где это уместно: `#[Fillable([...])]`, `#[Hidden([...])]`, `#[Table('...')]` вместо свойств.
 
-- [ ] `User` (profile, settings, posts, comments, favorites, dmail, roles) — ⏳ связи профиля/настроек/чёрного списка/подписок/ipLogs/bans/records готовы (батч A); `posts`, `comments`, `favorites`, `dmails` — в батчах B/C
+- [ ] `User` (profile, settings, posts, comments, favorites, dmail, roles) — связи: профиль/настройки/чёрный список/подписки/ipLogs/bans/records (A), posts/favorites (B), comments (C); `dmails` — батч D
 - [x] `UserProfile`, `UserSetting`, `UserBlacklistedTag`, `TagSubscription` — батч A (2026-11-14)
 - [x] `IpLog`, `Ban`, `IpBan`, `UserRecord` — батч A (2026-11-14)
 
@@ -18,15 +18,15 @@
 > - у моделей с `created_at` без `updated_at` — `public const UPDATED_AT = null`;
 > - все связи имеют generic-аннотации (`@return BelongsTo<User, $this>`) — требование PHPStan level 7;
 > - PHP-атрибуты Laravel 13: `#[Fillable([...])]`; `#[Table]` не нужен — имена таблиц совпадают с конвенцией.
-- [ ] `Post` (user, files, votes, favorites, tags, comments, notes, parent, children, pools, flaggedDetails; scopes: `active`, `flagged`, `pending`) — ✅ связи user/files/votes/favorites/tags/parent/children/flaggedDetails и все три скоупа (батч B); `comments`, `notes`, `pools` — батч C
+- [x] `Post` (user, files, votes, favorites, tags, comments, notes, parent, children, pools, flaggedDetails; scopes: `active`, `flagged`, `pending`) — ✅ полностью (батчи B+C): все связи + три скоупа, `pools()` через pivot-модель `PoolPost` (`'pivot'` generic)
 - [x] `PostFile`, `PostVote`, `Favorite`, `PostFrame`, `PostTagHistory`, `FlaggedPostDetail` — батч B (2026-11-14)
 - [x] `Tag` (posts; scopes: `byCategory`, `search`) — батч B: `scopeByCategory` реализован, `scopeSearch` — заглушка (поиск через `search_vector` — Фаза 4, псевдокод `docs/pseudocode/Tag/search.md`)
 - [x] `TagAlias`, `TagImplication` — батч B (2026-11-14)
-- [ ] `Artist`, `ArtistUrl`
-- [ ] `Comment`, `CommentFragment`
-- [ ] `ForumTopic`, `ForumPost`
-- [ ] `Pool`
-- [ ] `Note`, `NoteVersion`
+- [x] `Artist`, `ArtistUrl` — батч C (2026-11-14): self-связи `alias`/`group`, `updater`, `urls`
+- [x] `Comment`, `CommentFragment` — батч C (2026-11-14)
+- [x] `ForumTopic`, `ForumPost` — батч C (2026-11-14): self-связь `parent`/`children`
+- [x] `Pool` — батч C (2026-11-14): + модель `PoolPost` (pivot с `sequence` и собственным `id`) и `posts()` с `orderBy('pool_post.sequence')`
+- [x] `Note`, `NoteVersion` — батч C (2026-11-14): `geometry` jsonb (формат 7.3), константы типов, `versions`
 - [ ] `Dmail`, `DmailThread`
 - [ ] `ModerationAction`
 - [ ] `JobTask`

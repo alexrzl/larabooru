@@ -111,6 +111,26 @@ class Post extends Model
         return $this->hasMany(FlaggedPostDetail::class);
     }
 
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /** @return HasMany<Note, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
+    }
+
+    /** @return BelongsToMany<Pool, $this, PoolPost, 'pivot'> */
+    public function pools(): BelongsToMany
+    {
+        return $this->belongsToMany(Pool::class, 'pool_post')
+            ->using(PoolPost::class)
+            ->withPivot('sequence');
+    }
+
     /**
      * Только активные посты (TZ_DEVELOPER.md 4.2, статус `active`).
      *
