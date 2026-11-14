@@ -18,18 +18,20 @@
 
 **Тесты блока 2.1:** `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php` — 13 passed; полный прогон: 58 passed, 9 skipped (только тесты email-верификации), PHPStan 0 ошибок, `pint --test` 129 файлов.
 
-#### 2.2. RBAC
-- [ ] `spatie/laravel-permission` (`^8.3`): настройка
-- [ ] Seeder ролей/разрешений (раздел 5.2)
-- [ ] Middleware `role:admin` для админских маршрутов
-- [ ] Policies:
+#### 2.2. RBAC ✅ частично (2026-11-14) — Policies ждут AI-Фазу 3
+- [x] `spatie/laravel-permission` (`^8.3`): настройка — установлен, `config/permission.php` опубликован, `User` с `HasRoles`; alias-ы `role`/`permission`/`role_or_permission` зарегистрированы в `bootstrap/app.php` (с Laravel 11+ пакет их сам не регистрирует)
+- [x] Seeder ролей/разрешений (раздел 5.2) — `database/seeders/RoleAndPermissionSeeder.php`: 41 разрешение, роли `user` (25), `moderator` (38), `admin` (41), гость — 5 view-гейтов; полная матрица зафиксирована в **ADR-0018**; в `DatabaseSeeder` тестовый пользователь получает `admin` локально и `user` в остальных окружениях; сид идемпотентен
+- [x] Middleware `role:admin` для админских маршрутов — алиасы spatie зарегистрированы, покрыто тестами (`role:admin` → 403 для `user`, 200 для `admin`; `permission:users.ban` → 403 для `user`, 200 для `moderator`)
+- [ ] Policies: ⏳ **отложено до AI-Фазы 3** (нужны Eloquent-модели; согласовано 2026-11-14). Сейчас слой прав работает через разрешения + `Gate::before` spatie:
   - [ ] `PostPolicy` (view, create, update, delete, vote, favorite, flag)
   - [ ] `CommentPolicy`, `TagPolicy`, `TagAliasPolicy`, `TagImplicationPolicy`
   - [ ] `ArtistPolicy`, `PoolPolicy`, `NotePolicy`, `DmailPolicy`
   - [ ] `ForumTopicPolicy`, `UserPolicy`, `AnalyticsPolicy`
-- [ ] **Использовать `#[Authorize]` атрибут** на методах контроллеров вместо `$this->authorize()`, где это уместно (Laravel 13)
-- [ ] Feature-тесты: каждый запрет — 403 для не-владельца роли
-- [ ] **Проверить, что все контроллеры, где есть бизнес-логика, делегируют её в Action/Service** (см. раздел 1.3)
+- [ ] **Использовать `#[Authorize]` атрибут** на методах контроллеров вместо `$this->authorize()` — ⏳ соглашение зафиксировано, применять с Фазы 6 (бизнес-контроллеров ещё нет; текущие `HealthController` и `Settings/*` — тонкие)
+- [x] Feature-тесты: каждый запрет — 403 для не-владельца роли — `tests/Feature/Auth/RbacTest.php` (8 тестов: матрица ролей, гостевые гейты, оба middleware, идемпотентность сидера)
+- [x] **Проверить, что все контроллеры, где есть бизнес-логика, делегируют её в Action/Service** — проверено: `HealthController` (проверки), `Settings\ProfileController` и `Settings\SecurityController` (Fortify-экшены + Inertia), бизнес-логики в контроллерах нет; критерий — для Фаз 6+
+
+**Тесты блока 2.2:** `RbacTest` — 8 passed; полный прогон 66 passed / 10 skipped; `php artisan db:seed` проверен вживую (3 роли, 41 разрешение, 25/38/41, повторный запуск не дублирует).
 
 #### 2.3. Интеграция с Inertia
 - [ ] `HandleInertiaRequests`: `auth.user` (id, name, permissions), `roles`, `flash`, `locale`, `translations` — см. раздел 10.2

@@ -10,6 +10,9 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,10 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
-        // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5).
-        // `role`/`permission` регистрирует spatie/laravel-permission сам.
+        // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5);
+        // role/permission/role_or_permission — spatie/laravel-permission (с Laravel 11
+        // пакет не регистрирует их сам, это делается здесь).
         $middleware->alias([
             'not-banned' => EnsureUserIsNotBanned::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
 
         $middleware->web(append: [

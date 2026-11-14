@@ -31,9 +31,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блок 2.1 (аутентификация) закрыт** |
+| Фаза разработчика | **Фаза 0 и 1 — закрыты; Фаза 2 — в работе: блоки 2.1 и 2.2 закрыты** (Policies отложены до AI-Фазы 3) |
 | AI-фаза           | **AI-Фаза 2 (миграции) — закрыта 2026-11-14**; AI-Фаза 3 ждёт закрытия Фазы 2 разработчика 🔗 |
-| Статус            | Схема БД готова, auth-слой доработан; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
+| Статус            | Схема БД готова, auth + RBAC работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -104,7 +104,9 @@
 
 - ✅ **Блок 2.1 «Аутентификация» (2026-11-14)**: email-верификация через `FORTIFY_EMAIL_VERIFICATION` (local off / staging-prod on, ADR-0013) + `User::hasVerifiedEmail()`; лимитеры `register` и `forgot` 3/час по IP (Fortify их не имеет) + `App\Http\Middleware\ThrottleAuthRoutes`; `App\Http\Middleware\EnsureUserIsNotBanned` (alias `not-banned`, web-группа); слушатель `App\Listeners\LogUserLoginIp` (`ip_logs` + `users.last_logged_in_at`); `HasApiTokens` у `User`; тексты `common.account_banned`; тесты `tests/Feature/Auth/{AuthRateLimitTest,BannedUserTest,LoginIpLogTest,EmailVerificationConfigTest}.php`.
   - Проверки: 58 passed, 9 skipped (тесты email-верификации starter kit — фича выключена локально), PHPStan 0 ошибок, `pint --test` 129 файлов.
-- ⏳ **Блок 2.2 «RBAC»** — не начат: `RoleAndPermissionSeeder` (роли/разрешения 5.2 + матрица 5.3), alias `role:admin`, feature-тесты «403 для не-владельца роли»; **Policies — после AI-Фазы 3** (нужны модели; согласовано).
+- ✅ **Блок 2.2 «RBAC» (2026-11-14)**: `database/seeders/RoleAndPermissionSeeder.php` — 41 разрешение, роли `user` (25) / `moderator` (38) / `admin` (41), идемпотентно, сброс кэша spatie; полная матрица — **ADR-0018** (`docs/adr/0018-permissions-matrix.md`); гостевые view-гейты в `app/Providers/AuthServiceProvider.php` (5 abilities); alias-ы `role`/`permission`/`role_or_permission` в `bootstrap/app.php` (Laravel 11+ требует ручной регистрации); `DatabaseSeeder` идемпотентен, локально тестовый юзер — `admin`; тесты `tests/Feature/Auth/RbacTest.php` (8).
+  - Проверки: `php artisan db:seed` вживую (3 роли, 41 разрешение, 25/38/41, повторный запуск не дублирует), 66 passed / 10 skipped, PHPStan 0 ошибок, `pint --test` 132 файла.
+  - **Отложено:** Policies (12 штук) и `#[Authorize]` — сразу после AI-Фазы 3 (нужны модели); согласовано.
 - ⏳ **Блок 2.3 «Интеграция с Inertia»** — не начат: `auth.user {id, name, permissions, roles}` + `flash` по 10.2, Svelte-стор `useAuth.ts`.
 
 Открытые решения (не блокируют):
@@ -115,10 +117,9 @@
 
 ## Следующие шаги
 
-1. **Блок 2.2 «RBAC»** Фазы 2 разработчика: `RoleAndPermissionSeeder` (4 роли + 30 разрешений из 5.2 и матрица 5.3), alias `role:admin`, feature-тесты на 403 для не-владельца роли. Policies — сразу после AI-Фазы 3 (появятся модели).
-2. **Блок 2.3 «Inertia»**: `auth.user {id, name, permissions, roles}` + `flash` (раздел 10.2), стор `useAuth.ts`, синхронизация `docs/props-contract.md` и `assertInertia`-тестов.
-3. Затем **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`), после неё — Policies и остальные пункты 2.2.
-4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
+1. **Блок 2.3 «Inertia»**: `auth.user {id, name, permissions, roles}` + `flash` (раздел 10.2), стор `useAuth.ts`, синхронизация `docs/props-contract.md` и `assertInertia`-тестов → закрытие Фазы 2 разработчика.
+2. Затем **AI-Фаза 3 — модели** (`docs/ai-phase-03.md`), после неё — Policies (12) и `#[Authorize]`.
+3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
 
