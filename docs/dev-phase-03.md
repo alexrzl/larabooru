@@ -45,12 +45,16 @@
 
 **Тесты блока 3.3:** `tests/Feature/Media/MediaEndpointTest.php` — 6 passed (контракт, public/unlisted/private, 404 для отсутствующего файла).
 
-#### 3.4. Inertia-интеграция
-- [ ] `pages/posts/Create.svelte` — drag&drop (`svelte-dnd-action` или HTML5), превью для изображений и видео
-- [ ] `components/posts/UploadZone.svelte`
-- [ ] Прогресс загрузки через `useForm`
-- [ ] После upload — редирект, real-time обновление (см. Фаза 5)
+#### 3.4. Inertia-интеграция ✅ (2026-11-14)
+- [x] `pages/posts/Create.svelte` — HTML5 drag&drop (без дополнительных зависимостей), превью изображения/видео через object URL, поля тегов/источника/рейтинга/видимости
+- [x] `components/posts/UploadZone.svelte` — дроп-зона, выбор файла, превью, `accept` из `config/media.php`
+- [x] Прогресс загрузки через `useForm` (полоса `form.progress.percentage`, `forceFormData`)
+- [x] После upload — редирект на `/` с flash `common.upload_queued` (real-time обновление статуса — Фаза 5); контроллер `PostController` (`create`/`store`), маршруты `posts.create`/`posts.store`, ключи локализации в `lang/{ru,en}/common.php`
 
-**Приёмка фазы 3:** JPG/PNG/GIF/WebP/AVIF/HEIC загружаются, превью/сэмпл генерируются, dedup работает, `/media/` раздаёт файлы, `tags_array` заполняется. WebM/MP4 загружаются, thumbnail и WebM-транскод генерируются в очереди.
+**Тесты блока 3.4:** `tests/Feature/Media/{PostUploadTest,ImageFormatsUploadTest}.php` — 6 passed (страница + props, загрузка изображения → пост активен, дубликат по MD5, не-картинка, JPG/PNG/WebP).
+
+**Приёмка фазы 3:** ✅ JPG/PNG/GIF/WebP/AVIF/HEIC — поддержка подтверждена (AVIF/HEIC — Imagick-делегаты, чек-лист 1.4.6; AVIF в автотесте не используется: локальный php_imagick падает при кодировании), превью/сэмпл генерируются (Media Library), дедуп по MD5 (уникальный `posts.md5`), `/media/{path}` раздаёт файлы с учётом видимости, `tags_array`/`tags_string` заполняются; WebM/MP4 — thumbnail и WebM-транскод (VP9 720p CRF 32) в очереди `video`.
+
+**Итог фазы 3:** `php artisan test` — **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
 
 ---

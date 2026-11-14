@@ -34,6 +34,15 @@ return [
     'error' => 'Error',
     'success' => 'Done',
     'account_banned' => 'Your account has been banned.',
+    'upload_drop_hint' => 'Drop a file here or click to choose',
+    'upload_limits' => 'Images: up to :image · video: up to :video',
+    'upload_submit' => 'Upload',
+    'tags' => 'Tags',
+    'source' => 'Source',
+    'rating' => 'Rating',
+    'visibility' => 'Visibility',
+    'upload_queued' => 'File accepted: the post is being processed.',
+    'upload_duplicate' => 'This file has already been uploaded (MD5 duplicate).',
 
     'footer' => '© :year Moebooru',
 

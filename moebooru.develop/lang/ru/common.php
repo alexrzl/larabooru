@@ -35,6 +35,15 @@ return [
     'error' => 'Ошибка',
     'success' => 'Готово',
     'account_banned' => 'Ваш аккаунт заблокирован.',
+    'upload_drop_hint' => 'Перетащите файл сюда или нажмите, чтобы выбрать',
+    'upload_limits' => 'Изображения: до :image · видео: до :video',
+    'upload_submit' => 'Загрузить',
+    'tags' => 'Теги',
+    'source' => 'Источник',
+    'rating' => 'Рейтинг',
+    'visibility' => 'Видимость',
+    'upload_queued' => 'Файл принят: пост обрабатывается.',
+    'upload_duplicate' => 'Такой файл уже загружен (дубликат по MD5).',
 
     'footer' => '© :year Moebooru',
 

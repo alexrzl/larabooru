@@ -169,6 +169,20 @@ interface Props {
 
 > Полный список страниц и их props — в `docs/props-contract.md`. Для страниц, не покрытых контрактом на Фазе 0, props определяются по образцу `*Resource` (Фаза 5 AI-ТЗ) и фиксируются в контракте по мере готовности.
 
+#### `Posts/Create`
+
+```typescript
+interface Props {
+  limits: {
+    image: string;   // человекочитаемый лимит, напр. "50M"
+    video: string;   // напр. "500M"
+  };
+  extensions: {
+    image: string[]; // jpg, jpeg, png, gif, webp, avif, heic
+    video: string[]; // webm, mp4
+  };
+}
+```
 ### 10.4. Правило изменения props
 
 При изменении props в контроллере разработчик **обязан**:

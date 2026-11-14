@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\PostController;
 use Illuminate\Support\Facades\Route;
 
 // Health-check для мониторинга и деплоя (docs/dev-phase-01.md 1.4.3).
@@ -20,6 +21,10 @@ Route::get('media/{path}', MediaController::class)
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+
+    // Загрузка поста (TZ_DEVELOPER.md 3.4)
+    Route::get('posts/create', [PostController::class, 'create'])->name('posts.create');
+    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
 });
 
 require __DIR__.'/settings.php';

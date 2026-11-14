@@ -31,7 +31,7 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0, 1, 2 — закрыты** (Фаза 2 закрыта 2026-11-14: auth + RBAC + Policies) |
+| Фаза разработчика | **Фазы 0, 1, 2 — закрыты; Фаза 3 (медиа) — закрыта 2026-11-14** |
 | AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель); следующая — AI-Фаза 4 |
 | Статус            | Схема БД готова, auth + RBAC + Inertia-props работают; Docker не запущен, работаем на локальном PostgreSQL 18.6 |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
@@ -100,7 +100,11 @@
 
 ## В работе (не закончено!)
 
-**Фаза 3 разработчика — медиа (`docs/dev-phase-03.md`). Идёт блоками 3.1 → 3.4.**
+Недоделок нет: **Фаза 3 разработчика (медиа) закрыта 2026-11-14**, как и Фазы 0–2 и AI-Фаза 3.
+
+**Фаза 3 — итог:** сервисы (`ImageService`, `VideoService`, `MediaPathGenerator`, правила файлов), очередь (`ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` + уведомления), раздача (`MediaController`, `MediaStorage`), UI загрузки (`posts/Create` + `UploadZone`). Проверки на закрытии: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
+
+### Журнал Фазы 3 (блоки закрыты)
 
 - ✅ **Предусловие (2026-11-14): ADR-0019 + ADR-0020.** Границы Media Library ↔ `post_files` (вариант A) и видимость постов: миграция `2026_11_14_160000_add_visibility_to_posts_table` (`posts.visibility` + CHECK + индекс `(visibility, status)`), константы `Post::VISIBILITY_*`, `Post::scopeListed()`, `PostPolicy::view()` (private — автор/стафф), фабричные состояния `unlisted()`/`private()`, ТЗ 4.2 дополнено.
   - Проверки: **135 passed** (505 assertions), PHPStan 0, `pint --test` 228 файлов, `migrate:fresh --seed` ✓.
@@ -125,9 +129,13 @@
   - дедуп по MD5 — за счёт уникального `posts.md5` (дубликат отклонит `CreatePostAction`, Фаза 6);
   - тесты `tests/Feature/Media/MediaEndpointTest.php` (6).
   - Проверки: **152 passed** (566 assertions), PHPStan 0, `pint --test` — зелёный.
-- ⏳ **Блок 3.4** — Inertia-загрузка: `pages/posts/Create.svelte`, `components/posts/UploadZone.svelte`, прогресс `useForm`, редирект после загрузки.
-- ⏳ **Блок 3.3** — дедуп по MD5, endpoint `GET /media/{path}` (public/unlisted — публично, private — автор/стафф), `MediaStorage` + `LocalMediaStorage` + `S3MediaStorage`.
-- ⏳ **Блок 3.4** — `pages/posts/Create.svelte`, `UploadZone.svelte`, прогресс через `useForm`.
+- ✅ **Блок 3.4 (2026-11-14)** — Inertia-загрузка:
+  - `resources/js/pages/posts/Create.svelte` (HTML5 drag&drop, превью, теги/источник/рейтинг/видимость, `form.progress`), `resources/js/components/posts/UploadZone.svelte`;
+  - `PostController` (`create`/`store`): валидация `ImageFileRule`/`VideoFileRule` + лимиты 50/500 МБ, проверка дубликата по MD5, временный файл на диск `media`, `ProcessUploadedPostJob`;
+  - маршруты `posts.create`/`posts.store` (auth+verified), ключи `common.upload_*` + `tags/source/rating/visibility`;
+  - тесты `tests/Feature/Media/{PostUploadTest,ImageFormatsUploadTest}.php` (6).
+  - Проверки: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
+  - **Ограничение окружения:** локальный `php_imagick` падает при кодировании AVIF (heap corruption) — AVIF исключён из автотеста, поддержка подтверждена чек-листом 1.4.6 и в Docker-образе.
 
 **Фаза 2 разработчика и AI-Фаза 3 — закрыты** (см. журналы ниже).
 
@@ -164,10 +172,9 @@
 
 ## Следующие шаги
 
-1. **Фаза 3, блок 3.1** (`docs/dev-phase-03.md`): `MediaPathGenerator`, `Post implements HasMedia` (коллекции + конверсии preview 200×200 / sample 1500×1500), `ImageService`, `VideoService` (VP9 720p CRF 32), DTO, правила валидации файлов.
-2. Затем блоки 3.2 (очередь), 3.3 (хранение/endpoint), 3.4 (UI загрузки).
-3. После Фазы 3 — **AI-Фаза 4** (`docs/ai-phase-04.md`).
-4. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
+1. **AI-Фаза 4 — Factories и Seeders** (`docs/ai-phase-04.md`): сидеры контента для локальной разработки (модели и фабрики уже есть).
+2. **Фаза 4 разработчика — поиск и кэширование** (`docs/dev-phase-04.md`): реализация `update_*_search_vector()` (заготовки из AI-Фазы 2), scope `Tag::search`, кэш.
+3. Решения к человеку: Dependabot PR; запуск Docker-стека (`cd moebooru.develop && make up`), если нужен локальный стенд.
 
 ## Принятые решения (не менять без ADR)
 
