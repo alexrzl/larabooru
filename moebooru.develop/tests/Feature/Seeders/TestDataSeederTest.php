@@ -103,7 +103,11 @@ test('test data seeder with media runs the upload pipeline', function () {
             ->and($post->files()->where('type', PostFile::TYPE_SAMPLE)->exists())->toBeTrue();
     }
 
-    Storage::disk((string) config('media.disk', 'media'))->deleteDirectory('originals');
-    Storage::disk((string) config('media.disk', 'media'))->deleteDirectory('previews');
-    Storage::disk((string) config('media.disk', 'media'))->deleteDirectory('samples');
+    // Чистим только созданные сидером файлы: `deleteDirectory` снёс бы
+    // .gitignore-заглушки каталогов медиа.
+    $disk = Storage::disk((string) config('media.disk', 'media'));
+
+    PostFile::query()->pluck('path')->each(function (string $path) use ($disk): void {
+        $disk->delete($path);
+    });
 });

@@ -92,7 +92,14 @@ test('video is processed end-to-end by the video job', function () {
         ->and($post->files()->where('type', 'preview')->exists())->toBeTrue()
         ->and($post->files()->where('type', 'sample')->exists())->toBeTrue();
 
-    Storage::disk((string) config('media.disk', 'media'))->deleteDirectory('samples');
+    // Чистим только созданные тестом файлы: `deleteDirectory` снёс бы
+    // .gitignore-заглушки каталогов медиа.
+    $disk = Storage::disk((string) config('media.disk', 'media'));
+
+    $post->files()->pluck('path')->each(function (string $path) use ($disk): void {
+        $disk->delete($path);
+    });
+
     $post->clearMediaCollection('original');
     $post->files()->delete();
     $post->forceDelete();
