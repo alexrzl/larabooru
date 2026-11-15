@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Post;
+use App\Models\PostFile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -81,5 +82,70 @@ class PostFactory extends Factory
             'tags_array' => $tags,
             'tags_string' => implode(' ', $tags),
         ]);
+    }
+
+    /**
+     * Пост с артефактами в `post_files`: original, preview, sample (пути по ADR-0019).
+     */
+    public function withFiles(): static
+    {
+        return $this->afterCreating(function (Post $post): void {
+            $this->createImageArtifacts($post);
+        });
+    }
+
+    /**
+     * Видео-пост: оригинал `.mp4`, кадр-обложка `.jpg`, WebM-сэмпл (ADR-0008, ADR-0019).
+     */
+    public function withVideo(): static
+    {
+        return $this->state(fn (): array => [
+            'file_ext' => 'mp4',
+            'file_size' => fake()->numberBetween(1_000_000, 50_000_000),
+        ])->afterCreating(function (Post $post): void {
+            $base = (string) $post->md5;
+
+            $this->createPostFile($post, PostFile::TYPE_ORIGINAL, $this->originalPath($post), $post->width, $post->height);
+            $this->createPostFile($post, PostFile::TYPE_PREVIEW, "previews/{$base}/{$base}-preview.jpg");
+            $this->createPostFile($post, PostFile::TYPE_SAMPLE, "samples/{$base}/{$base}-sample.webm");
+        });
+    }
+
+    /**
+     * Артефакты изображения: оригинал, превью и сэмпл-конверсия (ADR-0019).
+     */
+    private function createImageArtifacts(Post $post): void
+    {
+        $base = (string) $post->md5;
+
+        $this->createPostFile($post, PostFile::TYPE_ORIGINAL, $this->originalPath($post), $post->width, $post->height);
+        $this->createPostFile($post, PostFile::TYPE_PREVIEW, "previews/{$base}/{$base}-preview.webp");
+        $this->createPostFile($post, PostFile::TYPE_SAMPLE, "previews/{$base}/{$base}-sample.webp");
+    }
+
+    private function createPostFile(Post $post, string $type, string $path, ?int $width = null, ?int $height = null): void
+    {
+        PostFile::factory()->for($post)->create([
+            'type' => $type,
+            'path' => $path,
+            'width' => $width,
+            'height' => $height,
+        ]);
+    }
+
+    /**
+     * Путь оригинала: `originals/{YYYY}/{MM}/{md5}.{ext}` (ADR-0019).
+     */
+    private function originalPath(Post $post): string
+    {
+        $moment = $post->created_at ?? now();
+
+        return sprintf(
+            'originals/%s/%s/%s.%s',
+            $moment->format('Y'),
+            $moment->format('m'),
+            (string) $post->md5,
+            (string) $post->file_ext,
+        );
     }
 }

@@ -49,8 +49,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0, 1, 2 — закрыты; Фаза 3 (медиа) — закрыта 2026-11-14** |
-| AI-фаза           | **AI-Фаза 3 (модели) — закрыта 2026-11-14** (31 модель); следующая — AI-Фаза 4 |
-| Статус            | Docker-стек запущен (6 сервисов, Vite остановлен — собранные ассеты); загрузка изображений и видео проверена вручную |
+| AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — в работе: батч A/2 закрыт**; AI-Фазы 1–3 закрыты |
+| Статус            | Docker-стек не запущен (ПК перезагружался); работаем на локальном PostgreSQL 18.6, 46 миграций применены |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -122,9 +122,13 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **Фазы 0–3 разработчика и AI-Фазы 1–3 закрыты** (2026-11-14).
+**AI-Фаза 4 «Factories и Seeders» (`docs/ai-phase-04.md`) — идёт батчами:**
 
-**Локальный Docker-стек запущен:** 6 сервисов (postgres/redis healthy, app, nginx, horizon, reverb); Vite остановлен — фронтенд на собранных ассетах (`public/hot` удалён). Приложение: <http://localhost:8000>, вход `test@example.com` / `password`. Остановить: `cd moebooru.develop && docker compose down`.
+- ✅ **Батч A (4.1 Factories, 2026-11-15)** — все 37 фабрик уже существуют (созданы в AI-Фазе 3); добавлены недостающие состояния `PostFactory::withFiles()` и `PostFactory::withVideo()` (пути артефактов по ADR-0019), тест `tests/Feature/Factories/FactoryStatesTest.php` (5 тестов, включая смоук «каждая из 37 фабрик создаёт запись»).
+  - Проверки: **166 passed** (676 assertions), PHPStan 0, `pint --test` 257 файлов.
+- ⏳ **Батч B (4.2 Seeders)** — не начат: `TagCategorySeeder` (канонический набор тегов по каждой категории), `TestDataSeeder` (10 пользователей / 50 постов / 20 тегов / 5 пулов; по умолчанию метаданные + `post_files`, флаг `--with-media` генерирует реальные изображения), подключение в `DatabaseSeeder`, приёмка `php artisan db:seed --class=TestDataSeeder`.
+
+**Окружение:** Docker-стек не запущен (ПК перезагружался) — AI-Фаза 4 работает на локальном PostgreSQL 18.6, все 46 миграций применены.
 
 **Фаза 3 — итог:** сервисы (`ImageService`, `VideoService`, `MediaPathGenerator`, правила файлов), очередь (`ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` + уведомления), раздача (`MediaController`, `MediaStorage`), UI загрузки (`posts/Create` + `UploadZone`). Проверки на закрытии: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
 
