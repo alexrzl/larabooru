@@ -17,6 +17,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RoleAndPermissionSeeder::class);
 
+        // Канонические теги по категориям (идемпотентно) — нужны и dev, и тестам.
+        $this->call(TagCategorySeeder::class);
+
         // Идемпотентно: повторный `db:seed` не должен падать на unique(email)
         $testUser = User::where('email', 'test@example.com')->first()
             ?? User::factory()->create([
@@ -26,5 +29,11 @@ class DatabaseSeeder extends Seeder
 
         // Локально удобно иметь админа; в остальных окружениях — обычный пользователь.
         $testUser->assignRole(app()->environment('local') ? 'admin' : 'user');
+
+        // Объёмные тестовые данные — только по явному флагу (dev):
+        // `SEED_TEST_DATA=true php artisan db:seed` (config/seeding.php).
+        if (config('seeding.test_data')) {
+            $this->call(TestDataSeeder::class);
+        }
     }
 }

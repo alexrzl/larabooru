@@ -1,9 +1,18 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-14, конец дня.** Закрыты **Фазы 0–3 разработчика** и **AI-Фазы 1–3**. Всё закоммичено и запушено (`main` = `origin/main`).
+> Последнее обновление: **2026-11-15.** Закрыты **Фазы 0–3 разработчика** и **AI-Фазы 1–4**. Всё закоммичено и запушено (`main` = `origin/main`).
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
+
+## Итог дня 2026-11-15 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| AI-Фаза 4 (Factories и Seeders) | закрыта: все 37 фабрик + состояния `PostFactory::withFiles()`/`withVideo()`; сидеры `TagCategorySeeder`, `TestDataSeeder` (2 режима), `config/seeding.php` |
+| Проверки | `php artisan test` — **169 passed** (705 assertions) · PHPStan 0 · `pint --test` 261 файл |
+| Приёмка фазы 4 | `php artisan db:seed --class=TestDataSeeder` → 50 постов, 150 `post_files`, 20 тегов, 5 пулов, 46 комментариев, 95 избранного (~3 с); `SEED_WITH_MEDIA=true` → реальные изображения через штатный job |
+| Git | `main` = `origin/main`; коммиты: `fcdb03a` (батч A), далее — батч B |
 
 ## Итог дня 2026-11-14 (коротко)
 
@@ -49,8 +58,8 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0, 1, 2 — закрыты; Фаза 3 (медиа) — закрыта 2026-11-14** |
-| AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — в работе: батч A/2 закрыт**; AI-Фазы 1–3 закрыты |
-| Статус            | Docker-стек не запущен (ПК перезагружался); работаем на локальном PostgreSQL 18.6, 46 миграций применены |
+| AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
+| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6, 46 миграций; dev-БД засеяна тестовыми данными (50 постов) |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -122,15 +131,9 @@
 
 ## В работе (не закончено!)
 
-**AI-Фаза 4 «Factories и Seeders» (`docs/ai-phase-04.md`) — идёт батчами:**
+Недоделок нет: **Фазы 0–3 разработчика и AI-Фазы 1–4 закрыты** (AI-Фаза 4 закрыта 2026-11-15).
 
-- ✅ **Батч A (4.1 Factories, 2026-11-15)** — все 37 фабрик уже существуют (созданы в AI-Фазе 3); добавлены недостающие состояния `PostFactory::withFiles()` и `PostFactory::withVideo()` (пути артефактов по ADR-0019), тест `tests/Feature/Factories/FactoryStatesTest.php` (5 тестов, включая смоук «каждая из 37 фабрик создаёт запись»).
-  - Проверки: **166 passed** (676 assertions), PHPStan 0, `pint --test` 257 файлов.
-- ⏳ **Батч B (4.2 Seeders)** — не начат: `TagCategorySeeder` (канонический набор тегов по каждой категории), `TestDataSeeder` (10 пользователей / 50 постов / 20 тегов / 5 пулов; по умолчанию метаданные + `post_files`, флаг `--with-media` генерирует реальные изображения), подключение в `DatabaseSeeder`, приёмка `php artisan db:seed --class=TestDataSeeder`.
-
-**Окружение:** Docker-стек не запущен (ПК перезагружался) — AI-Фаза 4 работает на локальном PostgreSQL 18.6, все 46 миграций применены.
-
-**Фаза 3 — итог:** сервисы (`ImageService`, `VideoService`, `MediaPathGenerator`, правила файлов), очередь (`ProcessUploadedPostJob`/`ProcessUploadedVideoJob`/`RegeneratePreviewsJob` + уведомления), раздача (`MediaController`, `MediaStorage`), UI загрузки (`posts/Create` + `UploadZone`). Проверки на закрытии: **158 passed** (603 assertions), PHPStan 0, `pint --test` 255 файлов, `svelte-check` 0/0, `npm run build` OK.
+**Окружение:** Docker-стек не запущен (ПК перезагружался) — работаем на локальном PostgreSQL 18.6. Dev-БД засеяна: `php artisan db:seed --class=TestDataSeeder` (50 постов, 20 тегов, 5 пулов, 10 пользователей).
 
 - **Исправлен баг маршрутизации загрузок (2026-11-14, ручная проверка в Docker).** `PostController::store` отправлял **все** файлы в `ProcessUploadedPostJob` — видео падало с `ImageDecoderException` (MP4 декодировали как картинку), пост оставался `pending` без файлов. Теперь по расширению выбирается `ProcessUploadedVideoJob`; добавлен регрессионный тест `tests/Feature/Media/PostUploadDispatchTest.php` (image → image-job, video → video-job, video end-to-end: original/preview/sample). Ручная проверка: изображения и видео загружаются и обрабатываются.
 
@@ -202,9 +205,9 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 4 — Factories и Seeders** (`docs/ai-phase-04.md`): сидеры контента для локальной разработки (модели и фабрики уже есть).
-2. **Фаза 4 разработчика — поиск и кэширование** (`docs/dev-phase-04.md`): реализация `update_*_search_vector()` (заготовки из AI-Фазы 2), scope `Tag::search`, кэш.
-3. Решения к человеку: Dependabot PR; Docker-стек сейчас запущен — остановить `docker compose down`, если не нужен.
+1. **AI-Фаза 5 — API Resources и FormRequests** (`docs/ai-phase-05.md`): ресурсы ответов и формы запросов по разделу 7 ТЗ.
+2. **Фаза 4 разработчика — поиск и кэширование** (`docs/dev-phase-04.md`): тела функций `update_*_search_vector()` (заготовки из AI-Фазы 2), `Tag::search`, кэш.
+3. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
 
 ## Принятые решения (не менять без ADR)
 
