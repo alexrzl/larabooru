@@ -57,7 +57,7 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — в работе: блоки 4.1–4.2/3 закрыты** |
+| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — закрыта 2026-11-15** (кроме отложенного API/UI → AI-Фаза 5) |
 | AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
 | Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6, 46 миграций; dev-БД засеяна тестовыми данными (50 постов) |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
@@ -132,14 +132,17 @@
 
 ## В работе (не закончено!)
 
-**Фаза 4 разработчика «Поиск и кэширование» (`docs/dev-phase-04.md`) — идёт блоками 4.1 → 4.3** (4.4 «API + TagInput» отложен до AI-Фазы 5, решение 2026-11-15).
+Недоделок нет: **Фазы 0–4 разработчика** (Фаза 4 закрыта 2026-11-15) и **AI-Фазы 1–4** закрыты.
 
-- ✅ **Блок 4.1 (полнотекст, 2026-11-15)** — миграция `2026_11_15_120000_implement_search_vector_functions.php` (тела 7 функций `update_*_search_vector()`, `down()` возвращает заглушки), `pg_trgm` + GIN trgm-индекс `tags_name_trgm_gin`; `app/Services/Search/PostSearchService.php` (`searchByTags` с булевой логикой `+`/`-`, `searchFulltext`, `searchCombined`), `App\Support\Postgres\{TsQuery,TextArray}` (общий хелпер литералов `text[]`, каст `PostgresArray` делегирует ему), реализован `Tag::scopeSearch` (префиксный tsquery + pg_trgm).
-  - Словари: `simple` — теги/латиница, `russian` — русские тексты (comments/forum/pools/notes).
-  - Тесты: `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` (13).
-  - Проверки: **183 passed** (738 assertions), PHPStan 0, `pint --test` 268 файлов.
-- ✅ **Блок 4.2 (счётчики, 2026-11-15)** — `app/Services/Counters/CountersService.php` (агрегатный SQL: `recomputeTags`/`recomputePools`/`recomputePosts`/`recomputeAll`), наблюдатели `app/Observers/{Post,Pool,PostVote,Favorite}Observer.php` (регистрация атрибутом `#[ObservedBy]`), ночной `RecomputeAllCountersJob` + расписание в `routes/console.php` (`dailyAt 04:00`). Семантика: `post_count` — active-посты, `safe_post_count` — из них safe, `pools.post_count` — посты пула, `score`/`favorites_count` — голоса/избранное. Ограничения: массовые операции query builder и `attach`/`detach` не вызывают событий — выравнивает ночной job (и Actions Фазы 6 для пулов). Тесты: `tests/Feature/Counters/CountersTest.php` (8). Проверки: **191 passed** (763 assertions), PHPStan 0, `pint --test` — зелёный.
-- ⏳ **Блок 4.3 (кэш)** — не начат: событие `PostTagsUpdated` + listener, `RelatedTagsService` + `RecomputeRelatedTagsJob`, `PostRepository::findCached/invalidateCache` (TTL: пост/тег 1 ч, счётчики 5 мин).
+**Отложено осознанно (не начато):** API `/api/v1/posts/search` и Svelte `TagInput.svelte` из Фазы 4.1 — ждут AI-Фазу 5 (`PostResource`/`TagResource`, JSON:API). Пункты помечены в `docs/dev-phase-04.md`.
+
+**Журнал Фазы 4 (2026-11-15, блоки 4.1–4.3):**
+
+- ✅ **Блок 4.1 (полнотекст)** — миграция `2026_11_15_120000_implement_search_vector_functions.php` (тела 7 функций `update_*_search_vector()`: `simple` для тегов/латиницы, `russian` для русских текстов), `pg_trgm` + GIN trgm-индекс `tags_name_trgm_gin`; `app/Services/Search/PostSearchService.php` (`searchByTags` с булевой логикой, `searchFulltext`, `searchCombined`), `App\Support\Postgres\{TsQuery,TextArray}`, реализован `Tag::scopeSearch`. Тесты: `tests/Feature/Search/*` (13). Проверки: **183 passed**.
+- ✅ **Блок 4.2 (счётчики)** — `app/Services/Counters/CountersService.php` (агрегатный SQL), наблюдатели `app/Observers/{Post,Pool,PostVote,Favorite}Observer.php` (`#[ObservedBy]`), ночной `RecomputeAllCountersJob` + расписание 04:00. Тесты: `tests/Feature/Counters/CountersTest.php` (8). Проверки: **191 passed**.
+- ✅ **Блок 4.3 (кэш)** — `app/Services/Tags/RelatedTagsService.php` (`compute`/`related`/`refresh`/`invalidate`, запись в `tags.cached_related` + `cached_related_expires_at`), событие `PostTagsUpdated` + слушатель `InvalidateRelatedTagsCache` (регистрация в `AppServiceProvider::configureEvents()`), job `RecomputeRelatedTagsJob`, репозитории `app/Repositories/{Post,Tag,User}Repository.php` (ключи `post:{id}`, `tag:{id}`, `user:{id}`, `post:{id}:counters`; TTL 1 ч / 1 ч / 5 мин). Тесты: `tests/Feature/Cache/RelatedTagsCacheTest.php` (9). Проверки: **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
+
+**Окружение:** Docker-стек не запущен, локальный PostgreSQL 18.6 (47 миграций); dev-БД засеяна тестовыми данными.
 - ⏳ **Блок 4.4 (API + UI)** — отложен до AI-Фазы 5 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
 
 **AI-Фаза 4** закрыта 2026-11-15. **Окружение:** Docker-стек не запущен, работаем на локальном PostgreSQL 18.6 (47 миграций).
@@ -211,10 +214,9 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 5 — API Resources и FormRequests** (`docs/ai-phase-05.md`): ресурсы ответов и формы запросов по разделу 7 ТЗ.
-2. **Фаза 4 разработчика — поиск и кэширование** (`docs/dev-phase-04.md`): тела функций `update_*_search_vector()` (заготовки из AI-Фазы 2), `Tag::search`, кэш.
+1. **AI-Фаза 5 — API Resources и FormRequests** (`docs/ai-phase-05.md`): ресурсы и формы запросов по разделу 7 ТЗ; после неё закрываются отложенные пункты Фазы 4 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
+2. **Фаза 5 разработчика** (`docs/dev-phase-05.md`) — по порядку после неё.
 3. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
-
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |

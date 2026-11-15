@@ -24,6 +24,9 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  *
  * `tags_array`/`tags_string` заполняет только `UpdatePostTagsAction` (6.2, ADR-0010);
  * `search_vector` — `tsvector`, не кастится (заполняется триггером на Фазе 4).
+ *
+ * @property list<string>|null $tags_array
+ * @property string|null $tags_string
  */
 #[ObservedBy([PostObserver::class])]
 #[Fillable([

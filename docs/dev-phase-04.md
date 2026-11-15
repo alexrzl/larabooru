@@ -25,12 +25,13 @@
 
 **Тесты блока 4.1:** `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` — 13 тестов (векторы всех 7 таблиц, стемминг русского, булева логика тегов, полнотекст с санитизацией, опечатки через pg_trgm).
 
-#### 4.2. Кэш связанных тегов
-- [ ] `app/Services/Tags/RelatedTagsService.php`:
-  - `compute(Tag $tag): array` — top N тегов, часто встречающихся вместе (через `JOIN post_tag` с `GROUP BY` + `HAVING COUNT`)
-  - Запись в `tags.cached_related` (jsonb) + `cached_related_expires_at`
-- [ ] Job `RecomputeRelatedTagsJob` — вызывается при обновлении постов
-- [ ] Listener на `PostTagsUpdated` — сбрасывает кэш затронутых тегов
+#### 4.2. Кэш связанных тегов ✅ (2026-11-15)
+
+- [x] `app/Services/Tags/RelatedTagsService.php`:
+  - `compute(Tag, int $limit = 20): array` — top-N тегов, встречающихся вместе (`JOIN post_tag` дважды + `GROUP BY`/`ORDER BY shared DESC, post_count DESC`), только по активным неудалённым постам
+  - `related()` — свежие `cached_related` из БД, иначе пересчёт; `refresh()` пишет `tags.cached_related` (jsonb) + `cached_related_expires_at` (TTL 24 ч) и ключ кэш-стора `tag:{id}:related` (TTL 1 ч); `invalidate()` обнуляет колонки и ключ
+- [x] Job `RecomputeRelatedTagsJob` (`queue default`, `#[Tries(3)]`) — пересчитывает связанные теги для переданных `tagIds`
+- [x] Событие `App\Events\PostTagsUpdated` + слушатель `App\Listeners\InvalidateRelatedTagsCache` (регистрация в `AppServiceProvider::configureEvents()`): синхронно сбрасывает кэш затронутых тегов (новые ∪ прежние) и ставит `RecomputeRelatedTagsJob` в очередь. Событие отправляет `PostObserver` при смене `tags_array` (в Фазе 6 — `UpdatePostTagsAction`)
 
 #### 4.3. Счётчики ✅ (2026-11-15)
 
@@ -47,11 +48,18 @@
 
 **Тесты блока 4.2:** `tests/Feature/Counters/CountersTest.php` — 8 тестов (active/safe-семантика, смена статуса/рейтинга/тегов, soft delete и restore, голоса, избранное, пул, восстановление счётчиков job'ом, наличие расписания).
 
-#### 4.4. Redis-кэш
-- [ ] Cache tags: `post:{id}`, `tag:{id}`, `user:{id}`
-- [ ] `PostRepository` — `findCached`, `invalidateCache`
-- [ ] TTL: пост — 1 час, тег — 1 час, счётчики — 5 минут
+#### 4.4. Кэш (Redis/database) ✅ (2026-11-15)
 
-**Приёмка фазы 4:** поиск по тегам с булевой логикой работает; полнотекст через `tsvector` возвращает релевантные результаты; счётчики обновляются автоматически; кэш инвалидируется.
+> **Решение:** Laravel-«теги кэша» не используются — они поддерживаются только redis/memcached, а локально `CACHE_STORE=database`. Ключи кэша формируются префиксами, как и требует ТЗ.
+
+- [x] Ключи: `post:{id}`, `tag:{id}`, `user:{id}` (+ `post:{id}:counters`, `tag:{id}:related`)
+- [x] `app/Repositories/PostRepository.php` — `findCached`, `findCachedByUlid`, `countersCached`, `invalidateCache`, `invalidateCounters`
+- [x] `app/Repositories/TagRepository.php` (`findCached`, `findCachedByName`, `related`, `invalidateCache`) и `app/Repositories/UserRepository.php` (`findCached`, `invalidateCache`)
+- [x] TTL: пост — 1 час (`TTL_POST`), тег — 1 час (`TTL_TAG`), счётчики — 5 минут (`TTL_COUNTERS`); связанные теги — 1 час (`RelatedTagsService::TTL`)
+- [x] `PostObserver` сбрасывает кэш поста при `updated`/`deleted`/`restored`
+
+**Тесты блока 4.3:** `tests/Feature/Cache/RelatedTagsCacheTest.php` — 9 тестов (порядок связанных тегов, кэш в колонке и сторе, истечение TTL, инвалидация по событию и через модель, job, кэш постов/тегов/пользователей, TTL-константы).
+
+**Приёмка фазы 4:** ✅ поиск по тегам с булевой логикой работает (`PostSearchServiceTest`); полнотекст через `tsvector` возвращает релевантные результаты (`SearchVectorTriggerTest`, `PostSearchServiceTest`); счётчики обновляются автоматически (`CountersTest`); кэш инвалидируется (`RelatedTagsCacheTest`). **Осталось отложенным:** API `/api/v1/posts/search` и `TagInput.svelte` — до AI-Фазы 5 (JSON:API-ресурсы).\n\n**Итог фазы 4:** `php artisan test` — **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
 
 ---

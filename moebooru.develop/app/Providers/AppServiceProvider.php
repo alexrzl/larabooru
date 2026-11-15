@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\MediaStorage;
+use App\Events\PostTagsUpdated;
+use App\Listeners\InvalidateRelatedTagsCache;
 use App\Models\Artist;
 use App\Models\Comment;
 use App\Models\Dmail;
@@ -17,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -58,6 +61,15 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureMorphMap();
+        $this->configureEvents();
+    }
+
+    /**
+     * Слушатели доменных событий (Фаза 4): сброс кэша связанных тегов.
+     */
+    protected function configureEvents(): void
+    {
+        Event::listen(PostTagsUpdated::class, InvalidateRelatedTagsCache::class);
     }
 
     /**

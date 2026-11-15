@@ -9,10 +9,21 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Тег (TZ_DEVELOPER.md 4.3, 6.2; формат имён — ADR-0010).
  * Имена в БД — нижний регистр, разделитель слов `_` (например `cat_ears`).
+ *
+ * @property int $id
+ * @property string $name
+ * @property string $slug
+ * @property string $category
+ * @property int $post_count
+ * @property int $safe_post_count
+ * @property list<array{id: int, name: string, category: string, count: int}>|null $cached_related
+ * @property Carbon|null $cached_related_expires_at
+ * @property bool $is_ambiguous
  */
 #[Fillable([
     'name', 'slug', 'category', 'post_count', 'safe_post_count',
