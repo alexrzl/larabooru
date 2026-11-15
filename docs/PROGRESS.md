@@ -57,7 +57,7 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0, 1, 2 — закрыты; Фаза 3 (медиа) — закрыта 2026-11-14** |
+| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — в работе: блок 4.1/3 закрыт** |
 | AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
 | Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6, 46 миграций; dev-БД засеяна тестовыми данными (50 постов) |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
@@ -132,12 +132,17 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **Фазы 0–3 разработчика и AI-Фазы 1–4 закрыты** (AI-Фаза 4 закрыта 2026-11-15).
+**Фаза 4 разработчика «Поиск и кэширование» (`docs/dev-phase-04.md`) — идёт блоками 4.1 → 4.3** (4.4 «API + TagInput» отложен до AI-Фазы 5, решение 2026-11-15).
 
-**Окружение:** Docker-стек не запущен (ПК перезагружался) — работаем на локальном PostgreSQL 18.6. Dev-БД засеяна: `php artisan db:seed --class=TestDataSeeder` (50 постов, 20 тегов, 5 пулов, 10 пользователей).
+- ✅ **Блок 4.1 (полнотекст, 2026-11-15)** — миграция `2026_11_15_120000_implement_search_vector_functions.php` (тела 7 функций `update_*_search_vector()`, `down()` возвращает заглушки), `pg_trgm` + GIN trgm-индекс `tags_name_trgm_gin`; `app/Services/Search/PostSearchService.php` (`searchByTags` с булевой логикой `+`/`-`, `searchFulltext`, `searchCombined`), `App\Support\Postgres\{TsQuery,TextArray}` (общий хелпер литералов `text[]`, каст `PostgresArray` делегирует ему), реализован `Tag::scopeSearch` (префиксный tsquery + pg_trgm).
+  - Словари: `simple` — теги/латиница, `russian` — русские тексты (comments/forum/pools/notes).
+  - Тесты: `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` (13).
+  - Проверки: **183 passed** (738 assertions), PHPStan 0, `pint --test` 268 файлов.
+- ⏳ **Блок 4.2 (счётчики)** — не начат: `PostObserver`, `PoolObserver`, `PostVoteObserver`, `FavoriteObserver`, ночной `RecomputeAllCountersJob`.
+- ⏳ **Блок 4.3 (кэш)** — не начат: событие `PostTagsUpdated` + listener, `RelatedTagsService` + `RecomputeRelatedTagsJob`, `PostRepository::findCached/invalidateCache` (TTL: пост/тег 1 ч, счётчики 5 мин).
+- ⏳ **Блок 4.4 (API + UI)** — отложен до AI-Фазы 5 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
 
-- **Исправлен баг маршрутизации загрузок (2026-11-14, ручная проверка в Docker).** `PostController::store` отправлял **все** файлы в `ProcessUploadedPostJob` — видео падало с `ImageDecoderException` (MP4 декодировали как картинку), пост оставался `pending` без файлов. Теперь по расширению выбирается `ProcessUploadedVideoJob`; добавлен регрессионный тест `tests/Feature/Media/PostUploadDispatchTest.php` (image → image-job, video → video-job, video end-to-end: original/preview/sample). Ручная проверка: изображения и видео загружаются и обрабатываются.
-
+**AI-Фаза 4** закрыта 2026-11-15. **Окружение:** Docker-стек не запущен, работаем на локальном PostgreSQL 18.6 (47 миграций).
 ### Журнал Фазы 3 (блоки закрыты)
 
 - ✅ **Предусловие (2026-11-14): ADR-0019 + ADR-0020.** Границы Media Library ↔ `post_files` (вариант A) и видимость постов: миграция `2026_11_14_160000_add_visibility_to_posts_table` (`posts.visibility` + CHECK + индекс `(visibility, status)`), константы `Post::VISIBILITY_*`, `Post::scopeListed()`, `PostPolicy::view()` (private — автор/стафф), фабричные состояния `unlisted()`/`private()`, ТЗ 4.2 дополнено.

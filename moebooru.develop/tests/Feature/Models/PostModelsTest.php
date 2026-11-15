@@ -135,11 +135,12 @@ test('tag syncs with posts and filters by category', function () {
         ->and($artist->category)->toBe(Tag::CATEGORY_ARTIST);
 });
 
-test('tag search scope is a stub for phase 4', function () {
-    Tag::factory()->create();
+test('tag search scope finds tags by prefix', function () {
+    $tag = Tag::factory()->create(['name' => 'cat_ears', 'slug' => 'cat-ears']);
+    Tag::factory()->create(['name' => 'blue_eyes', 'slug' => 'blue-eyes']);
 
-    // Заглушка возвращает исходный запрос (реализация — Фаза 4 разработчика)
-    expect(Tag::query()->search('cat')->count())->toBe(1);
+    // Полнотекстовый поиск реализован на Фазе 4 (TZ_DEVELOPER.md 4.1).
+    expect(Tag::query()->search('cat')->pluck('name')->all())->toBe([$tag->name]);
 });
 
 test('tag alias points to the target tag', function () {

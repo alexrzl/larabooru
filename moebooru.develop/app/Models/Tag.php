@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Postgres\TsQuery;
 use Database\Factories\TagFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -64,17 +65,43 @@ class Tag extends Model
     }
 
     /**
-     * Поиск тегов по `search_vector` (TZ_DEVELOPER.md 4.4, Фаза 4).
-     * TODO: реализация разработчиком — поиск идёт через `tsvector` и триггер
-     * `update_tag_search_vector()`; поиск вне зоны AI (границы TZ_AI.md).
+     * Поиск тегов по `search_vector` + нечёткое совпадение через `pg_trgm`
+     * (TZ_DEVELOPER.md 4.1, 4.4, Фаза 4).
+     *
+     * Словарь `simple`: имена тегов — латиница/`_`, стемминг не нужен.
+     * `similarity()`/оператор `%` дают устойчивость к опечаткам
+     * (GIN trgm-индекс `tags_name_trgm_gin`).
      *
      * @see docs/pseudocode/Tag/search.md
      *
      * @param  Builder<Tag>  $query
      * @return Builder<Tag>
      */
-    public function scopeSearch(Builder $query, string $term): Builder
+    public function scopeSearch(Builder $query, string $term, ?string $category = null): Builder
     {
-        return $query;
+        $term = mb_strtolower(trim($term));
+
+        if ($term === '') {
+            return $query->whereRaw('false');
+        }
+
+        $tsquery = TsQuery::prefix($term);
+
+        $query->where(function (Builder $query) use ($term, $tsquery): void {
+            if ($tsquery !== null) {
+                $query->whereRaw("search_vector @@ to_tsquery('simple', ?)", [$tsquery]);
+                $query->orWhereRaw('name % ?', [$term]);
+            } else {
+                $query->whereRaw('name % ?', [$term]);
+            }
+        });
+
+        if ($category !== null) {
+            $query->where('category', $category);
+        }
+
+        return $query
+            ->orderByRaw('(name = ?) DESC', [$term])
+            ->orderByDesc('post_count');
     }
 }
