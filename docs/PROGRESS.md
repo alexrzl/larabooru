@@ -1,7 +1,7 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-15.** Закрыты **Фазы 0–3 разработчика** и **AI-Фазы 1–4**. Всё закоммичено и запушено (`main` = `origin/main`).
+> Последнее обновление: **2026-11-15, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–4**. Всё закоммичено и запушено (`main` = `origin/main`).
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
 
@@ -9,10 +9,17 @@
 
 | Что | Результат |
 |-----|-----------|
-| AI-Фаза 4 (Factories и Seeders) | закрыта: все 37 фабрик + состояния `PostFactory::withFiles()`/`withVideo()`; сидеры `TagCategorySeeder`, `TestDataSeeder` (2 режима), `config/seeding.php` |
-| Проверки | `php artisan test` — **169 passed** (705 assertions) · PHPStan 0 · `pint --test` 261 файл |
-| Приёмка фазы 4 | `php artisan db:seed --class=TestDataSeeder` → 50 постов, 150 `post_files`, 20 тегов, 5 пулов, 46 комментариев, 95 избранного (~3 с); `SEED_WITH_MEDIA=true` → реальные изображения через штатный job |
-| Git | `main` = `origin/main`; коммиты: `fcdb03a` (батч A), далее — батч B |
+| AI-Фаза 4 (Factories и Seeders) | **закрыта**: 37 фабрик (добавлены `PostFactory::withFiles()`/`withVideo()`), сидеры `TagCategorySeeder` (11 тегов по 5 категориям, идемпотентно) и `TestDataSeeder` (10 пользователей / 50 постов / 20 тегов / 5 пулов; режимы «метаданные» и `SEED_WITH_MEDIA=true`), `config/seeding.php` |
+| Приёмка AI-Фазы 4 | `php artisan db:seed --class=TestDataSeeder` → 50 постов, 150 `post_files`, 20 тегов, 5 пулов, 46 комментариев, 95 избранного (~3 с); `SEED_WITH_MEDIA=true` → реальные изображения через штатный job |
+| Фаза 4 разработчика (поиск и кэширование) | **закрыта**: блоки 4.1 (полнотекст), 4.2 (счётчики), 4.3 (кэш); отложены только `/api/v1/posts/search`, `/api/v1/tags/autocomplete` и `TagInput.svelte` — до AI-Фазы 5 |
+| Проверки на конец дня | `php artisan test` — **200 passed** (799 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — 283 файла |
+| Приёмка Фазы 4 | ✅ булева логика тегов · ✅ полнотекст через `tsvector` (словари `simple`/`russian`) · ✅ автоматические счётчики · ✅ инвалидация кэша |
+| Окружение | Docker-стек не запущен; локальный PostgreSQL 18.6, 47 миграций; dev-БД засеяна тестовыми данными |
+| Git | `main` = `origin/main`, дерево чистое; коммиты дня: `fcdb03a`, `95368fc`, `4d0136d`, `fb6f833`, `ca6ede7`, `5f0a3d1` |
+
+**Ключевые файлы дня:** `app/Services/Search/PostSearchService.php`, `app/Services/Counters/CountersService.php`, `app/Services/Tags/RelatedTagsService.php`, `app/Support/Postgres/{TsQuery,TextArray}.php`, `app/Observers/{Post,Pool,PostVote,Favorite}Observer.php`, `app/Repositories/{Post,Tag,User}Repository.php`, `app/Events/PostTagsUpdated.php`, `app/Listeners/InvalidateRelatedTagsCache.php`, `app/Jobs/{RecomputeAllCountersJob,RecomputeRelatedTagsJob}.php`, `database/migrations/2026_11_15_120000_implement_search_vector_functions.php`, `database/seeders/{TagCategorySeeder,TestDataSeeder}.php`, `config/seeding.php`, `routes/console.php`, тесты `tests/Feature/{Search,Counters,Cache,Seeders,Factories}/*`.
+
+**Осознанные ограничения, зафиксированные в коде и docs:** счётчики пулов и массовые операции query builder не вызывают событий моделей — выравнивает ночной `RecomputeAllCountersJob` (для пулов ещё Actions Фазы 6); `simple`-парсер разбивает `cat_ears` на токены `cat`/`ears` — частичные запросы с `_` покрывает `pg_trgm`.
 
 ## Итог дня 2026-11-14 (коротко)
 
@@ -57,9 +64,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — закрыта 2026-11-15** (кроме отложенного API/UI → AI-Фаза 5) |
+| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15; отложены только API/UI из 4.1 → AI-Фаза 5) |
 | AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
-| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6, 46 миграций; dev-БД засеяна тестовыми данными (50 постов) |
+| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -210,7 +217,7 @@
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
 - [x] ~~**Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files`~~ — **решено 2026-11-14: ADR-0019** (вариант A: коллекции на `Post`, превью/сэмпл — конверсии пакета, кадры/видео — сервисы, путь только в `post_files.path`, кастомный `PathGenerator`)
-- [ ] Docker-стек **запущен** (6 сервисов) — если не нужен, остановить: `cd moebooru.develop && docker compose down`.
+- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `cd moebooru.develop && make up`, когда понадобится стенд.
 
 ## Следующие шаги
 
