@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Observers\PostVoteObserver;
 use Database\Factories\PostVoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Один голос на пост от пользователя: `unique(user_id, post_id)`.
  * `score`: +1 или -1 (важность пересчитывается в `posts.score`).
  */
+#[ObservedBy([PostVoteObserver::class])]
 #[Fillable(['user_id', 'post_id', 'score'])]
 class PostVote extends Model
 {

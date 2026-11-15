@@ -4,8 +4,10 @@ namespace App\Models;
 
 use App\Casts\PostgresArray;
 use App\Models\Concerns\HasPublicUlid;
+use App\Observers\PostObserver;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +25,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * `tags_array`/`tags_string` заполняет только `UpdatePostTagsAction` (6.2, ADR-0010);
  * `search_vector` — `tsvector`, не кастится (заполняется триггером на Фазе 4).
  */
+#[ObservedBy([PostObserver::class])]
 #[Fillable([
     'user_id', 'source', 'md5', 'file_ext', 'file_size', 'width', 'height',
     'rating', 'status', 'visibility', 'parent_id', 'has_children', 'score', 'favorites_count',

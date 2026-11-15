@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Observers\PoolObserver;
 use Database\Factories\PoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * Пул — серия/коллекция постов (TZ_AI.md 2.6).
  * Порядок постов задаёт `pool_post.sequence`.
  */
+#[ObservedBy([PoolObserver::class])]
 #[Fillable(['name', 'description', 'user_id', 'is_public', 'post_count'])]
 class Pool extends Model
 {

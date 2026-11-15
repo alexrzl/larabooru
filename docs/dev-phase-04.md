@@ -32,11 +32,20 @@
 - [ ] Job `RecomputeRelatedTagsJob` — вызывается при обновлении постов
 - [ ] Listener на `PostTagsUpdated` — сбрасывает кэш затронутых тегов
 
-#### 4.3. Счётчики
-- [ ] `Tag::post_count` / `safe_post_count` — через `PostObserver`
-- [ ] `Pool::post_count` — через observer
-- [ ] `Post::score` / `favorites_count` — через `PostVoteObserver`, `FavoriteObserver`
-- [ ] Ночной Job `RecomputeAllCountersJob`
+#### 4.3. Счётчики ✅ (2026-11-15)
+
+> **Семантика (зафиксирована):** `tags.post_count` — неудалённые посты со статусом `active`; `tags.safe_post_count` — из них с рейтингом `safe`; `pools.post_count` — неудалённые посты в пуле; `posts.score` — сумма `post_votes.score`; `posts.favorites_count` — число избранного. Счётчики считает агрегатный SQL (`CountersService`), не PHP.
+
+- [x] `Tag::post_count` / `safe_post_count` — `PostObserver` (`created`/`updated`/`deleted`/`forceDeleted`/`restored`): пересчёт затронутых тегов (текущий `tags_array` ∪ прежний — на смену набора тегов, рейтинга, статуса)
+- [x] `Pool::post_count` — `PoolObserver` (`saved`). **Оговорка:** `attach`/`detach` в Laravel 13 не вызывают событий моделей, поэтому после изменения состава пула счётчик пересчитывают Actions Фазы 6 через `CountersService::recomputePools()`, а расхождения выравнивает ночной job (покрыто тестом)
+- [x] `Post::score` / `favorites_count` — `PostVoteObserver` и `FavoriteObserver` (`saved`/`created`/`deleted`)
+- [x] Ночной `RecomputeAllCountersJob` (`queue default`, `#[Tries(3)]`) + расписание `Schedule::job(...)->dailyAt('04:00')->withoutOverlapping()` в `routes/console.php`
+- [x] Наблюдатели зарегистрированы атрибутом `#[ObservedBy([...])]` на моделях `Post`, `Pool`, `PostVote`, `Favorite`
+- [x] Общий сервис `app/Services/Counters/CountersService.php` (`recomputeTags`/`recomputePools`/`recomputePosts`/`recomputeAll`) — используется наблюдателями, job'ом и (с Фазы 6) Actions
+
+**Ограничения (осознанные):** массовые операции через query builder (`Model::query()->delete()`, `update()`) не вызывают события моделей — такие расхождения устраняет ночной job.
+
+**Тесты блока 4.2:** `tests/Feature/Counters/CountersTest.php` — 8 тестов (active/safe-семантика, смена статуса/рейтинга/тегов, soft delete и restore, голоса, избранное, пул, восстановление счётчиков job'ом, наличие расписания).
 
 #### 4.4. Redis-кэш
 - [ ] Cache tags: `post:{id}`, `tag:{id}`, `user:{id}`

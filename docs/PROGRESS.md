@@ -57,7 +57,7 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — в работе: блок 4.1/3 закрыт** |
+| Фаза разработчика | **Фазы 0–3 закрыты; Фаза 4 (поиск и кэширование) — в работе: блоки 4.1–4.2/3 закрыты** |
 | AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
 | Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6, 46 миграций; dev-БД засеяна тестовыми данными (50 постов) |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
@@ -138,7 +138,7 @@
   - Словари: `simple` — теги/латиница, `russian` — русские тексты (comments/forum/pools/notes).
   - Тесты: `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` (13).
   - Проверки: **183 passed** (738 assertions), PHPStan 0, `pint --test` 268 файлов.
-- ⏳ **Блок 4.2 (счётчики)** — не начат: `PostObserver`, `PoolObserver`, `PostVoteObserver`, `FavoriteObserver`, ночной `RecomputeAllCountersJob`.
+- ✅ **Блок 4.2 (счётчики, 2026-11-15)** — `app/Services/Counters/CountersService.php` (агрегатный SQL: `recomputeTags`/`recomputePools`/`recomputePosts`/`recomputeAll`), наблюдатели `app/Observers/{Post,Pool,PostVote,Favorite}Observer.php` (регистрация атрибутом `#[ObservedBy]`), ночной `RecomputeAllCountersJob` + расписание в `routes/console.php` (`dailyAt 04:00`). Семантика: `post_count` — active-посты, `safe_post_count` — из них safe, `pools.post_count` — посты пула, `score`/`favorites_count` — голоса/избранное. Ограничения: массовые операции query builder и `attach`/`detach` не вызывают событий — выравнивает ночной job (и Actions Фазы 6 для пулов). Тесты: `tests/Feature/Counters/CountersTest.php` (8). Проверки: **191 passed** (763 assertions), PHPStan 0, `pint --test` — зелёный.
 - ⏳ **Блок 4.3 (кэш)** — не начат: событие `PostTagsUpdated` + listener, `RelatedTagsService` + `RecomputeRelatedTagsJob`, `PostRepository::findCached/invalidateCache` (TTL: пост/тег 1 ч, счётчики 5 мин).
 - ⏳ **Блок 4.4 (API + UI)** — отложен до AI-Фазы 5 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
 
