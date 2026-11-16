@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Resources\JsonApi;
+
+use App\Models\Post;
+use App\Models\Tag;
+use App\Support\Media\MediaUrl;
+use Illuminate\Http\Request;
+
+/**
+ * Пост, полная карточка (TZ_DEVELOPER.md 10.3): все поля `PostResource` плюс
+ * `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`,
+ * `files: { original, preview, sample, frames }`, `tags` с категориями,
+ * `created_at`, `user` (краткий `UserResource`).
+ *
+ * **Решение:** в кратком `PostResource` поле `tags` — список имён (`string[]`),
+ * в полном — список объектов `{name, category, post_count}` (как требует ТЗ).
+ */
+final class PostDetailResource extends PostResource
+{
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var Post $post */
+        $post = $this->resource;
+
+        return array_merge(parent::toArray($request), [
+            'source' => $post->source,
+            'file_size' => $post->file_size,
+            'md5' => $post->md5,
+            'parent_id' => $post->parent_id,
+            'has_children' => (bool) $post->has_children,
+            'favorites_count' => $post->favorites_count,
+            'frames_count' => $post->frames_count,
+            'is_warehoused' => (bool) $post->is_warehoused,
+            'status' => $post->status,
+            'visibility' => $post->visibility,
+            'files' => MediaUrl::files($post),
+            'tags' => $this->tagsWithCategories($post),
+            'created_at' => $post->created_at?->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * @return array<string, class-string<JsonApiResource>>
+     */
+    protected function relationships(Request $request): array
+    {
+        return array_merge(parent::relationships($request), [
+            'parent' => PostResource::class,
+        ]);
+    }
+
+    /**
+     * @return list<array{name: string, category: string, post_count: int}>
+     */
+    private function tagsWithCategories(Post $post): array
+    {
+        $names = $post->tags_array ?? [];
+
+        if ($names === []) {
+            return [];
+        }
+
+        $tags = Tag::query()
+            ->whereIn('name', $names)
+            ->get(['name', 'category', 'post_count'])
+            ->keyBy('name');
+
+        return array_map(static function (string $name) use ($tags): array {
+            $tag = $tags->get($name);
+
+            return [
+                'name' => $name,
+                'category' => $tag instanceof Tag ? $tag->category : Tag::CATEGORY_GENERAL,
+                'post_count' => $tag instanceof Tag ? (int) $tag->post_count : 0,
+            ];
+        }, $names);
+    }
+}

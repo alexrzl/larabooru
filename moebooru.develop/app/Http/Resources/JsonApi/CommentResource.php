@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Resources\JsonApi;
+
+use App\Models\Comment;
+use Illuminate\Http\Request;
+
+/**
+ * Комментарий (TZ_DEVELOPER.md 7.2: `/api/v1/comments`; AI-Фаза 5).
+ *
+ * `ip_addr` наружу не отдаётся (виден только модераторам — TZ 5.2).
+ */
+final class CommentResource extends JsonApiResource
+{
+    public function type(): string
+    {
+        return 'comments';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function toArray(Request $request): array
+    {
+        /** @var Comment $comment */
+        $comment = $this->resource;
+
+        $viewer = $request->user();
+        $isStaff = $viewer !== null && ($viewer->hasRole('moderator') || $viewer->hasRole('admin'));
+
+        return [
+            'ulid' => $comment->ulid,
+            'post_id' => $comment->post_id,
+            'body' => $comment->body,
+            'is_spam' => (bool) $comment->is_spam,
+            'ip_addr' => $this->when($isStaff, $comment->ip_addr),
+            'created_at' => $comment->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, class-string<JsonApiResource>>
+     */
+    protected function relationships(Request $request): array
+    {
+        return [
+            'post' => PostResource::class,
+            'user' => UserResource::class,
+        ];
+    }
+}

@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Support\Media;
+
+use App\Models\Post;
+use App\Models\PostFile;
+use App\Models\PostFrame;
+
+/**
+ * URL медиа-файлов поста (ADR-0019: пути живут только в `post_files`/`post_frames`).
+ *
+ * Ссылки ведут на `GET /media/{path}` — контроллер учитывает видимость поста
+ * (ADR-0020), поэтому приватные посты не утекают наружу.
+ */
+final class MediaUrl
+{
+    public static function forPath(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+
+        return route('media.show', ['path' => $path]);
+    }
+
+    public static function original(Post $post): ?string
+    {
+        return self::forPath(self::pathOf($post, PostFile::TYPE_ORIGINAL));
+    }
+
+    public static function preview(Post $post): ?string
+    {
+        return self::forPath(self::pathOf($post, PostFile::TYPE_PREVIEW));
+    }
+
+    public static function sample(Post $post): ?string
+    {
+        return self::forPath(self::pathOf($post, PostFile::TYPE_SAMPLE));
+    }
+
+    /**
+     * Кадры анимации/видео (`post_frames.file_path`, порядок по `frame_index`).
+     *
+     * @return list<string>
+     */
+    public static function frames(Post $post): array
+    {
+        /** @var list<string> $urls */
+        $urls = PostFrame::query()
+            ->where('post_id', $post->getKey())
+            ->where('is_active', true)
+            ->orderBy('frame_index')
+            ->pluck('file_path')
+            ->map(static fn (mixed $path): ?string => self::forPath(is_string($path) ? $path : null))
+            ->filter()
+            ->values()
+            ->all();
+
+        return $urls;
+    }
+
+    /**
+     * Все файлы поста (для `PostDetailResource`).
+     *
+     * @return array{original: string|null, preview: string|null, sample: string|null, frames: list<string>}
+     */
+    public static function files(Post $post): array
+    {
+        return [
+            'original' => self::original($post),
+            'preview' => self::preview($post),
+            'sample' => self::sample($post),
+            'frames' => self::frames($post),
+        ];
+    }
+
+    private static function pathOf(Post $post, string $type): ?string
+    {
+        $files = $post->relationLoaded('files')
+            ? $post->files
+            : $post->files()->get();
+
+        $file = $files->firstWhere('type', $type);
+
+        return $file instanceof PostFile ? $file->path : null;
+    }
+}

@@ -65,7 +65,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15; отложены только API/UI из 4.1 → AI-Фаза 5) |
-| AI-фаза           | **AI-Фаза 4 (Factories и Seeders) — закрыта 2026-11-15**; следующая — AI-Фаза 5 (API Resources и FormRequests) |
+| AI-фаза           | **AI-Фаза 5 (API Resources и FormRequests) — в работе: батч A/2 (5.1 Resources) закрыт** |
 | Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -139,14 +139,14 @@
 
 ## В работе (не закончено!)
 
-Недоделок нет: **Фазы 0–4 разработчика** (Фаза 4 закрыта 2026-11-15) и **AI-Фазы 1–4** закрыты.
+**AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — идёт батчами:**
 
-**Отложено осознанно (не начато):** API `/api/v1/posts/search` и Svelte `TagInput.svelte` из Фазы 4.1 — ждут AI-Фазу 5 (`PostResource`/`TagResource`, JSON:API). Пункты помечены в `docs/dev-phase-04.md`.
+- ✅ **Батч A (5.1 Resources, 2026-11-16)** — свой JSON:API-слой (в Laravel 13 класса `JsonApiResource` нет): `app/Http/Resources/JsonApi/{JsonApiResource, JsonApiCollection, JsonApiDocument}.php` + 20 ресурсов (`User`, `UserProfile`, `Post`, `PostDetail`, `Tag`, `TagAlias`, `TagImplication`, `Artist`, `ArtistUrl`, `Comment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `Dmail`, `DmailThread`, `JobTask`, `FlaggedPost`, `ModerationAction`); поддержка `data.type/id/attributes/relationships/links`, `included` (дедупликация), sparse fieldsets (`?fields[type]=…`), includes (`?include=…`), `Content-Type: application/vnd.api+json`. Медиа-URL — через `App\Support\Media\MediaUrl` (из `post_files`/`post_frames`, маршрут `media.show`, ADR-0019/0020). Один набор классов работает и для API v1, и для Inertia (`toArray()` — только атрибуты, TZ 10.1).
+  - Тесты: `tests/Feature/Api/JsonApiResourcesTest.php` (10 тестов).
+  - Проверки: **210 passed** (915 assertions), PHPStan level 7 — 0 ошибок, `pint --test` — зелёный.
+- ⏳ **Батч B (5.2 FormRequests)** — не начат: ~26 классов (`StorePostRequest`/`UpdatePostRequest`, `StoreTagRequest`/`UpdateTagRequest`, `StoreTagAliasRequest`/`UpdateTagAliasRequest`, `StoreTagImplicationRequest`/`UpdateTagImplicationRequest`, `StoreArtistRequest`/`UpdateArtistRequest`, `StoreCommentRequest`/`UpdateCommentRequest`, `StoreForumTopicRequest`, `StoreForumPostRequest`, `StorePoolRequest`/`UpdatePoolRequest`/`AddPostToPoolRequest`, `StoreNoteRequest`/`UpdateNoteRequest`, `StoreDmailRequest`, `UpdateUserSettingsRequest`, `UpdateUserProfileRequest`, `VotePostRequest`, `StoreFlagRequest`) + Pest-тесты на валидный/невалидный вход.
 
-**Журнал Фазы 4 (2026-11-15, блоки 4.1–4.3):**
-
-- ✅ **Блок 4.1 (полнотекст)** — миграция `2026_11_15_120000_implement_search_vector_functions.php` (тела 7 функций `update_*_search_vector()`: `simple` для тегов/латиницы, `russian` для русских текстов), `pg_trgm` + GIN trgm-индекс `tags_name_trgm_gin`; `app/Services/Search/PostSearchService.php` (`searchByTags` с булевой логикой, `searchFulltext`, `searchCombined`), `App\Support\Postgres\{TsQuery,TextArray}`, реализован `Tag::scopeSearch`. Тесты: `tests/Feature/Search/*` (13). Проверки: **183 passed**.
-- ✅ **Блок 4.2 (счётчики)** — `app/Services/Counters/CountersService.php` (агрегатный SQL), наблюдатели `app/Observers/{Post,Pool,PostVote,Favorite}Observer.php` (`#[ObservedBy]`), ночной `RecomputeAllCountersJob` + расписание 04:00. Тесты: `tests/Feature/Counters/CountersTest.php` (8). Проверки: **191 passed**.
+**Окружение:** Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными.
 - ✅ **Блок 4.3 (кэш)** — `app/Services/Tags/RelatedTagsService.php` (`compute`/`related`/`refresh`/`invalidate`, запись в `tags.cached_related` + `cached_related_expires_at`), событие `PostTagsUpdated` + слушатель `InvalidateRelatedTagsCache` (регистрация в `AppServiceProvider::configureEvents()`), job `RecomputeRelatedTagsJob`, репозитории `app/Repositories/{Post,Tag,User}Repository.php` (ключи `post:{id}`, `tag:{id}`, `user:{id}`, `post:{id}:counters`; TTL 1 ч / 1 ч / 5 мин). Тесты: `tests/Feature/Cache/RelatedTagsCacheTest.php` (9). Проверки: **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
 
 **Окружение:** Docker-стек не запущен, локальный PostgreSQL 18.6 (47 миграций); dev-БД засеяна тестовыми данными.
