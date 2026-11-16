@@ -1,9 +1,21 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-15, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–4**. Всё закоммичено и запушено (`main` = `origin/main`).
+> Последнее обновление: **2026-11-16, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**. Коммиты дня: `6ffbbcc` (батч A, 20:59) и `e64579f` (батч B, 22:11); это обновление памятки — отдельным коммитом сразу после них.
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
+
+## Итог дня 2026-11-16 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| AI-Фаза 5, батч A (5.1 Resources) | **закрыт, закоммичен** (`6ffbbcc`, 20:59): свой JSON:API-слой (`JsonApiResource/Collection/Document`) + 20 ресурсов + `MediaUrl`; 10 тестов; 210 passed |
+| AI-Фаза 5, батч B (5.2 FormRequests) | **закрыт** (в рабочем дереве): 24 FormRequest по чек-листу, правило `NoteGeometry`, 15 тестов; прогон и ревью вскрыли 3 реальные проблемы — исправлены (лимит `source`, резолвинг route-параметров и сброс `actingAs()` в тестовом helper'е) |
+| AI-Фаза 5 | **закрыта целиком**, чек-лист `docs/ai-phase-05.md` отмечен |
+| Проверки на конец дня | `php artisan test` — **225 passed** (1022 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **334 файла** |
+| Git | `main` = `origin/main` до дня; коммиты дня: `6ffbbcc` (батч A) и `e64579f` (батч B, 29 файлов); дерево чистое после коммита памятки |
+
+**Ключевые файлы дня:** `moebooru.develop/app/Http/Requests/*` (24 класса), `app/Rules/NoteGeometry.php`, `tests/Feature/Api/FormRequestsTest.php`, `tests/Feature/Api/JsonApiResourcesTest.php`, `app/Http/Controllers/PostController.php` (переведён на `StorePostRequest`), `config/media.php` (`image_max_kb`/`video_max_kb`), `docs/ai-phase-05.md`.
 
 ## Итог дня 2026-11-15 (коротко)
 
@@ -64,9 +76,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15; отложены только API/UI из 4.1 → AI-Фаза 5) |
-| AI-фаза           | **AI-Фаза 5 (API Resources и FormRequests) — в работе: батч A/2 (5.1 Resources) закрыт** |
-| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают |
+| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15; отложенный блок 4.4 «API + UI» разблокирован закрытием AI-Фазы 5) |
+| AI-фаза           | **AI-Фаза 5 (API Resources и FormRequests) — закрыта 2026-11-16** (5.1 Resources + 5.2 FormRequests); следующая — AI-Фаза 6, перед ней отложенный блок 4.4 |
+| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают; проверки 2026-11-16 — 225 passed / PHPStan 0 / pint 334 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -139,18 +151,24 @@
 
 ## В работе (не закончено!)
 
-**AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — идёт батчами:**
+**AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — ✅ закрыта 2026-11-16 (батчи A и B).** Коммиты: `6ffbbcc` (батч A), `e64579f` (батч B).
+
+**Недописанных файлов нет:** батч B закрыт целиком — 24 класса в `moebooru.develop/app/Http/Requests/`, правило `app/Rules/NoteGeometry.php`, `tests/Feature/Api/FormRequestsTest.php` (15 тестов); проверки зелёные, чек-лист `docs/ai-phase-05.md` отмечен.
 
 - ✅ **Батч A (5.1 Resources, 2026-11-16)** — свой JSON:API-слой (в Laravel 13 класса `JsonApiResource` нет): `app/Http/Resources/JsonApi/{JsonApiResource, JsonApiCollection, JsonApiDocument}.php` + 20 ресурсов (`User`, `UserProfile`, `Post`, `PostDetail`, `Tag`, `TagAlias`, `TagImplication`, `Artist`, `ArtistUrl`, `Comment`, `ForumTopic`, `ForumPost`, `Pool`, `PoolPost`, `Note`, `Dmail`, `DmailThread`, `JobTask`, `FlaggedPost`, `ModerationAction`); поддержка `data.type/id/attributes/relationships/links`, `included` (дедупликация), sparse fieldsets (`?fields[type]=…`), includes (`?include=…`), `Content-Type: application/vnd.api+json`. Медиа-URL — через `App\Support\Media\MediaUrl` (из `post_files`/`post_frames`, маршрут `media.show`, ADR-0019/0020). Один набор классов работает и для API v1, и для Inertia (`toArray()` — только атрибуты, TZ 10.1).
   - Тесты: `tests/Feature/Api/JsonApiResourcesTest.php` (10 тестов).
   - Проверки: **210 passed** (915 assertions), PHPStan level 7 — 0 ошибок, `pint --test` — зелёный.
-- ⏳ **Батч B (5.2 FormRequests)** — не начат: ~26 классов (`StorePostRequest`/`UpdatePostRequest`, `StoreTagRequest`/`UpdateTagRequest`, `StoreTagAliasRequest`/`UpdateTagAliasRequest`, `StoreTagImplicationRequest`/`UpdateTagImplicationRequest`, `StoreArtistRequest`/`UpdateArtistRequest`, `StoreCommentRequest`/`UpdateCommentRequest`, `StoreForumTopicRequest`, `StoreForumPostRequest`, `StorePoolRequest`/`UpdatePoolRequest`/`AddPostToPoolRequest`, `StoreNoteRequest`/`UpdateNoteRequest`, `StoreDmailRequest`, `UpdateUserSettingsRequest`, `UpdateUserProfileRequest`, `VotePostRequest`, `StoreFlagRequest`) + Pest-тесты на валидный/невалидный вход.
+- ✅ **Батч B (5.2 FormRequests, 2026-11-16)** — 24 класса в `moebooru.develop/app/Http/Requests/` (все пункты чек-листа 5.2), правило `app/Rules/NoteGeometry.php` (геометрия по 7.3 / ADR-0011: `rectangle` с `x+w <= 1`, `point`, `polygon` от 3 точек, `link`), `tests/Feature/Api/FormRequestsTest.php` (15 тестов).
+  - Найдено и исправлено при ревью: `source` валидировался как `max:2048`, а колонка `posts.source` — `varchar(255)` → `max:255` в `StorePostRequest`/`UpdatePostRequest`; в тестовом helper не резолвились route-параметры в модели (маршрут без `SubstituteBindings`) и не сбрасывался `actingAs()` для «гостевых» проверок → при первом прогоне падали 12 из 15 тестов; `authorize()` правки комментария использует `comments.delete` (в ADR-0018 нет `comments.update`), ответ в форуме — `forum.create` (политики `forum_posts` нет) — обе особенности описаны в коде и в `docs/ai-phase-05.md`.
+  - Удалён временный отладочный `moebooru.develop/check-columns.php` (в git не попадал).
+  - Проверки: **225 passed** (1022 assertions), PHPStan level 7 — 0 ошибок, `pint --test` — 334 файла.
 
 **Окружение:** Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными.
 - ✅ **Блок 4.3 (кэш)** — `app/Services/Tags/RelatedTagsService.php` (`compute`/`related`/`refresh`/`invalidate`, запись в `tags.cached_related` + `cached_related_expires_at`), событие `PostTagsUpdated` + слушатель `InvalidateRelatedTagsCache` (регистрация в `AppServiceProvider::configureEvents()`), job `RecomputeRelatedTagsJob`, репозитории `app/Repositories/{Post,Tag,User}Repository.php` (ключи `post:{id}`, `tag:{id}`, `user:{id}`, `post:{id}:counters`; TTL 1 ч / 1 ч / 5 мин). Тесты: `tests/Feature/Cache/RelatedTagsCacheTest.php` (9). Проверки: **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
 
+**Следующее в работе (не начато) — отложенный блок 4.4 Фазы 4 «API + UI поиска»** (разблокирован закрытием AI-Фазы 5): эндпоинты `POST /api/v1/posts/search` и `GET /api/v1/tags/autocomplete` по разделу 7.2 ТЗ (контроллеров и маршрутов ещё нет — имена в ТЗ не зафиксированы) и `moebooru.develop/resources/js/components/tags/TagInput.svelte` (TZ_DEVELOPER.md 4.1). Сервисы под ними уже готовы: `app/Services/Search/PostSearchService.php`, `Tag::scopeSearch`.
+
 **Окружение:** Docker-стек не запущен, локальный PostgreSQL 18.6 (47 миграций); dev-БД засеяна тестовыми данными.
-- ⏳ **Блок 4.4 (API + UI)** — отложен до AI-Фазы 5 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
 
 **AI-Фаза 4** закрыта 2026-11-15. **Окружение:** Docker-стек не запущен, работаем на локальном PostgreSQL 18.6 (47 миграций).
 ### Журнал Фазы 3 (блоки закрыты)
@@ -221,9 +239,10 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 5 — API Resources и FormRequests** (`docs/ai-phase-05.md`): ресурсы и формы запросов по разделу 7 ТЗ; после неё закрываются отложенные пункты Фазы 4 (`/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`).
-2. **Фаза 5 разработчика** (`docs/dev-phase-05.md`) — по порядку после неё.
-3. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
+1. **Отложенный блок 4.4 Фазы 4 «API + UI поиска»** — `POST /api/v1/posts/search`, `GET /api/v1/tags/autocomplete`, `resources/js/components/tags/TagInput.svelte` (разблокирован закрытием AI-Фазы 5; сервисы уже готовы: `PostSearchService`, `Tag::scopeSearch`).
+2. **AI-Фаза 6 — базовые Svelte-компоненты** (`docs/ai-phase-06.md`).
+3. **Фаза 5 разработчика** (`docs/dev-phase-05.md`).
+4. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд. Коммит батча B сделан (`e64579f`) — остался `git push`, если он не выполнен автоматически.
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
@@ -263,7 +282,7 @@
 Скопировать в новую сессию:
 
 ```text
-Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-02.md.
+Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-06.md.
 Продолжай с раздела «Следующие шаги». Сначала покажи план.
 ```
 
@@ -275,7 +294,7 @@
 
 - Установлены: Git 2.56, GitHub CLI 2.104 (вход `alexrzl`), Composer 2.11, PHP 8.4.27 (winget), Node 26 + npm, Laravel Installer 5.33, Docker Desktop 4.99.0 (Engine 29.9.3, **работает**), `make` 4.4.1 (ezwinports).
 - `git`/`gh` не видны в PATH процессов DSH — использовать полные пути или обновлять `$env:Path` из Machine + User.
-- **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла.
+- **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла. То же касается 10 Media-тестов: они пишут в `sys_get_temp_dir()`, а в режиме `workspace-write` временный каталог DSH не writable (в ACL рабочей папки есть DENY-запись песочницы) → `FileNotWritableException`. Итог прогона в песочнице: 215 passed / 10 failed (только Media); с расширенным доступом — **225 passed**. Подмена `TMP`/`TEMP` на каталог внутри проекта проблему не снимает.
 - Локальный PostgreSQL **18.6** слушает `127.0.0.1:5432`: пользователь `raziel`, БД `moebooru_develop` и `moebooru_develop_test`; пароль — только в `.env` (в git не попадает).
 - PHP (winget): включены `ext-exif` и `ext-imagick` (php_imagick 3.8.1), локально поставлены ImageMagick 7.1.2-34, FFmpeg 9.0.2, ExifTool 13.61 — подробности ниже.
 - Horizon на Windows ставится только с заглушками `config.platform` (`ext-posix`, `ext-pcntl`) и локально не запускается — работает в Docker/Linux.
