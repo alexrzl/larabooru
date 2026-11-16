@@ -1,7 +1,7 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-16, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**. Коммиты дня: `6ffbbcc` (батч A, 20:59) и `e64579f` (батч B, 22:11); это обновление памятки — отдельным коммитом сразу после них.
+> Последнее обновление: **2026-11-16, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**. Коммиты дня: `6ffbbcc` (батч A, 20:59) и `e64579f` (батч B, 22:11); обновление этой памятки — отдельным коммитом после них. Всё запушено, `main` = `origin/main`.
 >
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
 
@@ -13,7 +13,7 @@
 | AI-Фаза 5, батч B (5.2 FormRequests) | **закрыт** (в рабочем дереве): 24 FormRequest по чек-листу, правило `NoteGeometry`, 15 тестов; прогон и ревью вскрыли 3 реальные проблемы — исправлены (лимит `source`, резолвинг route-параметров и сброс `actingAs()` в тестовом helper'е) |
 | AI-Фаза 5 | **закрыта целиком**, чек-лист `docs/ai-phase-05.md` отмечен |
 | Проверки на конец дня | `php artisan test` — **225 passed** (1022 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **334 файла** |
-| Git | `main` = `origin/main` до дня; коммиты дня: `6ffbbcc` (батч A) и `e64579f` (батч B, 29 файлов); дерево чистое после коммита памятки |
+| Git | `main` = `origin/main`, дерево чистое; коммиты дня: `6ffbbcc` (батч A) и `e64579f` (батч B, 29 файлов) + коммит(ы) этой памятки |
 
 **Ключевые файлы дня:** `moebooru.develop/app/Http/Requests/*` (24 класса), `app/Rules/NoteGeometry.php`, `tests/Feature/Api/FormRequestsTest.php`, `tests/Feature/Api/JsonApiResourcesTest.php`, `app/Http/Controllers/PostController.php` (переведён на `StorePostRequest`), `config/media.php` (`image_max_kb`/`video_max_kb`), `docs/ai-phase-05.md`.
 
@@ -242,7 +242,7 @@
 1. **Отложенный блок 4.4 Фазы 4 «API + UI поиска»** — `POST /api/v1/posts/search`, `GET /api/v1/tags/autocomplete`, `resources/js/components/tags/TagInput.svelte` (разблокирован закрытием AI-Фазы 5; сервисы уже готовы: `PostSearchService`, `Tag::scopeSearch`).
 2. **AI-Фаза 6 — базовые Svelte-компоненты** (`docs/ai-phase-06.md`).
 3. **Фаза 5 разработчика** (`docs/dev-phase-05.md`).
-4. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд. Коммит батча B сделан (`e64579f`) — остался `git push`, если он не выполнен автоматически.
+4. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд. Коммиты и push дня сделаны (`e64579f`) — коммитить нечего.
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
