@@ -33,6 +33,10 @@ return [
         'image_size' => env('MEDIA_MAX_IMAGE_SIZE', '50M'),
         'video_size' => env('MEDIA_MAX_VIDEO_SIZE', '500M'),
 
+        // Числовые лимиты в килобайтах: правило Laravel `max:` для файлов работает в КБ.
+        'image_max_kb' => (int) env('MEDIA_MAX_IMAGE_KB', 50 * 1024),
+        'video_max_kb' => (int) env('MEDIA_MAX_VIDEO_KB', 500 * 1024),
+
         // Гость (неавторизованный) загружать не может.
         'guest_can_upload' => false,
 

@@ -2,17 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StorePostRequest;
 use App\Jobs\ProcessUploadedPostJob;
 use App\Jobs\ProcessUploadedVideoJob;
 use App\Models\Post;
-use App\Rules\ImageFileRule;
-use App\Rules\VideoFileRule;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,8 +16,8 @@ use Inertia\Response;
 /**
  * Загрузка поста (TZ_DEVELOPER.md 3.4, Фаза 5).
  *
- * Пока это тонкий контроллер: валидация файла + временный файл на диске `media`
- * + job обработки. На Фазе 6 логика переедет в `CreatePostAction`.
+ * Пока это тонкий контроллер: валидация (`StorePostRequest`) + временный файл
+ * на диске `media` + job обработки. На Фазе 6 логика переедет в `CreatePostAction`.
  */
 final class PostController extends Controller
 {
@@ -39,37 +35,24 @@ final class PostController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StorePostRequest $request): RedirectResponse
     {
-        $upload = $request->file('file');
-        $file = $upload instanceof UploadedFile ? $upload : null;
+        $data = $request->validated();
 
-        $extension = $file !== null ? strtolower($file->getClientOriginalExtension()) : '';
-        $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
+        $file = $request->file('file');
 
-        // Лимиты из config/media.php (ADR-0014): 50 МБ изображение / 500 МБ видео.
-        $maxKb = $isVideo ? 500 * 1024 : 50 * 1024;
-
-        // Правила требуют ImageManager из контейнера
-        $fileRule = $isVideo ? app(VideoFileRule::class) : app(ImageFileRule::class);
-
-        $data = Validator::make($request->all(), [
-            'file' => ['required', 'file', 'max:'.$maxKb, $fileRule],
-            'tags' => ['nullable', 'string', 'max:2000'],
-            'source' => ['nullable', 'url', 'max:255'],
-            'rating' => ['nullable', Rule::in([Post::RATING_SAFE, Post::RATING_QUESTIONABLE, Post::RATING_EXPLICIT])],
-            'visibility' => ['nullable', Rule::in([Post::VISIBILITY_PUBLIC, Post::VISIBILITY_UNLISTED, Post::VISIBILITY_PRIVATE])],
-        ])->validate();
-
-        if ($file === null) {
-            throw ValidationException::withMessages(['file' => 'Файл не загружен.']);
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['file' => __('validation.required', ['attribute' => 'file'])]);
         }
+
+        $extension = strtolower($file->getClientOriginalExtension());
+        $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
 
         $md5 = (string) md5_file((string) $file->getRealPath());
 
         if (Post::query()->where('md5', $md5)->exists()) {
             throw ValidationException::withMessages([
-                'file' => 'Такой файл уже загружен (дубликат по MD5).',
+                'file' => __('common.upload_duplicate'),
             ]);
         }
 

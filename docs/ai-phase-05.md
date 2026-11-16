@@ -28,21 +28,35 @@
 
 **Тесты батча A:** `tests/Feature/Api/JsonApiResourcesTest.php` — 10 тестов (структура JSON:API, `Content-Type`, sparse fieldsets, includes, медиа-URL, `cached_related` по запросу, видимость `email`, пагинация коллекции с `meta`/`links`, смоук «все 20 ресурсов строят документ»).
 
-### 5.2. FormRequests
-- [ ] `StorePostRequest`, `UpdatePostRequest`
-- [ ] `StoreTagRequest`, `UpdateTagRequest`
-- [ ] `StoreTagAliasRequest`, `UpdateTagAliasRequest`
-- [ ] `StoreTagImplicationRequest`, `UpdateTagImplicationRequest`
-- [ ] `StoreArtistRequest`, `UpdateArtistRequest`
-- [ ] `StoreCommentRequest`, `UpdateCommentRequest`
-- [ ] `StoreForumTopicRequest`, `StoreForumPostRequest`
-- [ ] `StorePoolRequest`, `UpdatePoolRequest`, `AddPostToPoolRequest`
-- [ ] `StoreNoteRequest`, `UpdateNoteRequest` (валидация `geometry` по `type` — по схеме разработчика)
-- [ ] `StoreDmailRequest`
-- [ ] `UpdateUserSettingsRequest`, `UpdateUserProfileRequest`
-- [ ] `VotePostRequest`
-- [ ] `StoreFlagRequest`
+### 5.2. FormRequests ✅ (2026-11-16)
+> **Решение (2026-11-16):** все 24 класса лежат в `app/Http/Requests/`. Валидация только по схеме раздела 4 (`source` — `max:255` под `varchar(255)`, `mimes` + `max` в КБ из `config/media.php`); нормализация имён тегов — в `prepareForValidation()` (`trim`, нижний регистр, пробелы → `_`, ADR-0010); способности берутся из существующих Policies (Фаза 2 разработчика, ADR-0018), новые Policies не создавались.
+>
+> Две особенности, которых нет в матрице прав напрямую:
+> - **`UpdateCommentRequest`** — способность `delete`: в ADR-0018 есть только `comments.create` / `comments.delete` / `comments.moderate`, отдельного `comments.update` нет, поэтому правка комментария идёт через тот же круг, что удаление (автор или стафф);
+> - **`StoreForumPostRequest`** — способность `create` у `ForumTopicPolicy`: политики для `forum_posts` нет, а право на ответ даёт `forum.create`.
+>
+> Геометрия заметок (`7.3`, ADR-0011) вынесена в правило `app/Rules/NoteGeometry.php`: `rectangle` (`x`,`y`,`w`,`h`, `x+w <= 1`, `y+h <= 1`), `point` (`x`,`y`), `polygon` (`points`, минимум 3 точки), `link` (`from`,`to`); координаты — числа 0…1.
+
+- [x] `StorePostRequest`, `UpdatePostRequest`
+- [x] `StoreTagRequest`, `UpdateTagRequest`
+- [x] `StoreTagAliasRequest`, `UpdateTagAliasRequest`
+- [x] `StoreTagImplicationRequest`, `UpdateTagImplicationRequest`
+- [x] `StoreArtistRequest`, `UpdateArtistRequest`
+- [x] `StoreCommentRequest`, `UpdateCommentRequest`
+- [x] `StoreForumTopicRequest`, `StoreForumPostRequest`
+- [x] `StorePoolRequest`, `UpdatePoolRequest`, `AddPostToPoolRequest`
+- [x] `StoreNoteRequest`, `UpdateNoteRequest` (валидация `geometry` по `type` — по схеме разработчика)
+- [x] `StoreDmailRequest`
+- [x] `UpdateUserSettingsRequest`, `UpdateUserProfileRequest`
+- [x] `VotePostRequest`
+- [x] `StoreFlagRequest`
+
+**Тесты батча B:** `tests/Feature/Api/FormRequestsTest.php` — 15 тестов (валидный/невалидный вход, нормализация имени тега, `x+w <= 1` и `polygon` с <3 точками, дубликат поста в пуле, авторизация: гость 403, автор/стафф, права модератора).
+
+**Проверки батча B:** `php artisan test` — **225 passed** (1022 assertions) · PHPStan level 7 — 0 ошибок · `pint --test` — 334 файла.
 
 **Приёмка фазы 5:** для каждого FormRequest — Pest-тест (валидный/невалидный вход). Для каждого Resource — снапшот-тест ответа (для JSON:API — проверить соответствие структуре `data.type`/`data.id`/`attributes`).
+
+**Фаза 5 закрыта 2026-11-16** (5.1 + 5.2). Разблокированы отложенные пункты Фазы 4: `/api/v1/posts/search`, `/api/v1/tags/autocomplete`, `TagInput.svelte`.
 
 ---
