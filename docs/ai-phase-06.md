@@ -40,8 +40,15 @@
 
 **Проверки батча B (2026-11-17):** `svelte-check` — **0/0** · `npm run build` — OK · `php artisan test` — **248 passed** · PHPStan 0 · `pint --test` — 344 файла. Новые тексты: `common.tags_placeholder|remove|suggestions` (ru/en).
 
-> **Что осталось до приёмки фазы (батч C):** страница `pages/Dev/UiKit.svelte` во всех состояниях + dev-only маршрут — компоненты обеих батчей пока нигде не отрисованы, визуальная проверка не сделана.
+### Батч C — приёмка ✅ (2026-11-17)
+- [x] `pages/Dev/UiKit.svelte` — **создана**: все компоненты 6.1–6.3 во всех состояниях (Button: 6 вариантов × размеры + `loading`/`disabled`; Badge: общие + 5 категорий; Input/Textarea/Select/Checkbox/Radio (включая `disabled` и `description`); Dialog с `asChild`-триггером; Dropdown; Tooltip (bits-ui Root/Trigger/Provider); Spinner; Alert (обычный и destructive); FormField (hint / error+required); InputError; Card; Tabs; EmptyState; Pagination (первая/средняя/последняя/disabled); DataTable (данные + пустое состояние); UserAvatar (3 размера, с аватаром и без); TagPill (категории, счётчик, ссылка, удаление); TagInput (заполненный и пустой); PostCard (изображение, видео, 3 рейтинга, избранное); PostGrid (сетка + пустое состояние); NoteOverlay (4 типа геометрии, неактивная заметка не рендерится))
+- [x] Маршрут `GET /dev/ui-kit` — `routes/web.php`, регистрируется в `local` (и в тестах, чтобы приёмка была в CI); в prod маршрута нет
+- [x] Тест `tests/Feature/DevUiKitTest.php` — `assertInertia(component('Dev/UiKit'))`
+
+**Проверки батча C (2026-11-17):** `svelte-check` — **0/0** · `npm run build` — OK · `php artisan test` — **249 passed** (1132 assertions) · PHPStan 0 · `pint --test` — 345 файлов.
 
 **Приёмка фазы 6:** каждый компонент виден на `pages/Dev/UiKit.svelte` (только dev) во всех состояниях; TypeScript не ругается.
+
+**Фаза 6 закрыта 2026-11-17** (батчи A, B, C). Дальше — AI-Фаза 7 (Inertia-страницы CRUD): она же разблокирует оставшиеся пункты real-time 5.4 (подписки на `post.{ulid}`, `forum.topic.{ulid}`, `user.{id}.jobs`, `moderation.queue`).
 
 ---

@@ -28,3 +28,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 });
 
 require __DIR__.'/settings.php';
+
+// Страница приёмки Svelte-компонентов (AI-Фаза 6, приёмка фазы).
+// Вне local маршрута нет (в prod его не существует); в тестах он есть,
+// чтобы проверять рендер страницы в CI.
+if (app()->isLocal() || app()->runningUnitTests()) {
+    Route::inertia('dev/ui-kit', 'Dev/UiKit')->name('dev.ui-kit');
+}
