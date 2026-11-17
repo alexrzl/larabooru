@@ -1,9 +1,8 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { cn } from '@/lib/utils';
+    import type { TagCategory } from '@/types/tag';
 
-    /** Категории тегов (ADR-0010, TZ_DEVELOPER.md 4.3). */
-    type TagCategory = 'general' | 'artist' | 'copyright' | 'character' | 'meta';
     type Variant = 'default' | 'secondary' | 'destructive' | 'outline' | TagCategory;
 
     const base =

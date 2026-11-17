@@ -53,6 +53,11 @@ return [
     'pagination_next' => 'Вперёд',
     'pagination_label' => 'Постраничная навигация',
 
+    // Теги (TagInput/TagPill, ADR-0010).
+    'tags_placeholder' => 'Добавить тег…',
+    'tags_remove' => 'Удалить тег :name',
+    'tags_suggestions' => 'Подсказки тегов',
+
     'footer' => '© :year Moebooru',
 
 ];

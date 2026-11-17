@@ -24,18 +24,23 @@
 
 **Проверки батча A (2026-11-17):** `svelte-check` — **0 ошибок / 0 предупреждений** · `npm run build` — OK · `php artisan test` — **248 passed** (1124 assertions) · PHPStan level 7 — 0 · `pint --test` — 344 файла. Новые тексты: `common.pagination_prev|next|label` (ru/en).
 
-### 6.2. Формы и таблицы
-- [ ] `forms/FormField.svelte`, `forms/FormError.svelte`
-- [ ] `tables/DataTable.svelte`, `tables/DataTableRow.svelte`
+### 6.2. Формы и таблицы ✅ (2026-11-17)
+- [x] `forms/FormField.svelte` — **создан** (label + hint + error, `aria-describedby` по `id` поля); `forms/FormError.svelte` — **покрыт** `components/InputError.svelte` (starter kit): добавлен проп `id`, обёртка не создавалась
+- [x] `tables/DataTable.svelte`, `tables/DataTableRow.svelte` — **созданы**: описательные колонки (`types/table.ts`), кастомный рендер ячейки снипетом `cell`, пустое состояние через `EmptyState`
 
-### 6.3. Доменные компоненты
-- [ ] `posts/PostCard.svelte` — поддержка видео: `<video>` для `file_ext` ∈ `webm`, `mp4`; `<img>` для остальных. Превью для видео — `PostFile.type = 'preview'` (кадр-обложка).
-- [ ] `posts/PostGrid.svelte` — ленивая загрузка превью, для видео — постер, не автовоспроизведение.
-- [ ] `tags/TagPill.svelte`, `tags/TagInput.svelte` (автодополнение через `/api/v1/tags/autocomplete`, debounce, типы) — **TagInput перенесён сюда из блока 4.4 Фазы 4** (решение 2026-11-17; эндпоинт автодополнения уже готов)
-- [ ] `users/UserAvatar.svelte`
-- [ ] `notes/NoteOverlay.svelte` (рендер `geometry` jsonb)
-- [ ] `layout/Header.svelte`, `layout/Sidebar.svelte`, `layout/Footer.svelte`
-- [ ] `layout/FlashMessages.svelte`
+### 6.3. Доменные компоненты ✅ (2026-11-17)
+- [x] `posts/PostCard.svelte` — **создан**: `<video>` для `file_ext` ∈ `webm|mp4` (постер — `preview_url`, т.е. кадр `post_files.type='preview'`; источник — `sample_url`, WebM-транскод Фазы 3), `<img loading="lazy">` для остальных; бейджи рейтинга/score/избранного, теги снизу
+- [x] `posts/PostGrid.svelte` — **создан**: 2/3/4/5 колонок, первые 8 карточек сразу (`eager`), остальные лениво; видео без автовоспроизведения (`preload="none"`/`metadata` + постер); пустое состояние через `EmptyState`
+- [x] `tags/TagPill.svelte` — **создан**: цвет по категории (`Badge`), счётчик, ссылка, крестик с `$t('common.tags_remove')`
+- [x] `tags/TagInput.svelte` — **создан**: `value` = `tags_string` (ADR-0010, как в `StorePostRequest`), debounce 200 мс, `GET /api/v1/tags/autocomplete` через Wayfinder-хелпер `@/routes/api/tags`, чипсы через `TagPill`, клавиши ↑/↓/Enter/Escape/Backspace, `role="combobox"`, лимит тегов
+- [x] `users/UserAvatar.svelte` — **создан**: `ui/avatar` + инициалы-fallback, размеры `sm|default|lg`
+- [x] `notes/NoteOverlay.svelte` — **создан**: 4 типа геометрии (прямоугольник/точка — div в процентах, полигон/линия — SVG `viewBox="0 0 100 100"`), только `is_active`, `pointer-events-none` (родитель — `relative`)
+- [x] `layout/Header.svelte`, `layout/Sidebar.svelte`, `layout/Footer.svelte` — **покрыты** стартер-китом: `components/AppHeader.svelte`, `components/AppSidebar.svelte`, `components/NavFooter.svelte` + футер в `layouts/AppLayout.svelte`
+- [x] `layout/FlashMessages.svelte` — **покрыт** `components/ui/sonner` (`Toaster` в `AppSidebarLayout`/`AppHeaderLayout`) + `lib/flash-toast.ts`
+
+**Проверки батча B (2026-11-17):** `svelte-check` — **0/0** · `npm run build` — OK · `php artisan test` — **248 passed** · PHPStan 0 · `pint --test` — 344 файла. Новые тексты: `common.tags_placeholder|remove|suggestions` (ru/en).
+
+> **Что осталось до приёмки фазы (батч C):** страница `pages/Dev/UiKit.svelte` во всех состояниях + dev-only маршрут — компоненты обеих батчей пока нигде не отрисованы, визуальная проверка не сделана.
 
 **Приёмка фазы 6:** каждый компонент виден на `pages/Dev/UiKit.svelte` (только dev) во всех состояниях; TypeScript не ругается.
 

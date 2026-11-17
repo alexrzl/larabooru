@@ -52,6 +52,11 @@ return [
     'pagination_next' => 'Next',
     'pagination_label' => 'Pagination',
 
+    // Tags (TagInput/TagPill, ADR-0010).
+    'tags_placeholder' => 'Add a tag…',
+    'tags_remove' => 'Remove tag :name',
+    'tags_suggestions' => 'Tag suggestions',
+
     'footer' => '© :year Moebooru',
 
 ];
