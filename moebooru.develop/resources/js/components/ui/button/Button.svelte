@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { Spinner } from '@/components/ui/spinner';
     import { cn } from '@/lib/utils';
 
     type Variant =
@@ -44,6 +45,8 @@
         size = 'default',
         class: className = '',
         type = 'button',
+        loading = false,
+        disabled = false,
         ...rest
     }: {
         children?: Snippet<[AsChildProps]>;
@@ -52,6 +55,9 @@
         size?: Size;
         class?: string;
         type?: 'button' | 'submit' | 'reset';
+        /** Показывает спиннер и блокирует кнопку (формы загрузки/отправки). */
+        loading?: boolean;
+        disabled?: boolean;
         [key: string]: unknown;
     } = $props();
 
@@ -61,7 +67,16 @@
 {#if asChild}
     {@render children?.({ class: classes(), ...rest })}
 {:else}
-    <button class={classes()} type={type} {...rest}>
+    <button
+        class={classes()}
+        type={type}
+        disabled={disabled || loading}
+        aria-busy={loading}
+        {...rest}
+    >
+        {#if loading}
+            <Spinner class="size-4" />
+        {/if}
         {@render children?.({})}
     </button>
 {/if}

@@ -1,7 +1,7 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-17, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**; поверх — отложенный блок 4.4 «API поиска» и **каркас real-time Фазы 5** (каналы + клиентский Echo-слой, ADR-0021). Изменения 2026-11-17 — **в рабочем дереве, не закоммичены**: коммит и push делает человек.
+> Последнее обновление: **2026-11-17, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**; поверх — отложенный блок 4.4 «API поиска», **каркас real-time Фазы 5** и **батч A AI-Фазы 6** (UI-kit). Блок 4.4 + real-time закоммичены человеком (`edec73b`, запушено); батч A Фазы 6 — **в рабочем дереве**.
 
 ## Итог дня 2026-11-17 (коротко)
 
@@ -12,8 +12,9 @@
 | Найдено и исправлено | cursor-ветка `JsonApiResource::paginationMeta()` не отдавала `has_more` (требование 7.2/ADR-0009); в `with(['favorites' => …])` замыкание получает `HasMany`, а не `Builder` (поймано тестом на `is_favorited`) |
 | ТЗ real-time (Фаза 5 разработчика) | **противоречие снято, ADR-0021**: эталон — 13 событий таблицы раздела 6; зафиксированы payload'ы `broadcastWith()`; `PostUploaded` остаётся доменным (не broadcast) событием, `PostProcessed` не создаётся; на публичных каналах нет broadcast для `private`-постов (ADR-0020); каналы — базовая нотация без префиксов (`presence.online` → `online`) |
 | Фаза 5, каркас real-time | **сделано по решению человека (ADR-0021 п. 9)**: `routes/channels.php` — 7 каналов с авторизацией (+6 тестов) и подключение через `withBroadcasting()`; клиентский слой `lib/echo.ts`, `composables/useEcho.ts`, `usePresence.ts`, `stores/notifications.ts`, типы 13 событий в `types/events.ts`, инициализация в `app.ts`, подписка на DMail в `AppLayout.svelte`; `laravel-echo ^2.6.3` + `pusher-js ^8.6.0` |
+| AI-Фаза 6, батч A (6.1 UI-kit) | **сделан**: `Button` + `loading`; `Badge` + 5 категорий тегов (ADR-0010); новые `Textarea`, `Radio`/`RadioGroup` (bits-ui), `Tabs` (4 файла), `Pagination` (курсорная, ADR-0009) + `types/pagination.ts`, `EmptyState`; ключи `common.pagination_prev|next|label`. Существующие shadcn/стартер-кит компоненты не дублировались (решение дня) |
 | Проверки на конец дня | `php artisan test` — **248 passed** (1124 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **344 файла** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | в рабочем дереве 17 изменённых и 16 новых файлов, коммит не сделан |
+| Git | `edec73b` (блок 4.4 + каркас real-time, 2026-11-17) запушен человеком — в *сообщении* коммита побилась кириллица, содержимое файлов целое; в дереве — батч A Фазы 6 и правки памяти (6 изменённых + 15 новых), коммит не сделан |
 
 **Ключевые файлы дня:** `routes/api.php`, `routes/channels.php`, `config/api.php`, `bootstrap/app.php`, `app/Http/Controllers/Api/V1/{PostSearchController,TagAutocompleteController}.php`, `app/Http/Requests/Api/{SearchPostsRequest,TagAutocompleteRequest}.php`, `app/Http/Resources/JsonApi/JsonApiResource.php` (`has_more`), `resources/js/{lib/echo.ts,types/events.ts,composables/useEcho.ts,composables/usePresence.ts,stores/notifications.ts,app.ts,layouts/AppLayout.svelte,types/global.d.ts}`, `tests/Feature/Api/{PostSearchEndpointTest,TagAutocompleteEndpointTest}.php`, `tests/Feature/Broadcast/ChannelAuthorizationTest.php`, `docs/adr/0021-realtime-event-payloads.md`.
 
@@ -192,7 +193,13 @@
 - ✅ **Контракт пагинации** — `has_more` в cursor-ветке `app/Http/Resources/JsonApi/JsonApiResource.php` (было расхождение с 7.2/ADR-0009); cursor-пагинация покрыта тестом.
 - ⏳ **`moebooru.develop/resources/js/components/tags/TagInput.svelte` — перенесён в AI-Фазу 6** (решение 2026-11-17, отражено в `docs/ai-phase-06.md`): эндпоинт автодополнения для него уже готов.
 
-**Следующее в работе (не начато) — AI-Фаза 6 «Базовые Svelte-компоненты»** (`docs/ai-phase-06.md`): UI-kit, формы/таблицы и доменные компоненты, включая `tags/TagPill.svelte` и `tags/TagInput.svelte`.
+**AI-Фаза 6 «Базовые Svelte-компоненты» (`docs/ai-phase-06.md`) — идёт батчами: 6.1 закрыт, 6.2/6.3 и страница приёмки — нет.**
+
+- ✅ **Батч A (6.1 UI-kit, 2026-11-17)** — `moebooru.develop/resources/js/components/ui/`: созданы `textarea/Textarea.svelte`, `radio/{RadioGroup,Radio}.svelte`, `tabs/{Tabs,TabsList,TabsTrigger,TabsContent}.svelte`, `pagination/Pagination.svelte`, `empty-state/EmptyState.svelte` (+`index.ts` в каждом); доработаны `button/Button.svelte` (`loading`) и `badge/Badge.svelte` (5 категорий тегов); тип `types/pagination.ts`; ключи `common.pagination_prev|next|label`. Пункты, закрытые shadcn/стартер-китом (Input, Select, Checkbox, Modal≡Dialog, Dropdown, Tooltip, Spinner, Alert, Card), не дублировались.
+- ⏳ **Батч B (6.2 + доменные 6.3)** — не начат: `components/forms/{FormField,FormError}.svelte`, `components/tables/{DataTable,DataTableRow}.svelte`, `components/posts/{PostCard,PostGrid}.svelte`, `components/tags/{TagPill,TagInput}.svelte`, `components/users/UserAvatar.svelte`, `components/notes/NoteOverlay.svelte`.
+- ⏳ **Батч C (layout + приёмка)** — `pages/Dev/UiKit.svelte` со всеми компонентами во всех состояниях + dev-only маршрут в `routes/web.php` (`app()->isLocal()`) — **без него визуальная проверка батча A не сделана**: компоненты типизированы и компилируются, но нигде не отрисованы. Layout-пункты (Header/Sidebar/Footer/FlashMessages) покрыты стартер-китом.
+
+**Хвост AI-Фазы 5:** исключения по способностям (`UpdateCommentRequest` → `comments.delete`, `StoreForumPostRequest` → `forum.create`) описаны в `docs/ai-phase-05.md`; правка ADR-0018 не требуется (матрица прав не меняется).
 
 **Фаза 5 разработчика «Real-time» (`docs/dev-phase-05.md`) — ТЗ исправлено и AI-легальный каркас сделан 2026-11-17; серверная часть не начата.** По запросу «выполни dev-phase-05.md» задан стоп-вопрос (вся фаза — Reverb и broadcast-события, а это граница AI), затем по решению человека: «сначала правим ТЗ», потом «только AI-легальный каркас».
 
@@ -272,7 +279,7 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 6 — базовые Svelte-компоненты** (`docs/ai-phase-06.md`): UI-kit, формы/таблицы, доменные компоненты (`tags/TagPill.svelte`, `tags/TagInput.svelte` — перенесён сюда из блока 4.4).
+1. **AI-Фаза 6** (`docs/ai-phase-06.md`) — осталось: **батч B** (6.2 формы/таблицы + доменные `PostCard`, `PostGrid`, `TagPill`, `TagInput`, `UserAvatar`, `NoteOverlay`) и **батч C** (`pages/Dev/UiKit.svelte` + dev-only маршрут — приёмка фазы, визуальная проверка уже сделанного UI-kit).
 2. **AI-Фаза 7 — Inertia-страницы (CRUD)** (`docs/ai-phase-07.md`).
 3. **Фаза 5 разработчика** (`docs/dev-phase-05.md`) — осталась серверная часть: 13 broadcast-событий с `broadcastWith()`, троттлинг `PostScoreChanged`, `BROADCAST_CONNECTION=reverb`, nginx `/app/*`, TLS, Redis pub/sub; подписки на страницах — после AI-Фазы 7 (страниц пока нет).
 4. Решения к человеку: закоммитить и запушить сделанное 2026-11-17 (API поиска + каркас real-time) — `git add -A && git commit && git push`; разобраться с `npm audit` (12 high); Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
@@ -305,8 +312,9 @@
 
 1. ~~**Граница Media Library ↔ `post_files`**~~ — **решено 2026-11-14, ADR-0019** (вариант A).
 2. **Хостинг prod** (VPS / bare-metal / cloud) — нужен до Фазы 12 (ADR-0015).
-3. **Русский полнотекст:** использовать ли словарь `russian` в `update_post_search_vector()` — решается на Фазе 4 (ADR-0004).
+3. ~~**Русский полнотекст:** словарь `russian` в `update_post_search_vector()`~~ — **решено 2026-11-15 на Фазе 4:** `simple` для тегов и латиницы (`tags_string`, `source`, `tags.name`), `russian` для русских текстов (комментарии, форум, пулы, заметки) — см. `docs/dev-phase-04.md` 4.1.
 4. **Версия PostgreSQL:** локально 18.6, в `docker-compose.yml` — `postgres:16` (по ТЗ). Оставляем так или выравниваем?
+5. **`npm audit`: 12 high severity** после установки `laravel-echo`/`pusher-js` (2026-11-17) — разбираться сейчас (и как) или отложить?
 
 ## Как продолжить
 

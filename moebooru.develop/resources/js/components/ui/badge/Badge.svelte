@@ -2,7 +2,9 @@
     import type { Snippet } from 'svelte';
     import { cn } from '@/lib/utils';
 
-    type Variant = 'default' | 'secondary' | 'destructive' | 'outline';
+    /** Категории тегов (ADR-0010, TZ_DEVELOPER.md 4.3). */
+    type TagCategory = 'general' | 'artist' | 'copyright' | 'character' | 'meta';
+    type Variant = 'default' | 'secondary' | 'destructive' | 'outline' | TagCategory;
 
     const base =
         'inline-flex items-center justify-center rounded-full border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden';
@@ -13,6 +15,12 @@
         destructive:
             'border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
         outline: 'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+        // Цвета по категориям тегов: используется в TagPill, PostCard, TagInput.
+        general: 'border-transparent bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200',
+        artist: 'border-transparent bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200',
+        copyright: 'border-transparent bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200',
+        character: 'border-transparent bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200',
+        meta: 'border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200',
     };
 
     let {

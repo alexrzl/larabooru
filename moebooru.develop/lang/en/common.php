@@ -47,6 +47,11 @@ return [
     // Real-time (TZ_DEVELOPER.md 6): new direct message toast.
     'dmail_received' => 'New message from :name',
 
+    // Pagination (ui/Pagination, ADR-0009 — cursor-based).
+    'pagination_prev' => 'Previous',
+    'pagination_next' => 'Next',
+    'pagination_label' => 'Pagination',
+
     'footer' => '© :year Moebooru',
 
 ];

@@ -48,6 +48,11 @@ return [
     // Real-time (TZ_DEVELOPER.md 6): тост о новом личном сообщении.
     'dmail_received' => 'Новое сообщение от :name',
 
+    // Пагинация (ui/Pagination, ADR-0009 — курсорная).
+    'pagination_prev' => 'Назад',
+    'pagination_next' => 'Вперёд',
+    'pagination_label' => 'Постраничная навигация',
+
     'footer' => '© :year Moebooru',
 
 ];
