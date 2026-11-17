@@ -605,11 +605,16 @@ MEDIA_ALLOWED_VIDEO_EXTENSIONS=webm,mp4
 
 ### ФАЗА 5. Real-time (Reverb ^1.11) 🔗
 
-#### 5.1. Broadcast-события
-- [ ] `PostUploaded`, `PostProcessed`, `PostFlagged`, `PostStatusChanged`
-- [ ] `CommentPosted`, `NoteUpdated`
-- [ ] `ForumReplyPosted`
-- [ ] `DmailReceived`, `TagSubscriptionMatch`, `JobProgressUpdated`, `UserBanned`
+#### 5.1. Broadcast-события (13 — эталон: раздел 6 + ADR-0021)
+- [ ] `CommentPosted`, `NoteUpdated`, `PostStatusChanged`, `PostScoreChanged` — канал `post.{postUlid}`
+- [ ] `ForumReplyPosted` — `forum.topic.{topicUlid}`
+- [ ] `PostFlagged`, `CommentFlagged` — `moderation.queue`
+- [ ] `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — `user.{userId}`
+- [ ] `JobProgressUpdated` — `user.{userId}.jobs`
+- [ ] `AnalyticsUpdated`, `JobFailed` — `admin.dashboard`
+- [ ] `presence.online` (`join` / `leave`) — presence-колбэки Echo, отдельных классов PHP не требуют
+
+> `PostUploaded` — **доменное** (не broadcast) событие: его отправляет `CreatePostAction` (раздел 11), на него подписана аналитика (8.1); в каналах раздела 6 его нет. `PostProcessed` не создаётся вовсе — смену состояния отдаёт `PostStatusChanged`. Payload'ы — таблица раздела 6 / ADR-0021.
 
 #### 5.2. Каналы (`routes/channels.php`)
 - [ ] `presence.online` — все авторизованные
@@ -1024,6 +1029,37 @@ settings.update
 | `forum.topic.{topicUlid}` | public   | `ForumReplyPosted`                                                                  | Зрители темы       |
 | `moderation.queue`        | private  | `PostFlagged`, `CommentFlagged`                                                     | moderator, admin   |
 | `admin.dashboard`         | private  | `AnalyticsUpdated`, `JobFailed`                                                     | admin              |
+
+**Payload'ы `broadcastWith()` (эталон; правила и обоснование — ADR-0021):**
+
+| Событие                | Канал                        | Payload                                                                       |
+|------------------------|------------------------------|-------------------------------------------------------------------------------|
+| `CommentPosted`        | `post.{postUlid}`            | `{post_ulid, comment_ulid, author: {id, name}, body, created_at}`             |
+| `NoteUpdated`          | `post.{postUlid}`            | `{post_ulid, note_ulid, version, is_active}`                                  |
+| `PostStatusChanged`    | `post.{postUlid}`            | `{post_ulid, status}`                                                         |
+| `PostScoreChanged`     | `post.{postUlid}`            | `{post_ulid, new_score}`                                                      |
+| `ForumReplyPosted`     | `forum.topic.{topicUlid}`    | `{topic_ulid, forum_post_ulid, parent_ulid, author: {id, name}, body, created_at}` |
+| `PostFlagged`          | `moderation.queue`           | `{post_ulid, reason, flagged_at}`                                             |
+| `CommentFlagged`       | `moderation.queue`           | `{comment_ulid, post_ulid, reason, flagged_at}`                               |
+| `DmailReceived`        | `user.{userId}`              | `{dmail_ulid, thread_ulid, from: {id, name}, subject}`                        |
+| `TagSubscriptionMatch` | `user.{userId}`              | `{tag: {id, name}, post_ulid}`                                                |
+| `UserBanned`           | `user.{userId}`              | `{user_id, reason, expires_at, banned_by}`                                    |
+| `JobProgressUpdated`   | `user.{userId}.jobs`         | `{job_task_ulid, type, status, progress}`                                     |
+| `AnalyticsUpdated`     | `admin.dashboard`            | `{date, metrics: [{metric, dimension, value}]}`                               |
+| `JobFailed`            | `admin.dashboard`            | `{job_task_ulid, queue, job_class, error_message}`                            |
+
+**Правила payload'ов и событий (ADR-0021):**
+
+- внешние сущности — ULID (`post_ulid`, `comment_ulid`, `note_ulid`, `dmail_ulid`, `thread_ulid`, `forum_post_ulid`, `job_task_ulid`); внутренние id (`user_id`, `banned_by`) допустимы только в приватных каналах владельца и стаффа;
+- время — ISO 8601 (UTC); списки моделей (`$model->toArray()`) в broadcast не передаются целиком;
+- на публичных каналах (`post.{ulid}`, `forum.topic.{ulid}`) запрещены IP, e-mail, `md5` и служебные поля, которых нет на странице (ADR-0003, «Последствия»);
+- события публичных каналов отправляются только для постов и тем, видимых гостю (`posts.visibility = public|unlisted`, ADR-0020); для `private`-постов broadcast не отправляется вовсе — публичный канал не проверяет права;
+- `broadcastAs()` не переопределяется: имя события на клиенте — basename класса (`PostScoreChanged` → `.listen('.PostScoreChanged', …)`);
+- в `routes/channels.php` регистрируются **базовые** имена каналов без префиксов `private-`/`presence-`: `online` (в таблице — `presence.online`), `user.{userId}`; клиент подписывается `Echo.join('online')` / `Echo.private('user.{id}')`, протокольные имена — `presence-online` / `private-user.{id}`;
+- `presence.online` (`join` / `leave`) — presence-колбэки Echo, отдельных классов PHP не требуют;
+- `PostUploaded` — доменное (не broadcast) событие: отправляется `CreatePostAction`, слушается аналитикой (8.1); `PostProcessed` не создаётся вовсе (смену состояния отдаёт `PostStatusChanged`);
+- `CommentFlagged` — пометка комментария спамом (`comments.is_spam`); отдельной таблицы жалоб на комментарии в схеме нет;
+- троттлинг `PostScoreChanged` — не чаще раза в 5 секунд (delayed job, Фаза 5.3).
 
 ---
 

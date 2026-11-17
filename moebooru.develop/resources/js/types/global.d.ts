@@ -1,3 +1,4 @@
+import type Echo from 'laravel-echo';
 import type { Auth, FlashMessages } from '@/types/auth';
 
 // Extend ImportMeta interface for Vite...
@@ -27,5 +28,12 @@ declare module '@inertiajs/core' {
             translations: Record<string, string>;
             [key: string]: unknown;
         };
+    }
+}
+
+declare global {
+    interface Window {
+        /** Laravel Echo: создаётся в `app.ts`; `null`, если Reverb не настроен. */
+        Echo?: Echo<'reverb'> | null;
     }
 }

@@ -45,6 +45,9 @@ return [
     'upload_queued' => 'Файл принят: пост обрабатывается.',
     'upload_duplicate' => 'Такой файл уже загружен (дубликат по MD5).',
 
+    // Real-time (TZ_DEVELOPER.md 6): тост о новом личном сообщении.
+    'dmail_received' => 'Новое сообщение от :name',
+
     'footer' => '© :year Moebooru',
 
 ];

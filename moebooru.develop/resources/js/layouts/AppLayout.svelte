@@ -2,6 +2,10 @@
     import { page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
+    import { useAuth } from '@/composables/useAuth';
+    import { subscribeEcho } from '@/composables/useEcho';
+    import { pushDmail } from '@/stores/notifications';
+    import { channels } from '@/types/events';
     import type { BreadcrumbItem } from '@/types';
 
     let {
@@ -14,6 +18,26 @@
 
     const appName = $derived(page.props.name ?? '');
     const year = new Date().getFullYear();
+
+    const { user } = useAuth();
+
+    // DMail в реальном времени (TZ_DEVELOPER.md 6, ADR-0021): приватный канал
+    // `user.{id}`. Подписка пересоздаётся при смене пользователя (вход/выход),
+    // отписка — teardown-функция эффекта.
+    $effect(() => {
+        const current = user();
+
+        if (current === null) {
+            return;
+        }
+
+        return subscribeEcho(
+            'private',
+            channels.user(current.id),
+            'DmailReceived',
+            pushDmail,
+        );
+    });
 </script>
 
 <AppLayout {breadcrumbs}>

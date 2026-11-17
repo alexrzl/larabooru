@@ -24,7 +24,7 @@
 ### 6.3. Доменные компоненты
 - [ ] `posts/PostCard.svelte` — поддержка видео: `<video>` для `file_ext` ∈ `webm`, `mp4`; `<img>` для остальных. Превью для видео — `PostFile.type = 'preview'` (кадр-обложка).
 - [ ] `posts/PostGrid.svelte` — ленивая загрузка превью, для видео — постер, не автовоспроизведение.
-- [ ] `tags/TagPill.svelte`, `tags/TagInput.svelte` (автодополнение через `/api/v1/tags/autocomplete`, debounce, типы)
+- [ ] `tags/TagPill.svelte`, `tags/TagInput.svelte` (автодополнение через `/api/v1/tags/autocomplete`, debounce, типы) — **TagInput перенесён сюда из блока 4.4 Фазы 4** (решение 2026-11-17; эндпоинт автодополнения уже готов)
 - [ ] `users/UserAvatar.svelte`
 - [ ] `notes/NoteOverlay.svelte` (рендер `geometry` jsonb)
 - [ ] `layout/Header.svelte`, `layout/Sidebar.svelte`, `layout/Footer.svelte`

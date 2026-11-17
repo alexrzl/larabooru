@@ -3,6 +3,7 @@ import AppLayout from '@/layouts/AppLayout.svelte';
 import AuthLayout from '@/layouts/AuthLayout.svelte';
 import SettingsLayout from '@/layouts/settings/Layout.svelte';
 import { initializeFlashToast } from '@/lib/flash-toast';
+import { createEcho } from '@/lib/echo';
 import { initializeTheme } from '@/lib/theme.svelte';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -47,6 +48,11 @@ void createInertiaApp({
         color: '#4B5563',
     },
 });
+
+// Laravel Echo (Reverb) — real-time-подписки (TZ_DEVELOPER.md 6, ADR-0003).
+// Без VITE_REVERB_APP_KEY (CI, пустой .env) `createEcho()` вернёт null:
+// приложение работает, просто без живых обновлений.
+window.Echo = createEcho();
 
 // This will set light / dark mode on page load...
 initializeTheme();

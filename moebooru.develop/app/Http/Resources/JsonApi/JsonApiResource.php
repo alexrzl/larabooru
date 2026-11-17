@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Pagination\AbstractCursorPaginator;
 use Illuminate\Pagination\AbstractPaginator;
+use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -190,6 +191,7 @@ abstract class JsonApiResource extends JsonResource
                     'per_page' => $paginator->perPage(),
                     'next_cursor' => $paginator->nextCursor()?->encode(),
                     'prev_cursor' => $paginator->previousCursor()?->encode(),
+                    'has_more' => $paginator instanceof CursorPaginator ? $paginator->hasMorePages() : null,
                 ],
                 'links' => [
                     'self' => $paginator->url($paginator->cursor()),

@@ -44,6 +44,9 @@ return [
     'upload_queued' => 'File accepted: the post is being processed.',
     'upload_duplicate' => 'This file has already been uploaded (MD5 duplicate).',
 
+    // Real-time (TZ_DEVELOPER.md 6): new direct message toast.
+    'dmail_received' => 'New message from :name',
+
     'footer' => '© :year Moebooru',
 
 ];

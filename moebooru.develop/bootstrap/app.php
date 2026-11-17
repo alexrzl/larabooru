@@ -17,8 +17,16 @@ use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+    )
+    // Broadcast-каналы + маршрут авторизации `/broadcasting/auth` (TZ_DEVELOPER.md 6,
+    // ADR-0003). Middleware `web` — сессионная аутентификация Inertia; broadcast-события
+    // и настройка Reverb — Фаза 5 разработчика.
+    ->withBroadcasting(
+        __DIR__.'/../routes/channels.php',
+        ['middleware' => ['web']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);

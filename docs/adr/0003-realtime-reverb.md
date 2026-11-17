@@ -28,9 +28,11 @@
 | `admin.dashboard` | private | `AnalyticsUpdated`, `JobFailed` |
 
 5. **Классы событий (Фаза 5.1):** `PostUploaded`, `PostProcessed`, `PostFlagged`, `PostStatusChanged`, `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `DmailReceived`, `TagSubscriptionMatch`, `JobProgressUpdated`, `UserBanned` — реализуются через `ShouldBroadcast` + `broadcastOn()` + `broadcastAs()` + `broadcastWith()`.
+   > ⚠️ **Уточнено [ADR-0021](0021-realtime-event-payloads.md) (2026-11-17):** этот перечень расходился с таблицей п. 4 (эталон). Канонический список — 13 событий таблицы раздела 6; `PostUploaded` и `PostProcessed` как broadcast-события не создаются, payload'ы `broadcastWith()` — в разделе 6 (`TZ_DEVELOPER.md`).
 6. **Авторизация private-каналов** — в `routes/channels.php`; `moderation.queue` — `role:moderator|admin`, `admin.dashboard` — `role:admin` (опирается на ADR-0002).
 7. **Троттлинг:** `PostScoreChanged` отправляется не чаще одного раза в 5 секунд (через delayed job) — «broadcast только для важных событий» (1.2).
 8. **Границы AI:** AI создаёт только пустую заготовку `routes/channels.php` (AI-Фаза 8); настройка Reverb, события, listener'ы, Nginx и TLS — зона разработчика.
+   > ⚠️ **Уточнено [ADR-0021](0021-realtime-event-payloads.md) п. 9 (2026-11-17):** решением человека AI выполнил `routes/channels.php` **с авторизацией каналов** и клиентский Echo-слой; серверная часть (события, троттлинг, driver, Nginx, TLS, Redis pub/sub) остаётся разработчику.
 
 ## Последствия
 

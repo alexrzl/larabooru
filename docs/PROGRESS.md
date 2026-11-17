@@ -1,8 +1,26 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-16, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**. Коммиты дня: `6ffbbcc` (батч A, 20:59) и `e64579f` (батч B, 22:11); обновление этой памятки — отдельным коммитом после них. Всё запушено, `main` = `origin/main`.
->
+> Последнее обновление: **2026-11-17, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–5**; поверх — отложенный блок 4.4 «API поиска» и **каркас real-time Фазы 5** (каналы + клиентский Echo-слой, ADR-0021). Изменения 2026-11-17 — **в рабочем дереве, не закоммичены**: коммит и push делает человек.
+
+## Итог дня 2026-11-17 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| Блок 4.4 (API, отложен с Фазы 4) | **закрыт по API-части**: `POST /api/v1/posts/search` (JSON:API + cursor-пагинация) и `GET /api/v1/tags/autocomplete`; каркас `routes/api.php` + `api:` в `bootstrap/app.php`, настройки в `config/api.php` |
+| `TagInput.svelte` | **перенесён в AI-Фазу 6** (решение дня): эндпоинт автодополнения готов, компонент закрывается вместе с `TagPill.svelte` |
+| Найдено и исправлено | cursor-ветка `JsonApiResource::paginationMeta()` не отдавала `has_more` (требование 7.2/ADR-0009); в `with(['favorites' => …])` замыкание получает `HasMany`, а не `Builder` (поймано тестом на `is_favorited`) |
+| ТЗ real-time (Фаза 5 разработчика) | **противоречие снято, ADR-0021**: эталон — 13 событий таблицы раздела 6; зафиксированы payload'ы `broadcastWith()`; `PostUploaded` остаётся доменным (не broadcast) событием, `PostProcessed` не создаётся; на публичных каналах нет broadcast для `private`-постов (ADR-0020); каналы — базовая нотация без префиксов (`presence.online` → `online`) |
+| Фаза 5, каркас real-time | **сделано по решению человека (ADR-0021 п. 9)**: `routes/channels.php` — 7 каналов с авторизацией (+6 тестов) и подключение через `withBroadcasting()`; клиентский слой `lib/echo.ts`, `composables/useEcho.ts`, `usePresence.ts`, `stores/notifications.ts`, типы 13 событий в `types/events.ts`, инициализация в `app.ts`, подписка на DMail в `AppLayout.svelte`; `laravel-echo ^2.6.3` + `pusher-js ^8.6.0` |
+| Проверки на конец дня | `php artisan test` — **248 passed** (1124 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **344 файла** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | в рабочем дереве 17 изменённых и 16 новых файлов, коммит не сделан |
+
+**Ключевые файлы дня:** `routes/api.php`, `routes/channels.php`, `config/api.php`, `bootstrap/app.php`, `app/Http/Controllers/Api/V1/{PostSearchController,TagAutocompleteController}.php`, `app/Http/Requests/Api/{SearchPostsRequest,TagAutocompleteRequest}.php`, `app/Http/Resources/JsonApi/JsonApiResource.php` (`has_more`), `resources/js/{lib/echo.ts,types/events.ts,composables/useEcho.ts,composables/usePresence.ts,stores/notifications.ts,app.ts,layouts/AppLayout.svelte,types/global.d.ts}`, `tests/Feature/Api/{PostSearchEndpointTest,TagAutocompleteEndpointTest}.php`, `tests/Feature/Broadcast/ChannelAuthorizationTest.php`, `docs/adr/0021-realtime-event-payloads.md`.
+
+**Решения дня:**
+- **API поиска:** параметры эндпоинтов в ТЗ не описаны — приняты `tags` (список строк, `-тег` исключает), `query`, `per_page`, `cursor`; автодополнение — `q`, `category`, `limit`; доступ регулирует настройка `api.public_read` (`API_PUBLIC_READ`, по умолчанию публично по ADR-0013, `false` → `auth:sanctum`). Rate limiting, abilities токенов и остальные `/api/v1/*` — Фазы 7 и 9 разработчика.
+- **Real-time:** ADR-0021 — эталон 13 событий, `PostUploaded` доменное, `PostProcessed` не создаётся, `broadcastAs()` не переопределяется, приватные посты не уходят в публичные каналы; AI по явному решению человека сделал каналы с авторизацией и клиентский слой вместо «пустой заготовки» (ADR-0003 п. 8 уточнён).
+
 > **Рабочая папка сессии — `D:\Work folder\Orphen\AI Projects\moebooru\`** (здесь лежат `AGENTS.md`, `docs/` и проект `moebooru.develop/`). GitHub: <https://github.com/alexrzl/moebooru> (private).
 
 ## Итог дня 2026-11-16 (коротко)
@@ -76,9 +94,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15; отложенный блок 4.4 «API + UI» разблокирован закрытием AI-Фазы 5) |
-| AI-фаза           | **AI-Фаза 5 (API Resources и FormRequests) — закрыта 2026-11-16** (5.1 Resources + 5.2 FormRequests); следующая — AI-Фаза 6, перед ней отложенный блок 4.4 |
-| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают; проверки 2026-11-16 — 225 passed / PHPStan 0 / pint 334 файла |
+| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15): блоки 4.1–4.4 закрыты, включая отложенные API-эндпоинты поиска (2026-11-17) |
+| AI-фаза           | **AI-Фаза 5 закрыта 2026-11-16**; следующая — **AI-Фаза 6 (базовые Svelte-компоненты)**, куда перенесён `TagInput.svelte` |
+| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают, `/api/v1/posts/search` и `/api/v1/tags/autocomplete` отвечают; проверки 2026-11-17 — 242 passed / PHPStan 0 / pint 342 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -166,7 +184,22 @@
 **Окружение:** Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными.
 - ✅ **Блок 4.3 (кэш)** — `app/Services/Tags/RelatedTagsService.php` (`compute`/`related`/`refresh`/`invalidate`, запись в `tags.cached_related` + `cached_related_expires_at`), событие `PostTagsUpdated` + слушатель `InvalidateRelatedTagsCache` (регистрация в `AppServiceProvider::configureEvents()`), job `RecomputeRelatedTagsJob`, репозитории `app/Repositories/{Post,Tag,User}Repository.php` (ключи `post:{id}`, `tag:{id}`, `user:{id}`, `post:{id}:counters`; TTL 1 ч / 1 ч / 5 мин). Тесты: `tests/Feature/Cache/RelatedTagsCacheTest.php` (9). Проверки: **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
 
-**Следующее в работе (не начато) — отложенный блок 4.4 Фазы 4 «API + UI поиска»** (разблокирован закрытием AI-Фазы 5): эндпоинты `POST /api/v1/posts/search` и `GET /api/v1/tags/autocomplete` по разделу 7.2 ТЗ (контроллеров и маршрутов ещё нет — имена в ТЗ не зафиксированы) и `moebooru.develop/resources/js/components/tags/TagInput.svelte` (TZ_DEVELOPER.md 4.1). Сервисы под ними уже готовы: `app/Services/Search/PostSearchService.php`, `Tag::scopeSearch`.
+**Блок 4.4 Фазы 4 «API поиска» — ✅ закрыт 2026-11-17 (API-часть).**
+
+- ✅ **`POST /api/v1/posts/search`** — `moebooru.develop/app/Http/Controllers/Api/V1/PostSearchController.php` + `app/Http/Requests/Api/SearchPostsRequest.php`: `PostSearchService::searchCombined()` → детерминированный порядок `created_at DESC, id DESC` → `cursorPaginate` → `JsonApiCollection` + `PostResource`. Тесты: `tests/Feature/Api/PostSearchEndpointTest.php` (9).
+- ✅ **`GET /api/v1/tags/autocomplete`** — `moebooru.develop/app/Http/Controllers/Api/V1/TagAutocompleteController.php` + `app/Http/Requests/Api/TagAutocompleteRequest.php`: `Tag::scopeSearch()` + лимит → `JsonApiCollection` + `TagResource`. Тесты: `tests/Feature/Api/TagAutocompleteEndpointTest.php` (8).
+- ✅ **Каркас API** — `routes/api.php` (группа `/api/v1`, доступ по настройке `api.public_read`), `api:` в `bootstrap/app.php`, `config/api.php` и ключи в `.env.example`.
+- ✅ **Контракт пагинации** — `has_more` в cursor-ветке `app/Http/Resources/JsonApi/JsonApiResource.php` (было расхождение с 7.2/ADR-0009); cursor-пагинация покрыта тестом.
+- ⏳ **`moebooru.develop/resources/js/components/tags/TagInput.svelte` — перенесён в AI-Фазу 6** (решение 2026-11-17, отражено в `docs/ai-phase-06.md`): эндпоинт автодополнения для него уже готов.
+
+**Следующее в работе (не начато) — AI-Фаза 6 «Базовые Svelte-компоненты»** (`docs/ai-phase-06.md`): UI-kit, формы/таблицы и доменные компоненты, включая `tags/TagPill.svelte` и `tags/TagInput.svelte`.
+
+**Фаза 5 разработчика «Real-time» (`docs/dev-phase-05.md`) — ТЗ исправлено и AI-легальный каркас сделан 2026-11-17; серверная часть не начата.** По запросу «выполни dev-phase-05.md» задан стоп-вопрос (вся фаза — Reverb и broadcast-события, а это граница AI), затем по решению человека: «сначала правим ТЗ», потом «только AI-легальный каркас».
+
+- ✅ **ТЗ (ADR-0021, `docs/adr/0021-realtime-event-payloads.md`)** — снято расхождение ADR-0003 п. 5 с таблицей раздела 6: эталон = **13 событий** (`PostUploaded` остаётся доменным событием аналитики, `PostProcessed` не создаётся), `broadcastAs()` не переопределяется, на публичных каналах нет broadcast для `private`-постов, каналы — базовая нотация (`presence.online` → `online`). `TZ_DEVELOPER.md` раздел 6 получил эталонную таблицу payload'ов (единственная копия), ФАЗА 5.1 приведена к 13 событиям, ADR-0003 пп. 5 и 8 помечены как уточнённые.
+- ✅ **5.2 Каналы** — `moebooru.develop/routes/channels.php` (7 каналов с авторизацией: presence `online`, владелец `user.{id}` и `user.{id}.jobs`, роли `moderation.queue`/`admin.dashboard`, публичные без callback'ов) + `withBroadcasting()` в `bootstrap/app.php` (маршрут `/broadcasting/auth`, middleware `web`). Тесты: `tests/Feature/Broadcast/ChannelAuthorizationTest.php` (6).
+- ✅ **5.4 частично** — `resources/js/lib/echo.ts` (Echo для Reverb из `VITE_REVERB_*`), `composables/useEcho.ts` (`subscribeEcho` + `useEcho` с автоотпиской), `composables/usePresence.ts`, `stores/notifications.ts` (счётчик DMail + тост), типы 13 событий и имена каналов в `types/events.ts`, инициализация `window.Echo` в `app.ts`, подписка на `user.{id}` в `layouts/AppLayout.svelte`; ключ `common.dmail_received` в ru/en; `laravel-echo ^2.6.3`, `pusher-js ^8.6.0`.
+- ⏳ **Не начато (зона разработчика):** 13 broadcast-событий с `broadcastWith()`, троттлинг `PostScoreChanged`, `BROADCAST_CONNECTION=reverb` (driver), nginx `/app/*`, TLS, Redis pub/sub; подписки на страницах (`posts/Show`, `forum/Show`, админка) — после AI-Фазы 7 (страниц пока нет). Приёмка фазы ручная (две вкладки) и не пройдена.
 
 **Окружение:** Docker-стек не запущен, локальный PostgreSQL 18.6 (47 миграций); dev-БД засеяна тестовыми данными.
 
@@ -239,10 +272,10 @@
 
 ## Следующие шаги
 
-1. **Отложенный блок 4.4 Фазы 4 «API + UI поиска»** — `POST /api/v1/posts/search`, `GET /api/v1/tags/autocomplete`, `resources/js/components/tags/TagInput.svelte` (разблокирован закрытием AI-Фазы 5; сервисы уже готовы: `PostSearchService`, `Tag::scopeSearch`).
-2. **AI-Фаза 6 — базовые Svelte-компоненты** (`docs/ai-phase-06.md`).
-3. **Фаза 5 разработчика** (`docs/dev-phase-05.md`).
-4. Решения к человеку: Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд. Коммиты и push дня сделаны (`e64579f`) — коммитить нечего.
+1. **AI-Фаза 6 — базовые Svelte-компоненты** (`docs/ai-phase-06.md`): UI-kit, формы/таблицы, доменные компоненты (`tags/TagPill.svelte`, `tags/TagInput.svelte` — перенесён сюда из блока 4.4).
+2. **AI-Фаза 7 — Inertia-страницы (CRUD)** (`docs/ai-phase-07.md`).
+3. **Фаза 5 разработчика** (`docs/dev-phase-05.md`) — осталась серверная часть: 13 broadcast-событий с `broadcastWith()`, троттлинг `PostScoreChanged`, `BROADCAST_CONNECTION=reverb`, nginx `/app/*`, TLS, Redis pub/sub; подписки на страницах — после AI-Фазы 7 (страниц пока нет).
+4. Решения к человеку: закоммитить и запушить сделанное 2026-11-17 (API поиска + каркас real-time) — `git add -A && git commit && git push`; разобраться с `npm audit` (12 high); Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
@@ -294,7 +327,9 @@
 
 - Установлены: Git 2.56, GitHub CLI 2.104 (вход `alexrzl`), Composer 2.11, PHP 8.4.27 (winget), Node 26 + npm, Laravel Installer 5.33, Docker Desktop 4.99.0 (Engine 29.9.3, **работает**), `make` 4.4.1 (ezwinports).
 - `git`/`gh` не видны в PATH процессов DSH — использовать полные пути или обновлять `$env:Path` из Machine + User.
-- **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла. То же касается 10 Media-тестов: они пишут в `sys_get_temp_dir()`, а в режиме `workspace-write` временный каталог DSH не writable (в ACL рабочей папки есть DENY-запись песочницы) → `FileNotWritableException`. Итог прогона в песочнице: 215 passed / 10 failed (только Media); с расширенным доступом — **225 passed**. Подмена `TMP`/`TEMP` на каталог внутри проекта проблему не снимает.
+- **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла. То же касается 10 Media-тестов: они пишут в `sys_get_temp_dir()`, а в режиме `workspace-write` временный каталог DSH не writable (в ACL рабочей папки есть DENY-запись песочницы) → `FileNotWritableException`, и `svelte-check`/`npm run build` (тот же temp). Итог прогона в песочнице: 215 passed / 10 failed (только Media); с расширенным доступом — **248 passed**. Подмена `TMP`/`TEMP` на каталог внутри проекта проблему не снимает.
+- **Real-time локально не работает без двух вещей:** в локальном `.env` не выставлен `BROADCAST_CONNECTION=reverb` (сейчас драйвер `log` — `php artisan config:show broadcasting`) и не запущен сервис `reverb` (нужен Docker-стек). В `.env.example` значение уже есть. Проверка маршрута авторизации: `php artisan route:list --path=broadcasting` → `GET|POST /broadcasting/auth`.
+- **`npm audit` после установки `laravel-echo`/`pusher-js` (2026-11-17) сообщает 12 high severity.** Автоматический `npm audit fix` не запускали (риск поломки сборки) — разобраться отдельно.
 - Локальный PostgreSQL **18.6** слушает `127.0.0.1:5432`: пользователь `raziel`, БД `moebooru_develop` и `moebooru_develop_test`; пароль — только в `.env` (в git не попадает).
 - PHP (winget): включены `ext-exif` и `ext-imagick` (php_imagick 3.8.1), локально поставлены ImageMagick 7.1.2-34, FFmpeg 9.0.2, ExifTool 13.61 — подробности ниже.
 - Horizon на Windows ставится только с заглушками `config.platform` (`ext-posix`, `ext-pcntl`) и локально не запускается — работает в Docker/Linux.

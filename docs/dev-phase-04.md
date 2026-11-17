@@ -20,8 +20,8 @@
   - `searchFulltext(string $query)` — `search_vector @@ to_tsquery('simple', ?)` с префиксными термами и санитизацией ввода (`App\Support\Postgres\TsQuery`)
   - `searchCombined(...)` — теги + полнотекст; базовый запрос — `active()` + `listed()` (ADR-0020)
 - [x] `Tag::scopeSearch()` — реализован (префиксный `tsquery` по `search_vector` + `pg_trgm` `%` для опечаток, фильтр по категории, порядок «точное совпадение → `post_count`»); см. `docs/pseudocode/Tag/search.md`
-- [ ] API `/api/v1/posts/search` с cursor-пагинацией (JSON:API) — **отложено до AI-Фазы 5** (нужны `PostResource`/`TagResource`)
-- [ ] Svelte `components/tags/TagInput.svelte` — **отложено до AI-Фазы 5** (зависит от `/api/v1/tags/autocomplete`)
+- [x] API `/api/v1/posts/search` с cursor-пагинацией (JSON:API) — **сделано 2026-11-17** (AI-Фаза 4.4): `Api\V1\PostSearchController` + `Api\SearchPostsRequest`, `Api\V1\TagAutocompleteController` + `Api\TagAutocompleteRequest`, каркас `routes/api.php`
+- [ ] Svelte `components/tags/TagInput.svelte` — **перенесено в AI-Фазу 6** (решение 2026-11-17): эндпоинт `/api/v1/tags/autocomplete` уже готов, компонент закрывается вместе с `TagPill.svelte`
 
 **Тесты блока 4.1:** `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` — 13 тестов (векторы всех 7 таблиц, стемминг русского, булева логика тегов, полнотекст с санитизацией, опечатки через pg_trgm).
 
@@ -60,6 +60,6 @@
 
 **Тесты блока 4.3:** `tests/Feature/Cache/RelatedTagsCacheTest.php` — 9 тестов (порядок связанных тегов, кэш в колонке и сторе, истечение TTL, инвалидация по событию и через модель, job, кэш постов/тегов/пользователей, TTL-константы).
 
-**Приёмка фазы 4:** ✅ поиск по тегам с булевой логикой работает (`PostSearchServiceTest`); полнотекст через `tsvector` возвращает релевантные результаты (`SearchVectorTriggerTest`, `PostSearchServiceTest`); счётчики обновляются автоматически (`CountersTest`); кэш инвалидируется (`RelatedTagsCacheTest`). **Осталось отложенным:** API `/api/v1/posts/search` и `TagInput.svelte` — до AI-Фазы 5 (JSON:API-ресурсы).\n\n**Итог фазы 4:** `php artisan test` — **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
+**Приёмка фазы 4:** ✅ поиск по тегам с булевой логикой работает (`PostSearchServiceTest`); полнотекст через `tsvector` возвращает релевантные результаты (`SearchVectorTriggerTest`, `PostSearchServiceTest`); счётчики обновляются автоматически (`CountersTest`); кэш инвалидируется (`RelatedTagsCacheTest`). **Осталось отложенным:** API `/api/v1/posts/search` — **закрыт 2026-11-17** (AI-Фаза 4.4); `TagInput.svelte` — **перенесён в AI-Фазу 6**.\n\n**Итог фазы 4:** `php artisan test` — **200 passed** (799 assertions), PHPStan 0, `pint --test` 283 файла.
 
 ---
