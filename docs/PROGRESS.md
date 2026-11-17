@@ -1,7 +1,7 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-17, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–6**; поверх — отложенный блок 4.4 «API поиска» и **каркас real-time Фазы 5**. Коммиты дня: `edec73b` (человек: блок 4.4 + real-time), `543193d` (батч A Фазы 6), `ab34036` (батч B), батч C — текущим коммитом.
+> Последнее обновление: **2026-11-17, конец дня.** Закрыты **Фазы 0–4 разработчика** и **AI-Фазы 1–6**; поверх — отложенный блок 4.4 «API поиска» и **каркас real-time Фазы 5**. Коммиты дня: `edec73b` (человек: блок 4.4 + real-time), `543193d` (батч A), `db9a47c` (чистка индекса), `ab34036` (батч B), `27764e0` (батч C — закрытие Фазы 6). Дерево чистое, всё запушено.
 
 ## Итог дня 2026-11-17 (коротко)
 
@@ -16,7 +16,7 @@
 | AI-Фаза 6, батч B (6.2 + доменные 6.3) | **сделан**: `forms/FormField`; `tables/{DataTable,DataTableRow}`; `posts/{PostCard,PostGrid}` (видео по `file_ext` ∈ webm/mp4, постер — кадр `preview`); `tags/{TagPill,TagInput}` (debounce 200 мс к `/api/v1/tags/autocomplete` через Wayfinder); `users/UserAvatar`; `notes/NoteOverlay` (4 типа геометрии); типы `types/{tag,post,table}.ts`; ключи `common.tags_*` |
 | AI-Фаза 6, батч C (приёмка) | **сделан**: `resources/js/pages/Dev/UiKit.svelte` — все компоненты 6.1–6.3 во всех состояниях; маршрут `GET /dev/ui-kit` в `routes/web.php` (local + тесты, в prod нет); тест `tests/Feature/DevUiKitTest.php`. **Фаза 6 закрыта** |
 | Проверки на конец дня | `php artisan test` — **249 passed** (1132 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **345 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `edec73b` (человек) · `543193d` (батч A) · `db9a47c` (чистка индекса) · `ab34036` (батч B) запушены; батч C и правки памяти — текущим коммитом |
+| Git | `edec73b` (человек) · `543193d` (батч A) · `db9a47c` (чистка индекса) · `ab34036` (батч B) · `27764e0` (батч C — закрытие Фазы 6). Дерево чистое, `main` = `origin/main` |
 
 **Ключевые файлы дня:** `routes/api.php`, `routes/channels.php`, `config/api.php`, `bootstrap/app.php`, `app/Http/Controllers/Api/V1/{PostSearchController,TagAutocompleteController}.php`, `app/Http/Requests/Api/{SearchPostsRequest,TagAutocompleteRequest}.php`, `app/Http/Resources/JsonApi/JsonApiResource.php` (`has_more`), `resources/js/{lib/echo.ts,types/events.ts,composables/useEcho.ts,composables/usePresence.ts,stores/notifications.ts,app.ts,layouts/AppLayout.svelte,types/global.d.ts}`, `tests/Feature/Api/{PostSearchEndpointTest,TagAutocompleteEndpointTest}.php`, `tests/Feature/Broadcast/ChannelAuthorizationTest.php`, `docs/adr/0021-realtime-event-payloads.md`.
 
@@ -171,6 +171,16 @@
   - Проверки: `php artisan migrate:fresh` ✓ (**46 миграций**), 7 функций и 7 триггеров подтверждены в `pg_proc`/`pg_trigger`, `php artisan test` **54 passed** (196 assertions), `pint --test` ✓ 122 файла.
 
 ## В работе (не закончено!)
+
+**Состояние на конец дня 2026-11-17:** недописанных файлов нет, дерево чистое, `main` = `origin/main` (`27764e0`). Незакрытые блоки и файлы, которых ещё **нет**:
+
+| Что | Чего нет / что осталось | Чей фронт |
+|-----|--------------------------|-----------|
+| AI-Фаза 7 «Inertia-страницы (CRUD)» | страниц нет: `resources/js/pages/posts/{Index,Show}.svelte`, `pages/tags/Show.svelte`, `pages/forum/{Index,Show}.svelte`, `pages/pools/*`, `pages/admin/flagged/Index.svelte` и остальные из `docs/ai-phase-07.md` | AI |
+| Real-time 5.4, подписки на страницах | те же страницы; подписки на `post.{ulid}`, `forum.topic.{ulid}`, `user.{id}.jobs`, `moderation.queue` — композаблы (`useEcho`/`usePresence`) и каналы готовы, встраивать некуда | AI (после Фазы 7) |
+| Фаза 5 разработчика, серверная часть | нет `app/Events/*` (13 broadcast-событий с `broadcastWith()`), нет троттлинга `PostScoreChanged`, `BROADCAST_CONNECTION=reverb` в `.env`, nginx `location /app/*`, TLS, Redis pub/sub | разработчик |
+| `TagInput` в форме загрузки | `pages/posts/Create.svelte` всё ещё использует обычный `Input` для тегов, хотя `components/tags/TagInput.svelte` готов | AI (Фаза 7) |
+| Приёмка Фазы 5 | ручная (две вкладки: комментарий, DMail, очередь модерации) — не пройдена | человек |
 
 **AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — ✅ закрыта 2026-11-16 (батчи A и B).** Коммиты: `6ffbbcc` (батч A), `e64579f` (батч B).
 
