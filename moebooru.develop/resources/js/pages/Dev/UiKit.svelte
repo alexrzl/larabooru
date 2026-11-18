@@ -64,10 +64,23 @@
 
     const categories: TagCategory[] = ['general', 'artist', 'copyright', 'character', 'meta'];
 
+    /**
+     * Демо-картинка в виде SVG data-URI: страница приёмки не зависит от того,
+     * есть ли в dev-БД реальные медиа и отвечает ли `GET /media/...` (иначе
+     * карточки показывали пустые рамки — 404 на плейсхолдерных путях).
+     */
+    const placeholder = (label: string, color = '#0f766e'): string =>
+        `data:image/svg+xml;utf8,${encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">' +
+                `<rect width="400" height="400" fill="${color}"/>` +
+                `<text x="200" y="205" font-family="sans-serif" font-size="26" fill="#ffffff" text-anchor="middle">${label}</text>` +
+                '</svg>',
+        )}`;
+
     const post = (overrides: Partial<PostCardData>): PostCardData => ({
         ulid: '01HZZZZZZZZZZZZZZZZZZZZZZZ',
-        preview_url: '/media/previews/sample.webp',
-        sample_url: '/media/samples/sample.webp',
+        preview_url: placeholder('preview'),
+        sample_url: placeholder('sample'),
         width: 1200,
         height: 1600,
         rating: 'safe',
@@ -85,8 +98,9 @@
         post({
             ulid: '01HZZZZZZZZZZZZZZZZZZZZZZW',
             file_ext: 'webm',
-            preview_url: '/media/previews/frame.webp',
-            sample_url: '/media/samples/video.webm',
+            preview_url: placeholder('кадр видео', '#1e3a8a'),
+            // Источник намеренно пуст: в приёмке важен постер (кадр), без автовоспроизведения.
+            sample_url: null,
         }),
     ];
 
@@ -312,7 +326,7 @@
 {#snippet avatars()}
     <UserAvatar name="Raziel" size="sm" />
     <UserAvatar name="Raziel" />
-    <UserAvatar name="Raziel Art" size="lg" src="/media/previews/avatar.webp" />
+    <UserAvatar name="Raziel Art" size="lg" src={placeholder('avatar', '#7c3aed')} />
 {/snippet}
 
 {#snippet table()}
