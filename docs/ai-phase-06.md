@@ -14,7 +14,7 @@
 - [x] `ui/Input.svelte`, `ui/Select.svelte`, `ui/Checkbox.svelte` — **есть** (`ui/input`, `ui/select`, `ui/checkbox`)
 - [x] `ui/Textarea.svelte` — **создан** (`ui/textarea/Textarea.svelte`, `$bindable` value)
 - [x] `ui/Radio.svelte` — **созданы** `ui/radio/RadioGroup.svelte` + `ui/radio/Radio.svelte` (bits-ui `RadioGroup`: ARIA, клавиатура, `label`/`description`)
-- [x] `ui/Modal.svelte` (portal, ESC, focus trap) — **есть** `ui/dialog/*` на bits-ui (portal, ESC, focus trap) — обёртка не создавалась
+- [x] `ui/Modal.svelte` (portal, ESC, focus trap) — **есть** `ui/dialog/*`, **переписаны на примитивы bits-ui 2026-11-18**: `Portal` + `Overlay` + `Content` (EscapeLayer → закрытие по ESC, FocusScope → focus trap, ScrollLock, DismissibleLayer → клик по подложке), `Title`/`Description` дают `aria-labelledby`/`describedby`. Обёртка `ui/Modal.svelte` не создавалась
 - [x] `ui/Dropdown.svelte`, `ui/Tooltip.svelte` — **есть** (`ui/dropdown-menu`, `ui/tooltip`)
 - [x] `ui/Badge.svelte` (цвета по категориям тегов) — **есть** `ui/badge/Badge.svelte`; **добавлены** 5 вариантов категорий (`general`, `artist`, `copyright`, `character`, `meta` — ADR-0010)
 - [x] `ui/Spinner.svelte`, `ui/Alert.svelte` — **есть** (`ui/spinner`, `ui/alert`)

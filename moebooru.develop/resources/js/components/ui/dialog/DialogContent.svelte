@@ -1,33 +1,22 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
+    import { Dialog as DialogPrimitive } from 'bits-ui';
     import { cn } from '@/lib/utils';
-    import { DIALOG_CONTEXT, type DialogContext } from './context';
+    import type { Snippet } from 'svelte';
 
     let { class: className = '', children }: { class?: string; children?: Snippet } = $props();
-
-    const { open, setOpen } = getContext<DialogContext>(DIALOG_CONTEXT);
-
-    const close = () => setOpen(false);
 </script>
 
-{#if open()}
-    <div class="fixed inset-0 z-50 flex items-center justify-center">
-        <button
-            type="button"
-            class="fixed inset-0 bg-black/50"
-            aria-label="Close"
-            onclick={close}
-        ></button>
-        <div
-            class={cn(
-                'relative z-10 w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg',
-                className,
-            )}
-            role="dialog"
-            aria-modal="true"
-        >
-            {@render children?.()}
-        </div>
-    </div>
-{/if}
+<!-- Портальный слой: разметка уезжает в `document.body`, ESC/клик по подложке/
+     focus trap/блокировка прокрутки — из bits-ui (см. DialogContent примитива). -->
+<DialogPrimitive.Portal>
+    <DialogPrimitive.Overlay class="fixed inset-0 z-50 bg-black/50" />
+
+    <DialogPrimitive.Content
+        class={cn(
+            'bg-background fixed top-1/2 left-1/2 z-50 grid w-full max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border p-6 shadow-lg',
+            className,
+        )}
+    >
+        {@render children?.()}
+    </DialogPrimitive.Content>
+</DialogPrimitive.Portal>

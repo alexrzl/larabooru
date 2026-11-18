@@ -22,9 +22,9 @@
     import { Checkbox } from '@/components/ui/checkbox';
     import {
         Dialog,
+        DialogClose,
         DialogContent,
         DialogDescription,
-        DialogFooter,
         DialogTitle,
         DialogTrigger,
     } from '@/components/ui/dialog';
@@ -248,10 +248,18 @@
                 <DialogTitle>Modal</DialogTitle>
                 <DialogDescription>portal, закрытие по ESC, focus trap — из bits-ui</DialogDescription>
             </div>
-            <DialogFooter>
-                <Button variant="outline">Отмена</Button>
-                <Button>Ок</Button>
-            </DialogFooter>
+            <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <DialogClose asChild>
+                    {#snippet children(closeProps)}
+                        <Button variant="outline" {...closeProps}>{$t('common.cancel')}</Button>
+                    {/snippet}
+                </DialogClose>
+                <DialogClose asChild>
+                    {#snippet children(closeProps)}
+                        <Button {...closeProps}>{$t('common.close')}</Button>
+                    {/snippet}
+                </DialogClose>
+            </div>
         </DialogContent>
     </Dialog>
 

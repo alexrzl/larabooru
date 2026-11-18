@@ -1,19 +1,24 @@
 <script lang="ts">
+    import { Dialog as DialogPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
-    import { getContext } from 'svelte';
-    import { DIALOG_CONTEXT, type DialogContext } from './context';
 
-    let { asChild = false, children }: { asChild?: boolean; children?: Snippet<[Record<string, unknown>]> } = $props();
-
-    const { setOpen } = getContext<DialogContext>(DIALOG_CONTEXT);
-
-    const handleClick = () => setOpen(false);
+    let {
+        asChild = false,
+        children,
+    }: {
+        asChild?: boolean;
+        children?: Snippet<[Record<string, unknown>]>;
+    } = $props();
 </script>
 
 {#if asChild}
-    {@render children?.({ onclick: handleClick })}
+    <DialogPrimitive.Close>
+        {#snippet child({ props })}
+            {@render children?.(props)}
+        {/snippet}
+    </DialogPrimitive.Close>
 {:else}
-    <button type="button" onclick={handleClick}>
+    <DialogPrimitive.Close>
         {@render children?.({})}
-    </button>
+    </DialogPrimitive.Close>
 {/if}
