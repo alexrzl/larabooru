@@ -2,6 +2,7 @@
 
 namespace App\Observers;
 
+use App\Events\PostStatusChanged;
 use App\Events\PostTagsUpdated;
 use App\Models\Post;
 use App\Models\Tag;
@@ -40,6 +41,11 @@ final class PostObserver
 
         if ($previous !== $current) {
             PostTagsUpdated::dispatch($post, $current, $previous);
+        }
+
+        // Смена статуса — real-time для зрителей поста (TZ_DEVELOPER.md 6, ADR-0021).
+        if ($post->getOriginal('status') !== $post->status) {
+            PostStatusChanged::dispatch($post);
         }
     }
 

@@ -124,6 +124,9 @@ services:
       REDIS_HOST: redis
       REVERB_HOST: 0.0.0.0
       REVERB_PORT: 8080
+      # Горизонтальное масштабирование Reverb через Redis pub/sub (TZ_DEVELOPER.md 5.5).
+      REVERB_SCALING_ENABLED: 'true'
+      REVERB_SCALING_CHANNEL: reverb
     depends_on:
       postgres:
         condition: service_healthy

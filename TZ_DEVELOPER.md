@@ -1054,7 +1054,7 @@ settings.update
 - время — ISO 8601 (UTC); списки моделей (`$model->toArray()`) в broadcast не передаются целиком;
 - на публичных каналах (`post.{ulid}`, `forum.topic.{ulid}`) запрещены IP, e-mail, `md5` и служебные поля, которых нет на странице (ADR-0003, «Последствия»);
 - события публичных каналов отправляются только для постов и тем, видимых гостю (`posts.visibility = public|unlisted`, ADR-0020); для `private`-постов broadcast не отправляется вовсе — публичный канал не проверяет права;
-- `broadcastAs()` не переопределяется: имя события на клиенте — basename класса (`PostScoreChanged` → `.listen('.PostScoreChanged', …)`);
+- `broadcastAs()` возвращает basename класса (`PostScoreChanged`): без него Laravel отправляет событие под полным именем (`App\Events\PostScoreChanged`), и клиент, слушающий короткое имя, ничего не получит (трейт `App\Events\Concerns\BroadcastsAsShortName`);
 - в `routes/channels.php` регистрируются **базовые** имена каналов без префиксов `private-`/`presence-`: `online` (в таблице — `presence.online`), `user.{userId}`; клиент подписывается `Echo.join('online')` / `Echo.private('user.{id}')`, протокольные имена — `presence-online` / `private-user.{id}`;
 - `presence.online` (`join` / `leave`) — presence-колбэки Echo, отдельных классов PHP не требуют;
 - `PostUploaded` — доменное (не broadcast) событие: отправляется `CreatePostAction`, слушается аналитикой (8.1); `PostProcessed` не создаётся вовсе (смену состояния отдаёт `PostStatusChanged`);

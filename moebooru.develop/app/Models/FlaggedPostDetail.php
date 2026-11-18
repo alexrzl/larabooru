@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_resolved
  * @property int|null $resolved_by
  * @property Carbon|null $resolved_at
- * @property Carbon $created_at
+ * @property Carbon|null $created_at
  */
 #[Fillable(['post_id', 'user_id', 'reason', 'is_resolved', 'resolved_by', 'resolved_at', 'created_at'])]
 class FlaggedPostDetail extends Model

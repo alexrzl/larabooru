@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Events\JobFailed;
 use App\Models\JobTask;
 use App\Models\User;
 use App\Notifications\JobFailedNotification;
@@ -14,16 +15,21 @@ use Throwable;
  */
 final class JobFailureReporter
 {
-    public function report(?int $jobTaskId, string $jobName, ?Throwable $exception): void
+    public function report(?int $jobTaskId, string $jobName, ?Throwable $exception, ?string $queue = null): void
     {
         $message = $exception?->getMessage() ?? 'Неизвестная ошибка';
         $short = mb_substr($message, 0, 2000);
 
-        if ($jobTaskId !== null) {
-            JobTask::query()->whereKey($jobTaskId)->update([
+        $task = $jobTaskId === null ? null : JobTask::query()->find($jobTaskId);
+
+        if ($task !== null) {
+            $task->update([
                 'status' => JobTask::STATUS_FAILED,
                 'error_message' => $short,
             ]);
+
+            // Real-time для админ-дашборда (TZ_DEVELOPER.md 6, ADR-0021).
+            JobFailed::dispatch($task, $queue ?? 'default', $jobName, $short);
         }
 
         $admins = User::query()
