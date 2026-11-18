@@ -4,6 +4,7 @@
     import Sun from '@lucide/svelte/icons/sun';
     import type { Component, SvelteComponent } from 'svelte';
     import { themeState } from '@/lib/theme.svelte';
+    import { t } from '@/stores/locale';
     import type { Appearance } from '@/types';
 
     const { appearance, updateAppearance } = themeState();
@@ -12,10 +13,10 @@
         | Component<{ class?: string }>
         | (new (...args: any[]) => SvelteComponent<{ class?: string }>);
 
-    const tabs: { value: Appearance; Icon: IconComponent; label: string }[] = [
-        { value: 'light', Icon: Sun, label: 'Light' },
-        { value: 'dark', Icon: Moon, label: 'Dark' },
-        { value: 'system', Icon: Monitor, label: 'System' },
+    const tabs: { value: Appearance; Icon: IconComponent; labelKey: string }[] = [
+        { value: 'light', Icon: Sun, labelKey: 'common.appearance_light' },
+        { value: 'dark', Icon: Moon, labelKey: 'common.appearance_dark' },
+        { value: 'system', Icon: Monitor, labelKey: 'common.appearance_system' },
     ];
 
     function handleAppearanceChange(value: Appearance) {
@@ -26,7 +27,7 @@
 <div
     class="inline-flex gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-neutral-800"
 >
-    {#each tabs as { value, Icon, label } (value)}
+    {#each tabs as { value, Icon, labelKey } (value)}
         <button
             onclick={() => handleAppearanceChange(value)}
             class="flex items-center rounded-md px-3.5 py-1.5 transition-colors {appearance.value ===
@@ -35,7 +36,7 @@
                 : 'text-neutral-500 hover:bg-neutral-200/60 hover:text-black dark:text-neutral-400 dark:hover:bg-neutral-700/60'}"
         >
             <Icon class="-ml-1 h-4 w-4" />
-            <span class="ml-1.5 text-sm">{label}</span>
+            <span class="ml-1.5 text-sm">{$t(labelKey)}</span>
         </button>
     {/each}
 </div>

@@ -9,8 +9,10 @@
 |-----|-----------|
 | Dev-страница приёмки: медиа | **исправлено**: демо-данные ссылались на несуществующие `/media/*` — карточки показывали пустые рамки; заменено на SVG data-URI (`preview`/`sample`/кадр видео/аватар). Коммит `54654db` |
 | Темы и цветовые схемы (**ADR-0022**) | **сделано**: 7 популярных палитр (Nord, Dracula, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine) + базовая, у каждой дневной и ночной вариант; `data-theme` на `<html>`, cookie `color_scheme` + localStorage, Blade без мигания; селектор `ColorSchemeTabs` в «Внешний вид» и на `/dev/ui-kit` |
-| Проверки на конец дня | `php artisan test` — **251 passed** (1138 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **346 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `54654db` запушен; темы и правки памяти — текущим коммитом |
+| Dev-страница: переключатель день/ночь | **исправлено** (жалоба 2026-11-18): на `/dev/ui-kit` был только селектор палитры — добавлен `AppearanceTabs` (день/ночь/система) рядом; подписи режима переведены (`common.appearance_light|dark|system|label`, ru/en) вместо хардкода по-английски |
+| Баг: кнопка Modal не открывала диалог | **исправлено** (жалоба 2026-11-18): `DialogTrigger`, `DialogClose`, `SheetClose`, `DropdownMenuItem` отдавали в снипет `asChild` ключ `onClick` (camelCase). Svelte 5 разбирает спред как `key.slice(2)` → слушатель вешался на несуществующее событие `Click`, кнопка молча ничего не делала. Заменено на `onclick` (как в рабочем `DropdownMenuTrigger`); в компонентах — поясняющие комментарии, регрессионный тест `tests/Feature/FrontendSnippetEventsTest.php` (проверен: падает на старом паттерне) |
+| Проверки на конец дня | `php artisan test` — **252 passed** (1139 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **347 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | `54654db`, `c6c1a55` (темы) запушены; правки 2026-11-18 (день/ночь на dev-странице + баг Modal) — текущим коммитом |
 
 **Ключевые файлы дня:** `resources/css/app.css` (16 блоков токенов схем), `resources/js/lib/theme.svelte.ts`, `resources/js/types/ui.ts`, `resources/js/components/ColorSchemeTabs.svelte`, `resources/js/pages/settings/Appearance.svelte`, `resources/js/pages/Dev/UiKit.svelte`, `app/Http/Middleware/HandleAppearance.php`, `resources/views/app.blade.php`, `bootstrap/app.php`, `tests/Feature/AppearanceThemeTest.php`, `docs/adr/0022-themes-and-color-schemes.md`, `lang/{ru,en}/common.php`.
 

@@ -64,6 +64,12 @@ return [
     'color_scheme_default' => 'По умолчанию',
     'color_scheme_aria' => 'Выбор цветовой схемы',
 
+    // Режим день/ночь (AppearanceTabs).
+    'appearance_label' => 'Режим: день, ночь или как в системе',
+    'appearance_light' => 'День',
+    'appearance_dark' => 'Ночь',
+    'appearance_system' => 'Как в системе',
+
     'footer' => '© :year Moebooru',
 
 ];

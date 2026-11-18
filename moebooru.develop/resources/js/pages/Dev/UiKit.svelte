@@ -6,6 +6,7 @@
 
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
+    import AppearanceTabs from '@/components/AppearanceTabs.svelte';
     import ColorSchemeTabs from '@/components/ColorSchemeTabs.svelte';
     import InputError from '@/components/InputError.svelte';
     import { FormField } from '@/components/forms';
@@ -41,12 +42,8 @@
     import { Spinner } from '@/components/ui/spinner';
     import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
     import { Textarea } from '@/components/ui/textarea';
-    import {
-        Tooltip,
-        TooltipContent,
-        TooltipProvider,
-        TooltipTrigger,
-    } from '@/components/ui/tooltip';
+    import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+    import { t } from '@/stores/locale';
     import type { Snippet } from 'svelte';
     import type { CursorPaginationMeta } from '@/types/pagination';
     import type { NoteData, PostCardData } from '@/types/post';
@@ -176,8 +173,15 @@
 {/snippet}
 
 {#snippet schemes()}
-    <div class="w-full max-w-3xl">
-        <ColorSchemeTabs />
+    <div class="grid w-full max-w-3xl gap-4">
+        <div class="grid gap-2">
+            <p class="text-muted-foreground text-xs">{$t('common.appearance_label')}</p>
+            <AppearanceTabs />
+        </div>
+        <div class="grid gap-2">
+            <p class="text-muted-foreground text-xs">{$t('common.color_scheme_title')}</p>
+            <ColorSchemeTabs />
+        </div>
     </div>
 {/snippet}
 

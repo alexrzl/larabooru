@@ -6,7 +6,7 @@
 
     type AsChildProps = {
         class?: string;
-        onClick?: () => void;
+        onclick?: () => void;
         [key: string]: any;
     };
 
@@ -32,7 +32,8 @@
 </script>
 
 {#if asChild}
-    {@render children?.({ class: classes(), onClick: handleClick })}
+    <!-- Событие в нижнем регистре: `onClick` Svelte 5 превратил бы в событие `Click` (см. DialogTrigger). -->
+    {@render children?.({ class: classes(), onclick: handleClick })}
 {:else}
     <button type="button" class={classes()} onclick={handleClick}>
         {@render children?.({})}

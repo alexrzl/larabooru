@@ -63,6 +63,12 @@ return [
     'color_scheme_default' => 'Default',
     'color_scheme_aria' => 'Choose a color scheme',
 
+    // Day/night mode (AppearanceTabs).
+    'appearance_label' => 'Mode: day, night, or system',
+    'appearance_light' => 'Day',
+    'appearance_dark' => 'Night',
+    'appearance_system' => 'System',
+
     'footer' => '© :year Moebooru',
 
 ];

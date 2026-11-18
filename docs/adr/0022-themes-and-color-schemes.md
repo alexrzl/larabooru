@@ -16,7 +16,7 @@ Starter kit давал только светлую/тёмную/системну
 2. **Схемы (7 + базовая):** `default` (нейтральная схема starter kit), `nord`, `dracula`, `solarized`, `gruvbox`, `catppuccin`, `tokyo-night`, `rose-pine`. Каждая — два набора токенов в `resources/css/app.css`: `[data-theme='…']` (день) и `.dark[data-theme='…']` (ночь).
 3. **Хранение:** localStorage `color-scheme` + cookie `color_scheme` (год, `SameSite=Lax`) — по аналогии с `appearance`. Cookie **не шифруется** (`bootstrap/app.php`, `encryptCookies(except: […])`), иначе Blade не прочитает её до гидрации.
 4. **Без мигания:** `HandleAppearance` шарит `colorScheme` в Blade, `resources/views/app.blade.php` пишет `data-theme="{{ $colorScheme ?? 'default' }}"` на `<html>`.
-5. **UI выбора:** `components/ColorSchemeTabs.svelte`. Свотч рендерится токенами самой схемы (`data-theme` на превью + класс `dark`, если активен ночной режим), поэтому превью честное и hex-значения не дублируются в TS. Стоит на странице «Внешний вид» и на dev-странице приёмки `GET /dev/ui-kit`.
+5. **UI выбора:** `components/ColorSchemeTabs.svelte` (палитра) и `components/AppearanceTabs.svelte` (день/ночь/система). Свотч схемы рендерится токенами самой схемы (`data-theme` на превью + класс `dark`, если активен ночной режим), поэтому превью честное и hex-значения не дублируются в TS. Оба переключателя стоят на странице «Внешний вид» и на dev-странице приёмки `GET /dev/ui-kit`.
 6. **Ограничения:** схемы не переопределяют `--chart-*` (графики — Фаза 8) и переиспользуют sidebar-токены через `var(--card)`/`var(--primary)` и т.п.
 
 ## Последствия
