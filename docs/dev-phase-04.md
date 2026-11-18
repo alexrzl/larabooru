@@ -21,7 +21,7 @@
   - `searchCombined(...)` — теги + полнотекст; базовый запрос — `active()` + `listed()` (ADR-0020)
 - [x] `Tag::scopeSearch()` — реализован (префиксный `tsquery` по `search_vector` + `pg_trgm` `%` для опечаток, фильтр по категории, порядок «точное совпадение → `post_count`»); см. `docs/pseudocode/Tag/search.md`
 - [x] API `/api/v1/posts/search` с cursor-пагинацией (JSON:API) — **сделано 2026-11-17** (AI-Фаза 4.4): `Api\V1\PostSearchController` + `Api\SearchPostsRequest`, `Api\V1\TagAutocompleteController` + `Api\TagAutocompleteRequest`, каркас `routes/api.php`
-- [ ] Svelte `components/tags/TagInput.svelte` — **перенесено в AI-Фазу 6** (решение 2026-11-17): эндпоинт `/api/v1/tags/autocomplete` уже готов, компонент закрывается вместе с `TagPill.svelte`
+- [x] Svelte `components/tags/TagInput.svelte` — **сделано в AI-Фазе 6** (батч B, 2026-11-17): компонент создан, есть на странице приёмки `/dev/ui-kit`; подключение в форме загрузки (`pages/posts/Create.svelte`) — AI-Фаза 7
 
 **Тесты блока 4.1:** `tests/Feature/Search/{SearchVectorTriggerTest,PostSearchServiceTest,TagSearchScopeTest}.php` — 13 тестов (векторы всех 7 таблиц, стемминг русского, булева логика тегов, полнотекст с санитизацией, опечатки через pg_trgm).
 
