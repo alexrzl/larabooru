@@ -57,6 +57,12 @@ return [
     'tags_remove' => 'Remove tag :name',
     'tags_suggestions' => 'Tag suggestions',
 
+    // Color schemes (ADR-0022).
+    'color_scheme_title' => 'Color scheme',
+    'color_scheme_description' => 'Interface palette: every scheme has a day and a night variant',
+    'color_scheme_default' => 'Default',
+    'color_scheme_aria' => 'Choose a color scheme',
+
     'footer' => '© :year Moebooru',
 
 ];

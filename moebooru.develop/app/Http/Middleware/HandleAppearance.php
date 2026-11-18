@@ -16,7 +16,10 @@ class HandleAppearance
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // Значения читает `resources/views/app.blade.php`, чтобы тема и палитра
+        // применились до гидрации (без мигания). См. ADR-0022.
         View::share('appearance', $request->cookie('appearance') ?? 'system');
+        View::share('colorScheme', $request->cookie('color_scheme') ?? 'default');
 
         return $next($request);
     }

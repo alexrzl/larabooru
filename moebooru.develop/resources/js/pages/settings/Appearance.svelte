@@ -14,7 +14,9 @@
 <script lang="ts">
     import AppearanceTabs from '@/components/AppearanceTabs.svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ColorSchemeTabs from '@/components/ColorSchemeTabs.svelte';
     import Heading from '@/components/Heading.svelte';
+    import { t } from '@/stores/locale';
 </script>
 
 <AppHead title="Appearance settings" />
@@ -28,4 +30,11 @@
         description="Update the appearance settings for your account"
     />
     <AppearanceTabs />
+
+    <Heading
+        variant="small"
+        title={$t('common.color_scheme_title')}
+        description={$t('common.color_scheme_description')}
+    />
+    <ColorSchemeTabs />
 </div>

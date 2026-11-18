@@ -1,16 +1,26 @@
-import type { Appearance, ResolvedAppearance } from '@/types';
+import { isColorScheme, type Appearance, type ColorScheme, type ResolvedAppearance } from '@/types';
 
-export type { Appearance, ResolvedAppearance };
+export type { Appearance, ColorScheme, ResolvedAppearance };
 
 export type ThemeState = {
     appearance: {
         value: Appearance;
     };
+    scheme: {
+        value: ColorScheme;
+    };
     resolvedAppearance: () => ResolvedAppearance;
     updateAppearance: (value: Appearance) => void;
+    updateColorScheme: (value: ColorScheme) => void;
 };
 
 const appearance = $state<{ value: Appearance }>({ value: 'system' });
+const scheme = $state<{ value: ColorScheme }>({ value: 'default' });
+
+/** Ключи хранения: `appearance` — день/ночь, `color-scheme` — палитра (ADR-0022). */
+const APPEARANCE_KEY = 'appearance';
+const SCHEME_KEY = 'color-scheme';
+const SCHEME_COOKIE = 'color_scheme';
 
 let themeChangeMediaQuery: MediaQueryList | null = null;
 
@@ -54,11 +64,33 @@ const getStoredAppearance = (): Appearance => {
         return 'system';
     }
 
-    const stored = localStorage.getItem('appearance');
+    const stored = localStorage.getItem(APPEARANCE_KEY);
 
     return stored === 'light' || stored === 'dark' || stored === 'system'
         ? stored
         : 'system';
+};
+
+/**
+ * Палитра применяется атрибутом `data-theme` на `<html>`: блоки токенов
+ * `[data-theme='…']` / `.dark[data-theme='…']` — в `resources/css/app.css`.
+ */
+const applyColorScheme = (value: ColorScheme): void => {
+    if (typeof document === 'undefined') {
+        return;
+    }
+
+    document.documentElement.dataset.theme = value;
+};
+
+const getStoredColorScheme = (): ColorScheme => {
+    if (typeof window === 'undefined') {
+        return 'default';
+    }
+
+    const stored = localStorage.getItem(SCHEME_KEY);
+
+    return isColorScheme(stored) ? stored : 'default';
 };
 
 const handleSystemThemeChange = (): void => {
@@ -82,13 +114,21 @@ export function initializeTheme(): () => void {
         return () => {};
     }
 
-    if (!localStorage.getItem('appearance')) {
-        localStorage.setItem('appearance', 'system');
-        setCookie('appearance', 'system');
+    if (!localStorage.getItem(APPEARANCE_KEY)) {
+        localStorage.setItem(APPEARANCE_KEY, 'system');
+        setCookie(APPEARANCE_KEY, 'system');
+    }
+
+    if (!localStorage.getItem(SCHEME_KEY)) {
+        localStorage.setItem(SCHEME_KEY, 'default');
+        setCookie(SCHEME_COOKIE, 'default');
     }
 
     appearance.value = getStoredAppearance();
     applyTheme(appearance.value);
+
+    scheme.value = getStoredColorScheme();
+    applyColorScheme(scheme.value);
 
     detachThemeChangeListener();
     themeChangeMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -101,17 +141,31 @@ export function updateAppearance(value: Appearance): void {
     appearance.value = value;
 
     if (typeof window !== 'undefined') {
-        localStorage.setItem('appearance', value);
+        localStorage.setItem(APPEARANCE_KEY, value);
     }
 
-    setCookie('appearance', value);
+    setCookie(APPEARANCE_KEY, value);
     applyTheme(value);
+}
+
+/** Смена цветовой схемы: localStorage + cookie (для Blade) + `data-theme`. */
+export function updateColorScheme(value: ColorScheme): void {
+    scheme.value = value;
+
+    if (typeof window !== 'undefined') {
+        localStorage.setItem(SCHEME_KEY, value);
+    }
+
+    setCookie(SCHEME_COOKIE, value);
+    applyColorScheme(value);
 }
 
 export function themeState(): ThemeState {
     return {
         appearance,
+        scheme,
         resolvedAppearance: getResolvedAppearance,
         updateAppearance,
+        updateColorScheme,
     };
 }

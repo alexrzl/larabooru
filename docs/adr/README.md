@@ -29,6 +29,7 @@
 | [0019](0019-media-library-boundary.md) | Медиа: коллекции на `Post`; превью/сэмпл — конверсии пакета, кадры/видео — сервисы; путь только в `post_files.path`; кастомный `PathGenerator` | Стоп-вопрос перед Фазой 3 (открыт в ADR-0007) |
 | [0020](0020-post-visibility.md) | Видимость поста: `public` / `unlisted` / `private` (private — автор и стафф, остальным 404) | Требование при планировании Фазы 3 (медиа) |
 | [0021](0021-realtime-event-payloads.md) | Real-time: эталон — 13 событий таблицы раздела 6 + payload'ы `broadcastWith()`; `PostUploaded`/`PostProcessed` не создаются, на публичных каналах нет broadcast для `private`-постов | Стоп-вопрос перед Фазой 5 (расхождение ADR-0003 п. 5 с разделом 6) |
+| [0022](0022-themes-and-color-schemes.md) | Темы: `appearance` (день/ночь) + `data-theme` (7 палитр: Nord, Dracula, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine + базовая), cookie/localStorage, Blade без мигания | Новая фича (запрошено 2026-11-18) |
 
 ## Связанные документы
 

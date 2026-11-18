@@ -6,6 +6,7 @@
 
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
+    import ColorSchemeTabs from '@/components/ColorSchemeTabs.svelte';
     import InputError from '@/components/InputError.svelte';
     import { FormField } from '@/components/forms';
     import { NoteOverlay } from '@/components/notes';
@@ -172,6 +173,12 @@
             {@render body()}
         </div>
     </section>
+{/snippet}
+
+{#snippet schemes()}
+    <div class="w-full max-w-3xl">
+        <ColorSchemeTabs />
+    </div>
 {/snippet}
 
 {#snippet buttons()}
@@ -395,6 +402,7 @@
         </p>
     </header>
 
+    {@render demo('Цветовые схемы (ADR-0022) — применяются ко всему приложению', schemes)}
     {@render demo('6.1 Button — варианты, размеры, loading, disabled', buttons)}
     {@render demo('6.1 Badge — общие варианты и категории тегов', badges)}
     {@render demo('6.1 Input, Textarea, Select, Checkbox, Radio', fields)}

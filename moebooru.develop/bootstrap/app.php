@@ -29,7 +29,9 @@ return Application::configure(basePath: dirname(__DIR__))
         ['middleware' => ['web']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
+        // Cookie темы не шифруются: их читает Blade-шаблон для первичной отрисовки
+        // (`appearance` — день/ночь, `color_scheme` — палитра, ADR-0022).
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme']);
 
         // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5);
         // role/permission/role_or_permission — spatie/laravel-permission (с Laravel 11

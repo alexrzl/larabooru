@@ -58,6 +58,12 @@ return [
     'tags_remove' => 'Удалить тег :name',
     'tags_suggestions' => 'Подсказки тегов',
 
+    // Цветовые схемы (ADR-0022).
+    'color_scheme_title' => 'Цветовая схема',
+    'color_scheme_description' => 'Палитра интерфейса: у каждой схемы есть дневной и ночной вариант',
+    'color_scheme_default' => 'По умолчанию',
+    'color_scheme_aria' => 'Выбор цветовой схемы',
+
     'footer' => '© :year Moebooru',
 
 ];
