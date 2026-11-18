@@ -17,7 +17,7 @@
 | **Живая проверка (Docker-стек)** | стек поднят (7/7: postgres/redis healthy, app, nginx, horizon, reverb, vite); `/broadcasting/auth` гостю → 403, `GET /` → 200, `/app/{key}` через nginx отвечает как прямой порт; **сквозной смоук пройден**: `PostStatusChanged` → очередь → `queue:work` → WebSocket-подписчик получил `RECEIVED PostStatusChanged: {"post_ulid":"…","status":"active"}` |
 | **Найдено живой проверкой** | (1) **имя события**: без `broadcastAs()` Laravel отправляет FQCN `App\Events\PostStatusChanged`, клиент с коротким именем не получил бы ничего → добавлен трейт `BroadcastsAsShortName` + проверка в тестах; (2) в локальном `.env` не было `VITE_REVERB_*` — браузерный Echo не создавался; (3) `QUEUE_CONNECTION=database`, а Horizon в Docker работает только с Redis — для доставки нужен `queue:work` |
 | Проверки на конец дня | `php artisan test` — **260 passed** (1212 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **364 файла** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `54654db`, `c6c1a55`, `f1502f6`, `2b4df10`, `ec2db67` запушены; Фаза 5 (события, троттлинг, деплой) — текущим коммитом |
+| Git | `54654db`, `c6c1a55`, `f1502f6`, `2b4df10`, `ec2db67`, `db5d133` (Фаза 5) запушены; после них — только правки этой памятки, их надо закоммитить |
 
 **Ключевые файлы дня:** `resources/css/app.css` (16 блоков токенов схем), `resources/js/lib/theme.svelte.ts`, `resources/js/types/ui.ts`, `resources/js/components/ColorSchemeTabs.svelte`, `resources/js/pages/settings/Appearance.svelte`, `resources/js/pages/Dev/UiKit.svelte`, `app/Http/Middleware/HandleAppearance.php`, `resources/views/app.blade.php`, `bootstrap/app.php`, `tests/Feature/AppearanceThemeTest.php`, `docs/adr/0022-themes-and-color-schemes.md`, `lang/{ru,en}/common.php`.
 
@@ -115,9 +115,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–4 закрыты** (Фаза 4 «поиск и кэширование» — 2026-11-15): блоки 4.1–4.4 закрыты, включая отложенные API-эндпоинты поиска (2026-11-17) |
+| Фаза разработчика | **Фазы 0–5 закрыты** (Фаза 5 «Real-time» — 2026-11-18, выполнена по поручению человека): 13 событий, троттлинг, каналы, Reverb-деплой; из 5.4 остались 4 подписки на страницах (ждут AI-Фазу 7) |
 | AI-фаза           | **AI-Фаза 6 закрыта 2026-11-17** (6.1 UI-kit, 6.2 формы/таблицы, 6.3 доменные компоненты + страница приёмки `GET /dev/ui-kit`); следующая — **AI-Фаза 7 (Inertia-страницы CRUD)** |
-| Статус            | Docker-стек не запущен; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна тестовыми данными; поиск/счётчики/кэш работают, `/api/v1/posts/search` и `/api/v1/tags/autocomplete` отвечают, real-time-каналы зарегистрированы, темы: день/ночь + 7 цветовых схем (ADR-0022); проверки 2026-11-18 — 251 passed / PHPStan 0 / pint 346 файлов |
+| Статус            | **Docker-стек остановлен** 2026-11-18 (во время проверки Фазы 5 поднимался 7/7: postgres/redis healthy, nginx 8000, reverb 8080, vite 5173; Docker Desktop тоже остановлен) — при необходимости `make up`; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна; поиск/счётчики/кэш, API v1 поиска, real-time (каналы + 13 событий, живой смоук через Reverb пройден), темы: день/ночь + 7 схем (ADR-0022); проверки 2026-11-18 — 260 passed / PHPStan 0 / pint 364 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
@@ -306,14 +306,15 @@
 
 - [ ] **Dependabot PR:** обновление `github-actions` (CI зелёный) и npm-пакетов — мержить или закрыть?
 - [x] ~~**Стоп-вопрос перед Фазой 3** (медиа): граница `spatie/laravel-medialibrary` ↔ `post_files`~~ — **решено 2026-11-14: ADR-0019** (вариант A: коллекции на `Post`, превью/сэмпл — конверсии пакета, кадры/видео — сервисы, путь только в `post_files.path`, кастомный `PathGenerator`)
-- [ ] Docker-стек не запущен (ПК перезагружался) — поднять `cd moebooru.develop && make up`, когда понадобится стенд.
+- [x] ~~Docker-стек не запущен~~ — **поднимался 2026-11-18** (7/7, Docker Desktop / Engine 29.9.3) для живой проверки real-time и **остановлен** в конце дня (`make down` + `docker desktop stop`) — при необходимости `make up`.
 
 ## Следующие шаги
 
-1. **AI-Фаза 7 — Inertia-страницы (CRUD)** (`docs/ai-phase-07.md`): страницы постов (Index/Show), тегов, художников, комментариев, форума, пулов, заметок, DMail, профиля, админки. Она же разблокирует оставшиеся пункты real-time 5.4 — подписки на `post.{ulid}`, `forum.topic.{ulid}`, `user.{id}.jobs`, `moderation.queue`.
-2. **Фаза 5 разработчика** (`docs/dev-phase-05.md`) — осталась серверная часть: 13 broadcast-событий с `broadcastWith()`, троттлинг `PostScoreChanged`, `BROADCAST_CONNECTION=reverb`, nginx `/app/*`, TLS, Redis pub/sub; подписки на страницах — после AI-Фазы 7 (страниц пока нет).
-3. Решения к человеку: закоммитить и запушить батч C Фазы 6 (если не сделано автоматически); разобраться с `npm audit` (12 high); Dependabot PR; поднять Docker-стек (`cd moebooru.develop && make up`), если нужен стенд.
-   - Чтобы посмотреть приёмку фазы 6 вживую: `php artisan serve` (или Docker) → <http://localhost:8000/dev/ui-kit> — страница доступна только в `local`.
+1. **AI-Фаза 7 — Inertia-страницы (CRUD)** (`docs/ai-phase-07.md`): страницы постов (Index/Show), тегов, художников, комментариев, форума, пулов, заметок, DMail, профиля, админки. Она разблокирует оставшиеся 4 пункта real-time 5.4 (подписки на `post.{ulid}`, `forum.topic.{ulid}`, `user.{id}.jobs`, `moderation.queue`) и подключение `TagInput` в `pages/posts/Create.svelte`.
+2. **Фаза 6 разработчика — сложная бизнес-логика** (`docs/dev-phase-06.md`): Actions, откуда придут продюсеры 9 broadcast-событий (`CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned`); там же голосование, теги, заметки, модерация.
+3. Решения к человеку: `npm audit` (12 high); Dependabot PR; ручная приёмка Фазы 5 в браузере (две вкладки, DMail, очередь модерации) — после UI-событий Фазы 6 и страниц AI-Фазы 7; остановить Docker-стек (`make down`), если стенд больше не нужен.
+   - Приёмка AI-Фазы 6 вживую: <http://localhost:8000/dev/ui-kit> (стек уже поднят; страница только в `local`).
+   - Real-time в браузере требует воркера: `php artisan queue:work --queue=default` (в Docker Horizon работает только с Redis-очередью, а локально `QUEUE_CONNECTION=database`).
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
