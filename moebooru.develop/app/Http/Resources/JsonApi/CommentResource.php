@@ -33,6 +33,13 @@ final class CommentResource extends JsonApiResource
             'post_id' => $comment->post_id,
             'body' => $comment->body,
             'is_spam' => (bool) $comment->is_spam,
+            // Краткая подпись автора для Inertia-страницы (props `Posts/Show`).
+            // В API это дублирует relationship `user` (`?include=user`) — как `post_id`
+            // дублирует `post`; форма зафиксирована в docs/props-contract.md.
+            'author' => [
+                'id' => $comment->user?->id,
+                'name' => $comment->user?->name,
+            ],
             'ip_addr' => $this->when($isStaff, $comment->ip_addr),
             'created_at' => $comment->created_at?->toIso8601String(),
         ];

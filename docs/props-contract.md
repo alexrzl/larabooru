@@ -183,6 +183,40 @@ interface Props {
   };
 }
 ```
+
+#### `Posts/Edit` (добавлена AI-Фазой 7.3, 2026-11-19)
+
+```typescript
+interface Props {
+  post: PostDetailResource;   // без обёртки `data`
+  can: {
+    edit: boolean;
+    delete: boolean;
+    vote: boolean;
+    favorite: boolean;
+    flag: boolean;
+    comment: boolean;
+    add_note: boolean;
+  };
+}
+```
+
+#### `Posts/Favorites` (добавлена AI-Фазой 7.3, 2026-11-19)
+
+```typescript
+interface Props {
+  posts: {
+    data: PostResource[];
+    meta: { current_page: number; last_page: number; per_page: number; total: number };
+    links: { url: string | null; label: string; active: boolean }[];
+  };
+  can: { create_post: boolean };
+}
+```
+
+> **Форма пагинации (уточнение 2026-11-19).** Контракт `data` + `meta{current_page,last_page,per_page,total}` + `links[{url,label,active}]` отличается от стандартного ответа Laravel-ресурса (`links` — объект `{first,last,prev,next}`, массив ссылок — в `meta.links`). Форма собирается `App\Support\Inertia\PaginationProps::wrap()`; страницы рендерят ссылки через `ui/PaginationLinks.svelte` (курсорная `ui/Pagination.svelte` — для API v1, ADR-0009).
+>
+> **`CommentResource.author` (уточнение 2026-11-19).** Для Inertia-страниц ресурс отдаёт краткую подпись автора `author: {id, name}` — как `post_id` дублирует relationship `post`; в API полные данные автора по-прежнему через `?include=user`.
 ### 10.4. Правило изменения props
 
 При изменении props в контроллере разработчик **обязан**:

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Note;
+use App\Models\Post;
 use App\Rules\NoteGeometry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,12 @@ final class StoreNoteRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'post_id' => ['required', 'integer', Rule::exists('posts', 'id')],
+            // Со страницы поста id приходит маршрутом — тело его не дублирует.
+            'post_id' => [
+                $this->route('post') instanceof Post ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('posts', 'id'),
+            ],
             'type' => ['required', Rule::in($this->types())],
             'geometry' => ['required', 'array', new NoteGeometry((string) $this->input('type'))],
             'body' => ['nullable', 'string', 'max:2000'],

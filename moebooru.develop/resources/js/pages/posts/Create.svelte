@@ -9,6 +9,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import UploadZone from '@/components/posts/UploadZone.svelte';
+    import { TagInput } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
@@ -62,7 +63,8 @@
 
     <div class="grid gap-2">
         <Label for="tags">{$t('common.tags')}</Label>
-        <Input id="tags" bind:value={form.tags} placeholder="1girl cat_ears" />
+        <!-- Автодополнение через `/api/v1/tags/autocomplete` (AI-Фаза 6.3; хвост 4.4). -->
+        <TagInput id="tags" bind:value={form.tags} placeholder={$t('common.tags_placeholder')} />
         <InputError message={form.errors.tags} />
     </div>
 

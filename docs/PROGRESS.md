@@ -1,7 +1,23 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-18, конец дня.** Закрыты **Фазы 0–5 разработчика** (Фаза 5 «Real-time» — целиком, по поручению человека) и **AI-Фазы 1–6**; поверх — блок 4.4 «API поиска» и **темы/цветовые схемы (ADR-0022)**. Коммиты 2026-11-17: `edec73b`, `543193d`, `db9a47c`, `ab34036`, `27764e0`, `152ad17`; 2026-11-18: `54654db`, `c6c1a55`, `f1502f6`, `2b4df10`, `ec2db67` и текущий (Фаза 5).
+> Последнее обновление: **2026-11-19, конец дня.** Закрыты **Фазы 0–5 разработчика** и **AI-Фазы 1–6**; в работе **AI-Фаза 7** — батч A «Посты» закрыт. Остановились на: **AI-Фаза 7, батчи B–E** (теги/художники, сообщество, DMail/профиль/админка, адаптация auth-страниц).
+
+## Итог дня 2026-11-19 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| **AI-Фаза 7, батч A «Посты»** | **закрыт** вертикальным срезом: `pages/posts/{Index,Show,Edit,Favorites}.svelte` (props по контракту), `Create.svelte` переведён на `TagInput`; тонкие контроллеры `PostController` (index/show/edit/update/destroy/vote/flag) + `FavoriteController` + `CommentController` + `NoteController`, маршруты в `routes/web.php`, авторизация атрибутом `#[Authorize]` |
+| Новое в поддержку страниц | `app/Support/Inertia/PaginationProps.php` (форма `{data, meta, links[]}` строго по контракту), `ui/PaginationLinks.svelte`, `PostTagHistoryResource`, `Post::tagHistories()`, `PostDetailResource`/`CommentResource` отдаются через `resolve()` (Inertia иначе оборачивает в `data`) |
+| Заготовки Actions (Фаза 6) | `Posts/UpdatePostAction`, `Posts/VotePostAction`, `Moderation/FlagPostAction`, `Notes/SaveNoteAction`, `Comments/StoreCommentAction` + псевдокод `docs/pseudocode/{Posts/VotePostAction,Moderation/FlagPostAction,Notes/SaveNoteAction}.md` |
+| Real-time на странице поста | подписки `post.{ulid}`: `CommentPosted` (добавляет комментарий), `PostScoreChanged` (оценка), `NoteUpdated`/`PostStatusChanged` (частичный reload) — **закрывает 2 из 4 хвостов Фазы 5.4** |
+| Найдено и решено | Laravel-ресурс в Inertia оборачивается в `data` (он `Responsable`) → `resolve()`; форма пагинации Laravel (`links` — объект) не совпадает с контрактом → `PaginationProps`; `CommentResource` не отдавал автора → добавлен `author {id, name}`; `frames` — не связь `Post` (кадры читает `MediaUrl`) |
+| Проверки на конец дня | `php artisan test` — **267 passed** (1338 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **375 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | `db5d133`, `a97dd9a` (Фаза 5) запушены; батч A Фазы 7 — текущим коммитом |
+
+**Ключевые файлы дня:** `moebooru.develop/resources/js/pages/posts/{Index,Show,Edit,Favorites,Create}.svelte`, `resources/js/components/comments/*`, `resources/js/components/ui/pagination-links/*`, `resources/js/types/comment.ts`, `app/Http/Controllers/{Post,Favorite,Comment,Note}Controller.php`, `app/Support/Inertia/PaginationProps.php`, `app/Http/Resources/JsonApi/PostTagHistoryResource.php`, `app/Actions/**` (5 заготовок), `routes/web.php`, `tests/Feature/Pages/PostPagesTest.php` (7), `docs/props-contract.md`, `docs/pseudocode/*`.
+
+**Открытые вопросы батча A:** 404 vs 403 для `private`-постов (ADR-0020 против `PostPolicy::view()`), редирект после загрузки (`home` против `posts.show`), выбор `ui/Pagination` (курсорная) vs `ui/PaginationLinks` (страничная) — зафиксировано в `docs/ai-phase-07.md`.
 
 ## Итог дня 2026-11-18 (коротко)
 
@@ -116,7 +132,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–5 закрыты** (Фаза 5 «Real-time» — 2026-11-18, выполнена по поручению человека): 13 событий, троттлинг, каналы, Reverb-деплой; из 5.4 остались 4 подписки на страницах (ждут AI-Фазу 7) |
-| AI-фаза           | **AI-Фаза 6 закрыта 2026-11-17** (6.1 UI-kit, 6.2 формы/таблицы, 6.3 доменные компоненты + страница приёмки `GET /dev/ui-kit`); следующая — **AI-Фаза 7 (Inertia-страницы CRUD)** |
+| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — в работе: батч A «Посты» закрыт 2026-11-19**; остались батчи B–E (теги/художники, комментарии/форум/пулы/заметки, DMail/профиль/админка, адаптация auth-страниц) |
 | Статус            | **Docker-стек остановлен** 2026-11-18 (во время проверки Фазы 5 поднимался 7/7: postgres/redis healthy, nginx 8000, reverb 8080, vite 5173; Docker Desktop тоже остановлен) — при необходимости `make up`; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна; поиск/счётчики/кэш, API v1 поиска, real-time (каналы + 13 событий, живой смоук через Reverb пройден), темы: день/ночь + 7 схем (ADR-0022); проверки 2026-11-18 — 260 passed / PHPStan 0 / pint 364 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -194,10 +210,9 @@
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 7 «Inertia-страницы (CRUD)» | страниц нет: `resources/js/pages/posts/{Index,Show}.svelte`, `pages/tags/Show.svelte`, `pages/forum/{Index,Show}.svelte`, `pages/pools/*`, `pages/admin/flagged/Index.svelte` и остальные из `docs/ai-phase-07.md` | AI |
-| Real-time 5.4, подписки на страницах | страниц нет: `pages/posts/Show.svelte`, `pages/forum/Show.svelte`, админка; каналы, 13 событий и композаблы (`useEcho`/`usePresence`) готовы — встраивать некуда | AI (после Фазы 7) |
-| Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6; `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
-| `TagInput` в форме загрузки | `pages/posts/Create.svelte` всё ещё использует обычный `Input` для тегов, хотя `components/tags/TagInput.svelte` готов | AI (Фаза 7) |
+| AI-Фаза 7 (батчи B–E) | страниц нет: `pages/tags/{Index,Show,Edit,Aliases,Implications}.svelte`, `pages/artists/{Index,Show,Edit}.svelte`, `pages/comments/Index.svelte`, `pages/forum/*`, `pages/pools/*`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`, `pages/dmails/*`, `pages/profile/*`, `pages/admin/**`; контроллеры и маршруты — по тому же вертикальному срезу | AI |
+| Real-time 5.4, остаток | закрыты 2 из 4: подписки на `post.{ulid}` (страница поста). Остались `forum.topic.{ulid}` (`pages/forum/Show.svelte`), `moderation.queue` (`pages/admin/flagged/Index.svelte`), `user.{id}.jobs` (админка/загрузка) | AI (батчи C/D) |
+| Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
 | Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
 
 **AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — ✅ закрыта 2026-11-16 (батчи A и B).** Коммиты: `6ffbbcc` (батч A), `e64579f` (батч B).
@@ -310,11 +325,9 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 7 — Inertia-страницы (CRUD)** (`docs/ai-phase-07.md`): страницы постов (Index/Show), тегов, художников, комментариев, форума, пулов, заметок, DMail, профиля, админки. Она разблокирует оставшиеся 4 пункта real-time 5.4 (подписки на `post.{ulid}`, `forum.topic.{ulid}`, `user.{id}.jobs`, `moderation.queue`) и подключение `TagInput` в `pages/posts/Create.svelte`.
-2. **Фаза 6 разработчика — сложная бизнес-логика** (`docs/dev-phase-06.md`): Actions, откуда придут продюсеры 9 broadcast-событий (`CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned`); там же голосование, теги, заметки, модерация.
-3. Решения к человеку: `npm audit` (12 high); Dependabot PR; ручная приёмка Фазы 5 в браузере (две вкладки, DMail, очередь модерации) — после UI-событий Фазы 6 и страниц AI-Фазы 7; остановить Docker-стек (`make down`), если стенд больше не нужен.
-   - Приёмка AI-Фазы 6 вживую: <http://localhost:8000/dev/ui-kit> (стек уже поднят; страница только в `local`).
-   - Real-time в браузере требует воркера: `php artisan queue:work --queue=default` (в Docker Horizon работает только с Redis-очередью, а локально `QUEUE_CONNECTION=database`).
+1. **AI-Фаза 7, батч B — теги и художники** (`pages/tags/*`, `pages/artists/*` + контроллеры/маршруты/тесты; `Tags/Index` — строго по контракту), затем **батч C** (комментарии/форум/пулы/заметки + подписки `forum.topic.{ulid}` и `moderation.queue`), **батч D** (DMail/профиль/админка), **батч E** (адаптация auth-страниц starter kit).
+2. **Решения к человеку по батчу A:** 404 vs 403 для `private`-постов (ADR-0020 против `PostPolicy::view()`, нужен `Response::denyAsNotFound()`); менять ли редирект после загрузки на `posts.show` (правка 6 медиа-тестов); `npm audit` (12 high); Dependabot PR.
+3. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions (тогда заработают формы голосования/жалобы/комментариев/заметок и оживут продюсеры событий).
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |

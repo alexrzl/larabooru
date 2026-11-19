@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Comment;
+use App\Models\Post;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -22,7 +23,12 @@ final class StoreCommentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'post_id' => ['required', 'integer', Rule::exists('posts', 'id')],
+            // Со страницы поста id приходит маршрутом — тело его не дублирует.
+            'post_id' => [
+                $this->route('post') instanceof Post ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('posts', 'id'),
+            ],
             'body' => ['required', 'string', 'min:1', 'max:5000'],
         ];
     }

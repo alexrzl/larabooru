@@ -7,6 +7,12 @@
 
 > Без сложной логики. Real-time, drag&drop, интерактив — в `TZ_DEVELOPER.md`.
 > Все страницы — `resources/js/pages/{Module}/{Page}.svelte` с `lang="ts"`.
+>
+> **Статус 2026-11-19: батч A «Посты» закрыт.** Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по постам закрываются здесь же.
+>
+> **Сверх чек-листа в батче A:** `app/Support/Inertia/PaginationProps.php` (форма `{data, meta, links[]}` строго по контракту — Laravel отдаёт её иначе), `ui/PaginationLinks.svelte` (страничная пагинация для Inertia; курсорная `ui/Pagination` осталась для API/ADR-0009), заготовки Actions `Posts/UpdatePostAction`, `Posts/VotePostAction`, `Moderation/FlagPostAction`, `Notes/SaveNoteAction`, `Comments/StoreCommentAction` (+ псевдокод для трёх из них), `PostTagHistoryResource`, связь `Post::tagHistories()`, real-time-подписки на `post.{ulid}` в `Show.svelte` (закрывает 2 из 4 хвостов Фазы 5.4), `TagInput` в `Create.svelte` (хвост блока 4.4).
+>
+> **Открытые вопросы батча A:** (1) ADR-0020 требует 404 для `private`-постов посторонним, а `PostPolicy::view()` даёт 403 — нужен `Response::denyAsNotFound()` в политике (зона разработчика); (2) после загрузки поста редирект идёт на `home` (как в тестах Фазы 3), хотя страница поста уже есть — смена редиректа = правка 6 медиа-тестов, отдельное решение; (3) `CommentResource` получил атрибут `author {id, name}` (для Inertia; в API дублирует relationship `user`).
 
 ### 7.1. Аутентификация (уже есть в starter kit — адаптировать)
 - [ ] `pages/auth/Login.svelte`, `Register.svelte`, `ForgotPassword.svelte`, `ResetPassword.svelte`, `VerifyEmail.svelte`
@@ -14,12 +20,12 @@
 ### 7.2. Профиль
 - [ ] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte`
 
-### 7.3. Посты
-- [ ] `pages/posts/Index.svelte` (сетка + фильтры + пагинация)
-- [ ] `pages/posts/Show.svelte` (пост + теги + комментарии + заметки + видео)
-- [ ] `pages/posts/Create.svelte` (базовая форма без drag&drop)
-- [ ] `pages/posts/Edit.svelte`
-- [ ] `pages/posts/Favorites.svelte`
+### 7.3. Посты ✅ (2026-11-19, кроме Create из 3.4 — уже была)
+- [x] `pages/posts/Index.svelte` (сетка + фильтры + пагинация) — `PostGrid`, `TagInput` в GET-фильтрах, `PaginationLinks`, связанные теги
+- [x] `pages/posts/Show.svelte` (пост + теги + комментарии + заметки + видео) — медиа (`<video>` с постером / `<img>`), `NoteOverlay`, `CommentList` + `CommentForm`, голос/избранное/жалоба (заготовки Actions), real-time по каналу `post.{ulid}`
+- [x] `pages/posts/Create.svelte` (базовая форма без drag&drop) — была с Фазы 3; теги переведены на `TagInput` (автодополнение)
+- [x] `pages/posts/Edit.svelte` — форма (теги/источник/рейтинг/видимость) + удаление, `PATCH /posts/{ulid}`
+- [x] `pages/posts/Favorites.svelte` — своё избранное, пагинация, пустое состояние
 
 ### 7.4. Теги
 - [ ] `pages/tags/Index.svelte`, `Show.svelte`, `Edit.svelte`, `Aliases.svelte`, `Implications.svelte`
@@ -29,7 +35,7 @@
 
 ### 7.6. Комментарии
 - [ ] `pages/comments/Index.svelte` (модерация)
-- [ ] `comments/CommentList.svelte`, `comments/CommentForm.svelte`
+- [x] `comments/CommentList.svelte`, `comments/CommentForm.svelte` — созданы в батче A (нужны странице поста)
 
 ### 7.7. Форум
 - [ ] `pages/forum/Index.svelte`, `Show.svelte`, `Create.svelte`, `Edit.svelte`

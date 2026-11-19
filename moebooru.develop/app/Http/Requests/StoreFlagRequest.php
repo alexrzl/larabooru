@@ -15,9 +15,14 @@ final class StoreFlagRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        $postId = $this->input('post_id');
+        // Веб-форма передаёт пост маршрутом (`/posts/{post:ulid}/flag`),
+        // API — телом запроса (`post_id`).
+        $post = $this->route('post');
 
-        $post = is_numeric($postId) ? Post::query()->find((int) $postId) : null;
+        if (! $post instanceof Post) {
+            $postId = $this->input('post_id');
+            $post = is_numeric($postId) ? Post::query()->find((int) $postId) : null;
+        }
 
         return $post instanceof Post && ($this->user()?->can('flag', $post) ?? false);
     }
@@ -28,7 +33,12 @@ final class StoreFlagRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'post_id' => ['required', 'integer', Rule::exists('posts', 'id')],
+            // Со страницы поста id приходит маршрутом — тело его не дублирует.
+            'post_id' => [
+                $this->route('post') instanceof Post ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('posts', 'id'),
+            ],
             'reason' => ['required', 'string', 'min:3', 'max:1000'],
         ];
     }

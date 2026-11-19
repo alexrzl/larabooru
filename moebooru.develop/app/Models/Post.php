@@ -141,6 +141,12 @@ class Post extends Model implements HasMedia
         return $this->hasMany(Note::class);
     }
 
+    /** @return HasMany<PostTagHistory, $this> */
+    public function tagHistories(): HasMany
+    {
+        return $this->hasMany(PostTagHistory::class)->latest('created_at');
+    }
+
     /** @return BelongsToMany<Pool, $this, PoolPost, 'pivot'> */
     public function pools(): BelongsToMany
     {
