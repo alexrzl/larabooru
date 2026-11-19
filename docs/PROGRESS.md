@@ -15,7 +15,8 @@
 | **AI-Фаза 7, батч B «Теги и художники»** | **закрыт** (2026-11-19): `pages/tags/{Index,Show,Edit,Aliases,Implications}.svelte` (`Tags/Index` строго по контракту), `pages/artists/{Index,Show,Edit}.svelte`; контроллеры `TagController`, `TagAliasController`, `TagImplicationController`, `ArtistController` + маршруты (статические `tags/aliases`/`tags/implications` объявлены до `tags/{tag:slug}`); заготовки `RenameTagAction`/`ApproveTagAliasAction`/`ApproveTagImplicationAction`/`UpdateArtistAction` + псевдокод `docs/pseudocode/Tags/*`; `TagImplicationResource` получил `predicate_name`/`consequent_name`; тесты `TagArtistPagesTest` (8) |
 | **AI-Фаза 7, батч C «Сообщество»** | **закрыт** (2026-11-19): `pages/forum/{Index,Show,Create,Edit}.svelte` (+ real-time `forum.topic.{ulid}`), `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/comments/Index.svelte` (модерация), `pages/notes/Index.svelte` + `notes/NoteEditor.svelte` (встроен в страницу поста); контроллеры `ForumTopicController`, `ForumPostController`, `PoolController`, `PoolPostController` + расширены `CommentController`/`NoteController`; `UpdateForumTopicRequest` (новый: тема создаётся с первым сообщением); `creator_name` в `ForumTopic/ForumPost/PoolResource`; у `Pool` добавлен псевдоним `creator()` (в ресурсе объявлялся relationship, которого не было); тесты `CommunityPagesTest` (8) |
 | Проверки на конец дня | `php artisan test` — **283 passed** (1667 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **390 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `db5d133`, `a97dd9a` (Фаза 5), `a435641` (батч A), `3c47b6b` (батч B) запушены; батч C — текущим коммитом |
+| **Конец сессии 2026-11-19** | дерево чистое, `main` = `origin/main` (`6d4cb70`), всё запушено; Docker-стек поднят (7/7), контейнерная БД засеяна с медиа (+ 5 демо-художников и демо-тема форума созданы разовыми скриптами из `storage/app`, файлы удалены); права медиа поправлены вручную (`chown` на `storage/app/media`) — **до следующего сида**; сессия прервана в конце батча C, следующий блок — батч D |
+| Git | `a435641` (батч A), `3c47b6b` (батч B), `6d4cb70` (батч C) запушены; эта правка памятки — отдельным коммитом |
 
 **Ключевые файлы дня:** `moebooru.develop/resources/js/pages/posts/{Index,Show,Edit,Favorites,Create}.svelte`, `resources/js/components/comments/*`, `resources/js/components/ui/pagination-links/*`, `resources/js/types/comment.ts`, `app/Http/Controllers/{Post,Favorite,Comment,Note}Controller.php`, `app/Support/Inertia/PaginationProps.php`, `app/Http/Resources/JsonApi/PostTagHistoryResource.php`, `app/Actions/**` (5 заготовок), `routes/web.php`, `tests/Feature/Pages/PostPagesTest.php` (7), `docs/props-contract.md`, `docs/pseudocode/*`.
 
@@ -362,6 +363,10 @@
 3. ~~**Русский полнотекст:** словарь `russian` в `update_post_search_vector()`~~ — **решено 2026-11-15 на Фазе 4:** `simple` для тегов и латиницы (`tags_string`, `source`, `tags.name`), `russian` для русских текстов (комментарии, форум, пулы, заметки) — см. `docs/dev-phase-04.md` 4.1.
 4. **Версия PostgreSQL:** локально 18.6, в `docker-compose.yml` — `postgres:16` (по ТЗ). Оставляем так или выравниваем?
 5. **`npm audit`: 12 high severity** после установки `laravel-echo`/`pusher-js` (2026-11-17) — разбираться сейчас (и как) или отложить?
+6. **404 или 403 для `private`-постов** (батч A): ADR-0020 требует 404 для посторонних, `PostPolicy::view()` даёт 403. Нужен `Response::denyAsNotFound()` в политике — правка политики = зона разработчика. Оставляем 403 или правим?
+7. **Редирект после загрузки поста** (батч A): сейчас `home` (так фиксируют 6 медиа-тестов Фазы 3), хотя страница поста уже есть. Меняем на `posts.show` (правка 6 тестов) или оставляем?
+8. **Права медиа в Docker** (2026-11-19): диск `media` пишет файлы `0600`/каталоги `0700` от root, php-fpm работает от `www-data` → 404 на картинки. Обход — `chown -R www-data:www-data storage/app/media`. Постоянное решение — `permissions => ['file' => 0644, 'dir' => 0755]` в `config/filesystems.php` или Horizon от `www-data`; это медиа-конфиг, зона разработчика.
+9. **Сидер с медиа бывает нестабилен:** `SEED_TEST_DATA=true SEED_WITH_MEDIA=true php artisan migrate:fresh --seed` упал в `seedPosts` (factory), повторный запуск без `--seed` прошёл. Причину не искал (dev-сидер, повторный запуск решает).
 
 ## Как продолжить
 
@@ -370,7 +375,7 @@
 Скопировать в новую сессию:
 
 ```text
-Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-06.md.
+Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-07.md.
 Продолжай с раздела «Следующие шаги». Сначала покажи план.
 ```
 
