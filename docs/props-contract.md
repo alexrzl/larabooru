@@ -217,6 +217,66 @@ interface Props {
 > **Форма пагинации (уточнение 2026-11-19).** Контракт `data` + `meta{current_page,last_page,per_page,total}` + `links[{url,label,active}]` отличается от стандартного ответа Laravel-ресурса (`links` — объект `{first,last,prev,next}`, массив ссылок — в `meta.links`). Форма собирается `App\Support\Inertia\PaginationProps::wrap()`; страницы рендерят ссылки через `ui/PaginationLinks.svelte` (курсорная `ui/Pagination.svelte` — для API v1, ADR-0009).
 >
 > **`CommentResource.author` (уточнение 2026-11-19).** Для Inertia-страниц ресурс отдаёт краткую подпись автора `author: {id, name}` — как `post_id` дублирует relationship `post`; в API полные данные автора по-прежнему через `?include=user`.
+#### `Tags/Show`, `Tags/Edit`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
+
+```typescript
+interface TagsShowProps {
+  tag: TagResource;
+  posts: PostResource[];                    // до 24 последних по тегу
+  aliases: TagAliasResource[];              // алиасы, чья цель — этот тег
+  implications: TagImplicationResource[];   // где тег — predicate или consequent
+  relatedTags: TagResource[];
+  can: { edit: boolean; manage_tags: boolean };
+}
+
+interface TagsEditProps {
+  tag: TagResource;
+  categories: { value: string; label: string }[];
+  can: { edit: boolean };
+}
+
+interface TagsAliasesProps {
+  aliases: { data: TagAliasResource[]; meta: PaginationMeta; links: PaginationLinks };
+  tagOptions: { id: number; name: string }[];  // топ-200 по числу постов (справочник формы)
+  can: { create: boolean; approve: boolean };
+}
+
+interface TagsImplicationsProps {
+  implications: { data: TagImplicationResource[]; meta: PaginationMeta; links: PaginationLinks };
+  tagOptions: { id: number; name: string }[];
+  can: { create: boolean; approve: boolean };
+}
+```
+
+> `TagAliasResource`: `id, name, alias_id, alias_name, is_pending, reason, created_at`.
+> `TagImplicationResource` + **`predicate_name` / `consequent_name`** (уточнение 2026-11-19, по образцу `alias_name`): в API полные данные — через relationships `predicate`/`consequent`.
+> Страницы алиасов/импликаций доступны любому авторизованному (предложить может каждый), `can.approve` — по праву `tags.alias.approve` / `tags.implication.approve`.
+
+#### `Artists/Index`, `Artists/Show`, `Artists/Edit` (добавлены AI-Фазой 7.5, 2026-11-19)
+
+```typescript
+interface ArtistsIndexProps {
+  artists: { data: ArtistResource[]; meta: PaginationMeta; links: PaginationLinks };
+  filters: { search: string };
+  can: { create: boolean };
+}
+
+interface ArtistsShowProps {
+  artist: ArtistResource;      // ulid, name, alias_name, group_name, created_at
+  urls: ArtistUrlResource[];   // id, artist_id, url, normalized_url
+  posts: PostResource[];       // до 24 последних по одноимённому тегу категории artist
+  can: { edit: boolean };
+}
+
+interface ArtistsEditProps {
+  artist: ArtistResource;
+  urls: ArtistUrlResource[];
+  can: { edit: boolean };
+}
+```
+
+> Связь «художник → посты» в этой модели идёт через **тег с тем же именем** (категория `artist`): `artists` хранит реестр и ссылки, `posts` связаны с тегами. Форма правки меняет `name` и список `urls`; редактирование `alias_id`/`group_id` и слияние — отдельный шаг Фазы 6 (`MergeArtistsAction`).
+
 ### 10.4. Правило изменения props
 
 При изменении props в контроллере разработчик **обязан**:

@@ -27,11 +27,13 @@
 - [x] `pages/posts/Edit.svelte` — форма (теги/источник/рейтинг/видимость) + удаление, `PATCH /posts/{ulid}`
 - [x] `pages/posts/Favorites.svelte` — своё избранное, пагинация, пустое состояние
 
-### 7.4. Теги
-- [ ] `pages/tags/Index.svelte`, `Show.svelte`, `Edit.svelte`, `Aliases.svelte`, `Implications.svelte`
+### 7.4. Теги ✅ (2026-11-19)
+- [x] `pages/tags/Index.svelte`, `Show.svelte`, `Edit.svelte`, `Aliases.svelte`, `Implications.svelte` — `Tags/Index` строго по контракту (поиск/категория/сортировка), страница тега с постами/алиасами/импликациями, правка (переименование), модерация алиасов и импликаций
+- Заготовки Actions: `Tags/RenameTagAction`, `Tags/ApproveTagAliasAction`, `Tags/ApproveTagImplicationAction` + псевдокод `docs/pseudocode/Tags/*` (переименование с правкой `posts.tags_array`, слияние с защитой от циклов, импликации чанками)
 
-### 7.5. Художники
-- [ ] `pages/artists/Index.svelte`, `Show.svelte`, `Edit.svelte`
+### 7.5. Художники ✅ (2026-11-19)
+- [x] `pages/artists/Index.svelte`, `Show.svelte`, `Edit.svelte` — список с поиском, карточка со ссылками и постами по одноимённому тегу, правка имени/ссылок
+- Заготовка Action: `Artists/UpdateArtistAction`; слияние художников (`MergeArtistsAction` + псевдокод) — Фаза 8/6
 
 ### 7.6. Комментарии
 - [ ] `pages/comments/Index.svelte` (модерация)

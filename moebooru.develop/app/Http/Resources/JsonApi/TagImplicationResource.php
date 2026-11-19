@@ -27,6 +27,10 @@ final class TagImplicationResource extends JsonApiResource
             'id' => $implication->id,
             'predicate_id' => $implication->predicate_id,
             'consequent_id' => $implication->consequent_id,
+            // Краткие подписи тегов для Inertia-страницы (props `Tags/Implications`);
+            // в API полные данные — через relationships `predicate`/`consequent`.
+            'predicate_name' => $implication->relationLoaded('predicate') ? $implication->predicate?->name : null,
+            'consequent_name' => $implication->relationLoaded('consequent') ? $implication->consequent?->name : null,
             'is_pending' => (bool) $implication->is_pending,
             'reason' => $implication->reason,
             'created_at' => $implication->created_at?->toIso8601String(),

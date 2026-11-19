@@ -1,0 +1,90 @@
+<script lang="ts">
+    import { Link } from '@inertiajs/svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import { PostGrid } from '@/components/posts';
+    import { Button } from '@/components/ui/button';
+    import { t } from '@/stores/locale';
+    import type { PostCardData } from '@/types/post';
+
+    type ArtistRow = {
+        ulid: string;
+        name: string;
+        alias_name: string | null;
+        group_name: string | null;
+        created_at: string | null;
+    };
+
+    type UrlRow = {
+        id: number;
+        artist_id: number;
+        url: string;
+        normalized_url: string | null;
+    };
+
+    /** Props — `Artists/Show` (docs/props-contract.md; добавлена в AI-Фазе 7.5). */
+    interface Props {
+        artist: ArtistRow;
+        urls: UrlRow[];
+        posts: PostCardData[];
+        can: { edit: boolean };
+    }
+
+    let { artist, urls, posts, can }: Props = $props();
+</script>
+
+<AppHead title={artist.name} />
+
+<div class="flex flex-col gap-5" data-page="artists-show">
+    <header class="flex flex-wrap items-center justify-between gap-3">
+        <div class="grid gap-1">
+            <h1 class="text-lg font-semibold">{artist.name}</h1>
+            <p class="text-muted-foreground text-sm">
+                {#if artist.alias_name}
+                    {$t('common.artist_alias_of')}: {artist.alias_name}
+                {/if}
+                {#if artist.group_name}
+                    {$t('common.artist_group')}: {artist.group_name}
+                {/if}
+            </p>
+        </div>
+
+        {#if can.edit}
+            <Button variant="outline" size="sm" asChild>
+                {#snippet children(buttonProps)}
+                    <Link href={`/artists/${artist.ulid}/edit`} {...buttonProps}>
+                        {$t('common.edit')}
+                    </Link>
+                {/snippet}
+            </Button>
+        {/if}
+    </header>
+
+    {#if urls.length > 0}
+        <section class="grid gap-1">
+            <h2 class="text-sm font-semibold">{$t('common.artist_urls')}</h2>
+            <ul class="grid gap-1 text-sm">
+                {#each urls as url (url.id)}
+                    <li>
+                        <a
+                            class="underline-offset-2 hover:underline"
+                            href={url.url}
+                            rel="noreferrer noopener"
+                            target="_blank"
+                        >
+                            {url.url}
+                        </a>
+                    </li>
+                {/each}
+            </ul>
+        </section>
+    {/if}
+
+    <section class="grid gap-2">
+        <h2 class="text-sm font-semibold">{$t('common.posts')}</h2>
+        <PostGrid
+            posts={posts}
+            emptyTitle={$t('common.posts_empty')}
+            emptyDescription={$t('common.posts_empty_hint')}
+        />
+    </section>
+</div>

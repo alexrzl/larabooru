@@ -1,7 +1,7 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-19, конец дня.** Закрыты **Фазы 0–5 разработчика** и **AI-Фазы 1–6**; в работе **AI-Фаза 7** — батч A «Посты» закрыт. Остановились на: **AI-Фаза 7, батчи B–E** (теги/художники, сообщество, DMail/профиль/админка, адаптация auth-страниц).
+> Последнее обновление: **2026-11-19, конец дня.** Закрыты **Фазы 0–5 разработчика** и **AI-Фазы 1–6**; в работе **AI-Фаза 7** — батчи A «Посты» и B «Теги и художники» закрыты. Остановились на: **AI-Фаза 7, батчи C–E** (сообщество, DMail/профиль/админка, адаптация auth-страниц).
 
 ## Итог дня 2026-11-19 (коротко)
 
@@ -12,8 +12,9 @@
 | Заготовки Actions (Фаза 6) | `Posts/UpdatePostAction`, `Posts/VotePostAction`, `Moderation/FlagPostAction`, `Notes/SaveNoteAction`, `Comments/StoreCommentAction` + псевдокод `docs/pseudocode/{Posts/VotePostAction,Moderation/FlagPostAction,Notes/SaveNoteAction}.md` |
 | Real-time на странице поста | подписки `post.{ulid}`: `CommentPosted` (добавляет комментарий), `PostScoreChanged` (оценка), `NoteUpdated`/`PostStatusChanged` (частичный reload) — **закрывает 2 из 4 хвостов Фазы 5.4** |
 | Найдено и решено | Laravel-ресурс в Inertia оборачивается в `data` (он `Responsable`) → `resolve()`; форма пагинации Laravel (`links` — объект) не совпадает с контрактом → `PaginationProps`; `CommentResource` не отдавал автора → добавлен `author {id, name}`; `frames` — не связь `Post` (кадры читает `MediaUrl`) |
-| Проверки на конец дня | `php artisan test` — **267 passed** (1338 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **375 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `db5d133`, `a97dd9a` (Фаза 5) запушены; батч A Фазы 7 — текущим коммитом |
+| **AI-Фаза 7, батч B «Теги и художники»** | **закрыт** (2026-11-19): `pages/tags/{Index,Show,Edit,Aliases,Implications}.svelte` (`Tags/Index` строго по контракту), `pages/artists/{Index,Show,Edit}.svelte`; контроллеры `TagController`, `TagAliasController`, `TagImplicationController`, `ArtistController` + маршруты (статические `tags/aliases`/`tags/implications` объявлены до `tags/{tag:slug}`); заготовки `RenameTagAction`/`ApproveTagAliasAction`/`ApproveTagImplicationAction`/`UpdateArtistAction` + псевдокод `docs/pseudocode/Tags/*`; `TagImplicationResource` получил `predicate_name`/`consequent_name`; тесты `TagArtistPagesTest` (8) |
+| Проверки на конец дня | `php artisan test` — **275 passed** (1549 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **384 файла** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | `db5d133`, `a97dd9a` (Фаза 5), `a435641` (батч A) запушены; батч B — текущим коммитом |
 
 **Ключевые файлы дня:** `moebooru.develop/resources/js/pages/posts/{Index,Show,Edit,Favorites,Create}.svelte`, `resources/js/components/comments/*`, `resources/js/components/ui/pagination-links/*`, `resources/js/types/comment.ts`, `app/Http/Controllers/{Post,Favorite,Comment,Note}Controller.php`, `app/Support/Inertia/PaginationProps.php`, `app/Http/Resources/JsonApi/PostTagHistoryResource.php`, `app/Actions/**` (5 заготовок), `routes/web.php`, `tests/Feature/Pages/PostPagesTest.php` (7), `docs/props-contract.md`, `docs/pseudocode/*`.
 
@@ -132,7 +133,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–5 закрыты** (Фаза 5 «Real-time» — 2026-11-18, выполнена по поручению человека): 13 событий, троттлинг, каналы, Reverb-деплой; из 5.4 остались 4 подписки на страницах (ждут AI-Фазу 7) |
-| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — в работе: батч A «Посты» закрыт 2026-11-19**; остались батчи B–E (теги/художники, комментарии/форум/пулы/заметки, DMail/профиль/админка, адаптация auth-страниц) |
+| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — в работе: батчи A «Посты» и B «Теги и художники» закрыты 2026-11-19**; остались батчи C–E (комментарии/форум/пулы/заметки, DMail/профиль/админка, адаптация auth-страниц) |
 | Статус            | **Docker-стек остановлен** 2026-11-18 (во время проверки Фазы 5 поднимался 7/7: postgres/redis healthy, nginx 8000, reverb 8080, vite 5173; Docker Desktop тоже остановлен) — при необходимости `make up`; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна; поиск/счётчики/кэш, API v1 поиска, real-time (каналы + 13 событий, живой смоук через Reverb пройден), темы: день/ночь + 7 схем (ADR-0022); проверки 2026-11-18 — 260 passed / PHPStan 0 / pint 364 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -210,8 +211,8 @@
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 7 (батчи B–E) | страниц нет: `pages/tags/{Index,Show,Edit,Aliases,Implications}.svelte`, `pages/artists/{Index,Show,Edit}.svelte`, `pages/comments/Index.svelte`, `pages/forum/*`, `pages/pools/*`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`, `pages/dmails/*`, `pages/profile/*`, `pages/admin/**`; контроллеры и маршруты — по тому же вертикальному срезу | AI |
-| Real-time 5.4, остаток | закрыты 2 из 4: подписки на `post.{ulid}` (страница поста). Остались `forum.topic.{ulid}` (`pages/forum/Show.svelte`), `moderation.queue` (`pages/admin/flagged/Index.svelte`), `user.{id}.jobs` (админка/загрузка) | AI (батчи C/D) |
+| AI-Фаза 7 (батчи C–E) | страниц нет: `pages/comments/Index.svelte`, `pages/forum/{Index,Show,Create,Edit}.svelte`, `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`, `pages/dmails/{Index,Show,Create}.svelte`, `pages/profile/{Show,Edit,Blacklist,Subscriptions}.svelte`, `pages/admin/**` (users, bans, ip-bans, flagged, jobs, analytics, settings); контроллеры/маршруты — по тому же вертикальному срезу | AI |
+| Real-time 5.4, остаток | закрыты 2 из 4: подписки на `post.{ulid}` (страница поста). Остались `forum.topic.{ulid}` (`pages/forum/Show.svelte`), `moderation.queue` (`pages/admin/flagged/Index.svelte`), `user.{id}.jobs` (админка/загрузка) — батчи C/D | AI (батч C/D) |
 | Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
 | Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
 
@@ -325,7 +326,7 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 7, батч B — теги и художники** (`pages/tags/*`, `pages/artists/*` + контроллеры/маршруты/тесты; `Tags/Index` — строго по контракту), затем **батч C** (комментарии/форум/пулы/заметки + подписки `forum.topic.{ulid}` и `moderation.queue`), **батч D** (DMail/профиль/админка), **батч E** (адаптация auth-страниц starter kit).
+1. **AI-Фаза 7, батч C — сообщество** (`pages/comments/Index.svelte`, `pages/forum/{Index,Show,Create,Edit}.svelte`, `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`) + подписки real-time `forum.topic.{ulid}` и `moderation.queue`; затем **батч D** (DMail/профиль/админка) и **батч E** (адаптация auth-страниц starter kit).
 2. **Решения к человеку по батчу A:** 404 vs 403 для `private`-постов (ADR-0020 против `PostPolicy::view()`, нужен `Response::denyAsNotFound()`); менять ли редирект после загрузки на `posts.show` (правка 6 медиа-тестов); `npm audit` (12 high); Dependabot PR.
 3. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions (тогда заработают формы голосования/жалобы/комментариев/заметок и оживут продюсеры событий).
 ## Принятые решения (не менять без ADR)
@@ -382,7 +383,10 @@
 - `git`/`gh` не видны в PATH процессов DSH — использовать полные пути или обновлять `$env:Path` из Machine + User.
 - **`npm run build`, `npm install`, `pint`, `composer` требуют расширенного доступа** (пишут временные файлы вне рабочей папки) — в песочнице падают с ошибкой temp-файла. То же касается 10 Media-тестов: они пишут в `sys_get_temp_dir()`, а в режиме `workspace-write` временный каталог DSH не writable (в ACL рабочей папки есть DENY-запись песочницы) → `FileNotWritableException`, и `svelte-check`/`npm run build` (тот же temp). Итог прогона в песочнице: 215 passed / 10 failed (только Media); с расширенным доступом — **248 passed**. Подмена `TMP`/`TEMP` на каталог внутри проекта проблему не снимает.
 - **Real-time локально (2026-11-18):** в локальном `.env` выставлены `BROADCAST_CONNECTION=reverb` и `VITE_REVERB_*`; Reverb работает в Docker-стеке (порт 8080), nginx проксирует `/app/*`. Проверка маршрута авторизации: `php artisan route:list --path=broadcasting` → `GET|POST /broadcasting/auth` (гостю 403).
-- **Очередь и Horizon:** локально `QUEUE_CONNECTION=database`, а Horizon в Docker обрабатывает только Redis-очереди — broadcast-события (`ShouldBroadcast`) ставятся в очередь и доставляются только при запущенном `php artisan queue:work --queue=default`. Для полноценного стенда переключить стек на `QUEUE_CONNECTION=redis`.
+- **Локальный доступ через Docker (проверено 2026-11-19):** `make up` → <http://localhost:8000> (`127.0.0.1:8000` тоже). Контейнерная БД отдельная (порт 5433, том Docker) — засеять: `docker compose exec -T -e SEED_TEST_DATA=true -e SEED_WITH_MEDIA=true app php artisan migrate:fresh --seed` (50 постов с настоящими файлами, 10 пользователей, 5 пулов) или аддитивно `docker compose exec -T app php artisan db:seed --class=TestDataSeeder`.
+  - Учётки (пароль у всех **`password`**, проверено `Hash::check`): `test@example.com` — admin, `matvej.nesterov@example.org` — admin, `pnikiforova@example.com` и `evgenia27@example.net` — moderator, остальные — user. Посты: `/posts`, конкретный пост `/posts/{ulid}`.
+  - **Грабли: медиа-файлы отдавали 404 в Docker.** Диск `media` (`config/filesystems.php`: `visibility => private`) создаёт файлы `0600` и каталоги `0700` от **root** (их пишет Horizon/сидер), а php-fpm работает от `www-data` → `MediaStorage::exists()` = false → 404 от `MediaController`. Обход: `docker compose exec -T -u root app sh -c "chown -R www-data:www-data storage/app/media && chmod -R u+rwX,go+rX storage/app/media"`. **Постоянное решение — зона разработчика:** добавить `permissions => ['file' => 0644, 'dir' => 0755]` в диск `media` (или запускать Horizon от `www-data`), иначе после каждого сида/новой загрузки права снова ломаются.
+  - **Очередь в Docker:** compose переопределяет `QUEUE_CONNECTION/SESSION_DRIVER/CACHE_STORE` на `redis`, `BROADCAST_CONNECTION` на `reverb` → Horizon обрабатывает очереди сам, ручной `queue:work` нужен только при запуске на хосте.
 - **Живой смоук события без браузера (проверено 2026-11-18):** сырой WebSocket-клиент на `ws://127.0.0.1:8080/app/{key}?protocol=7` подписывается на `post.{ulid}` и получает событие — так проверяется вся цепочка app → очередь → Reverb → клиент, без ручных двух вкладок.
 - **`npm audit` после установки `laravel-echo`/`pusher-js` (2026-11-17) сообщает 12 high severity.** Автоматический `npm audit fix` не запускали (риск поломки сборки) — разобраться отдельно.
 - Локальный PostgreSQL **18.6** слушает `127.0.0.1:5432`: пользователь `raziel`, БД `moebooru_develop` и `moebooru_develop_test`; пароль — только в `.env` (в git не попадает).

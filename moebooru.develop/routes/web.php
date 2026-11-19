@@ -1,11 +1,15 @@
 <?php
 
+use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\TagAliasController;
+use App\Http\Controllers\TagController;
+use App\Http\Controllers\TagImplicationController;
 use Illuminate\Support\Facades\Route;
 
 // Health-check для мониторинга и деплоя (docs/dev-phase-01.md 1.4.3).
@@ -81,6 +85,39 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('posts/{post:ulid}/favorite', [FavoriteController::class, 'destroy'])
         ->whereUlid('post')
         ->name('favorites.destroy');
+});
+
+// Теги: статические разделы управления — до `tags/{tag:slug}` (иначе «aliases»
+// попал бы в slug тега).
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');
+    Route::post('tag-aliases', [TagAliasController::class, 'store'])->name('tag-aliases.store');
+    Route::patch('tag-aliases/{alias}/approve', [TagAliasController::class, 'approve'])->name('tag-aliases.approve');
+    Route::delete('tag-aliases/{alias}', [TagAliasController::class, 'destroy'])->name('tag-aliases.destroy');
+
+    Route::get('tags/implications', [TagImplicationController::class, 'index'])->name('tags.implications');
+    Route::post('tag-implications', [TagImplicationController::class, 'store'])->name('tag-implications.store');
+    Route::patch('tag-implications/{implication}/approve', [TagImplicationController::class, 'approve'])->name('tag-implications.approve');
+    Route::delete('tag-implications/{implication}', [TagImplicationController::class, 'destroy'])->name('tag-implications.destroy');
+});
+
+Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+
+Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('tags.show');
+
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('tags/{tag:slug}/edit', [TagController::class, 'edit'])->name('tags.edit');
+    Route::match(['put', 'patch'], 'tags/{tag:slug}', [TagController::class, 'update'])->name('tags.update');
+});
+
+// Художники (реестр + ссылки; посты — по одноимённому тегу категории artist).
+Route::get('artists', [ArtistController::class, 'index'])->name('artists.index');
+
+Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('artists.show');
+
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('artists/{artist:ulid}/edit', [ArtistController::class, 'edit'])->name('artists.edit');
+    Route::match(['put', 'patch'], 'artists/{artist:ulid}', [ArtistController::class, 'update'])->name('artists.update');
 });
 
 require __DIR__.'/settings.php';

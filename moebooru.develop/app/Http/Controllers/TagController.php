@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Tags\RenameTagAction;
+use App\Http\Requests\UpdateTagRequest;
+use App\Http\Resources\JsonApi\PostResource;
+use App\Http\Resources\JsonApi\TagAliasResource;
+use App\Http\Resources\JsonApi\TagImplicationResource;
+use App\Http\Resources\JsonApi\TagResource;
+use App\Models\Tag;
+use App\Models\TagAlias;
+use App\Models\TagImplication;
+use App\Services\Search\PostSearchService;
+use App\Services\Tags\RelatedTagsService;
+use App\Support\Inertia\PaginationProps;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Страницы тегов (TZ_AI.md Фаза 7.4, props — docs/props-contract.md).
+ *
+ * Категории — константы `Tag`; сортировка — `name`/`post_count` (контракт
+ * `Tags/Index`). Переименование — заготовка `RenameTagAction` (Фаза 6).
+ */
+final class TagController extends Controller
+{
+    private const PER_PAGE = 60;
+
+    private const POSTS_LIMIT = 24;
+
+    public function index(Request $request): Response
+    {
+        $filters = [
+            'search' => trim((string) $request->query('search', '')),
+            'category' => $request->query('category'),
+            'sort' => (string) $request->query('sort', 'name'),
+        ];
+
+        $query = Tag::query()
+            ->when($filters['search'] !== '', fn (Builder $builder): Builder => $builder->search($filters['search'], $filters['category']))
+            ->when(
+                $filters['search'] === '' && $filters['category'] !== null,
+                fn (Builder $builder): Builder => $builder->byCategory((string) $filters['category']),
+            );
+
+        $query = $filters['sort'] === 'post_count'
+            ? $query->orderByDesc('post_count')->orderBy('name')
+            : $query->orderBy('name');
+
+        return Inertia::render('tags/Index', [
+            'tags' => PaginationProps::wrap($query->paginate(self::PER_PAGE)->withQueryString(), TagResource::class),
+            'categories' => $this->categories(),
+            'filters' => $filters,
+            'can' => ['manage_tags' => (bool) $request->user()?->can('create', Tag::class)],
+        ]);
+    }
+
+    #[Authorize('view', 'tag')]
+    public function show(Request $request, Tag $tag, PostSearchService $search, RelatedTagsService $related): Response
+    {
+        $posts = $search->searchByTags([$tag->name])
+            ->with('user')
+            ->orderByDesc('id')
+            ->limit(self::POSTS_LIMIT)
+            ->get();
+
+        return Inertia::render('tags/Show', [
+            'tag' => (new TagResource($tag))->resolve(),
+            'posts' => PostResource::collection($posts)->resolve(),
+            'aliases' => TagAliasResource::collection(
+                TagAlias::query()->where('alias_id', $tag->id)->with('alias')->get(),
+            )->resolve(),
+            'implications' => TagImplicationResource::collection(
+                TagImplication::query()
+                    ->where('predicate_id', $tag->id)
+                    ->orWhere('consequent_id', $tag->id)
+                    ->with(['predicate', 'consequent'])
+                    ->get(),
+            )->resolve(),
+            'relatedTags' => $this->related($related, $tag),
+            'can' => [
+                'edit' => (bool) $request->user()?->can('update', $tag),
+                'manage_tags' => (bool) $request->user()?->can('create', Tag::class),
+            ],
+        ]);
+    }
+
+    #[Authorize('update', 'tag')]
+    public function edit(Tag $tag): Response
+    {
+        return Inertia::render('tags/Edit', [
+            'tag' => (new TagResource($tag))->resolve(),
+            'categories' => $this->categories(),
+            'can' => ['edit' => (bool) request()->user()?->can('update', $tag)],
+        ]);
+    }
+
+    #[Authorize('update', 'tag')]
+    public function update(UpdateTagRequest $request, Tag $tag, RenameTagAction $action): RedirectResponse
+    {
+        $action->execute($request->user(), $tag, $request->validated());
+
+        return redirect()->route('tags.show', $tag)->with('success', __('common.saved'));
+    }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    private function categories(): array
+    {
+        return array_map(static fn (string $category): array => [
+            'value' => $category,
+            'label' => __('common.tag_category.'.$category),
+        ], [
+            Tag::CATEGORY_GENERAL,
+            Tag::CATEGORY_ARTIST,
+            Tag::CATEGORY_COPYRIGHT,
+            Tag::CATEGORY_CHARACTER,
+            Tag::CATEGORY_META,
+        ]);
+    }
+
+    /**
+     * @return AnonymousResourceCollection<int, TagResource>
+     */
+    private function related(RelatedTagsService $related, Tag $tag): AnonymousResourceCollection
+    {
+        $ids = array_column($related->related($tag), 'id');
+
+        return TagResource::collection(Tag::query()->whereIn('id', $ids)->get());
+    }
+}
