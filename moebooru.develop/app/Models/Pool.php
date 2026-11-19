@@ -40,6 +40,18 @@ class Pool extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Псевдоним `user()` под именем, которое объявляет `PoolResource`
+     * (TZ_DEVELOPER.md 7.2: relationship `creator`). Без него `?include=creator`
+     * и `with('creator')` падали на несуществующей связи.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->user();
+    }
+
     /** @return BelongsToMany<Post, $this, PoolPost, 'pivot'> */
     public function posts(): BelongsToMany
     {

@@ -4,7 +4,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import { CommentForm, CommentList, type CommentItem } from '@/components/comments';
-    import { NoteOverlay } from '@/components/notes';
+    import { NoteEditor, NoteOverlay } from '@/components/notes';
     import { PostGrid } from '@/components/posts';
     import { TagPill } from '@/components/tags';
     import { Button } from '@/components/ui/button';
@@ -119,11 +119,6 @@
     });
 
     const flagForm = useForm({ reason: '' });
-    const noteForm = useForm({
-        type: 'rectangle',
-        geometry: { x: 0.1, y: 0.1, w: 0.3, h: 0.2 },
-        body: '',
-    });
 
     function vote(score: number): void {
         router.post(`/posts/${post.ulid}/vote`, { score }, { preserveScroll: true });
@@ -140,13 +135,6 @@
         flagForm.post(`/posts/${post.ulid}/flag`, {
             preserveScroll: true,
             onSuccess: () => flagForm.reset('reason'),
-        });
-    }
-
-    function saveNote(): void {
-        noteForm.post(`/posts/${post.ulid}/notes`, {
-            preserveScroll: true,
-            onSuccess: () => noteForm.reset('body'),
         });
     }
 </script>
@@ -296,15 +284,8 @@
         {/if}
 
         {#if can.add_note}
-            <div class="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_auto] sm:items-end">
-                <div class="grid gap-1">
-                    <label class="text-xs" for="note-body">{$t('common.note_body')}</label>
-                    <Textarea id="note-body" bind:value={noteForm.body} rows={2} />
-                    <InputError message={noteForm.errors.geometry ?? noteForm.errors.body} />
-                </div>
-                <Button loading={noteForm.processing} onclick={saveNote}>
-                    {$t('common.note_add')}
-                </Button>
+            <div class="rounded-lg border p-3">
+                <NoteEditor postUlid={post.ulid} />
             </div>
         {/if}
     </section>

@@ -28,6 +28,7 @@ final class ForumPostResource extends JsonApiResource
             'topic_id' => $post->topic_id,
             'parent_id' => $post->parent_id,
             'body' => $post->body,
+            'creator_name' => $post->relationLoaded('creator') ? $post->creator?->name : null,
             'created_at' => $post->created_at?->toIso8601String(),
         ];
     }

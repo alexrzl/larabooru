@@ -4,19 +4,44 @@ namespace App\Http\Controllers;
 
 use App\Actions\Notes\SaveNoteAction;
 use App\Http\Requests\StoreNoteRequest;
+use App\Http\Requests\UpdateNoteRequest;
+use App\Http\Resources\JsonApi\NoteResource;
 use App\Models\Note;
 use App\Models\Post;
+use App\Support\Inertia\PaginationProps;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
- * Заметки (TZ_AI.md Фаза 7.9): создание заметки со страницы поста.
+ * Заметки (TZ_AI.md Фаза 7.9): создание/правка со страницы поста и модерация.
  *
- * Тело записи — заготовка `SaveNoteAction` (Фаза 6, проверка геометрии через
- * `GeometryService`). Список заметок отдаёт `PostController::show`.
+ * Тело записи — заготовка `SaveNoteAction` (Фаза 6, геометрия через
+ * `GeometryService`). Модерация — `notes.moderate` / `notes.delete`.
  */
 final class NoteController extends Controller
 {
+    private const PER_PAGE = 50;
+
+    public function index(Request $request): Response
+    {
+        // Право модерации — до запроса (`NotePolicy::moderate` требует экземпляр).
+        abort_unless($request->user()->can('notes.moderate'), 403);
+
+        $notes = Note::query()
+            ->with(['user', 'post'])
+            ->latest('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        return Inertia::render('notes/Index', [
+            'notes' => PaginationProps::wrap($notes, NoteResource::class),
+            'can' => ['moderate' => (bool) $request->user()?->can('notes.moderate')],
+        ]);
+    }
+
     #[Authorize('create', Note::class)]
     public function store(StoreNoteRequest $request, Post $post, SaveNoteAction $action): RedirectResponse
     {
@@ -26,5 +51,21 @@ final class NoteController extends Controller
         $action->execute($request->user(), null, $data);
 
         return back()->with('success', __('common.note_saved'));
+    }
+
+    #[Authorize('update', 'note')]
+    public function update(UpdateNoteRequest $request, Note $note, SaveNoteAction $action): RedirectResponse
+    {
+        $action->execute($request->user(), $note, $request->validated());
+
+        return back()->with('success', __('common.note_saved'));
+    }
+
+    #[Authorize('delete', 'note')]
+    public function destroy(Note $note): RedirectResponse
+    {
+        $note->delete();
+
+        return back()->with('success', __('common.deleted'));
     }
 }

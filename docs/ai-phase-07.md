@@ -35,19 +35,20 @@
 - [x] `pages/artists/Index.svelte`, `Show.svelte`, `Edit.svelte` — список с поиском, карточка со ссылками и постами по одноимённому тегу, правка имени/ссылок
 - Заготовка Action: `Artists/UpdateArtistAction`; слияние художников (`MergeArtistsAction` + псевдокод) — Фаза 8/6
 
-### 7.6. Комментарии
-- [ ] `pages/comments/Index.svelte` (модерация)
+### 7.6. Комментарии ✅ (2026-11-19)
+- [x] `pages/comments/Index.svelte` (модерация) — список с автором/постом/статусом, переключение «спам», удаление
 - [x] `comments/CommentList.svelte`, `comments/CommentForm.svelte` — созданы в батче A (нужны странице поста)
 
-### 7.7. Форум
-- [ ] `pages/forum/Index.svelte`, `Show.svelte`, `Create.svelte`, `Edit.svelte`
+### 7.7. Форум ✅ (2026-11-19)
+- [x] `pages/forum/Index.svelte`, `Show.svelte`, `Create.svelte`, `Edit.svelte` — список тем, тема с ответами и real-time `forum.topic.{ulid}`, создание (заголовок + первое сообщение), правка (заголовок; sticky/lock — только модерация)
+- Контроллеры `ForumTopicController`/`ForumPostController` + `UpdateForumTopicRequest` (создан здесь: `StoreForumTopicRequest` требует `body`)
 
-### 7.8. Пулы
-- [ ] `pages/pools/Index.svelte`, `Show.svelte`, `Create.svelte`, `Edit.svelte`
+### 7.8. Пулы ✅ (2026-11-19)
+- [x] `pages/pools/Index.svelte`, `Show.svelte`, `Create.svelte`, `Edit.svelte` — `Pools/Show` строго по контракту; добавление поста по ULID (`PoolPostController`), удаление пула
+- Видимость: публичные + свои, стафф видит все; удаление поста из пула (UI) осталось на потом
 
-### 7.9. Заметки
-- [ ] `pages/notes/Index.svelte` (модерация)
-- [ ] `notes/NoteEditor.svelte` (базовая форма координат + текст)
+### 7.9. Заметки ✅ (2026-11-19)
+- [x] `pages/notes/Index.svelte` (модерация), `notes/NoteEditor.svelte` (базовая форма координат + текст, встроена в `posts/Show.svelte`)
 
 ### 7.10. DMail
 - [ ] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte`

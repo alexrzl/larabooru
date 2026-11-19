@@ -29,6 +29,9 @@ final class ForumTopicResource extends JsonApiResource
             'is_sticky' => (bool) $topic->is_sticky,
             'is_locked' => (bool) $topic->is_locked,
             'response_count' => $topic->response_count,
+            // Краткая подпись автора для Inertia (как `alias_name` у тегов);
+            // в API полные данные — через relationship `creator`.
+            'creator_name' => $topic->relationLoaded('creator') ? $topic->creator?->name : null,
             'created_at' => $topic->created_at?->toIso8601String(),
         ];
     }

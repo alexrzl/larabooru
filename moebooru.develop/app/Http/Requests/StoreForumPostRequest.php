@@ -25,7 +25,12 @@ final class StoreForumPostRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'topic_id' => ['required', 'integer', Rule::exists('forum_topics', 'id')],
+            'topic_id' => [
+                // Со страницы темы id приходит маршрутом — тело его не дублирует.
+                $this->route('topic') instanceof ForumTopic ? 'sometimes' : 'required',
+                'integer',
+                Rule::exists('forum_topics', 'id'),
+            ],
             'parent_id' => ['nullable', 'integer', Rule::exists('forum_posts', 'id')],
             'body' => ['required', 'string', 'min:1', 'max:20000'],
         ];

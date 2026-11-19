@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StorePoolRequest;
+use App\Http\Requests\UpdatePoolRequest;
+use App\Http\Resources\JsonApi\PoolResource;
+use App\Http\Resources\JsonApi\PostResource;
+use App\Models\Pool;
+use App\Support\Inertia\PaginationProps;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Пулы (TZ_AI.md Фаза 7.8, props `Pools/Show` — docs/props-contract.md 10.3).
+ *
+ * Видимость: публичные + свои; стафф видит все (PoolsPolicy::view).
+ * Состав пула — `PoolPostController`, порядок — `pool_post.sequence`.
+ */
+final class PoolController extends Controller
+{
+    private const PER_PAGE = 30;
+
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $isStaff = $user !== null && $user->hasAnyRole(['moderator', 'admin']);
+
+        $pools = Pool::query()
+            ->when(! $isStaff, function (Builder $builder) use ($user): void {
+                $builder->where(function (Builder $inner) use ($user): void {
+                    $inner->where('is_public', true);
+
+                    if ($user !== null) {
+                        $inner->orWhere('user_id', $user->getKey());
+                    }
+                });
+            })
+            ->with('creator')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        return Inertia::render('pools/Index', [
+            'pools' => PaginationProps::wrap($pools, PoolResource::class),
+            'can' => ['create' => (bool) $user?->can('create', Pool::class)],
+        ]);
+    }
+
+    #[Authorize('view', 'pool')]
+    public function show(Pool $pool): Response
+    {
+        $pool->load('creator');
+
+        $user = request()->user();
+
+        return Inertia::render('pools/Show', [
+            'pool' => (new PoolResource($pool))->resolve(),
+            'posts' => PostResource::collection($pool->posts()->with('user')->get())->resolve(),
+            'can' => [
+                'update' => (bool) $user?->can('update', $pool),
+                'delete' => (bool) $user?->can('delete', $pool),
+                'add_post' => (bool) $user?->can('update', $pool),
+            ],
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('pools/Create');
+    }
+
+    #[Authorize('create', Pool::class)]
+    public function store(StorePoolRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $pool = Pool::query()->create([
+            'name' => (string) $data['name'],
+            'description' => $data['description'] ?? null,
+            'is_public' => (bool) ($data['is_public'] ?? true),
+            'user_id' => $request->user()?->getKey(),
+        ]);
+
+        return redirect()->route('pools.show', $pool)->with('success', __('common.saved'));
+    }
+
+    #[Authorize('update', 'pool')]
+    public function edit(Pool $pool): Response
+    {
+        $pool->load('creator');
+
+        return Inertia::render('pools/Edit', [
+            'pool' => (new PoolResource($pool))->resolve(),
+            'can' => [
+                'update' => (bool) request()->user()?->can('update', $pool),
+                'delete' => (bool) request()->user()?->can('delete', $pool),
+            ],
+        ]);
+    }
+
+    #[Authorize('update', 'pool')]
+    public function update(UpdatePoolRequest $request, Pool $pool): RedirectResponse
+    {
+        $pool->update($request->validated());
+
+        return redirect()->route('pools.show', $pool)->with('success', __('common.saved'));
+    }
+
+    #[Authorize('delete', 'pool')]
+    public function destroy(Pool $pool): RedirectResponse
+    {
+        $pool->delete();
+
+        return redirect()->route('pools.index')->with('success', __('common.deleted'));
+    }
+}

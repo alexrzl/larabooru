@@ -142,6 +142,7 @@ interface Props {
     lock: boolean;
     sticky: boolean;
     moderate: boolean;
+    update: boolean;   // добавлено 2026-11-19 (AI-Фаза 7.7): ссылка на правку темы
   };
 }
 ```
@@ -277,7 +278,47 @@ interface ArtistsEditProps {
 
 > Связь «художник → посты» в этой модели идёт через **тег с тем же именем** (категория `artist`): `artists` хранит реестр и ссылки, `posts` связаны с тегами. Форма правки меняет `name` и список `urls`; редактирование `alias_id`/`group_id` и слияние — отдельный шаг Фазы 6 (`MergeArtistsAction`).
 
-### 10.4. Правило изменения props
+#### `Forum/Index`, `Forum/Create`, `Forum/Edit`, `Pools/Index`, `Pools/Create`, `Pools/Edit`, `Comments/Index`, `Notes/Index` (добавлены AI-Фазой 7.6–7.9, 2026-11-19)
+
+```typescript
+interface ForumIndexProps {
+  topics: { data: ForumTopicResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { create: boolean };
+}
+
+interface ForumCreateProps { /* статических props нет */ }
+
+interface ForumEditProps {
+  topic: ForumTopicResource;
+  can: { update: boolean; moderate: boolean };  // sticky/lock — только модерация
+}
+
+interface PoolsIndexProps {
+  pools: { data: PoolResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { create: boolean };
+}
+
+interface PoolCreateProps { /* статических props нет */ }
+
+interface PoolEditProps {
+  pool: PoolResource;
+  can: { update: boolean; delete: boolean };
+}
+
+interface CommentsIndexProps {
+  comments: { data: CommentResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { moderate: boolean };
+}
+
+interface NotesIndexProps {
+  notes: { data: NoteResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { moderate: boolean };
+}
+```
+
+> **`creator_name` в `ForumTopicResource` / `ForumPostResource` / `PoolResource`** (уточнение 2026-11-19, по образцу `alias_name`): краткая подпись автора для списков; в API полные данные — через relationship `creator` (у `Pool` добавлен псевдоним `creator()` к `user()`).
+> **Форум:** тема создаётся с первым сообщением (`StoreForumTopicRequest` требует `title` + `body`), поэтому `response_count` учитывает все сообщения темы. Правка темы шлёт `is_sticky`/`is_locked` только при праве `forum.moderate`.
+> **Пулы:** `post_id` в форме добавления принимает и внутренний id, и ULID.
 
 При изменении props в контроллере разработчик **обязан**:
 

@@ -3,9 +3,13 @@
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\ForumPostController;
+use App\Http\Controllers\ForumTopicController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\PoolController;
+use App\Http\Controllers\PoolPostController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\TagAliasController;
 use App\Http\Controllers\TagController;
@@ -118,6 +122,51 @@ Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('ar
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('artists/{artist:ulid}/edit', [ArtistController::class, 'edit'])->name('artists.edit');
     Route::match(['put', 'patch'], 'artists/{artist:ulid}', [ArtistController::class, 'update'])->name('artists.update');
+});
+
+// Форум (TZ_AI.md 7.7): `forum/create` — до `forum/{topic:ulid}`.
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('forum/create', [ForumTopicController::class, 'create'])->name('forum.create');
+    Route::post('forum', [ForumTopicController::class, 'store'])->name('forum.store');
+});
+
+Route::get('forum', [ForumTopicController::class, 'index'])->name('forum.index');
+
+Route::get('forum/{topic:ulid}', [ForumTopicController::class, 'show'])->name('forum.show');
+
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('forum/{topic:ulid}/edit', [ForumTopicController::class, 'edit'])->name('forum.edit');
+    Route::match(['put', 'patch'], 'forum/{topic:ulid}', [ForumTopicController::class, 'update'])->name('forum.update');
+    Route::post('forum/{topic:ulid}/replies', [ForumPostController::class, 'store'])->name('forum.replies.store');
+});
+
+// Пулы (TZ_AI.md 7.8): `pools/create` — до `pools/{pool:ulid}`.
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('pools/create', [PoolController::class, 'create'])->name('pools.create');
+    Route::post('pools', [PoolController::class, 'store'])->name('pools.store');
+});
+
+Route::get('pools', [PoolController::class, 'index'])->name('pools.index');
+
+Route::get('pools/{pool:ulid}', [PoolController::class, 'show'])->name('pools.show');
+
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('pools/{pool:ulid}/edit', [PoolController::class, 'edit'])->name('pools.edit');
+    Route::match(['put', 'patch'], 'pools/{pool:ulid}', [PoolController::class, 'update'])->name('pools.update');
+    Route::delete('pools/{pool:ulid}', [PoolController::class, 'destroy'])->name('pools.destroy');
+    Route::post('pools/{pool:ulid}/posts', [PoolPostController::class, 'store'])->name('pools.posts.store');
+    Route::delete('pools/{pool:ulid}/posts/{post:ulid}', [PoolPostController::class, 'destroy'])->name('pools.posts.destroy');
+});
+
+// Модерация комментариев и заметок (TZ_AI.md 7.6, 7.9).
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('comments', [CommentController::class, 'index'])->name('comments.index');
+    Route::patch('comments/{comment:ulid}/moderate', [CommentController::class, 'moderate'])->name('comments.moderate');
+    Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('comments.destroy');
+
+    Route::get('notes', [NoteController::class, 'index'])->name('notes.index');
+    Route::match(['put', 'patch'], 'notes/{note:ulid}', [NoteController::class, 'update'])->name('notes.update');
+    Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('notes.destroy');
 });
 
 require __DIR__.'/settings.php';

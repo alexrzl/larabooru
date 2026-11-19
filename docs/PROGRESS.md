@@ -13,8 +13,9 @@
 | Real-time на странице поста | подписки `post.{ulid}`: `CommentPosted` (добавляет комментарий), `PostScoreChanged` (оценка), `NoteUpdated`/`PostStatusChanged` (частичный reload) — **закрывает 2 из 4 хвостов Фазы 5.4** |
 | Найдено и решено | Laravel-ресурс в Inertia оборачивается в `data` (он `Responsable`) → `resolve()`; форма пагинации Laravel (`links` — объект) не совпадает с контрактом → `PaginationProps`; `CommentResource` не отдавал автора → добавлен `author {id, name}`; `frames` — не связь `Post` (кадры читает `MediaUrl`) |
 | **AI-Фаза 7, батч B «Теги и художники»** | **закрыт** (2026-11-19): `pages/tags/{Index,Show,Edit,Aliases,Implications}.svelte` (`Tags/Index` строго по контракту), `pages/artists/{Index,Show,Edit}.svelte`; контроллеры `TagController`, `TagAliasController`, `TagImplicationController`, `ArtistController` + маршруты (статические `tags/aliases`/`tags/implications` объявлены до `tags/{tag:slug}`); заготовки `RenameTagAction`/`ApproveTagAliasAction`/`ApproveTagImplicationAction`/`UpdateArtistAction` + псевдокод `docs/pseudocode/Tags/*`; `TagImplicationResource` получил `predicate_name`/`consequent_name`; тесты `TagArtistPagesTest` (8) |
-| Проверки на конец дня | `php artisan test` — **275 passed** (1549 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **384 файла** · `svelte-check` — **0/0** · `npm run build` — OK |
-| Git | `db5d133`, `a97dd9a` (Фаза 5), `a435641` (батч A) запушены; батч B — текущим коммитом |
+| **AI-Фаза 7, батч C «Сообщество»** | **закрыт** (2026-11-19): `pages/forum/{Index,Show,Create,Edit}.svelte` (+ real-time `forum.topic.{ulid}`), `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/comments/Index.svelte` (модерация), `pages/notes/Index.svelte` + `notes/NoteEditor.svelte` (встроен в страницу поста); контроллеры `ForumTopicController`, `ForumPostController`, `PoolController`, `PoolPostController` + расширены `CommentController`/`NoteController`; `UpdateForumTopicRequest` (новый: тема создаётся с первым сообщением); `creator_name` в `ForumTopic/ForumPost/PoolResource`; у `Pool` добавлен псевдоним `creator()` (в ресурсе объявлялся relationship, которого не было); тесты `CommunityPagesTest` (8) |
+| Проверки на конец дня | `php artisan test` — **283 passed** (1667 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **390 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | `db5d133`, `a97dd9a` (Фаза 5), `a435641` (батч A), `3c47b6b` (батч B) запушены; батч C — текущим коммитом |
 
 **Ключевые файлы дня:** `moebooru.develop/resources/js/pages/posts/{Index,Show,Edit,Favorites,Create}.svelte`, `resources/js/components/comments/*`, `resources/js/components/ui/pagination-links/*`, `resources/js/types/comment.ts`, `app/Http/Controllers/{Post,Favorite,Comment,Note}Controller.php`, `app/Support/Inertia/PaginationProps.php`, `app/Http/Resources/JsonApi/PostTagHistoryResource.php`, `app/Actions/**` (5 заготовок), `routes/web.php`, `tests/Feature/Pages/PostPagesTest.php` (7), `docs/props-contract.md`, `docs/pseudocode/*`.
 
@@ -133,7 +134,7 @@
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–5 закрыты** (Фаза 5 «Real-time» — 2026-11-18, выполнена по поручению человека): 13 событий, троттлинг, каналы, Reverb-деплой; из 5.4 остались 4 подписки на страницах (ждут AI-Фазу 7) |
-| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — в работе: батчи A «Посты» и B «Теги и художники» закрыты 2026-11-19**; остались батчи C–E (комментарии/форум/пулы/заметки, DMail/профиль/админка, адаптация auth-страниц) |
+| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — в работе: батчи A «Посты», B «Теги и художники», C «Сообщество» закрыты 2026-11-19**; остались батчи D (DMail/профиль/админка) и E (адаптация auth-страниц) |
 | Статус            | **Docker-стек остановлен** 2026-11-18 (во время проверки Фазы 5 поднимался 7/7: postgres/redis healthy, nginx 8000, reverb 8080, vite 5173; Docker Desktop тоже остановлен) — при необходимости `make up`; локальный PostgreSQL 18.6 (47 миграций), dev-БД засеяна; поиск/счётчики/кэш, API v1 поиска, real-time (каналы + 13 событий, живой смоук через Reverb пройден), темы: день/ночь + 7 схем (ADR-0022); проверки 2026-11-18 — 260 passed / PHPStan 0 / pint 364 файла |
 | Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
@@ -211,8 +212,8 @@
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 7 (батчи C–E) | страниц нет: `pages/comments/Index.svelte`, `pages/forum/{Index,Show,Create,Edit}.svelte`, `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`, `pages/dmails/{Index,Show,Create}.svelte`, `pages/profile/{Show,Edit,Blacklist,Subscriptions}.svelte`, `pages/admin/**` (users, bans, ip-bans, flagged, jobs, analytics, settings); контроллеры/маршруты — по тому же вертикальному срезу | AI |
-| Real-time 5.4, остаток | закрыты 2 из 4: подписки на `post.{ulid}` (страница поста). Остались `forum.topic.{ulid}` (`pages/forum/Show.svelte`), `moderation.queue` (`pages/admin/flagged/Index.svelte`), `user.{id}.jobs` (админка/загрузка) — батчи C/D | AI (батч C/D) |
+| AI-Фаза 7 (батчи D–E) | страниц нет: `pages/dmails/{Index,Show,Create}.svelte`, `pages/profile/{Show,Edit,Blacklist,Subscriptions}.svelte`, `pages/admin/**` (users, bans, ip-bans, flagged, jobs, analytics-заглушка, settings); контроллеры/маршруты — по тому же вертикальному срезу; батч E — проверить и адаптировать 5 страниц auth из starter kit | AI |
+| Real-time 5.4, остаток | закрыты 3 из 4: `post.{ulid}` (страница поста), `forum.topic.{ulid}` (страница темы). Остались `moderation.queue` (страница `admin/flagged` — батч D) и `user.{id}.jobs` (админка/загрузка) | AI (батч D) |
 | Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
 | Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
 
@@ -326,7 +327,7 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 7, батч C — сообщество** (`pages/comments/Index.svelte`, `pages/forum/{Index,Show,Create,Edit}.svelte`, `pages/pools/{Index,Show,Create,Edit}.svelte`, `pages/notes/Index.svelte`, `notes/NoteEditor.svelte`) + подписки real-time `forum.topic.{ulid}` и `moderation.queue`; затем **батч D** (DMail/профиль/админка) и **батч E** (адаптация auth-страниц starter kit).
+1. **AI-Фаза 7, батч D — DMail, профиль, админка** (`pages/dmails/*`, `pages/profile/*`, `pages/admin/**` + подписки `moderation.queue` и `user.{id}.jobs`), затем **батч E** — проверка и адаптация 5 страниц auth из starter kit.
 2. **Решения к человеку по батчу A:** 404 vs 403 для `private`-постов (ADR-0020 против `PostPolicy::view()`, нужен `Response::denyAsNotFound()`); менять ли редирект после загрузки на `posts.show` (правка 6 медиа-тестов); `npm audit` (12 high); Dependabot PR.
 3. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions (тогда заработают формы голосования/жалобы/комментариев/заметок и оживут продюсеры событий).
 ## Принятые решения (не менять без ADR)

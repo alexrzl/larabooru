@@ -30,6 +30,7 @@ final class PoolResource extends JsonApiResource
             'description' => $pool->description,
             'post_count' => $pool->post_count,
             'is_public' => (bool) $pool->is_public,
+            'creator_name' => $pool->relationLoaded('creator') ? $pool->creator?->name : null,
             'created_at' => $pool->created_at?->toIso8601String(),
         ];
     }

@@ -1,0 +1,146 @@
+<?php
+
+use App\Models\Comment;
+use App\Models\ForumTopic;
+use App\Models\Note;
+use App\Models\Pool;
+use App\Models\Post;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/**
+ * AI-Фаза 7.6–7.9 — форум, пулы, модерация комментариев и заметок.
+ */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
+
+test('forum index lists topics with contract props', function () {
+    ForumTopic::factory()->create(['title' => 'Hello world']);
+
+    $this->get('/forum')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('forum/Index')
+            ->hasAll(['topics.data', 'topics.meta', 'topics.links', 'can'])
+            ->has('topics.data', 1)
+            ->where('topics.data.0.title', 'Hello world')
+            ->has('topics.data.0.creator_name')
+            ->where('can.create', false));
+});
+
+test('a manager creates a topic and replies in it', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs($admin)
+        ->get('/forum/create')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('forum/Create'));
+
+    $this->actingAs($admin)
+        ->post('/forum', ['title' => 'New topic', 'body' => 'Opening message'])
+        ->assertRedirect();
+
+    $topic = ForumTopic::query()->firstOrFail();
+    expect($topic->title)->toBe('New topic')
+        ->and($topic->posts()->count())->toBe(1);
+
+    $this->actingAs($admin)
+        ->post("/forum/{$topic->ulid}/replies", ['body' => 'First reply'])
+        ->assertRedirect();
+
+    expect($topic->refresh()->response_count)->toBe(2)
+        ->and($topic->posts()->count())->toBe(2);
+
+    $this->get("/forum/{$topic->ulid}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('forum/Show')
+            ->hasAll(['topic', 'posts', 'can'])
+            ->has('posts', 2)
+            ->where('posts.1.body', 'First reply')
+            // Запрос идёт от админа (`actingAs` живёт весь тест) — форма ответа доступна.
+            ->where('can.reply', true));
+});
+
+test('locked topic rejects replies', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $topic = ForumTopic::factory()->create(['is_locked' => true]);
+
+    $this->actingAs($admin)
+        ->post("/forum/{$topic->ulid}/replies", ['body' => 'nope'])
+        ->assertForbidden();
+});
+
+test('pool pages render the contract props', function () {
+    $pool = Pool::factory()->create(['name' => 'Best of 2024', 'is_public' => true]);
+    $pool->posts()->attach(Post::factory()->create()->getKey(), ['sequence' => 1]);
+
+    $this->get('/pools')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pools/Index')
+            ->hasAll(['pools.data', 'pools.meta', 'pools.links', 'can'])
+            ->has('pools.data', 1)
+            ->has('pools.data.0.creator_name'));
+
+    $this->get("/pools/{$pool->ulid}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pools/Show')
+            ->hasAll(['pool', 'posts', 'can'])
+            ->where('pool.name', 'Best of 2024')
+            ->has('posts', 1)
+            ->where('can.add_post', false));
+});
+
+test('a manager creates a pool', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+
+    $this->actingAs($admin)->post('/pools', ['name' => 'My pool', 'is_public' => true])->assertRedirect();
+
+    expect(Pool::query()->where('name', 'My pool')->exists())->toBeTrue();
+});
+
+test('private pool is hidden from guests', function () {
+    $pool = Pool::factory()->create(['is_public' => false]);
+
+    $this->get("/pools/{$pool->ulid}")->assertForbidden();
+});
+
+test('comment moderation page is staff only and toggles spam', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $comment = Comment::factory()->create(['is_spam' => false]);
+
+    $this->actingAs($user)->get('/comments')->assertForbidden();
+
+    $this->actingAs($admin)
+        ->get('/comments')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('comments/Index')
+            ->hasAll(['comments.data', 'comments.meta', 'comments.links', 'can'])
+            ->where('can.moderate', true));
+
+    $this->actingAs($admin)->patch("/comments/{$comment->ulid}/moderate")->assertRedirect();
+
+    expect($comment->refresh()->is_spam)->toBeTrue();
+});
+
+test('note moderation page is staff only', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    Note::factory()->create();
+
+    $this->actingAs($user)->get('/notes')->assertForbidden();
+
+    $this->actingAs($admin)
+        ->get('/notes')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('notes/Index')
+            ->hasAll(['notes.data', 'notes.meta', 'notes.links', 'can'])
+            ->has('notes.data', 1));
+});
