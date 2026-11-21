@@ -5,6 +5,7 @@
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
 
@@ -52,16 +53,16 @@
 
     <div class="grid gap-2">
         <label class="text-sm" for="tag-category-edit">{$t('common.tag_category.general')}</label>
-        <select
-            id="tag-category-edit"
-            bind:value={form.category}
-            disabled={!can.edit}
-            class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-        >
-            {#each categories as item (item.value)}
-                <option value={item.value}>{item.label}</option>
-            {/each}
-        </select>
+        <Select bind:value={form.category} disabled={!can.edit}>
+            <SelectTrigger id="tag-category-edit" class="w-full">
+                {categories.find((item) => item.value === form.category)?.label ?? form.category}
+            </SelectTrigger>
+            <SelectContent>
+                {#each categories as item (item.value)}
+                    <SelectItem value={item.value}>{item.label}</SelectItem>
+                {/each}
+            </SelectContent>
+        </Select>
         <InputError message={form.errors.category} />
     </div>
 

@@ -5,6 +5,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     type AliasRow = {
@@ -35,7 +36,7 @@
 
     let { aliases, tagOptions, can }: Props = $props();
 
-    const form = useForm({ name: '', alias_id: 0, reason: '' });
+    const form = useForm({ name: '', alias_id: '', reason: '' });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -82,16 +83,16 @@
 
             <div class="grid gap-1">
                 <label class="text-xs" for="alias-target">{$t('common.alias_target')}</label>
-                <select
-                    id="alias-target"
-                    bind:value={form.alias_id}
-                    class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                >
-                    <option value={0}>—</option>
-                    {#each tagOptions as tag (tag.id)}
-                        <option value={tag.id}>{tag.name}</option>
-                    {/each}
-                </select>
+                <Select bind:value={form.alias_id}>
+                    <SelectTrigger id="alias-target" class="w-full">
+                        {tagOptions.find((tag) => String(tag.id) === form.alias_id)?.name ?? '—'}
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each tagOptions as tag (tag.id)}
+                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
                 <InputError message={form.errors.alias_id} />
             </div>
 
@@ -101,7 +102,7 @@
                 <InputError message={form.errors.reason} />
             </div>
 
-            <Button type="submit" loading={form.processing} disabled={form.name === '' || form.alias_id === 0}>
+            <Button type="submit" loading={form.processing} disabled={form.name === '' || form.alias_id === ''}>
                 {$t('common.alias_create')}
             </Button>
         </form>

@@ -4,6 +4,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
 
@@ -41,8 +42,12 @@
     let { tags, categories, filters, can }: Props = $props();
 
     let search = $state(untrack(() => filters.search));
-    let category = $state(untrack(() => filters.category ?? ''));
+    let category = $state(untrack(() => filters.category ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
+
+    const categoryLabel = $derived(
+        categories.find((item) => item.value === category)?.label ?? category,
+    );
 </script>
 
 <AppHead title={$t('common.tags')} />
@@ -90,30 +95,33 @@
 
         <div class="grid gap-1">
             <label class="text-xs" for="tag-category">{$t('common.tag_category.general')}</label>
-            <select
-                id="tag-category"
-                name="category"
-                bind:value={category}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="">{$t('common.any')}</option>
-                {#each categories as item (item.value)}
-                    <option value={item.value}>{item.label}</option>
-                {/each}
-            </select>
+            <Select bind:value={category}>
+                <SelectTrigger id="tag-category" class="w-full">
+                    {category === 'any' ? $t('common.any') : categoryLabel}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="any">{$t('common.any')}</SelectItem>
+                    {#each categories as item (item.value)}
+                        <SelectItem value={item.value}>{item.label}</SelectItem>
+                    {/each}
+                </SelectContent>
+            </Select>
+            <!-- GET-фильтры отправляются формой: значение Select дублируем скрытым полем. -->
+            <input type="hidden" name="category" value={category === 'any' ? '' : category} />
         </div>
 
         <div class="grid gap-1">
             <label class="text-xs" for="tag-sort">{$t('common.sort')}</label>
-            <select
-                id="tag-sort"
-                name="sort"
-                bind:value={sort}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="name">{$t('common.tag_sort_name')}</option>
-                <option value="post_count">{$t('common.tag_sort_post_count')}</option>
-            </select>
+            <Select bind:value={sort}>
+                <SelectTrigger id="tag-sort" class="w-full">
+                    {sort === 'name' ? $t('common.tag_sort_name') : $t('common.tag_sort_post_count')}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="name">{$t('common.tag_sort_name')}</SelectItem>
+                    <SelectItem value="post_count">{$t('common.tag_sort_post_count')}</SelectItem>
+                </SelectContent>
+            </Select>
+            <input type="hidden" name="sort" value={sort} />
         </div>
 
         <Button type="submit">{$t('common.apply')}</Button>

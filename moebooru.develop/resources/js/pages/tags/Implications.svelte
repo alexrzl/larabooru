@@ -5,6 +5,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     type ImplicationRow = {
@@ -37,7 +38,7 @@
 
     let { implications, tagOptions, can }: Props = $props();
 
-    const form = useForm({ predicate_id: 0, consequent_id: 0, reason: '' });
+    const form = useForm({ predicate_id: '', consequent_id: '', reason: '' });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -78,31 +79,31 @@
         >
             <div class="grid gap-1">
                 <label class="text-xs" for="implication-predicate">{$t('common.predicate')}</label>
-                <select
-                    id="implication-predicate"
-                    bind:value={form.predicate_id}
-                    class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                >
-                    <option value={0}>—</option>
-                    {#each tagOptions as tag (tag.id)}
-                        <option value={tag.id}>{tag.name}</option>
-                    {/each}
-                </select>
+                <Select bind:value={form.predicate_id}>
+                    <SelectTrigger id="implication-predicate" class="w-full">
+                        {tagOptions.find((tag) => String(tag.id) === form.predicate_id)?.name ?? '—'}
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each tagOptions as tag (tag.id)}
+                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
                 <InputError message={form.errors.predicate_id} />
             </div>
 
             <div class="grid gap-1">
                 <label class="text-xs" for="implication-consequent">{$t('common.consequent')}</label>
-                <select
-                    id="implication-consequent"
-                    bind:value={form.consequent_id}
-                    class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-                >
-                    <option value={0}>—</option>
-                    {#each tagOptions as tag (tag.id)}
-                        <option value={tag.id}>{tag.name}</option>
-                    {/each}
-                </select>
+                <Select bind:value={form.consequent_id}>
+                    <SelectTrigger id="implication-consequent" class="w-full">
+                        {tagOptions.find((tag) => String(tag.id) === form.consequent_id)?.name ?? '—'}
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each tagOptions as tag (tag.id)}
+                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
                 <InputError message={form.errors.consequent_id} />
             </div>
 
@@ -115,7 +116,7 @@
             <Button
                 type="submit"
                 loading={form.processing}
-                disabled={form.predicate_id === 0 || form.consequent_id === 0}
+                disabled={form.predicate_id === '' || form.consequent_id === ''}
             >
                 {$t('common.implication_create')}
             </Button>

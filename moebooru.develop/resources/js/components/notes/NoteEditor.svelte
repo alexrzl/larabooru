@@ -2,6 +2,7 @@
     import { useForm } from '@inertiajs/svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
     import { t } from '@/stores/locale';
 
@@ -37,15 +38,13 @@
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
             <label class="text-xs" for="note-type">{$t('common.note_type')}</label>
-            <select
-                id="note-type"
-                bind:value={form.type}
-                disabled={disabled}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="rectangle">rectangle</option>
-                <option value="point">point</option>
-            </select>
+            <Select bind:value={form.type} disabled={disabled}>
+                <SelectTrigger id="note-type" class="w-full">{form.type}</SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="rectangle">rectangle</SelectItem>
+                    <SelectItem value="point">point</SelectItem>
+                </SelectContent>
+            </Select>
             <InputError message={form.errors.type} />
         </div>
 

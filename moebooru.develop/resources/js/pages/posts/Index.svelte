@@ -6,6 +6,7 @@
     import { TagInput, TagPill } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
     import type { TagSuggestion } from '@/types/tag';
@@ -37,7 +38,7 @@
 
     // Фильтры — локальное состояние, инициализируется из props (`untrack`: берём именно начальные значения).
     let tags = $state(untrack(() => filters.tags));
-    let rating = $state(untrack(() => filters.rating ?? ''));
+    let rating = $state(untrack(() => filters.rating ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
 </script>
 
@@ -77,31 +78,38 @@
 
         <div class="grid gap-1">
             <label class="text-xs" for="filter-rating">{$t('common.rating')}</label>
-            <select
-                id="filter-rating"
-                name="rating"
-                bind:value={rating}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="">{$t('common.any')}</option>
-                <option value="safe">safe</option>
-                <option value="questionable">questionable</option>
-                <option value="explicit">explicit</option>
-            </select>
+            <Select bind:value={rating}>
+                <SelectTrigger id="filter-rating" class="w-full">
+                    {rating === 'any' ? $t('common.any') : rating}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="any">{$t('common.any')}</SelectItem>
+                    <SelectItem value="safe">safe</SelectItem>
+                    <SelectItem value="questionable">questionable</SelectItem>
+                    <SelectItem value="explicit">explicit</SelectItem>
+                </SelectContent>
+            </Select>
+            <!-- GET-фильтры отправляются формой: значение Select дублируем скрытым полем. -->
+            <input type="hidden" name="rating" value={rating === 'any' ? '' : rating} />
         </div>
 
         <div class="grid gap-1">
             <label class="text-xs" for="filter-sort">{$t('common.sort')}</label>
-            <select
-                id="filter-sort"
-                name="sort"
-                bind:value={sort}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="newest">{$t('common.sort_newest')}</option>
-                <option value="score">{$t('common.sort_score')}</option>
-                <option value="favorites">{$t('common.sort_favorites')}</option>
-            </select>
+            <Select bind:value={sort}>
+                <SelectTrigger id="filter-sort" class="w-full">
+                    {sort === 'newest'
+                        ? $t('common.sort_newest')
+                        : sort === 'score'
+                          ? $t('common.sort_score')
+                          : $t('common.sort_favorites')}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="newest">{$t('common.sort_newest')}</SelectItem>
+                    <SelectItem value="score">{$t('common.sort_score')}</SelectItem>
+                    <SelectItem value="favorites">{$t('common.sort_favorites')}</SelectItem>
+                </SelectContent>
+            </Select>
+            <input type="hidden" name="sort" value={sort} />
         </div>
 
         <Button type="submit">{$t('common.apply')}</Button>

@@ -13,6 +13,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     interface Props {
@@ -77,29 +78,27 @@
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-2">
             <Label for="rating">{$t('common.rating')}</Label>
-            <select
-                id="rating"
-                class="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                bind:value={form.rating}
-            >
-                <option value="safe">safe</option>
-                <option value="questionable">questionable</option>
-                <option value="explicit">explicit</option>
-            </select>
+            <Select bind:value={form.rating}>
+                <SelectTrigger id="rating" class="w-full">{form.rating}</SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="safe">safe</SelectItem>
+                    <SelectItem value="questionable">questionable</SelectItem>
+                    <SelectItem value="explicit">explicit</SelectItem>
+                </SelectContent>
+            </Select>
             <InputError message={form.errors.rating} />
         </div>
 
         <div class="grid gap-2">
             <Label for="visibility">{$t('common.visibility')}</Label>
-            <select
-                id="visibility"
-                class="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
-                bind:value={form.visibility}
-            >
-                <option value="public">public</option>
-                <option value="unlisted">unlisted</option>
-                <option value="private">private</option>
-            </select>
+            <Select bind:value={form.visibility}>
+                <SelectTrigger id="visibility" class="w-full">{form.visibility}</SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="public">public</SelectItem>
+                    <SelectItem value="unlisted">unlisted</SelectItem>
+                    <SelectItem value="private">private</SelectItem>
+                </SelectContent>
+            </Select>
             <InputError message={form.errors.visibility} />
         </div>
     </div>

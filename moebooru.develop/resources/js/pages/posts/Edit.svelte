@@ -6,6 +6,7 @@
     import { TagInput } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
 
@@ -73,29 +74,27 @@
     <div class="grid gap-4 sm:grid-cols-2">
         <div class="grid gap-2">
             <label class="text-sm" for="edit-rating">{$t('common.rating')}</label>
-            <select
-                id="edit-rating"
-                bind:value={form.rating}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="safe">safe</option>
-                <option value="questionable">questionable</option>
-                <option value="explicit">explicit</option>
-            </select>
+            <Select bind:value={form.rating} disabled={!can.edit}>
+                <SelectTrigger id="edit-rating" class="w-full">{form.rating}</SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="safe">safe</SelectItem>
+                    <SelectItem value="questionable">questionable</SelectItem>
+                    <SelectItem value="explicit">explicit</SelectItem>
+                </SelectContent>
+            </Select>
             <InputError message={form.errors.rating} />
         </div>
 
         <div class="grid gap-2">
             <label class="text-sm" for="edit-visibility">{$t('common.visibility')}</label>
-            <select
-                id="edit-visibility"
-                bind:value={form.visibility}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
-            >
-                <option value="public">public</option>
-                <option value="unlisted">unlisted</option>
-                <option value="private">private</option>
-            </select>
+            <Select bind:value={form.visibility} disabled={!can.edit}>
+                <SelectTrigger id="edit-visibility" class="w-full">{form.visibility}</SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="public">public</SelectItem>
+                    <SelectItem value="unlisted">unlisted</SelectItem>
+                    <SelectItem value="private">private</SelectItem>
+                </SelectContent>
+            </Select>
             <InputError message={form.errors.visibility} />
         </div>
     </div>
