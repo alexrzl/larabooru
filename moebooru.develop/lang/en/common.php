@@ -209,6 +209,9 @@ return [
     'unread' => 'Unread',
     'reply' => 'Reply',
     'new_dmail' => 'New message',
+    'dmail_sent' => 'Message sent',
+    'dmail_self' => 'You cannot message yourself',
+    'dmail_recipient_off' => 'This user has disabled direct messages',
     'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
     'avatar_hint' => 'JPG, PNG or WebP, up to 2 MB. Automatic resize comes in phase 6 (media)',
 

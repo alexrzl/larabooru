@@ -7,6 +7,7 @@ use App\Http\Resources\JsonApi\DmailResource;
 use App\Http\Resources\JsonApi\DmailThreadResource;
 use App\Models\Dmail;
 use App\Models\DmailThread;
+use App\Models\User;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -64,6 +65,11 @@ final class DmailController extends Controller
         return Inertia::render('dmails/Index', [
             'threads' => PaginationProps::wrap($threads, DmailThreadResource::class),
             'unread' => $unread,
+            // Всего непрочитанных: страница синхронизирует счётчик в шапке/навигации.
+            'unreadTotal' => (int) Dmail::query()
+                ->where('to_id', $userId)
+                ->where('has_seen', false)
+                ->count(),
             'can' => ['create' => (bool) $request->user()?->can('create', Dmail::class)],
         ]);
     }
@@ -85,6 +91,13 @@ final class DmailController extends Controller
             ->exists();
 
         abort_unless($isParticipant, 403);
+
+        // Открытие треда = прочтение: письма адресата становятся `has_seen`.
+        Dmail::query()
+            ->where('thread_id', $thread->getKey())
+            ->where('to_id', $userId)
+            ->where('has_seen', false)
+            ->update(['has_seen' => true]);
 
         $thread->load(['dmails' => fn ($query) => $query->orderBy('id'), 'dmails.sender']);
 
@@ -125,15 +138,34 @@ final class DmailController extends Controller
             abort_unless($isParticipant, 403);
         }
 
+        // Кому адресовано: новый тред — `to_id` из формы, ответ — второй участник.
+        $recipientId = $threadId === null
+            ? (int) $data['to_id']
+            : $this->otherParticipantId($thread, (int) $user?->getKey());
+
+        if ($recipientId === (int) $user?->getKey()) {
+            return back()->with('error', __('common.dmail_self'));
+        }
+
+        $recipient = User::query()->find($recipientId);
+
+        if ($recipient === null) {
+            return back()->with('error', __('common.post_not_found'));
+        }
+
+        if ($recipient->settings?->receive_dmails === false) {
+            return back()->with('error', __('common.dmail_recipient_off'));
+        }
+
         Dmail::query()->create([
             'thread_id' => $thread->getKey(),
             'from_id' => $user?->getKey(),
-            'to_id' => $threadId === null ? (int) $data['to_id'] : $this->otherParticipantId($thread, (int) $user?->getKey()),
+            'to_id' => $recipientId,
             'body' => (string) $data['body'],
             'has_seen' => false,
         ]);
 
-        return redirect()->route('dmails.show', $thread)->with('success', __('common.saved'));
+        return redirect()->route('dmails.show', $thread)->with('success', __('common.dmail_sent'));
     }
 
     /**

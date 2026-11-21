@@ -1,8 +1,10 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { dmailCount } from '@/stores/notifications';
     import { t } from '@/stores/locale';
 
     type ThreadRow = {
@@ -25,10 +27,16 @@
         };
         /** Непрочитанные по ULID треда. */
         unread: Record<string, number>;
+        /** Всего непрочитанных — синхронизирует счётчик уведомлений. */
+        unreadTotal: number;
         can: { create: boolean };
     }
 
-    let { threads, unread, can }: Props = $props();
+    let { threads, unread, unreadTotal, can }: Props = $props();
+
+    // Держим глобальный счётчик в актуальном состоянии (бейдж в навигации — батч D).
+    // `untrack` — синхронизируем стор с текущим значением props, а не подписываемся.
+    dmailCount.set(untrack(() => unreadTotal));
 
     const formatDate = (value: string | null): string =>
         value === null ? '' : new Date(value).toLocaleString();

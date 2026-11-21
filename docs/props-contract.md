@@ -363,6 +363,7 @@ interface ProfileSubscriptionsProps {
 interface DmailsIndexProps {
   threads: { data: DmailThreadResource[]; meta: PaginationMeta; links: PaginationLinks };
   unread: Record<string, number>;   // ключ — ULID треда
+  unreadTotal: number;              // всего непрочитанных (синхронизирует счётчик уведомлений)
   can: { create: boolean };
 }
 
@@ -376,6 +377,8 @@ interface DmailsCreateProps { /* статических props нет */ }
 ```
 
 > **Получатель DMail выбирается из списка с фильтром** (`components/users/UserPicker.svelte` → `GET /users/search?q=`): ручной ввод ID убран. Поиск ищет **префикс по `handle`** и подстроку по `name` (выдача — `id`, `handle`, `name`), исключает самого пользователя и тех, кто отключил приём писем (`user_settings.receive_dmails = false`); запрос короче двух символов возвращает пусто. Если единственное совпадение — сам пользователь, эндпоинт отдаёт `self_matched: true`, и UI пишет «Это вы — себе отправить нельзя». Значение формы — внутренний `id`.
+>
+> **Уведомления при отправке (2026-11-21):** успех — `flash.success` = «Сообщение отправлено» (`common.dmail_sent`, тост через `svelte-sonner`); отправка самому себе и получателю с `receive_dmails = false` — `flash.error` (`common.dmail_self` / `common.dmail_recipient_off`), письмо не создаётся. Открытие треда помечает письма адресата прочитанными (`has_seen = true`), `unreadTotal` на `/dmails` синхронизирует клиентский счётчик `dmailCount` (бейдж в навигации — батч D).
 
 > **Маршруты профиля — `account.*`**, хотя URL остаются `/profile`, `/profile/edit`, `/profile/blacklist`, `/profile/subscriptions`: имена `profile.edit/update/destroy` уже заняты настройками starter kit (`routes/settings.php`, `/settings/profile`). Дубли имён ломали Wayfinder (`Duplicated export 'edit'`) и роняли сборку.
 > **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.

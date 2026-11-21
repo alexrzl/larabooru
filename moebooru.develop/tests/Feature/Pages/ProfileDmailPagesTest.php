@@ -131,10 +131,11 @@ test('dmails index lists only own threads', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('dmails/Index')
-            ->hasAll(['threads.data', 'threads.meta', 'threads.links', 'unread', 'can'])
+            ->hasAll(['threads.data', 'threads.meta', 'threads.links', 'unread', 'unreadTotal', 'can'])
             ->has('threads.data', 1)
             ->where('threads.data.0.subject', 'Mine')
-            ->where('unread.'.$own->ulid, 1));
+            ->where('unread.'.$own->ulid, 1)
+            ->where('unreadTotal', 1));
 });
 
 test('dmail thread is visible to participants only', function () {
@@ -194,6 +195,57 @@ test('user search finds by handle prefix', function () {
         ->assertJsonPath('data.0.id', $bob->id)
         ->assertJsonPath('data.0.handle', 'bob_recipient')
         ->assertJsonPath('data.0.name', 'Somebody Else');
+});
+
+test('sending a dmail flashes the message-specific toast', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $other = User::factory()->create();
+
+    $this->actingAs($me)
+        ->post('/dmails', ['to_id' => $other->id, 'subject' => 'Hi', 'body' => 'Body'])
+        ->assertRedirect()
+        ->assertSessionHas('success', __('common.dmail_sent'));
+});
+
+test('opening a thread marks received messages as read', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $other = User::factory()->create();
+
+    $thread = DmailThread::factory()->create();
+    $dmail = Dmail::factory()->create([
+        'thread_id' => $thread->id,
+        'from_id' => $other->id,
+        'to_id' => $me->id,
+        'has_seen' => false,
+    ]);
+
+    $this->actingAs($me)->get("/dmails/{$thread->ulid}")->assertOk();
+
+    expect($dmail->refresh()->has_seen)->toBeTrue();
+});
+
+test('cannot message a user who disabled dmails', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $off = User::factory()->create();
+    UserSetting::query()->create(['user_id' => $off->id, 'receive_dmails' => false]);
+
+    $this->actingAs($me)
+        ->post('/dmails', ['to_id' => $off->id, 'subject' => 'Hi', 'body' => 'Body'])
+        ->assertRedirect()
+        ->assertSessionHas('error', __('common.dmail_recipient_off'));
+
+    expect(Dmail::query()->count())->toBe(0);
+});
+
+test('cannot message yourself', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+
+    $this->actingAs($me)
+        ->post('/dmails', ['to_id' => $me->id, 'subject' => 'Hi', 'body' => 'Body'])
+        ->assertRedirect()
+        ->assertSessionHas('error', __('common.dmail_self'));
+
+    expect(Dmail::query()->count())->toBe(0);
 });
 
 test('dmail recipient search returns matching users', function () {
