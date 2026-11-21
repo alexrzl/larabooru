@@ -23,19 +23,32 @@ final class UserSearchController extends Controller
             return response()->json(['data' => []]);
         }
 
-        $users = User::query()
-            ->when($request->user() !== null, fn (Builder $builder): Builder => $builder->whereKeyNot($request->user()->getKey()))
+        $rows = User::query()
             ->where('name', 'ilike', '%'.$term.'%')
             ->whereDoesntHave('settings', fn (Builder $builder): Builder => $builder->where('receive_dmails', false))
             ->orderBy('name')
-            ->limit(10)
-            ->get(['id', 'name'])
+            ->limit(11)
+            ->get(['id', 'name']);
+
+        $selfId = $request->user()?->getKey();
+
+        $candidates = $rows
+            ->reject(static fn (User $user): bool => $user->id === $selfId)
+            ->take(10)
+            ->values()
             ->map(static fn (User $user): array => [
                 'id' => $user->id,
                 'name' => $user->name,
             ])
             ->all();
 
-        return response()->json(['data' => $users]);
+        // Отдельный флаг: пустая выдача из-за «это вы» — иначе непонятно, почему никого нет.
+        $selfMatched = $selfId !== null
+            && $rows->contains(static fn (User $user): bool => $user->id === $selfId);
+
+        return response()->json([
+            'data' => $candidates,
+            'self_matched' => $selfMatched,
+        ]);
     }
 }

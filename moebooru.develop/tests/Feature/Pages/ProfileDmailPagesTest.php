@@ -171,10 +171,17 @@ test('dmail recipient search returns matching users', function () {
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.id', $bob->id)
-        ->assertJsonPath('data.0.name', 'Bob Recipient');
+        ->assertJsonPath('data.0.name', 'Bob Recipient')
+        ->assertJsonPath('self_matched', false);
 
-    // Себя в списке не показываем; запрос короче двух символов — пусто.
-    $this->actingAs($me)->getJson('/users/search?q=Alice')->assertOk()->assertJsonCount(0, 'data');
+    // Себя в списке не показываем, но сообщаем причину пустой выдачи;
+    // запрос короче двух символов — пусто.
+    $this->actingAs($me)
+        ->getJson('/users/search?q=Alice')
+        ->assertOk()
+        ->assertJsonCount(0, 'data')
+        ->assertJsonPath('self_matched', true);
+
     $this->actingAs($me)->getJson('/users/search?q=B')->assertOk()->assertJsonCount(0, 'data');
 });
 

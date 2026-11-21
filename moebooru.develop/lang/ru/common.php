@@ -204,6 +204,7 @@ return [
     'recipient_selected' => 'Выбран',
     'recipient_reset' => 'Сбросить',
     'recipient_not_found' => 'Никого не нашли',
+    'recipient_self' => 'Это вы — себе отправить нельзя',
     'unread' => 'Непрочитанных',
     'reply' => 'Ответить',
     'new_dmail' => 'Новое сообщение',

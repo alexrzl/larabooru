@@ -24,6 +24,7 @@
     let open = $state(false);
     let loading = $state(false);
     let selectedName = $state('');
+    let selfMatched = $state(false);
 
     $effect(() => {
         const term = query.trim();
@@ -43,10 +44,14 @@
                     `/users/search?q=${encodeURIComponent(term)}`,
                     { headers: { Accept: 'application/json' } },
                 );
-                const payload = (await response.json()) as { data?: Candidate[] };
+                const payload = (await response.json()) as {
+                    data?: Candidate[];
+                    self_matched?: boolean;
+                };
 
                 if (!cancelled) {
                     results = payload.data ?? [];
+                    selfMatched = payload.self_matched ?? false;
                 }
             } finally {
                 if (!cancelled) {
@@ -73,6 +78,7 @@
         selectedName = '';
         query = '';
         results = [];
+        selfMatched = false;
     }
 </script>
 
@@ -116,7 +122,7 @@
                 <li class="text-muted-foreground px-2 py-1 text-xs">{$t('common.loading')}</li>
             {:else if results.length === 0}
                 <li class="text-muted-foreground px-2 py-1 text-xs">
-                    {$t('common.recipient_not_found')}
+                    {selfMatched ? $t('common.recipient_self') : $t('common.recipient_not_found')}
                 </li>
             {:else}
                 {#each results as candidate (candidate.id)}

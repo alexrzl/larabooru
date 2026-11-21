@@ -203,6 +203,7 @@ return [
     'recipient_selected' => 'Selected',
     'recipient_reset' => 'Reset',
     'recipient_not_found' => 'No matches',
+    'recipient_self' => 'That is you — you cannot message yourself',
     'unread' => 'Unread',
     'reply' => 'Reply',
     'new_dmail' => 'New message',
