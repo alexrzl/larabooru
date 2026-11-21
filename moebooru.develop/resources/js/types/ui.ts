@@ -28,7 +28,9 @@ export const COLOR_SCHEMES: ColorScheme[] = [
 ];
 
 export function isColorScheme(value: unknown): value is ColorScheme {
-    return typeof value === 'string' && (COLOR_SCHEMES as string[]).includes(value);
+    return (
+        typeof value === 'string' && (COLOR_SCHEMES as string[]).includes(value)
+    );
 }
 
 export type AppVariant = 'header' | 'sidebar';

@@ -14,8 +14,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-    import { Spinner } from '@/components/ui/spinner';
-    import { login } from '@/routes';
+        import { login } from '@/routes';
     import { store } from '@/routes/register';
 
     let { passwordRules }: { passwordRules: string } = $props();
@@ -100,11 +99,10 @@
             <Button
                 type="submit"
                 class="mt-2 w-full"
-                disabled={processing}
+                loading={processing}
                 data-test="register-user-button"
             >
-                {#if processing}<Spinner />{/if}
-                Create account
+                                Create account
             </Button>
         </div>
 

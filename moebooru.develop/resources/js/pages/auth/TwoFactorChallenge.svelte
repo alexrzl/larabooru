@@ -67,7 +67,7 @@
                             id="otp"
                             bind:value={code}
                             maxlength={6}
-                            disabled={processing}
+                            loading={processing}
                             autofocus
                         >
                             <InputOTPGroup>
@@ -79,7 +79,7 @@
                     </div>
                     <InputError message={errors.code} />
                 </div>
-                <Button type="submit" class="w-full" disabled={processing}
+                <Button type="submit" class="w-full" loading={processing}
                     >Continue</Button
                 >
                 <div class="text-center text-sm text-muted-foreground">
@@ -104,7 +104,7 @@
                     required
                 />
                 <InputError message={errors.recovery_code} />
-                <Button type="submit" class="w-full" disabled={processing}
+                <Button type="submit" class="w-full" loading={processing}
                     >Continue</Button
                 >
 

@@ -19,14 +19,18 @@ export function createEcho(): Echo<'reverb'> | null {
     }
 
     const scheme = String(import.meta.env.VITE_REVERB_SCHEME ?? 'https');
-    const port = Number(import.meta.env.VITE_REVERB_PORT ?? (scheme === 'https' ? 443 : 80));
+    const port = Number(
+        import.meta.env.VITE_REVERB_PORT ?? (scheme === 'https' ? 443 : 80),
+    );
 
     (window as Window & { Pusher?: typeof Pusher }).Pusher = Pusher;
 
     return new Echo({
         broadcaster: 'reverb',
         key,
-        wsHost: String(import.meta.env.VITE_REVERB_HOST ?? window.location.hostname),
+        wsHost: String(
+            import.meta.env.VITE_REVERB_HOST ?? window.location.hostname,
+        ),
         wsPort: port,
         wssPort: port,
         forceTLS: scheme === 'https',

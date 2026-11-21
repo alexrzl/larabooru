@@ -13,8 +13,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-    import { Spinner } from '@/components/ui/spinner';
-    import { login } from '@/routes';
+        import { login } from '@/routes';
     import { email } from '@/routes/password';
 
     let {
@@ -51,11 +50,10 @@
                 <Button
                     type="submit"
                     class="w-full"
-                    disabled={processing}
+                    loading={processing}
                     data-test="email-password-reset-link-button"
                 >
-                    {#if processing}<Spinner />{/if}
-                    Email password reset link
+                                        Email password reset link
                 </Button>
             </div>
         {/snippet}

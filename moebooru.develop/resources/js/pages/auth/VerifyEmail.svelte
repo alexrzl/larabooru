@@ -11,8 +11,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import TextLink from '@/components/TextLink.svelte';
     import { Button } from '@/components/ui/button';
-    import { Spinner } from '@/components/ui/spinner';
-    import { logout } from '@/routes';
+        import { logout } from '@/routes';
     import { send } from '@/routes/verification';
 
     let {
@@ -33,9 +32,8 @@
 
 <Form {...send.form()} class="space-y-6 text-center">
     {#snippet children({ processing })}
-        <Button type="submit" disabled={processing} variant="secondary">
-            {#if processing}<Spinner />{/if}
-            Resend verification email
+        <Button type="submit" loading={processing} variant="secondary">
+                        Resend verification email
         </Button>
 
         <TextLink href={logout()} as="button" class="mx-auto block text-sm">

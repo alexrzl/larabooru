@@ -61,10 +61,7 @@ export default defineConfig({
         // Страницу открывают и как localhost:8000, и как 127.0.0.1:8000 —
         // оба origin должны быть разрешены, иначе браузер режет ассеты с Vite.
         cors: {
-            origin: [
-                'http://localhost:8000',
-                'http://127.0.0.1:8000',
-            ],
+            origin: ['http://localhost:8000', 'http://127.0.0.1:8000'],
         },
         hmr: {
             host: 'localhost',

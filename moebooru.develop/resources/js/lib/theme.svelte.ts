@@ -1,4 +1,9 @@
-import { isColorScheme, type Appearance, type ColorScheme, type ResolvedAppearance } from '@/types';
+import {
+    isColorScheme,
+    type Appearance,
+    type ColorScheme,
+    type ResolvedAppearance,
+} from '@/types';
 
 export type { Appearance, ColorScheme, ResolvedAppearance };
 

@@ -19,9 +19,10 @@ export type PresenceMember = {
  * Вызывать в `<script>` компонента (нужен авторизованный пользователь —
  * presence-канал закрыт для гостей). Без Echo стор остаётся нулевым.
  */
-export function usePresence(
-    channel: string = channels.online,
-): { count: Readable<number>; members: Readable<PresenceMember[]> } {
+export function usePresence(channel: string = channels.online): {
+    count: Readable<number>;
+    members: Readable<PresenceMember[]>;
+} {
     const count = writable(0);
     const members = writable<PresenceMember[]>([]);
 
@@ -38,7 +39,9 @@ export function usePresence(
                 count.update((value) => value + 1);
             })
             .leaving((user: PresenceMember) => {
-                members.update((list) => list.filter((member) => member.id !== user.id));
+                members.update((list) =>
+                    list.filter((member) => member.id !== user.id),
+                );
                 count.update((value) => Math.max(0, value - 1));
             });
     }

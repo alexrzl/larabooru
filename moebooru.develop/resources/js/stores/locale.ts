@@ -29,7 +29,10 @@ export function currentTranslations(): Translations {
  * Если ключа нет — возвращает сам ключ (fallback на ключ).
  * Подстановки: `translate('common.footer', { year: 2026 })` → `:year` → `2026`.
  */
-export function translate(key: string, replacements: Replacements = {}): string {
+export function translate(
+    key: string,
+    replacements: Replacements = {},
+): string {
     const value = currentTranslations()[key] ?? key;
 
     return Object.entries(replacements).reduce(

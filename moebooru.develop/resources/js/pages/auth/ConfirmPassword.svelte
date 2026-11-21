@@ -13,8 +13,7 @@
     import PasswordInput from '@/components/PasswordInput.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
-    import { Spinner } from '@/components/ui/spinner';
-    import { store } from '@/routes/password/confirm';
+        import { store } from '@/routes/password/confirm';
 </script>
 
 <AppHead title="Confirm password" />
@@ -38,11 +37,10 @@
                 <Button
                     type="submit"
                     class="w-full"
-                    disabled={processing}
+                    loading={processing}
                     data-test="confirm-password-button"
                 >
-                    {#if processing}<Spinner />{/if}
-                    Confirm password
+                                        Confirm password
                 </Button>
             </div>
         </div>

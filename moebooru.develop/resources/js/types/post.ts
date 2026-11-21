@@ -12,7 +12,8 @@ export type PostCardData = {
     sample_url: string | null;
     width: number | null;
     height: number | null;
-    rating: PostRating | string;
+    // Рейтинг ограничен CHECK-констрейнтом в БД (TZ_DEVELOPER.md 4.2) — только три значения.
+    rating: PostRating;
     score: number;
     tags: string[];
     is_favorited: boolean;

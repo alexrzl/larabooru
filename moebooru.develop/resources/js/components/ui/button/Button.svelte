@@ -75,7 +75,7 @@
         {...rest}
     >
         {#if loading}
-            <Spinner class="size-4" />
+            <Spinner class="size-4" strokeWidth={3} />
         {/if}
         {@render children?.({})}
     </button>
