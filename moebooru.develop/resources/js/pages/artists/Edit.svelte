@@ -51,7 +51,7 @@
 
 <AppHead title={$t('common.artist_edit')} />
 
-<form class="flex max-w-xl flex-col gap-5" onsubmit={submit} data-page="artists-edit">
+<form class="mx-auto flex max-w-xl flex-col gap-5" onsubmit={submit} data-page="artists-edit">
     <h1 class="text-lg font-semibold">{$t('common.artist_edit')}</h1>
 
     <div class="grid gap-2">

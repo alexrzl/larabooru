@@ -39,7 +39,7 @@
 
 <AppHead title={$t('common.edit')} />
 
-<form class="flex max-w-xl flex-col gap-5" onsubmit={submit} data-page="tags-edit">
+<form class="mx-auto flex max-w-xl flex-col gap-5" onsubmit={submit} data-page="tags-edit">
     <h1 class="text-lg font-semibold">
         {$t('common.edit')}: <span class="font-mono">{tag.name}</span>
     </h1>

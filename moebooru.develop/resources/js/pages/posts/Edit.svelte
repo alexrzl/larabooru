@@ -55,7 +55,7 @@
 
 <AppHead title={$t('common.edit')} />
 
-<form class="flex max-w-2xl flex-col gap-6" onsubmit={submit} data-page="posts-edit">
+<form class="mx-auto flex max-w-2xl flex-col gap-6" onsubmit={submit} data-page="posts-edit">
     <h1 class="text-lg font-semibold">{$t('common.edit')}</h1>
 
     <div class="grid gap-2">

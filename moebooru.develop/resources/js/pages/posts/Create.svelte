@@ -46,7 +46,7 @@
 
 <h1 class="sr-only">Upload</h1>
 
-<form class="flex max-w-2xl flex-col gap-6" onsubmit={submit}>
+<form class="mx-auto flex max-w-2xl flex-col gap-6" onsubmit={submit}>
     <UploadZone
         {accept}
         onFile={(file) => {

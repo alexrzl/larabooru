@@ -26,7 +26,7 @@
 
 <AppHead title={$t('common.profile_blacklist')} />
 
-<form class="flex max-w-2xl flex-col gap-4" onsubmit={submit} data-page="profile-blacklist">
+<form class="mx-auto flex max-w-2xl flex-col gap-4" onsubmit={submit} data-page="profile-blacklist">
     <h1 class="text-lg font-semibold">{$t('common.profile_blacklist')}</h1>
 
     {#if tags.length > 0}

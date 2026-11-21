@@ -24,7 +24,7 @@
 
 <AppHead title={$t('common.forum_new_topic')} />
 
-<form class="flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="forum-create">
+<form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="forum-create">
     <h1 class="text-lg font-semibold">{$t('common.forum_new_topic')}</h1>
 
     <div class="grid gap-2">
