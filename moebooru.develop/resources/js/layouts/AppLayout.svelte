@@ -41,7 +41,14 @@
 </script>
 
 <AppLayout {breadcrumbs}>
-    {@render children?.()}
+    <!--
+        Единый контейнер приложения: боковые отступы и максимальная ширина задаются
+        здесь, а не на каждой странице (иначе часть страниц прилипает к краям).
+        Шапка (`AppSidebarHeader`) остаётся во всю ширину — контейнер её не касается.
+    -->
+    <div class="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        {@render children?.()}
+    </div>
 
     <footer
         class="border-t border-sidebar-border/70 px-4 py-3 text-center text-xs text-muted-foreground"

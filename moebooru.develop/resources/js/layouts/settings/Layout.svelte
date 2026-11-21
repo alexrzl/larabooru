@@ -35,7 +35,8 @@
     const url = currentUrlState();
 </script>
 
-<div class="px-4 py-6">
+<!-- Отступы и ширина приходят из общего контейнера `AppLayout` (см. его комментарий). -->
+<div>
     <Heading
         title="Settings"
         description="Manage your profile and account settings"

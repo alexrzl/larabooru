@@ -19,7 +19,7 @@
 
 <AppHead title="Dashboard" />
 
-<div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
+<div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl">
     <!-- Проверка локализации (AI-Фаза 1.3): текст берётся из lang/ru/common.php -->
     <h1 class="text-lg font-semibold" data-test="welcome">
         {$t('common.welcome')}

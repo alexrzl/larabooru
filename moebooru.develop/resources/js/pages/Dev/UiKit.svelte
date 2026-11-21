@@ -406,7 +406,7 @@
 
 <AppHead title="UI kit" />
 
-<div class="flex flex-col gap-4 p-4" data-slot="ui-kit">
+<div class="flex flex-col gap-4" data-slot="ui-kit">
     <header class="grid gap-1">
         <h1 class="text-lg font-semibold">UI kit — приёмка AI-Фазы 6</h1>
         <p class="text-muted-foreground text-sm">
