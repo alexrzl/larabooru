@@ -178,6 +178,33 @@ return [
     'active' => 'Активна',
     'author' => 'Автор',
 
+    // Профиль и DMail (AI-Фаза 7.2, 7.10).
+    'profile' => 'Профиль',
+    'profile_edit' => 'Правка профиля',
+    'profile_blacklist' => 'Чёрный список тегов',
+    'profile_subscriptions' => 'Подписки',
+    'bio' => 'О себе',
+    'avatar' => 'Аватар',
+    'email' => 'E-mail',
+    'roles' => 'Роли',
+    'blacklist_hint' => 'Теги через пробел — посты с ними не показываются вам',
+    'subscriptions_hint' => 'Сохранённые поисковые запросы по тегам',
+    'subscription_name' => 'Название',
+    'tag_query' => 'Запрос тегов',
+    'visible_on_profile' => 'Показывать в профиле',
+    'add_subscription' => 'Добавить подписку',
+    'dmails' => 'Личные сообщения',
+    'inbox' => 'Переписка',
+    'subject' => 'Тема',
+    'message' => 'Сообщение',
+    'send_message' => 'Отправить',
+    'recipient' => 'Получатель',
+    'recipient_id_hint' => 'ID пользователя',
+    'unread' => 'Непрочитанных',
+    'reply' => 'Ответить',
+    'new_dmail' => 'Новое сообщение',
+    'avatar_upload_later' => 'Загрузка аватара появится на Фазе 6 (медиа)',
+
     'footer' => '© :year Moebooru',
 
 ];

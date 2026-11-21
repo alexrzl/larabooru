@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Чёрный список тегов пользователя (TZ_AI.md 2.1).
  * `tags` — нативный `text[]` PostgreSQL, читается/пишется кастом `PostgresArray`.
+ *
+ * @property list<string>|null $tags
+ * @property int $user_id
  */
 #[Fillable(['user_id', 'tags'])]
 class UserBlacklistedTag extends Model

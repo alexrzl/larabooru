@@ -177,6 +177,33 @@ return [
     'active' => 'Active',
     'author' => 'Author',
 
+    // Profile and DMail (AI phase 7.2, 7.10).
+    'profile' => 'Profile',
+    'profile_edit' => 'Edit profile',
+    'profile_blacklist' => 'Blacklisted tags',
+    'profile_subscriptions' => 'Subscriptions',
+    'bio' => 'About',
+    'avatar' => 'Avatar',
+    'email' => 'E-mail',
+    'roles' => 'Roles',
+    'blacklist_hint' => 'Tags separated by spaces — posts with them are hidden from you',
+    'subscriptions_hint' => 'Saved tag searches',
+    'subscription_name' => 'Name',
+    'tag_query' => 'Tag query',
+    'visible_on_profile' => 'Show on profile',
+    'add_subscription' => 'Add subscription',
+    'dmails' => 'Direct messages',
+    'inbox' => 'Conversations',
+    'subject' => 'Subject',
+    'message' => 'Message',
+    'send_message' => 'Send',
+    'recipient' => 'Recipient',
+    'recipient_id_hint' => 'User ID',
+    'unread' => 'Unread',
+    'reply' => 'Reply',
+    'new_dmail' => 'New message',
+    'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
+
     'footer' => '© :year Moebooru',
 
 ];

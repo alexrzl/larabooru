@@ -320,6 +320,65 @@ interface NotesIndexProps {
 > **Форум:** тема создаётся с первым сообщением (`StoreForumTopicRequest` требует `title` + `body`), поэтому `response_count` учитывает все сообщения темы. Правка темы шлёт `is_sticky`/`is_locked` только при праве `forum.moderate`.
 > **Пулы:** `post_id` в форме добавления принимает и внутренний id, и ULID.
 
+#### `Profile/*` и `Dmails/*` (добавлены AI-Фазой 7.2/7.10, 2026-11-21)
+
+```typescript
+interface ProfileShowProps {
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    avatar: string | null;
+    bio: string | null;
+    roles: string[];
+    created_at: string | null;
+  };
+  stats: { posts: number; favorites: number; comments: number };
+  can: { update: boolean };
+}
+
+interface ProfileEditProps {
+  profile: { avatar: string | null; bio: string | null };
+  user: { id: number; name: string; email: string };
+  can: { update: boolean };
+}
+
+interface ProfileBlacklistProps {
+  tags: string[];              // `user_blacklisted_tags.tags` — text[]
+  can: { update: boolean };
+}
+
+interface ProfileSubscriptionsProps {
+  subscriptions: {
+    id: number;
+    name: string;
+    tag_query: string;
+    is_visible_on_profile: boolean;
+  }[];
+  can: { update: boolean };
+}
+
+interface DmailsIndexProps {
+  threads: { data: DmailThreadResource[]; meta: PaginationMeta; links: PaginationLinks };
+  unread: Record<string, number>;   // ключ — ULID треда
+  can: { create: boolean };
+}
+
+interface DmailsShowProps {
+  thread: { id: number; subject: string; created_at: string | null };
+  messages: DmailResource[];
+  can: { reply: boolean };
+}
+
+interface DmailsCreateProps { /* статических props нет */ }
+```
+
+> **Маршруты профиля — `account.*`**, хотя URL остаются `/profile`, `/profile/edit`, `/profile/blacklist`, `/profile/subscriptions`: имена `profile.edit/update/destroy` уже заняты настройками starter kit (`routes/settings.php`, `/settings/profile`). Дубли имён ломали Wayfinder (`Duplicated export 'edit'`) и роняли сборку.
+> **Аватар не загружается**: `UpdateUserProfileRequest` принимает `avatar`, но это медиа-обработка (Фаза 6/10) — страница показывает текущее значение и правит только `bio`.
+> **`DmailResource.from_name`** (уточнение 2026-11-21, по образцу `creator_name`); `DmailThreadResource` не отдаёт последнее сообщение — список показывает тему, дату и число непрочитанных.
+
+### 10.4. Правило изменения props
+
 При изменении props в контроллере разработчик **обязан**:
 
 - [ ] Обновить `interface Props` в соответствующей Svelte-странице.

@@ -1,0 +1,152 @@
+<?php
+
+use App\Models\Dmail;
+use App\Models\DmailThread;
+use App\Models\TagSubscription;
+use App\Models\User;
+use App\Models\UserProfile;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Inertia\Testing\AssertableInertia as Assert;
+
+/**
+ * AI-Фаза 7.2/7.10 — профиль и личные сообщения.
+ */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
+
+test('profile page renders user, stats and can flags', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+    UserProfile::factory()->create(['user_id' => $user->id, 'bio' => 'Hello there']);
+
+    $this->actingAs($user)
+        ->get('/profile')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profile/Show')
+            ->hasAll(['user', 'stats', 'can'])
+            ->where('user.id', $user->id)
+            ->where('user.bio', 'Hello there')
+            ->where('can.update', true)
+            ->has('stats', fn (Assert $stats) => $stats->hasAll(['posts', 'favorites', 'comments'])));
+});
+
+test('profile bio is updated', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+
+    $this->actingAs($user)->patch('/profile', ['bio' => 'New bio'])->assertRedirect();
+
+    expect($user->profile()->first()?->bio)->toBe('New bio');
+});
+
+test('profile edit, blacklist and subscriptions pages render', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+
+    $this->actingAs($user)
+        ->get('/profile/edit')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profile/Edit')
+            ->hasAll(['profile', 'user', 'can']));
+
+    $this->actingAs($user)
+        ->get('/profile/blacklist')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profile/Blacklist')
+            ->hasAll(['tags', 'can']));
+
+    $this->actingAs($user)
+        ->get('/profile/subscriptions')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('profile/Subscriptions')
+            ->hasAll(['subscriptions', 'can']));
+});
+
+test('blacklist and subscriptions are stored per user', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+
+    $this->actingAs($user)
+        ->put('/profile/blacklist', ['tags' => 'Scat  guro scat'])
+        ->assertRedirect();
+
+    expect($user->blacklistedTags()->first()?->tags)->toBe(['scat', 'guro']);
+
+    $this->actingAs($user)
+        ->post('/profile/subscriptions', ['name' => 'My feed', 'tag_query' => '1girl', 'is_visible_on_profile' => true])
+        ->assertRedirect();
+
+    $subscription = TagSubscription::query()->firstOrFail();
+    expect($subscription->name)->toBe('My feed')
+        ->and($subscription->tag_query)->toBe('1girl');
+
+    $this->actingAs($user)->delete("/profile/subscriptions/{$subscription->id}")->assertRedirect();
+
+    expect(TagSubscription::query()->count())->toBe(0);
+});
+
+test('dmails index lists only own threads', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $other = tap(User::factory()->create())->assignRole('user');
+
+    $own = DmailThread::factory()->create(['subject' => 'Mine']);
+    Dmail::factory()->create(['thread_id' => $own->id, 'from_id' => $other->id, 'to_id' => $me->id]);
+    Dmail::factory()->create(['thread_id' => $own->id, 'from_id' => $other->id, 'to_id' => $other->id]);
+
+    $strangerThread = DmailThread::factory()->create(['subject' => 'Stranger']);
+    Dmail::factory()->create(['thread_id' => $strangerThread->id, 'from_id' => $other->id, 'to_id' => $other->id]);
+
+    $this->actingAs($me)
+        ->get('/dmails')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dmails/Index')
+            ->hasAll(['threads.data', 'threads.meta', 'threads.links', 'unread', 'can'])
+            ->has('threads.data', 1)
+            ->where('threads.data.0.subject', 'Mine')
+            ->where('unread.'.$own->ulid, 1));
+});
+
+test('dmail thread is visible to participants only', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $other = tap(User::factory()->create())->assignRole('user');
+
+    $thread = DmailThread::factory()->create(['subject' => 'Hello']);
+    Dmail::factory()->create(['thread_id' => $thread->id, 'from_id' => $me->id, 'to_id' => $other->id, 'body' => 'Hi']);
+
+    $this->actingAs($me)
+        ->get("/dmails/{$thread->ulid}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dmails/Show')
+            ->hasAll(['thread', 'messages', 'can'])
+            ->has('messages', 1)
+            ->where('messages.0.body', 'Hi')
+            ->where('can.reply', true));
+
+    $stranger = tap(User::factory()->create())->assignRole('user');
+    $this->actingAs($stranger)->get("/dmails/{$thread->ulid}")->assertForbidden();
+});
+
+test('a dmail can be sent and starts a thread', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $other = tap(User::factory()->create())->assignRole('user');
+
+    $this->actingAs($me)
+        ->get('/dmails/create')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('dmails/Create'));
+
+    $this->actingAs($me)
+        ->post('/dmails', ['to_id' => $other->id, 'subject' => 'Hello', 'body' => 'First message'])
+        ->assertRedirect();
+
+    $thread = DmailThread::query()->firstOrFail();
+    $dmail = Dmail::query()->firstOrFail();
+
+    expect($thread->subject)->toBe('Hello')
+        ->and($dmail->thread_id)->toBe($thread->id)
+        ->and($dmail->from_id)->toBe($me->id)
+        ->and($dmail->to_id)->toBe($other->id);
+});

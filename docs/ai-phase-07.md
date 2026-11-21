@@ -8,7 +8,7 @@
 > Без сложной логики. Real-time, drag&drop, интерактив — в `TZ_DEVELOPER.md`.
 > Все страницы — `resources/js/pages/{Module}/{Page}.svelte` с `lang="ts"`.
 >
-> **Статус 2026-11-19: 25 из 30 пунктов закрыто** — батчи A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9). Остались **7.1** (5 auth-страниц — адаптировать из starter kit, батч E) и **7.2** (профиль: Show/Edit/Blacklist/Subscriptions, батч D). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
+> **Статус 2026-11-21: 14 из 22 пунктов закрыто** — батчи A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9), D1 «Профиль» (7.2) и D2 «DMail» (7.10). Остались **7.11** (админка: 7 пунктов) и **7.1** (5 auth-страниц — адаптировать из starter kit, батч E). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
 >
 > **Сверх чек-листа в батчах A–C:** `app/Support/Inertia/PaginationProps.php` (форма `{data, meta, links[]}` строго по контракту — Laravel отдаёт её иначе), `ui/PaginationLinks.svelte` (страничная пагинация для Inertia; курсорная `ui/Pagination` осталась для API/ADR-0009), заготовки Actions (посты/теги/заметки/комментарии/художники) + псевдокод, `PostTagHistoryResource`, `creator_name` в `ForumTopic`/`ForumPost`/`Pool` ресурсах, `Post::tagHistories()`, real-time-подписки `post.{ulid}` и `forum.topic.{ulid}`, `TagInput` в `Create.svelte`, `NoteEditor`.
 >
@@ -17,8 +17,8 @@
 ### 7.1. Аутентификация (уже есть в starter kit — адаптировать)
 - [ ] `pages/auth/Login.svelte`, `Register.svelte`, `ForgotPassword.svelte`, `ResetPassword.svelte`, `VerifyEmail.svelte`
 
-### 7.2. Профиль
-- [ ] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte`
+### 7.2. Профиль ✅ (2026-11-21)
+- [x] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte` — карточка со статистикой, правка био (аватар — Фаза 6), чёрный список тегов (`text[]`), подписки на поиски; маршруты названы `account.*` (имена `profile.*` заняты starter kit), URL — `/profile…`
 
 ### 7.3. Посты ✅ (2026-11-19, кроме Create из 3.4 — уже была)
 - [x] `pages/posts/Index.svelte` (сетка + фильтры + пагинация) — `PostGrid`, `TagInput` в GET-фильтрах, `PaginationLinks`, связанные теги
@@ -50,8 +50,8 @@
 ### 7.9. Заметки ✅ (2026-11-19)
 - [x] `pages/notes/Index.svelte` (модерация), `notes/NoteEditor.svelte` (базовая форма координат + текст, встроена в `posts/Show.svelte`)
 
-### 7.10. DMail
-- [ ] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte`
+### 7.10. DMail ✅ (2026-11-21)
+- [x] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte` — переписка с числом непрочитанных, тред (только участникам, 403 остальным), ответ в тред, новое сообщение (inline-insert по решению человека; broadcast `DmailReceived` — Фаза 6)
 
 ### 7.11. Админка
 - [ ] `pages/admin/users/Index.svelte`, `Show.svelte`

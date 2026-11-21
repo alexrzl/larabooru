@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DmailController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ForumPostController;
 use App\Http\Controllers\ForumTopicController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PoolController;
 use App\Http\Controllers\PoolPostController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagImplicationController;
@@ -167,6 +169,27 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('notes', [NoteController::class, 'index'])->name('notes.index');
     Route::match(['put', 'patch'], 'notes/{note:ulid}', [NoteController::class, 'update'])->name('notes.update');
     Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('notes.destroy');
+});
+
+// Профиль (TZ_AI.md 7.2): личный кабинет, чёрный список тегов, подписки.
+// Имена `account.*`, потому что `profile.edit/update/destroy` уже заняты
+// настройками starter kit (`routes/settings.php`, `/settings/profile`).
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('profile', [ProfileController::class, 'show'])->name('account.show');
+    Route::get('profile/edit', [ProfileController::class, 'edit'])->name('account.edit');
+    Route::patch('profile', [ProfileController::class, 'update'])->name('account.update');
+    Route::get('profile/blacklist', [ProfileController::class, 'blacklist'])->name('account.blacklist');
+    Route::put('profile/blacklist', [ProfileController::class, 'updateBlacklist'])->name('account.blacklist.update');
+    Route::get('profile/subscriptions', [ProfileController::class, 'subscriptions'])->name('account.subscriptions');
+    Route::post('profile/subscriptions', [ProfileController::class, 'storeSubscription'])->name('account.subscriptions.store');
+    Route::delete('profile/subscriptions/{subscription}', [ProfileController::class, 'destroySubscription'])
+        ->name('account.subscriptions.destroy');
+
+    // Личные сообщения (TZ_AI.md 7.10): `dmails/create` — до `dmails/{thread:ulid}`.
+    Route::get('dmails/create', [DmailController::class, 'create'])->name('dmails.create');
+    Route::post('dmails', [DmailController::class, 'store'])->name('dmails.store');
+    Route::get('dmails', [DmailController::class, 'index'])->name('dmails.index');
+    Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('dmails.show');
 });
 
 require __DIR__.'/settings.php';

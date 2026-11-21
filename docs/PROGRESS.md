@@ -3,6 +3,16 @@
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
 > Последнее обновление: **2026-11-19, конец дня.** Закрыты **Фазы 0–5 разработчика** и **AI-Фазы 1–6**; в работе **AI-Фаза 7** — батчи A «Посты» и B «Теги и художники» закрыты. Остановились на: **AI-Фаза 7, батчи C–E** (сообщество, DMail/профиль/админка, адаптация auth-страниц).
 
+## Итог дня 2026-11-21 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| **AI-Фаза 7, батч D1 «Профиль»** | **закрыт**: `pages/profile/{Show,Edit,Blacklist,Subscriptions}.svelte`, `ProfileController` (show/edit/update/blacklist/subscriptions/storeSubscription/destroySubscription), `UpdateTagBlacklistRequest`, `StoreTagSubscriptionRequest`; чёрный список — `text[]` через `PostgresArray`; аватар не загружается (медиа — Фаза 6) |
+| **Батч D2 «DMail»** | **закрыт**: `pages/dmails/{Index,Show,Create}.svelte`, `DmailController` (index/show/create/store; thread by ULID, участники проверяются, ответ в тред), `from_name` в `DmailResource`; отправка — inline-insert (решение человека), broadcast `DmailReceived` — Фаза 6 |
+| **Найдено и исправлено** | маршруты профиля назвал `profile.edit/update` — **эти имена уже заняты starter kit** (`/settings/profile`): Wayfinder сгенерировал дубли (`Duplicated export 'edit'`) → **сборка падала**, а 4 теста настроек начали ходить на мой эндпоинт. Переименовал в `account.*` (URL остались `/profile…`) — тесты и сборка зелёные. Плюс `@property` в `UserBlacklistedTag` для PHPStan |
+| Проверки на конец дня | `php artisan test` — **290 passed** (1780 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **395 файлов** · `svelte-check` — **0/0** · `npm run build` — OK |
+| Git | `54272c5` запушен; батч D1+D2 — текущим коммитом |
+
 ## Итог дня 2026-11-19 (коротко)
 
 | Что | Результат |
