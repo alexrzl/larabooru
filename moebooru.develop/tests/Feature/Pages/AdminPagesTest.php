@@ -138,6 +138,18 @@ test('bans index requires users.ban', function () {
             ->hasAll(['bans.data', 'bans.meta', 'bans.links', 'can']));
 });
 
+test('banned user is logged out on the next request', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+    Ban::factory()->create(['user_id' => $user->id, 'expires_at' => null]);
+
+    $this->actingAs($user)
+        ->get('/dashboard')
+        ->assertRedirect('/login')
+        ->assertSessionHas('status', __('common.account_banned'));
+
+    $this->assertGuest();
+});
+
 test('guest is redirected from admin pages', function () {
     $this->get('/admin/users')->assertRedirect('/login');
 });
