@@ -4,11 +4,32 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { readFileSync } from 'node:fs';
 import { defineConfig, lazyPlugins } from 'vite-plus';
 
 const isSvelteCheck = process.argv.some((argument) =>
     argument.includes('svelte-check'),
 );
+
+/**
+ * WSL + проект на Windows-диске (`/mnt/d/...`): inotify через 9p не работает,
+ * Vite не замечает правки и отдаёт закэшированные модули (браузер показывает
+ * старую страницу). В этом окружении включаем polling; на нативном Linux,
+ * Windows и macOS он не нужен и только жжёт CPU.
+ */
+const isWsl = (() => {
+    if (process.platform !== 'linux') {
+        return false;
+    }
+
+    try {
+        return readFileSync('/proc/version', 'utf8')
+            .toLowerCase()
+            .includes('microsoft');
+    } catch {
+        return false;
+    }
+})();
 
 if (isSvelteCheck) {
     process.env.LARAVEL_BYPASS_ENV_CHECK ??= '1';
@@ -49,6 +70,9 @@ export default defineConfig({
             host: 'localhost',
         },
         watch: {
+            // В WSL на /mnt/d без polling правки не доходят до dev-сервера.
+            usePolling: isWsl,
+            interval: 300,
             ignored: [
                 '**/.agents/**',
                 '**/.claude/**',
