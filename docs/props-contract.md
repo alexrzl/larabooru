@@ -374,7 +374,7 @@ interface DmailsCreateProps { /* статических props нет */ }
 ```
 
 > **Маршруты профиля — `account.*`**, хотя URL остаются `/profile`, `/profile/edit`, `/profile/blacklist`, `/profile/subscriptions`: имена `profile.edit/update/destroy` уже заняты настройками starter kit (`routes/settings.php`, `/settings/profile`). Дубли имён ломали Wayfinder (`Duplicated export 'edit'`) и роняли сборку.
-> **Аватар не загружается**: `UpdateUserProfileRequest` принимает `avatar`, но это медиа-обработка (Фаза 6/10) — страница показывает текущее значение и правит только `bio`.
+> **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.
 > **`DmailResource.from_name`** (уточнение 2026-11-21, по образцу `creator_name`); `DmailThreadResource` не отдаёт последнее сообщение — список показывает тему, дату и число непрочитанных.
 
 ### 10.4. Правило изменения props

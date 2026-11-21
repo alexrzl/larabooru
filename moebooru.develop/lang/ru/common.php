@@ -204,6 +204,7 @@ return [
     'reply' => 'Ответить',
     'new_dmail' => 'Новое сообщение',
     'avatar_upload_later' => 'Загрузка аватара появится на Фазе 6 (медиа)',
+    'avatar_hint' => 'JPG, PNG или WebP, до 2 МБ. Автоматический ресайз — на Фазе 6 (медиа)',
 
     'footer' => '© :year Moebooru',
 

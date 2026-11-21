@@ -6,6 +6,8 @@ use App\Models\TagSubscription;
 use App\Models\User;
 use App\Models\UserProfile;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -37,6 +39,32 @@ test('profile bio is updated', function () {
     $this->actingAs($user)->patch('/profile', ['bio' => 'New bio'])->assertRedirect();
 
     expect($user->profile()->first()?->bio)->toBe('New bio');
+});
+
+test('avatar can be uploaded and is served through the media route', function () {
+    Storage::fake('media');
+
+    $user = tap(User::factory()->create())->assignRole('user');
+
+    // Валидный PNG 1×1: правило `image` проверяет содержимое, а не расширение.
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==');
+    $file = UploadedFile::fake()->createWithContent('avatar.png', $png);
+
+    $this->actingAs($user)
+        ->patch('/profile', ['bio' => 'With avatar', 'avatar' => $file])
+        ->assertRedirect();
+
+    $profile = $user->profile()->firstOrFail();
+
+    expect($profile->bio)->toBe('With avatar')
+        ->and($profile->avatar_path)->toStartWith('avatars/')
+        ->and(Storage::disk('media')->exists($profile->avatar_path))->toBeTrue();
+
+    $this->actingAs($user)
+        ->get('/profile')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('user.avatar', fn (string $url): bool => str_contains($url, '/media/avatars/')));
 });
 
 test('profile edit, blacklist and subscriptions pages render', function () {

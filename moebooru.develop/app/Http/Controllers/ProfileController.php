@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Contracts\MediaStorage;
 use App\Http\Requests\StoreTagSubscriptionRequest;
 use App\Http\Requests\UpdateTagBlacklistRequest;
 use App\Http\Requests\UpdateUserProfileRequest;
 use App\Models\TagSubscription;
+use App\Support\Media\MediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,7 +33,7 @@ final class ProfileController extends Controller
                 'id' => $user->getKey(),
                 'name' => $user->name,
                 'email' => $user->email,
-                'avatar' => $user->profile?->avatar_path,
+                'avatar' => MediaUrl::forPath($user->profile?->avatar_path),
                 'bio' => $user->profile?->bio,
                 'roles' => $user->getRoleNames()->all(),
                 'created_at' => $user->created_at?->toIso8601String(),
@@ -51,7 +54,7 @@ final class ProfileController extends Controller
 
         return Inertia::render('profile/Edit', [
             'profile' => [
-                'avatar' => $user->profile?->avatar_path,
+                'avatar' => MediaUrl::forPath($user->profile?->avatar_path),
                 'bio' => $user->profile?->bio,
             ],
             'user' => [
@@ -63,15 +66,33 @@ final class ProfileController extends Controller
         ]);
     }
 
-    public function update(UpdateUserProfileRequest $request): RedirectResponse
+    public function update(UpdateUserProfileRequest $request, MediaStorage $storage): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validated();
 
-        $user->profile()->updateOrCreate(
-            ['user_id' => $user->getKey()],
-            ['bio' => $data['bio'] ?? null],
-        );
+        $profile = $user->profile()->firstOrNew(['user_id' => $user->getKey()]);
+        $profile->bio = $data['bio'] ?? null;
+
+        $file = $request->file('avatar');
+
+        if ($file instanceof UploadedFile) {
+            $extension = strtolower($file->getClientOriginalExtension());
+            $hash = (string) md5_file((string) $file->getRealPath());
+            $name = $hash.'.'.$extension;
+
+            // Файл кладём как есть: ресайз/конвертация — медиа-обработка (Фаза 6/10).
+            $file->storeAs('avatars', $name, ['disk' => (string) config('media.disk', 'media')]);
+
+            $previous = $profile->avatar_path;
+            $profile->avatar_path = 'avatars/'.$name;
+
+            if ($previous !== null && $previous !== $profile->avatar_path && $storage->exists($previous)) {
+                $storage->disk()->delete($previous);
+            }
+        }
+
+        $profile->save();
 
         return back()->with('success', __('common.saved'));
     }

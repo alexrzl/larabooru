@@ -6,6 +6,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Textarea } from '@/components/ui/textarea';
+    import { UserAvatar } from '@/components/users';
     import { t } from '@/stores/locale';
 
     /** Props — `Profile/Edit` (docs/props-contract.md; добавлена в AI-Фазе 7.2). */
@@ -17,11 +18,20 @@
 
     let { profile, user, can }: Props = $props();
 
-    const form = useForm(untrack(() => ({ bio: profile.bio ?? '' })));
+    const form = useForm(untrack(() => ({
+        bio: profile.bio ?? '',
+        avatar: null as File | null,
+    })));
+
+    function onAvatarChange(event: Event): void {
+        const input = event.currentTarget as HTMLInputElement;
+
+        form.avatar = input.files?.[0] ?? null;
+    }
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
-        form.patch('/profile', { preserveScroll: true });
+        form.patch('/profile', { preserveScroll: true, forceFormData: true });
     }
 </script>
 
@@ -41,9 +51,20 @@
         </div>
     </div>
 
-    <div class="grid gap-1">
+    <div class="grid gap-2">
         <span class="text-sm">{$t('common.avatar')}</span>
-        <p class="text-muted-foreground text-xs">{$t('common.avatar_upload_later')}</p>
+        <div class="flex items-center gap-3">
+            <UserAvatar name={user.name} src={profile.avatar} size="lg" />
+            <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onchange={onAvatarChange}
+                disabled={!can.update}
+                class="text-muted-foreground file:bg-secondary file:text-secondary-foreground hover:file:bg-secondary/80 text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-medium"
+            />
+        </div>
+        <p class="text-muted-foreground text-xs">{$t('common.avatar_hint')}</p>
+        <InputError message={form.errors.avatar} />
     </div>
 
     <div class="grid gap-2">

@@ -18,7 +18,8 @@
 - [ ] `pages/auth/Login.svelte`, `Register.svelte`, `ForgotPassword.svelte`, `ResetPassword.svelte`, `VerifyEmail.svelte`
 
 ### 7.2. Профиль ✅ (2026-11-21)
-- [x] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte` — карточка со статистикой, правка био (аватар — Фаза 6), чёрный список тегов (`text[]`), подписки на поиски; маршруты названы `account.*` (имена `profile.*` заняты starter kit), URL — `/profile…`
+- [x] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte` — карточка со статистикой, правка био **и загрузка аватара**, чёрный список тегов (`text[]`), подписки на поиски; маршруты названы `account.*` (имена `profile.*` заняты starter kit), URL — `/profile…`
+  - Аватар: файл кладётся в медиа-диск как есть (`avatars/{md5}.{ext}`), старый удаляется, отдаётся через `GET /media/...`; **ресайз/конвертация — Фаза 6 (медиа)**, см. `docs/dev-phase-06.md`
 
 ### 7.3. Посты ✅ (2026-11-19, кроме Create из 3.4 — уже была)
 - [x] `pages/posts/Index.svelte` (сетка + фильтры + пагинация) — `PostGrid`, `TagInput` в GET-фильтрах, `PaginationLinks`, связанные теги

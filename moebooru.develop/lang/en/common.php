@@ -203,6 +203,7 @@ return [
     'reply' => 'Reply',
     'new_dmail' => 'New message',
     'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
+    'avatar_hint' => 'JPG, PNG or WebP, up to 2 MB. Automatic resize comes in phase 6 (media)',
 
     'footer' => '© :year Moebooru',
 
