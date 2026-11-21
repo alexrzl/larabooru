@@ -52,7 +52,7 @@
 - [x] `pages/notes/Index.svelte` (модерация), `notes/NoteEditor.svelte` (базовая форма координат + текст, встроена в `posts/Show.svelte`)
 
 ### 7.10. DMail ✅ (2026-11-21)
-- [x] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte` — переписка с числом непрочитанных, тред (только участникам, 403 остальным), ответ в тред, новое сообщение (inline-insert по решению человека; broadcast `DmailReceived` — Фаза 6)
+- [x] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte` — переписка с числом непрочитанных, тред (только участникам, 403 остальным), ответ в тред, новое сообщение (inline-insert по решению человека; broadcast `DmailReceived` — Фаза 6). Получатель выбирается из списка с фильтром: `components/users/UserPicker.svelte` + `GET /users/search` (только `id`/`name`, без себя и отключивших приём писем)
 
 ### 7.11. Админка
 - [ ] `pages/admin/users/Index.svelte`, `Show.svelte`

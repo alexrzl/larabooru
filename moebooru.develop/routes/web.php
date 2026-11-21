@@ -16,6 +16,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagImplicationController;
+use App\Http\Controllers\UserSearchController;
 use Illuminate\Support\Facades\Route;
 
 // Health-check для мониторинга и деплоя (docs/dev-phase-01.md 1.4.3).
@@ -175,6 +176,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Имена `account.*`, потому что `profile.edit/update/destroy` уже заняты
 // настройками starter kit (`routes/settings.php`, `/settings/profile`).
 Route::middleware(['auth', 'verified'])->group(function (): void {
+    // Выбор получателя DMail (7.10). Статический путь — раньше будущего
+    // `users/{user}` из админки (батч D3).
+    Route::get('users/search', UserSearchController::class)->name('users.search');
+
     Route::get('profile', [ProfileController::class, 'show'])->name('account.show');
     Route::get('profile/edit', [ProfileController::class, 'edit'])->name('account.edit');
     Route::patch('profile', [ProfileController::class, 'update'])->name('account.update');

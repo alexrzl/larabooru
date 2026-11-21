@@ -373,6 +373,8 @@ interface DmailsShowProps {
 interface DmailsCreateProps { /* статических props нет */ }
 ```
 
+> **Получатель DMail выбирается из списка с фильтром** (`components/users/UserPicker.svelte` → `GET /users/search?q=`, только `id` и `name`): ручной ввод ID убран. Поиск исключает самого пользователя и тех, кто отключил приём писем (`user_settings.receive_dmails = false`); запрос короче двух символов возвращает пусто. Значение формы — внутренний `id`.
+
 > **Маршруты профиля — `account.*`**, хотя URL остаются `/profile`, `/profile/edit`, `/profile/blacklist`, `/profile/subscriptions`: имена `profile.edit/update/destroy` уже заняты настройками starter kit (`routes/settings.php`, `/settings/profile`). Дубли имён ломали Wayfinder (`Duplicated export 'edit'`) и роняли сборку.
 > **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.
 > **`DmailResource.from_name`** (уточнение 2026-11-21, по образцу `creator_name`); `DmailThreadResource` не отдаёт последнее сообщение — список показывает тему, дату и число непрочитанных.

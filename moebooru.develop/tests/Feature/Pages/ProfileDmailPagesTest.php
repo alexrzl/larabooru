@@ -5,6 +5,7 @@ use App\Models\DmailThread;
 use App\Models\TagSubscription;
 use App\Models\User;
 use App\Models\UserProfile;
+use App\Models\UserSetting;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -155,6 +156,30 @@ test('dmail thread is visible to participants only', function () {
 
     $stranger = tap(User::factory()->create())->assignRole('user');
     $this->actingAs($stranger)->get("/dmails/{$thread->ulid}")->assertForbidden();
+});
+
+test('dmail recipient search returns matching users', function () {
+    $me = tap(User::factory()->create(['name' => 'Alice Sender']))->assignRole('user');
+    $bob = User::factory()->create(['name' => 'Bob Recipient']);
+    $hidden = User::factory()->create(['name' => 'Bob NoMail']);
+
+    // Отключил приём личных сообщений — в выдачу не попадает.
+    UserSetting::query()->create(['user_id' => $hidden->id, 'receive_dmails' => false]);
+
+    $this->actingAs($me)
+        ->getJson('/users/search?q=Bob')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $bob->id)
+        ->assertJsonPath('data.0.name', 'Bob Recipient');
+
+    // Себя в списке не показываем; запрос короче двух символов — пусто.
+    $this->actingAs($me)->getJson('/users/search?q=Alice')->assertOk()->assertJsonCount(0, 'data');
+    $this->actingAs($me)->getJson('/users/search?q=B')->assertOk()->assertJsonCount(0, 'data');
+});
+
+test('guest cannot search users', function () {
+    $this->getJson('/users/search?q=Bob')->assertUnauthorized();
 });
 
 test('a dmail can be sent and starts a thread', function () {

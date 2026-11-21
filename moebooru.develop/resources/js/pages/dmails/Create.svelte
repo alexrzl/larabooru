@@ -5,6 +5,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Textarea } from '@/components/ui/textarea';
+    import { UserPicker } from '@/components/users';
     import { t } from '@/stores/locale';
 
     /** Props — `Dmails/Create` (docs/props-contract.md; добавлена в AI-Фазе 7.10). */
@@ -14,7 +15,7 @@
 
     let { can = { create: true } }: Props = $props();
 
-    const form = useForm({ to_id: 0, subject: '', body: '' });
+    const form = useForm({ to_id: null as number | null, subject: '', body: '' });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -29,8 +30,11 @@
 
     <div class="grid gap-2">
         <label class="text-sm" for="dmail-to">{$t('common.recipient')}</label>
-        <Input id="dmail-to" type="number" min="1" bind:value={form.to_id} />
-        <p class="text-muted-foreground text-xs">{$t('common.recipient_id_hint')}</p>
+        <!-- Выбор из списка с фильтром (`GET /users/search`), а не ручной ввод ID. -->
+        <UserPicker
+            bind:value={form.to_id}
+            placeholder={$t('common.recipient_search_placeholder')}
+        />
         <InputError message={form.errors.to_id} />
     </div>
 
@@ -50,7 +54,7 @@
         <Button
             type="submit"
             loading={form.processing}
-            disabled={!can.create || form.to_id <= 0 || form.subject === '' || form.body === ''}
+            disabled={!can.create || form.to_id === null || form.subject === '' || form.body === ''}
         >
             {$t('common.send_message')}
         </Button>
