@@ -184,6 +184,8 @@ return [
     'profile_blacklist' => 'Чёрный список тегов',
     'profile_subscriptions' => 'Подписки',
     'bio' => 'О себе',
+    'handle' => 'Handle',
+    'handle_hint' => 'Латиница, цифры, _ . - ; 3–32 символа. Используется для поиска и упоминаний',
     'avatar' => 'Аватар',
     'email' => 'E-mail',
     'roles' => 'Роли',

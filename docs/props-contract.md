@@ -23,6 +23,7 @@ interface GlobalProps {
     user: {
       id: number;
       name: string;
+      handle: string;           // публичный идентификатор (ADR-0023)
       email: string;
       avatar: string | null;    // avatar_path из user_profiles
       permissions: string[];    // из spatie
@@ -327,6 +328,7 @@ interface ProfileShowProps {
   user: {
     id: number;
     name: string;
+    handle: string;   // ADR-0023
     email: string;
     avatar: string | null;
     bio: string | null;
@@ -339,7 +341,7 @@ interface ProfileShowProps {
 
 interface ProfileEditProps {
   profile: { avatar: string | null; bio: string | null };
-  user: { id: number; name: string; email: string };
+  user: { id: number; name: string; handle: string; email: string };
   can: { update: boolean };
 }
 
@@ -373,7 +375,7 @@ interface DmailsShowProps {
 interface DmailsCreateProps { /* статических props нет */ }
 ```
 
-> **Получатель DMail выбирается из списка с фильтром** (`components/users/UserPicker.svelte` → `GET /users/search?q=`, только `id` и `name`): ручной ввод ID убран. Поиск исключает самого пользователя и тех, кто отключил приём писем (`user_settings.receive_dmails = false`); запрос короче двух символов возвращает пусто. Значение формы — внутренний `id`.
+> **Получатель DMail выбирается из списка с фильтром** (`components/users/UserPicker.svelte` → `GET /users/search?q=`): ручной ввод ID убран. Поиск ищет **префикс по `handle`** и подстроку по `name` (выдача — `id`, `handle`, `name`), исключает самого пользователя и тех, кто отключил приём писем (`user_settings.receive_dmails = false`); запрос короче двух символов возвращает пусто. Если единственное совпадение — сам пользователь, эндпоинт отдаёт `self_matched: true`, и UI пишет «Это вы — себе отправить нельзя». Значение формы — внутренний `id`.
 
 > **Маршруты профиля — `account.*`**, хотя URL остаются `/profile`, `/profile/edit`, `/profile/blacklist`, `/profile/subscriptions`: имена `profile.edit/update/destroy` уже заняты настройками starter kit (`routes/settings.php`, `/settings/profile`). Дубли имён ломали Wayfinder (`Duplicated export 'edit'`) и роняли сборку.
 > **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.

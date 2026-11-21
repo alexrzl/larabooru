@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
      * Минимальный срез пользователя для фронтенда (TZ_DEVELOPER.md 10.2,
      * расширено полями email/avatar для UI starter kit — 2026-11-14).
      *
-     * @return array{id: int, name: string, email: string, avatar: ?string, permissions: list<string>, roles: list<string>}|null
+     * @return array{id: int, name: string, handle: string, email: string, avatar: ?string, permissions: list<string>, roles: list<string>}|null
      */
     protected function currentUser(Request $request): ?array
     {
@@ -71,6 +71,8 @@ class HandleInertiaRequests extends Middleware
         return [
             'id' => (int) $user->getKey(),
             'name' => (string) $user->name,
+            // Публичный идентификатор (ADR-0023): поиск получателя, упоминания, ссылки.
+            'handle' => (string) $user->handle,
             'email' => (string) $user->email,
             // avatar_path лежит в user_profiles; связь появится на AI-Фазе 3 (модели)
             'avatar' => null,

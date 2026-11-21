@@ -24,11 +24,15 @@ final class UserSearchController extends Controller
         }
 
         $rows = User::query()
-            ->where('name', 'ilike', '%'.$term.'%')
+            ->where(function (Builder $builder) use ($term): void {
+                // handle — префиксом (как логин), ФИО — подстрокой (как раньше).
+                $builder->where('handle', 'ilike', $term.'%')
+                    ->orWhere('name', 'ilike', '%'.$term.'%');
+            })
             ->whereDoesntHave('settings', fn (Builder $builder): Builder => $builder->where('receive_dmails', false))
-            ->orderBy('name')
+            ->orderBy('handle')
             ->limit(11)
-            ->get(['id', 'name']);
+            ->get(['id', 'handle', 'name']);
 
         $selfId = $request->user()?->getKey();
 
@@ -38,6 +42,7 @@ final class UserSearchController extends Controller
             ->values()
             ->map(static fn (User $user): array => [
                 'id' => $user->id,
+                'handle' => (string) $user->handle,
                 'name' => $user->name,
             ])
             ->all();

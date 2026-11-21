@@ -898,6 +898,9 @@ MEDIA_ALLOWED_VIDEO_EXTENSIONS=webm,mp4
 - **ENUM:** через `check`-constraint на `varchar`.
 - **Триггеры:** для `search_vector` — `BEFORE INSERT OR UPDATE`.
 - **Passkeys:** таблица `passkeys` (из Fortify) — если включено на Фазе 0.
+- **`users`:** стандартная таблица Laravel + `locale`, `last_logged_in_at` и **`handle`**
+  (`varchar(32) unique not null`) — публичный идентификатор для поиска и упоминаний
+  (ADR-0023; бэкфилл из e-mail, формат `[a-z0-9_.-]{3,32}`).
 
 ### 4.2. posts (эталон)
 ```

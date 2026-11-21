@@ -158,6 +158,44 @@ test('dmail thread is visible to participants only', function () {
     $this->actingAs($stranger)->get("/dmails/{$thread->ulid}")->assertForbidden();
 });
 
+test('registration generates a handle from the email', function () {
+    $this->post('/register', [
+        'name' => 'New Person',
+        'email' => 'new.person@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertRedirect();
+
+    $user = User::query()->where('email', 'new.person@example.com')->firstOrFail();
+
+    expect($user->handle)->toBe('new.person');
+});
+
+test('profile handle can be changed, is lowercased and unique', function () {
+    $user = tap(User::factory()->create())->assignRole('user');
+    $other = User::factory()->create();
+
+    $this->actingAs($user)->patch('/profile', ['handle' => 'My_New-Handle'])->assertRedirect();
+
+    expect($user->refresh()->handle)->toBe('my_new-handle');
+
+    $this->actingAs($user)
+        ->patch('/profile', ['handle' => $other->handle])
+        ->assertSessionHasErrors('handle');
+});
+
+test('user search finds by handle prefix', function () {
+    $me = tap(User::factory()->create())->assignRole('user');
+    $bob = User::factory()->create(['handle' => 'bob_recipient', 'name' => 'Somebody Else']);
+
+    $this->actingAs($me)
+        ->getJson('/users/search?q=bob_')
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $bob->id)
+        ->assertJsonPath('data.0.handle', 'bob_recipient')
+        ->assertJsonPath('data.0.name', 'Somebody Else');
+});
+
 test('dmail recipient search returns matching users', function () {
     $me = tap(User::factory()->create(['name' => 'Alice Sender']))->assignRole('user');
     $bob = User::factory()->create(['name' => 'Bob Recipient']);

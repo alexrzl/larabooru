@@ -5,6 +5,8 @@
 export type User = {
     id: number;
     name: string;
+    /** Публичный идентификатор (ADR-0023): поиск, упоминания, ссылки. */
+    handle: string;
     email: string;
     avatar: string | null;
     /** Разрешения spatie (имена, напр. `posts.create`) */

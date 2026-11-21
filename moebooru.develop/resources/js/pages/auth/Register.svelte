@@ -57,6 +57,21 @@
             </div>
 
             <div class="grid gap-2">
+                <Label for="handle">Handle</Label>
+                <Input
+                    id="handle"
+                    type="text"
+                    autocomplete="username"
+                    name="handle"
+                    placeholder="nickname"
+                />
+                <p class="text-muted-foreground text-xs">
+                    3–32 characters: a-z, 0-9, _ . - — leave empty to generate from e-mail
+                </p>
+                <InputError message={errors.handle} />
+            </div>
+
+            <div class="grid gap-2">
                 <Label for="password">Password</Label>
                 <PasswordInput
                     id="password"

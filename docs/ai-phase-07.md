@@ -20,6 +20,7 @@
 ### 7.2. Профиль ✅ (2026-11-21)
 - [x] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte` — карточка со статистикой, правка био **и загрузка аватара**, чёрный список тегов (`text[]`), подписки на поиски; маршруты названы `account.*` (имена `profile.*` заняты starter kit), URL — `/profile…`
   - Аватар: файл кладётся в медиа-диск как есть (`avatars/{md5}.{ext}`), старый удаляется, отдаётся через `GET /media/...`; **ресайз/конвертация — Фаза 6 (медиа)**, см. `docs/dev-phase-06.md`
+  - **Handle** (ADR-0023, 2026-11-21): публичный идентификатор `users.handle` (`[a-z0-9_.-]{3,32}`, unique), показывается на странице профиля и правится там же; при регистрации генерируется из e-mail, если не задан
 
 ### 7.3. Посты ✅ (2026-11-19, кроме Create из 3.4 — уже была)
 - [x] `pages/posts/Index.svelte` (сетка + фильтры + пагинация) — `PostGrid`, `TagInput` в GET-фильтрах, `PaginationLinks`, связанные теги
@@ -52,7 +53,7 @@
 - [x] `pages/notes/Index.svelte` (модерация), `notes/NoteEditor.svelte` (базовая форма координат + текст, встроена в `posts/Show.svelte`)
 
 ### 7.10. DMail ✅ (2026-11-21)
-- [x] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte` — переписка с числом непрочитанных, тред (только участникам, 403 остальным), ответ в тред, новое сообщение (inline-insert по решению человека; broadcast `DmailReceived` — Фаза 6). Получатель выбирается из списка с фильтром: `components/users/UserPicker.svelte` + `GET /users/search` (только `id`/`name`, без себя и отключивших приём писем)
+- [x] `pages/dmails/Index.svelte`, `Show.svelte`, `Create.svelte` — переписка с числом непрочитанных, тред (только участникам, 403 остальным), ответ в тред, новое сообщение (inline-insert по решению человека; broadcast `DmailReceived` — Фаза 6). Получатель выбирается из списка с фильтром: `components/users/UserPicker.svelte` + `GET /users/search` (поиск префиксом по `handle` и подстрокой по ФИО, без себя и отключивших приём писем; флаг `self_matched` объясняет пустую выдачу)
 
 ### 7.11. Админка
 - [ ] `pages/admin/users/Index.svelte`, `Show.svelte`

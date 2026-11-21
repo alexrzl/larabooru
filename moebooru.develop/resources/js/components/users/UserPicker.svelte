@@ -17,7 +17,7 @@
         placeholder?: string;
     } = $props();
 
-    type Candidate = { id: number; name: string };
+    type Candidate = { id: number; handle: string; name: string };
 
     let query = $state('');
     let results = $state<Candidate[]>([]);
@@ -68,8 +68,8 @@
 
     function choose(candidate: Candidate): void {
         value = candidate.id;
-        selectedName = candidate.name;
-        query = candidate.name;
+        selectedName = `${candidate.handle} (${candidate.name})`;
+        query = candidate.handle;
         open = false;
     }
 
@@ -132,7 +132,8 @@
                             class="hover:bg-accent w-full rounded px-2 py-1 text-left text-sm"
                             onclick={() => choose(candidate)}
                         >
-                            {candidate.name}
+                            <span class="font-mono text-xs">{candidate.handle}</span>
+                            <span class="text-muted-foreground"> ({candidate.name})</span>
                         </button>
                     </li>
                 {/each}

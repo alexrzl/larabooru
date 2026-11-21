@@ -2,13 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Support\Users\HandleGenerator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 /**
- * Профиль пользователя через API v1 (TZ_DEVELOPER.md 4.2, 7.2; AI-Фаза 5.2).
+ * Профиль пользователя (TZ_DEVELOPER.md 4.2, 7.2; AI-Фаза 5.2).
  *
- * Inertia-страница профиля использует `Settings\ProfileUpdateRequest` (starter kit);
- * этот класс — для публичного API (bio и аватар).
+ * Inertia-страница профиля правит `bio`, `avatar` и `handle` (ADR-0023);
+ * аватар кладётся как есть, ресайз — Фаза 6.
  */
 final class UpdateUserProfileRequest extends FormRequest
 {
@@ -25,6 +27,21 @@ final class UpdateUserProfileRequest extends FormRequest
         return [
             'bio' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'avatar' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'handle' => [
+                'sometimes',
+                'string',
+                'min:3',
+                'max:32',
+                'regex:'.HandleGenerator::PATTERN,
+                Rule::unique('users', 'handle')->ignore($this->user()?->getKey()),
+            ],
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('handle') && is_string($this->input('handle'))) {
+            $this->merge(['handle' => mb_strtolower(trim($this->input('handle')))]);
+        }
     }
 }

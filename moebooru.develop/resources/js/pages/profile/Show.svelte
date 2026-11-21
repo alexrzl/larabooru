@@ -10,6 +10,7 @@
         user: {
             id: number;
             name: string;
+            handle: string;
             email: string;
             avatar: string | null;
             bio: string | null;
@@ -31,6 +32,7 @@
             <UserAvatar name={user.name} src={user.avatar} size="lg" />
             <div class="grid gap-1">
                 <h1 class="text-lg font-semibold">{user.name}</h1>
+                <p class="text-muted-foreground font-mono text-sm">@{user.handle}</p>
                 <p class="text-muted-foreground text-sm">
                     {user.email}
                     {#if user.roles.length > 0}

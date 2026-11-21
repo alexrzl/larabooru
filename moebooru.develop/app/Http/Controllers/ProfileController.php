@@ -32,6 +32,7 @@ final class ProfileController extends Controller
             'user' => [
                 'id' => $user->getKey(),
                 'name' => $user->name,
+                'handle' => (string) $user->handle,
                 'email' => $user->email,
                 'avatar' => MediaUrl::forPath($user->profile?->avatar_path),
                 'bio' => $user->profile?->bio,
@@ -60,6 +61,7 @@ final class ProfileController extends Controller
             'user' => [
                 'id' => $user->getKey(),
                 'name' => $user->name,
+                'handle' => (string) $user->handle,
                 'email' => $user->email,
             ],
             'can' => ['update' => true],
@@ -73,6 +75,11 @@ final class ProfileController extends Controller
 
         $profile = $user->profile()->firstOrNew(['user_id' => $user->getKey()]);
         $profile->bio = $data['bio'] ?? null;
+
+        // Публичный handle (ADR-0023): меняется отдельно от профиля.
+        if (isset($data['handle']) && is_string($data['handle']) && $data['handle'] !== '') {
+            $user->forceFill(['handle' => $data['handle']])->save();
+        }
 
         $file = $request->file('avatar');
 

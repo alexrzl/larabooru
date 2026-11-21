@@ -183,6 +183,8 @@ return [
     'profile_blacklist' => 'Blacklisted tags',
     'profile_subscriptions' => 'Subscriptions',
     'bio' => 'About',
+    'handle' => 'Handle',
+    'handle_hint' => 'Latin letters, digits, _ . - ; 3–32 characters. Used for search and mentions',
     'avatar' => 'Avatar',
     'email' => 'E-mail',
     'roles' => 'Roles',

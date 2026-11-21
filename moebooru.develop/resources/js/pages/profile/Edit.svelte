@@ -12,7 +12,7 @@
     /** Props — `Profile/Edit` (docs/props-contract.md; добавлена в AI-Фазе 7.2). */
     interface Props {
         profile: { avatar: string | null; bio: string | null };
-        user: { id: number; name: string; email: string };
+        user: { id: number; name: string; handle: string; email: string };
         can: { update: boolean };
     }
 
@@ -20,6 +20,7 @@
 
     const form = useForm(untrack(() => ({
         bio: profile.bio ?? '',
+        handle: user.handle,
         avatar: null as File | null,
     })));
 
@@ -65,6 +66,13 @@
         </div>
         <p class="text-muted-foreground text-xs">{$t('common.avatar_hint')}</p>
         <InputError message={form.errors.avatar} />
+    </div>
+
+    <div class="grid gap-2">
+        <label class="text-sm" for="profile-handle">{$t('common.handle')}</label>
+        <Input id="profile-handle" bind:value={form.handle} disabled={!can.update} class="font-mono" />
+        <p class="text-muted-foreground text-xs">{$t('common.handle_hint')}</p>
+        <InputError message={form.errors.handle} />
     </div>
 
     <div class="grid gap-2">

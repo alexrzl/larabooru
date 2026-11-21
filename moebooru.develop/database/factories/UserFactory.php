@@ -26,6 +26,8 @@ class UserFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            // Публичный handle (ADR-0023): уникальный, `[a-z0-9_.-]`, 3–32 символа.
+            'handle' => Str::lower(fake()->unique()->userName()),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
