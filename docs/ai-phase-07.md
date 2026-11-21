@@ -8,7 +8,7 @@
 > Без сложной логики. Real-time, drag&drop, интерактив — в `TZ_DEVELOPER.md`.
 > Все страницы — `resources/js/pages/{Module}/{Page}.svelte` с `lang="ts"`.
 >
-> **Статус 2026-11-21: 14 из 22 пунктов закрыто** — батчи A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9), D1 «Профиль» (7.2) и D2 «DMail» (7.10). Остались **7.11** (админка: 7 пунктов) и **7.1** (5 auth-страниц — адаптировать из starter kit, батч E). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
+> **Статус 2026-11-21: 17 из 22 пунктов закрыто** — батчи A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9), D1 «Профиль» (7.2), D2 «DMail» (7.10), D3 «Админка: пользователи и баны» (7.11, 3 из 7). Остались 4 пункта админки (жалобы, задачи очереди, аналитика-заглушка, настройки) и 7.1 (auth-страницы). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
 >
 > **Сверх чек-листа в батчах A–C:** `app/Support/Inertia/PaginationProps.php` (форма `{data, meta, links[]}` строго по контракту — Laravel отдаёт её иначе), `ui/PaginationLinks.svelte` (страничная пагинация для Inertia; курсорная `ui/Pagination` осталась для API/ADR-0009), заготовки Actions (посты/теги/заметки/комментарии/художники) + псевдокод, `PostTagHistoryResource`, `creator_name` в `ForumTopic`/`ForumPost`/`Pool` ресурсах, `Post::tagHistories()`, real-time-подписки `post.{ulid}` и `forum.topic.{ulid}`, `TagInput` в `Create.svelte`, `NoteEditor`.
 >
@@ -57,9 +57,9 @@
   - Уведомления: тост «Сообщение отправлено» (`common.dmail_sent`), отказ при отправке себе/отключившему приём, открытие треда помечает письма прочитанными; `unreadTotal` синхронизирует счётчик (бейдж в навигации — батч D)
 
 ### 7.11. Админка
-- [ ] `pages/admin/users/Index.svelte`, `Show.svelte`
-- [ ] `pages/admin/bans/Index.svelte`, `Create.svelte`
-- [ ] `pages/admin/ip-bans/Index.svelte`, `Create.svelte`
+- [x] `pages/admin/users/Index.svelte`, `Show.svelte` — поиск (имя/handle/e-mail), роли, статус бана, смена роли, история банов
+- [x] `pages/admin/bans/Index.svelte`, `Create.svelte` — список и выдача бана (получатель через `UserPicker`), разбан
+- [x] `pages/admin/ip-bans/Index.svelte`, `Create.svelte` — список и выдача бана по IP (unique `ip_addr`), разбан
 - [ ] `pages/admin/flagged/Index.svelte` (без real-time)
 - [ ] `pages/admin/jobs/Index.svelte`
 - [ ] `pages/admin/analytics/Dashboard.svelte` (заглушка)

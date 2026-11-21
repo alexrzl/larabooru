@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Бан по IP (TZ_AI.md 2.1). Один активный бан на IP (`unique(ip_addr)`).
+ *
+ * @property Carbon|null $expires_at
+ * @property Carbon|null $created_at
  */
 #[Fillable(['ip_addr', 'reason', 'expires_at', 'banned_by', 'created_at'])]
 class IpBan extends Model

@@ -384,6 +384,42 @@ interface DmailsCreateProps { /* статических props нет */ }
 > **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.
 > **`DmailResource.from_name`** (уточнение 2026-11-21, по образцу `creator_name`); `DmailThreadResource` не отдаёт последнее сообщение — список показывает тему, дату и число непрочитанных.
 
+#### `Admin/*` (добавлены AI-Фазой 7.11, 2026-11-21)
+
+```typescript
+interface AdminUsersIndexProps {
+  users: { data: AdminUserResource[]; meta: PaginationMeta; links: PaginationLinks };
+  filters: { search: string };
+  can: { ban: boolean; update_role: boolean };
+}
+
+interface AdminUsersShowProps {
+  user: AdminUserResource;      // + bio, roles, is_banned, banned_until, avatar
+  bans: BanResource[];
+  roles: string[];              // доступные роли: user | moderator | admin
+  can: { ban: boolean; update_role: boolean };
+}
+
+interface AdminBansIndexProps {
+  bans: { data: BanResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { ban: boolean };
+}
+
+interface AdminBansCreateProps { /* статических props нет: получателя выбирает UserPicker */ }
+
+interface AdminIpBansIndexProps {
+  bans: { data: IpBanResource[]; meta: PaginationMeta; links: PaginationLinks };
+  can: { ban: boolean };
+}
+
+interface AdminIpBansCreateProps { /* статических props нет */ }
+```
+
+> **Доступ:** страницы пользователей — право `users.view`, баны и IP-баны — `users.ban`, смена роли — `users.role.update` (`UserPolicy::updateRole`). Отдельных политик `bans`/`ip_bans` нет, поэтому проверка идёт через `can('users.ban')` в контроллере.
+> **Запись:** бан/разбан — прямой insert/delete (тривиальное создание), `moderation_actions` и broadcast `UserBanned` — Фаза 6 (`docs/pseudocode/Moderation/BanUserAction.md`).
+> **`BanResource`:** `id, user{id,name,handle}, reason, expires_at, is_active, banned_by_name, created_at`; **`IpBanResource`:** `id, ip_addr, reason, expires_at, is_active, banned_by_name, created_at`.
+> **Навигация:** пункты «Пользователи / Баны / IP-баны» и «Модерация» появляются в сайдбаре по правам из `auth.user.permissions` (сейчас без бейджа непрочитанных DMail).
+
 ### 10.4. Правило изменения props
 
 При изменении props в контроллере разработчик **обязан**:

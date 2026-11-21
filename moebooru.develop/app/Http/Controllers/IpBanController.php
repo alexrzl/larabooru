@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\StoreIpBanRequest;
+use App\Http\Resources\JsonApi\IpBanResource;
+use App\Models\IpBan;
+use App\Support\Inertia\PaginationProps;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+/**
+ * Баны IP-адресов (AI-Фаза 7.11, props — docs/props-contract.md).
+ *
+ * Доступ — право `users.ban`. Один активный бан на адрес (unique `ip_addr`).
+ * Логирование в `moderation_actions` — Фаза 6:
+ *
+ * @see docs/pseudocode/Moderation/BanIpAction.md
+ */
+final class IpBanController extends Controller
+{
+    private const PER_PAGE = 50;
+
+    public function index(Request $request): Response
+    {
+        abort_unless($request->user()->can('users.ban'), 403);
+
+        $bans = IpBan::query()
+            ->with('bannedBy')
+            ->orderByDesc('id')
+            ->paginate(self::PER_PAGE)
+            ->withQueryString();
+
+        return Inertia::render('admin/ip-bans/Index', [
+            'bans' => PaginationProps::wrap($bans, IpBanResource::class),
+            'can' => ['ban' => true],
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        abort_unless($request->user()->can('users.ban'), 403);
+
+        return Inertia::render('admin/ip-bans/Create');
+    }
+
+    public function store(StoreIpBanRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+
+        IpBan::query()->create([
+            'ip_addr' => (string) $data['ip_addr'],
+            'reason' => $data['reason'] ?? null,
+            'expires_at' => $data['expires_at'] ?? null,
+            'banned_by' => $request->user()?->getKey(),
+        ]);
+
+        return redirect()->route('admin.ip-bans.index')->with('success', __('common.ip_banned'));
+    }
+
+    public function destroy(Request $request, IpBan $ipBan): RedirectResponse
+    {
+        abort_unless($request->user()->can('users.ban'), 403);
+
+        $ipBan->delete();
+
+        return back()->with('success', __('common.ip_unbanned'));
+    }
+}

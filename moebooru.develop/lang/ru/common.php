@@ -178,6 +178,27 @@ return [
     'active' => 'Активна',
     'author' => 'Автор',
 
+    // Админка (AI-Фаза 7.11).
+    'admin' => 'Админка',
+    'admin_users' => 'Пользователи',
+    'admin_bans' => 'Баны',
+    'admin_ip_bans' => 'IP-баны',
+    'search_by_name_handle_email' => 'Имя, handle или e-mail…',
+    'banned' => 'Заблокирован',
+    'not_banned' => 'Активен',
+    'ban_user' => 'Забанить',
+    'unban' => 'Снять бан',
+    'expires_at' => 'Истекает',
+    'expires_forever' => 'Бессрочно',
+    'banned_by' => 'Кто забанил',
+    'user_banned' => 'Пользователь забанен',
+    'user_unbanned' => 'Бан снят',
+    'ip_banned' => 'IP-адрес забанен',
+    'ip_unbanned' => 'Бан IP снят',
+    'ip_addr' => 'IP-адрес',
+    'role' => 'Роль',
+    'change_role' => 'Сменить роль',
+
     // Профиль и DMail (AI-Фаза 7.2, 7.10).
     'profile' => 'Профиль',
     'profile_edit' => 'Правка профиля',

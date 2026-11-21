@@ -1,12 +1,15 @@
 <?php
 
+use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ArtistController;
+use App\Http\Controllers\BanController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\DmailController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ForumPostController;
 use App\Http\Controllers\ForumTopicController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\IpBanController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PoolController;
@@ -195,6 +198,24 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('dmails', [DmailController::class, 'store'])->name('dmails.store');
     Route::get('dmails', [DmailController::class, 'index'])->name('dmails.index');
     Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('dmails.show');
+});
+
+// Админка (TZ_AI.md 7.11): пользователи, баны, IP-баны. Доступ — права
+// `users.view` / `users.ban` (проверяются в контроллерах и `UserPolicy`).
+Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(function (): void {
+    Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+    Route::get('users/{user}', [AdminUserController::class, 'show'])->name('users.show');
+    Route::patch('users/{user}/role', [AdminUserController::class, 'updateRole'])->name('users.role');
+
+    Route::get('bans', [BanController::class, 'index'])->name('bans.index');
+    Route::get('bans/create', [BanController::class, 'create'])->name('bans.create');
+    Route::post('bans', [BanController::class, 'store'])->name('bans.store');
+    Route::delete('bans/{ban}', [BanController::class, 'destroy'])->name('bans.destroy');
+
+    Route::get('ip-bans', [IpBanController::class, 'index'])->name('ip-bans.index');
+    Route::get('ip-bans/create', [IpBanController::class, 'create'])->name('ip-bans.create');
+    Route::post('ip-bans', [IpBanController::class, 'store'])->name('ip-bans.store');
+    Route::delete('ip-bans/{ipBan}', [IpBanController::class, 'destroy'])->name('ip-bans.destroy');
 });
 
 require __DIR__.'/settings.php';

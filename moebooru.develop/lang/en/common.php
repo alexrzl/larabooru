@@ -177,6 +177,27 @@ return [
     'active' => 'Active',
     'author' => 'Author',
 
+    // Admin (AI phase 7.11).
+    'admin' => 'Admin',
+    'admin_users' => 'Users',
+    'admin_bans' => 'Bans',
+    'admin_ip_bans' => 'IP bans',
+    'search_by_name_handle_email' => 'Name, handle or e-mail…',
+    'banned' => 'Banned',
+    'not_banned' => 'Active',
+    'ban_user' => 'Ban',
+    'unban' => 'Unban',
+    'expires_at' => 'Expires',
+    'expires_forever' => 'Never',
+    'banned_by' => 'Banned by',
+    'user_banned' => 'User banned',
+    'user_unbanned' => 'Ban lifted',
+    'ip_banned' => 'IP address banned',
+    'ip_unbanned' => 'IP ban lifted',
+    'ip_addr' => 'IP address',
+    'role' => 'Role',
+    'change_role' => 'Change role',
+
     // Profile and DMail (AI phase 7.2, 7.10).
     'profile' => 'Profile',
     'profile_edit' => 'Edit profile',

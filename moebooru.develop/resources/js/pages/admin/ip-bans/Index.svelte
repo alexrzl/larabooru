@@ -1,0 +1,107 @@
+<script lang="ts">
+    import { Link, router } from '@inertiajs/svelte';
+    import AppHead from '@/components/AppHead.svelte';
+    import { Button } from '@/components/ui/button';
+    import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { t } from '@/stores/locale';
+
+    type IpBanRow = {
+        id: number;
+        ip_addr: string;
+        reason: string | null;
+        expires_at: string | null;
+        is_active: boolean;
+        banned_by_name: string | null;
+        created_at: string | null;
+    };
+
+    /** Props — `Admin/IpBans/Index` (docs/props-contract.md; AI-Фаза 7.11). */
+    interface Props {
+        bans: {
+            data: IpBanRow[];
+            meta: {
+                current_page: number;
+                last_page: number;
+                per_page: number;
+                total: number;
+            };
+            links: { url: string | null; label: string; active: boolean }[];
+        };
+        can: { ban: boolean };
+    }
+
+    let { bans, can }: Props = $props();
+
+    function unban(id: number): void {
+        router.delete(`/admin/ip-bans/${id}`, { preserveScroll: true });
+    }
+
+    const formatDate = (value: string | null): string =>
+        value === null ? '' : new Date(value).toLocaleString();
+</script>
+
+<AppHead title={$t('common.admin_ip_bans')} />
+
+<div class="flex flex-col gap-4" data-page="admin-ip-bans-index">
+    <header class="flex flex-wrap items-center justify-between gap-2">
+        <h1 class="text-lg font-semibold">
+            {$t('common.admin_ip_bans')}
+            <span class="text-muted-foreground text-sm font-normal">{bans.meta.total}</span>
+        </h1>
+
+        {#if can.ban}
+            <Button asChild>
+                {#snippet children(buttonProps)}
+                    <Link href="/admin/ip-bans/create" {...buttonProps}>{$t('common.ban_user')}</Link>
+                {/snippet}
+            </Button>
+        {/if}
+    </header>
+
+    {#if bans.data.length === 0}
+        <p class="text-muted-foreground text-sm">{$t('common.empty')}</p>
+    {:else}
+        <div class="overflow-x-auto rounded-lg border">
+            <table class="w-full text-sm">
+                <thead class="bg-muted/50 text-left">
+                    <tr>
+                        <th class="p-2 font-medium">{$t('common.ip_addr')}</th>
+                        <th class="p-2 font-medium">{$t('common.reason')}</th>
+                        <th class="p-2 font-medium">{$t('common.expires_at')}</th>
+                        <th class="p-2 font-medium">{$t('common.banned_by')}</th>
+                        <th class="p-2 font-medium"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each bans.data as ban (ban.id)}
+                        <tr class="border-t">
+                            <td class="p-2 font-mono">{ban.ip_addr}</td>
+                            <td class="text-muted-foreground p-2">{ban.reason ?? '—'}</td>
+                            <td class="p-2">
+                                {#if ban.is_active}
+                                    {ban.expires_at
+                                        ? formatDate(ban.expires_at)
+                                        : $t('common.expires_forever')}
+                                {:else}
+                                    <span class="text-muted-foreground">
+                                        {formatDate(ban.expires_at)} · {$t('common.not_banned')}
+                                    </span>
+                                {/if}
+                            </td>
+                            <td class="text-muted-foreground p-2">{ban.banned_by_name ?? '—'}</td>
+                            <td class="p-2 text-right">
+                                {#if can.ban && ban.is_active}
+                                    <Button size="sm" variant="outline" onclick={() => unban(ban.id)}>
+                                        {$t('common.unban')}
+                                    </Button>
+                                {/if}
+                            </td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    {/if}
+
+    <PaginationLinks links={bans.links} />
+</div>
