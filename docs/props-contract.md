@@ -167,7 +167,40 @@ interface Props {
 }
 ```
 
-**`FlaggedPostResource`:** `id`, `post` (краткий `PostResource`), `reason`, `reporter` (имя), `created_at`, `is_resolved`.
+**`FlaggedPostResource`:** `id`, `post_ulid`, `post_preview` (URL превью), `reason`, `reporter` (имя), `created_at`, `is_resolved` (+ `resolved_at`; ссылки на пост — attributes для страницы, в API — relationship `post`).
+
+#### `Admin/Jobs/Index`, `Admin/Analytics/Dashboard`, `Admin/Settings/Index` (AI-Фаза 7.11, 2026-11-21)
+
+```typescript
+interface AdminJobsIndexProps {
+  jobs: { data: JobTaskResource[]; meta: PaginationMeta; links: PaginationLinks };
+  filters: { status: string };
+  statuses: string[];            // значения из данных (`distinct status`)
+  can: { retry: boolean; cancel: boolean };   // кнопок пока нет — Фаза 6/8
+}
+
+interface AdminAnalyticsDashboardProps {
+  totals: { posts: number; users: number; comments: number; tags: number };
+  aggregates: { date: string; metric: string; dimension: string; value: number }[];
+}
+
+interface AdminSettingsIndexProps {
+  settings: {
+    per_page: number;
+    default_image_size: string;   // sample | preview | original
+    show_samples: boolean;
+    hide_ads: boolean;
+    receive_dmails: boolean;
+    comment_filter: string | null;
+  };
+  platform: { app_name: string; image_limit: string; video_limit: string; queue: string; broadcast: string };
+  can: { update: boolean };
+}
+```
+
+> **Доступ D4:** жалобы — `moderation.view.queue` / `moderation.resolve`; задачи очереди — `jobs.view` **и** стафф-роль (право есть и у обычных пользователей для своих задач); аналитика — `analytics.view`; настройки — `settings.update`.
+> **Real-time:** `admin/flagged` подписан на `moderation.queue` (`PostFlagged`), `admin/jobs` — на `admin.dashboard` (`JobFailed`) → `router.reload({only: …})`. Продюсер `PostFlagged` — Фаза 6; `JobFailed` уже отправляет `JobFailureReporter`.
+> **Настройки:** страница правит `user_settings` текущего пользователя (личные настройки) и показывает платформенную информацию read-only; настройки сайта — Фаза 12.
 
 > Полный список страниц и их props — в `docs/props-contract.md`. Для страниц, не покрытых контрактом на Фазе 0, props определяются по образцу `*Resource` (Фаза 5 AI-ТЗ) и фиксируются в контракте по мере готовности.
 

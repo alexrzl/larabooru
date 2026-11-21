@@ -2,14 +2,17 @@
     import { Link } from '@inertiajs/svelte';
     import Ban from '@lucide/svelte/icons/ban';
     import BookOpen from '@lucide/svelte/icons/book-open';
+    import ChartLine from '@lucide/svelte/icons/chart-line';
     import Flag from '@lucide/svelte/icons/flag';
     import FolderGit2 from '@lucide/svelte/icons/folder-git-2';
     import ImageIcon from '@lucide/svelte/icons/image';
     import Layers from '@lucide/svelte/icons/layers';
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+    import ListChecks from '@lucide/svelte/icons/list-checks';
     import Mail from '@lucide/svelte/icons/mail';
     import MessagesSquare from '@lucide/svelte/icons/messages-square';
     import Palette from '@lucide/svelte/icons/palette';
+    import Settings from '@lucide/svelte/icons/settings';
     import ShieldOff from '@lucide/svelte/icons/shield-off';
     import StickyNote from '@lucide/svelte/icons/sticky-note';
     import Tags from '@lucide/svelte/icons/tags';
@@ -74,6 +77,22 @@
         if (can('comments.moderate')) {
             items.push({ title: $t('common.comments_moderation'), href: '/comments', icon: Flag });
             items.push({ title: $t('common.notes_moderation'), href: '/notes', icon: StickyNote });
+        }
+
+        if (can('moderation.view.queue')) {
+            items.push({ title: $t('common.flagged_posts'), href: '/admin/flagged', icon: Flag });
+        }
+
+        if (can('jobs.view')) {
+            items.push({ title: $t('common.jobs'), href: '/admin/jobs', icon: ListChecks });
+        }
+
+        if (can('analytics.view')) {
+            items.push({ title: $t('common.analytics'), href: '/admin/analytics', icon: ChartLine });
+        }
+
+        if (can('settings.update')) {
+            items.push({ title: $t('common.settings'), href: '/admin/settings', icon: Settings });
         }
 
         return items;

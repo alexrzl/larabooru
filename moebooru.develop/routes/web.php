@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminAnalyticsController;
+use App\Http\Controllers\AdminFlaggedController;
+use App\Http\Controllers\AdminJobController;
+use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\BanController;
@@ -216,6 +220,17 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('ip-bans/create', [IpBanController::class, 'create'])->name('ip-bans.create');
     Route::post('ip-bans', [IpBanController::class, 'store'])->name('ip-bans.store');
     Route::delete('ip-bans/{ipBan}', [IpBanController::class, 'destroy'])->name('ip-bans.destroy');
+
+    // Модерация, задачи, аналитика, настройки (7.11, батч D4).
+    Route::get('flagged', [AdminFlaggedController::class, 'index'])->name('flagged.index');
+    Route::patch('flagged/{flag}/resolve', [AdminFlaggedController::class, 'resolve'])->name('flagged.resolve');
+
+    Route::get('jobs', [AdminJobController::class, 'index'])->name('jobs.index');
+
+    Route::get('analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
+
+    Route::get('settings', [AdminSettingsController::class, 'index'])->name('settings.index');
+    Route::patch('settings', [AdminSettingsController::class, 'update'])->name('settings.update');
 });
 
 require __DIR__.'/settings.php';
