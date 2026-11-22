@@ -2,6 +2,15 @@
     import { Link, router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
+    import {
+        Dialog,
+        DialogClose,
+        DialogContent,
+        DialogDescription,
+        DialogFooter,
+        DialogTitle,
+        DialogTrigger,
+    } from '@/components/ui/dialog';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { subscribeEcho } from '@/composables/useEcho';
     import { t } from '@/stores/locale';
@@ -48,8 +57,12 @@
         return stop;
     });
 
-    function resolve(id: number): void {
-        router.patch(`/admin/flagged/${id}/resolve`, {}, { preserveScroll: true });
+    function resolve(id: number, deletePost = false): void {
+        router.patch(
+            `/admin/flagged/${id}/resolve`,
+            deletePost ? { delete_post: true } : {},
+            { preserveScroll: true },
+        );
     }
 
     const formatDate = (value: string | null): string =>
@@ -110,9 +123,39 @@
                             <td class="text-muted-foreground p-2">{formatDate(flag.created_at)}</td>
                             <td class="p-2 text-right">
                                 {#if can.resolve}
-                                    <Button size="sm" variant="outline" onclick={() => resolve(flag.id)}>
-                                        {$t('common.resolve')}
-                                    </Button>
+                                    <div class="flex justify-end gap-2">
+                                        <Button size="sm" variant="outline" onclick={() => resolve(flag.id)}>
+                                            {$t('common.resolve')}
+                                        </Button>
+
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                {#snippet children(triggerProps)}
+                                                    <Button variant="destructive" size="sm" {...triggerProps}>
+                                                        {$t('common.delete_post')}
+                                                    </Button>
+                                                {/snippet}
+                                            </DialogTrigger>
+                                            <DialogContent>
+                                                <DialogTitle>{$t('common.delete_post')}</DialogTitle>
+                                                <DialogDescription>
+                                                    {$t('common.confirm_delete_post')}
+                                                </DialogDescription>
+                                                <DialogFooter class="gap-2">
+                                                    <DialogClose asChild>
+                                                        {#snippet children(closeProps)}
+                                                            <Button variant="secondary" {...closeProps}>
+                                                                {$t('common.cancel')}
+                                                            </Button>
+                                                        {/snippet}
+                                                    </DialogClose>
+                                                    <Button variant="destructive" onclick={() => resolve(flag.id, true)}>
+                                                        {$t('common.delete_post')}
+                                                    </Button>
+                                                </DialogFooter>
+                                            </DialogContent>
+                                        </Dialog>
+                                    </div>
                                 {/if}
                             </td>
                         </tr>

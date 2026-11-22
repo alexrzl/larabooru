@@ -47,8 +47,8 @@
 - [ ] Observer на `ArtistUrl` — автонормализация
 
 #### 6.5. Модерация
-- [ ] `FlagPostAction` — создание `FlaggedPostDetail` + broadcast
-- [ ] `ResolveFlagAction` — удаление/одобрение + лог
+- [x] `FlagPostAction` — создание `FlaggedPostDetail` + broadcast — сделано 2026-11-22: `PostFlagged` в `moderation.queue`, повторная жалоба того же пользователя отклоняется (422), псевдокод `docs/pseudocode/Moderation/FlagPostAction.md`
+- [x] `ResolveFlagAction` — удаление/одобрение + лог — сделано 2026-11-22: транзакция (флаг + `moderation_actions`), `delete_post` → `status = deleted` + `PostStatusChanged`; повторное закрытие — 422; в админке два исхода (решить / удалить пост)
 - [ ] `BanUserAction` — `Ban` + инвалидация сессий + broadcast
 - [ ] `BanIpAction`
 - [ ] `AutoFlagPostJob` — автоправила по количеству жалоб

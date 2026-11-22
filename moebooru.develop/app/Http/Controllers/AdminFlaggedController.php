@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Moderation\ResolveFlagAction;
 use App\Http\Resources\JsonApi\FlaggedPostResource;
 use App\Models\FlaggedPostDetail;
 use App\Support\Inertia\PaginationProps;
@@ -46,15 +47,11 @@ final class AdminFlaggedController extends Controller
         ]);
     }
 
-    public function resolve(Request $request, FlaggedPostDetail $flag): RedirectResponse
+    public function resolve(Request $request, FlaggedPostDetail $flag, ResolveFlagAction $action): RedirectResponse
     {
         abort_unless($request->user()->can('moderation.resolve'), 403);
 
-        $flag->update([
-            'is_resolved' => true,
-            'resolved_by' => $request->user()->getKey(),
-            'resolved_at' => now(),
-        ]);
+        $action->execute($request->user(), $flag, $request->boolean('delete_post'));
 
         return back()->with('success', __('common.flag_resolved'));
     }
