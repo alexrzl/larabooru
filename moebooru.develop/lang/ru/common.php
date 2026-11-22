@@ -209,6 +209,7 @@ return [
     'expires_forever' => 'Бессрочно',
     'banned_by' => 'Кто забанил',
     'user_banned' => 'Пользователь забанен',
+    'artist_merge_self' => 'Нельзя слить художника с самим собой.',
     'ban_self' => 'Нельзя забанить самого себя.',
     'user_unbanned' => 'Бан снят',
     'ip_banned' => 'IP-адрес забанен',

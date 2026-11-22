@@ -208,6 +208,7 @@ return [
     'expires_forever' => 'Never',
     'banned_by' => 'Banned by',
     'user_banned' => 'User banned',
+    'artist_merge_self' => 'You cannot merge an artist with itself.',
     'ban_self' => 'You cannot ban yourself.',
     'user_unbanned' => 'Ban lifted',
     'ip_banned' => 'IP address banned',
