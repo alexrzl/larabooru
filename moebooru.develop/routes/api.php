@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAliasController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
 use App\Http\Controllers\Api\V1\TagController;
+use App\Http\Controllers\Api\V1\TagModerationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,5 +65,15 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:dmail', 'throttle:api-authenticated'])->group(function (): void {
         Route::get('dmails', [DmailController::class, 'index'])->name('api.dmails.index');
         Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('api.dmails.show');
+    });
+});
+
+// Модерация тегов: только стафф (ability:admin), батч C Фазы 7.
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('tag-aliases/{alias}/approve', [TagModerationController::class, 'approveAlias'])->name('api.tag-aliases.approve');
+        Route::delete('tag-aliases/{alias}', [TagModerationController::class, 'destroyAlias'])->name('api.tag-aliases.destroy');
+        Route::post('tag-implications/{implication}/approve', [TagModerationController::class, 'approveImplication'])->name('api.tag-implications.approve');
+        Route::delete('tag-implications/{implication}', [TagModerationController::class, 'destroyImplication'])->name('api.tag-implications.destroy');
     });
 });
