@@ -29,7 +29,7 @@
 - [x] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string` в каноническом порядке (категории → алфавит, ADR-0010) — сделано 2026-11-22: создаёт отсутствующие теги, пишет историю только при изменении, пересчитывает счётчики, шлёт `PostTagsUpdated`; подключено в загрузку (оба `ProcessUploaded*Job`) и правку поста (`UpdatePostAction`)
 - [x] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация — сделано 2026-11-22: снимают `is_pending`, запускают джобы (`ApplyTagAliasJob`, `ApplyTagImplicationJob`), повторное одобрение → 422
 - [x] Применение алиаса → job переименования во всех постах + уведомление — `ApplyTagAliasJob` (пакетами, идемпотентно, удаляет опустевший источник-тег); уведомление — flash при одобрении (согласовано 2026-11-22)
-- [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
+- [x] `MassEditTagsAction` — job с прогрессом (через `job_tasks`) — сделано 2026-11-22: пакетами по 200 через `UpdatePostTagsAction` (история/счётчики/канон сохраняются); `MassEditTagsJob` пишет прогресс 0..100 и `completed`, при ошибке — `failed` + сообщение
 
 #### 6.3. Заметки (расширяемая модель)
 - [x] `app/Services/Notes/GeometryService.php` — сделано 2026-11-22:
@@ -42,9 +42,9 @@
 - [x] Опционально: GIN-индекс на `geometry` (`jsonb_path_ops`) — не внедрялся: поиска по координатам в ТЗ нет; вернуться в Фазе 10, если понадобится
 
 #### 6.4. Художники
-- [ ] `app/Actions/Artists/MergeArtistsAction.php` — слияние
-- [ ] `app/Services/Artists/UrlNormalizerService.php` — нормализация pixiv/twitter/danbooru URL
-- [ ] Observer на `ArtistUrl` — автонормализация
+- [x] `app/Actions/Artists/MergeArtistsAction.php` — слияние — сделано 2026-11-22: ссылки переносятся (дубли по `normalized_url` удаляются), алиасы/группы переподчиняются, `moderation_actions` (`artist_merge`), источник удаляется; слияние с самим собой → 422
+- [x] `app/Services/Artists/UrlNormalizerService.php` — нормализация pixiv/twitter/danbooru URL — сделано 2026-11-22: нижний регистр схемы/хоста, срез `www.`, слэша, `#fragment` и трекинг-параметров, сортировка query
+- [x] Observer на `ArtistUrl` — автонормализация — `ArtistUrlObserver` через `#[ObservedBy]`: `normalized_url` заполняется при каждом сохранении
 
 #### 6.5. Модерация
 - [x] `FlagPostAction` — создание `FlaggedPostDetail` + broadcast — сделано 2026-11-22: `PostFlagged` в `moderation.queue`, повторная жалоба того же пользователя отклоняется (422), псевдокод `docs/pseudocode/Moderation/FlagPostAction.md`
