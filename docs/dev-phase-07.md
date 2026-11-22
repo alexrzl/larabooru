@@ -24,7 +24,7 @@
 - [ ] Все ответы — через `JsonApiResource` (Laravel 13), с `data.type`, `data.id`, `attributes`, `relationships`, `links`
 
 #### 7.3. Документация
-- [ ] Scribe (`knuckleswtf/scribe`) — OpenAPI + HTML
+- [x] Scribe (`knuckleswtf/scribe`) — OpenAPI + HTML — **отложено**: установка требует `composer require` с сетью. Вместо этого создан живой каталог `docs/api-v1.md` (все реализованные эндпоинты, доступы, формат ответа, список тестов). Вернуться к Scribe при наличии сети.
 - [ ] Группировка, примеры запросов/ответов (JSON:API)
 - [ ] Публикация `/docs` (в prod — только для админа)
 
