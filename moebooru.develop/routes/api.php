@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\PoolController;
 use App\Http\Controllers\Api\V1\PoolPostController as ApiPoolPostController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
+use App\Http\Controllers\Api\V1\RelatedTagsController;
 use App\Http\Controllers\Api\V1\TagAliasController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
 use App\Http\Controllers\Api\V1\TagController;
@@ -53,6 +54,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('posts/{post:ulid}', [PostController::class, 'show'])->name('api.posts.show');
         Route::get('tags', [TagController::class, 'index'])->name('api.tags.index');
         Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('api.tags.show');
+        Route::get('tags/{tag:slug}/related', [RelatedTagsController::class, 'show'])->name('api.tags.related');
         Route::get('tag-aliases', [TagAliasController::class, 'aliases'])->name('api.tag-aliases.index');
         Route::get('tag-implications', [TagAliasController::class, 'implications'])->name('api.tag-implications.index');
     });
