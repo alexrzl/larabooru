@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AddPostToPoolRequest;
+use App\Http\Requests\ReorderPoolPostsRequest;
 use App\Models\Pool;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +41,23 @@ final class PoolPostController extends Controller
         $pool->decrement('post_count');
 
         return back()->with('success', __('common.deleted'));
+    }
+
+    /**
+     * Порядок постов в пуле: `sequence` пересчитывается по позиции в списке.
+     * UI drag&drop — зона разработчика, эндпоинт готов для него.
+     */
+    #[Authorize('update', 'pool')]
+    public function reorder(ReorderPoolPostsRequest $request, Pool $pool): RedirectResponse
+    {
+        /** @var list<int> $postIds */
+        $postIds = $request->validated()['post_ids'];
+
+        foreach ($postIds as $index => $postId) {
+            $pool->posts()->updateExistingPivot($postId, ['sequence' => $index + 1]);
+        }
+
+        return back()->with('success', __('common.saved'));
     }
 
     private function resolvePost(string $value): ?Post

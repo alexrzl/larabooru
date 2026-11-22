@@ -6,9 +6,11 @@ use App\Actions\Notes\SaveNoteAction;
 use App\Http\Requests\StoreNoteRequest;
 use App\Http\Requests\UpdateNoteRequest;
 use App\Http\Resources\JsonApi\NoteResource;
+use App\Http\Resources\JsonApi\NoteVersionResource;
 use App\Models\Note;
 use App\Models\Post;
 use App\Support\Inertia\PaginationProps;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
@@ -67,5 +69,19 @@ final class NoteController extends Controller
         $note->delete();
 
         return back()->with('success', __('common.deleted'));
+    }
+
+    /**
+     * История версий заметки (JSON для редактора заметок, AI-Фаза 8).
+     */
+    public function versions(Request $request, Note $note): JsonResponse
+    {
+        abort_unless($request->user()?->can('view', $note), 403);
+
+        $versions = NoteVersionResource::collection(
+            $note->versions()->with('user')->orderByDesc('version')->get(),
+        )->resolve();
+
+        return response()->json(['data' => $versions]);
     }
 }

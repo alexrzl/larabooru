@@ -10,8 +10,9 @@
 | **AI-Фаза 7, батч E — локализация auth и настроек** | **закрыт, фаза 7 закрыта (22/22)**: `lang/{ru,en}/auth.php` (≈70 ключей на локаль), все 7 страниц `auth/*` на `$t('auth.*')`, заголовки страниц — ключи, переводимые в `AuthLayout`; локализованы `settings/{Profile,Security,Appearance}`, `DeleteUser`, `layouts/settings/Layout`, хлебные крошки (`Breadcrumbs` переводит `item.title`) |
 | **Ловушка, найденная тестом** | наш `lang/{locale}/auth.php` **полностью заменяет** стандартный файл Laravel → пропал `auth.failed`; вернули штатные `failed`/`password`/`throttle` в оба файла (`LocalizationTest` снова зелёный) |
 | **AI-Фаза 8, батч A — заготовки Actions/Services** | **сделано** (2026-11-22): 10 заготовок с `TODO` — `Posts/{CreatePostAction, UpdatePostTagsAction}`, `Tags/MassEditTagsAction`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`, `Services/Tags/TagResolverService`, `Services/Notes/GeometryService`, `Services/Artists/UrlNormalizerService`. Псевдокод (8 файлов): `Tags/{TagResolverService, UpdatePostTagsAction, MassEditTagsAction}`, `Notes/GeometryService`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`. Чек-лист Фазы 8 сверен с кодом, остаток выписан в `docs/ai-phase-08.md` |
-| Проверки | `php artisan test` — **314 passed** (2031 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **422 файла** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
-| Git | батч A Фазы 8 — текущим коммитом |
+| **AI-Фаза 8, остаток закрыт** | **сделано** (2026-11-22): `ArtistController` create/store/destroy + страница `artists/Create.svelte`; удаление темы и ответа форума (кнопки с диалогом, права `forum.moderate`); `PoolPostController::reorder` (+`ReorderPoolPostsRequest`); `NoteController::versions` (+`NoteVersionResource`); `AdminJobController::show` + страница `admin/jobs/Show.svelte`. Осталось только dev-часть: API записи, drag&drop, retry/cancel задач, нормализация ссылок художника. Тесты `Phase8EndpointsTest` (8) |
+| Проверки | `php artisan test` — **322 passed** (2075 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **425 файлов** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
+| Git | остаток Фазы 8 — текущим коммитом |
 
 ## Итог дня 2026-11-21 (коротко)
 
@@ -244,7 +245,7 @@
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 8 (в работе) | Заготовки Actions/Services и псевдокод готовы. **Остаток** (см. `docs/ai-phase-08.md`): `ArtistController` create/store/destroy (нужна страница), `ForumTopic/ForumPost::destroy`, `Pool::reorder`, `Note::versions`, `Admin\JobTask::show/retry/cancel`, API-эндпоинты записи (разработчик) | AI/разработчик |
+| AI-Фаза 8 (AI-часть закрыта) | Заготовки Actions/Services и псевдокод — готовы; контроллеры/маршруты — остаток закрыт (artist CRUD + страница, удаление темы/ответа, pool reorder-эндпоинт, note versions, job show). **Осталось только разработчику:** API записи, drag&drop пула, retry/cancel задач, `UrlNormalizerService` в `ArtistController::store` | разработчик |
 | AI-Фаза 9 (не начата) | `docs/ai-phase-09.md` — переводы ru+en: часть уже сделана (`common`, `auth`, `validation`), нужно сверить чек-лист и закрыть остальное | AI |
 | AI-Фаза 10 (не начата) | `docs/ai-phase-10.md` — базовые Pest-тесты на модели (create + relations, минимум 50); часть покрыта фиче-тестами, нужен отдельный проход по моделям | AI |
 | AI-Фаза 11 (не начата) | `docs/ai-phase-11.md` — финальная сборка: README с инструкцией запуска | AI |

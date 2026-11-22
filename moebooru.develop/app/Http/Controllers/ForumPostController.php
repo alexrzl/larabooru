@@ -6,6 +6,7 @@ use App\Http\Requests\StoreForumPostRequest;
 use App\Models\ForumPost;
 use App\Models\ForumTopic;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 
 /**
@@ -34,5 +35,16 @@ final class ForumPostController extends Controller
         $topic->increment('response_count');
 
         return back()->with('success', __('common.comment_added'));
+    }
+
+    public function destroy(Request $request, ForumTopic $topic, ForumPost $post): RedirectResponse
+    {
+        abort_unless($request->user()?->can('forum.moderate'), 403);
+        abort_unless($post->topic_id === $topic->getKey(), 404);
+
+        $post->delete();
+        $topic->decrement('response_count');
+
+        return back()->with('success', __('common.deleted'));
     }
 }

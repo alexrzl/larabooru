@@ -44,7 +44,11 @@
             <span class="text-muted-foreground text-sm font-normal">{artists.meta.total}</span>
         </h1>
         {#if can.create}
-            <span class="text-muted-foreground text-xs">{$t('common.tag_manage')}</span>
+            <Button asChild>
+                {#snippet children(buttonProps)}
+                    <Link href="/artists/create" {...buttonProps}>{$t('common.create')}</Link>
+                {/snippet}
+            </Button>
         {/if}
     </header>
 

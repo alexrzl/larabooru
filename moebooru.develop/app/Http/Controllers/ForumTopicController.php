@@ -121,4 +121,15 @@ final class ForumTopicController extends Controller
 
         return redirect()->route('forum.show', $topic)->with('success', __('common.saved'));
     }
+
+    #[Authorize('delete', 'topic')]
+    public function destroy(ForumTopic $topic): RedirectResponse
+    {
+        // Ответы удаляются вместе с темой (FK `forum_posts.topic_id`), но явно —
+        // чтобы не зависеть от onDelete у миграции.
+        $topic->posts()->delete();
+        $topic->delete();
+
+        return redirect()->route('forum.index')->with('success', __('common.deleted'));
+    }
 }

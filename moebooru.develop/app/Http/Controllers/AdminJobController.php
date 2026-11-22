@@ -56,4 +56,21 @@ final class AdminJobController extends Controller
             ],
         ]);
     }
+
+    public function show(Request $request, JobTask $task): Response
+    {
+        $user = $request->user();
+
+        abort_unless($user?->can('jobs.view') && $user->hasAnyRole(['moderator', 'admin']), 403);
+
+        $task->load('user');
+
+        return Inertia::render('admin/jobs/Show', [
+            'job' => (new JobTaskResource($task))->resolve(),
+            'can' => [
+                'retry' => (bool) $user->can('jobs.retry'),
+                'cancel' => (bool) $user->can('jobs.cancel'),
+            ],
+        ]);
+    }
 }

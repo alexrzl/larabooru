@@ -4,6 +4,15 @@
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
+    import {
+        Dialog,
+        DialogClose,
+        DialogContent,
+        DialogDescription,
+        DialogFooter,
+        DialogTitle,
+        DialogTrigger,
+    } from '@/components/ui/dialog';
     import { Textarea } from '@/components/ui/textarea';
     import { subscribeEcho } from '@/composables/useEcho';
     import { t } from '@/stores/locale';
@@ -83,6 +92,14 @@
         );
     }
 
+    function destroyTopic(): void {
+        router.delete(`/forum/${topic.ulid}`);
+    }
+
+    function destroyPost(ulid: string): void {
+        router.delete(`/forum/${topic.ulid}/replies/${ulid}`, { preserveScroll: true });
+    }
+
     const formatDate = (value: string | null): string =>
         value === null ? '' : new Date(value).toLocaleString();
 </script>
@@ -117,6 +134,34 @@
                     {topic.is_locked ? $t('common.forum_reply') : $t('common.lock')}
                 </Button>
             {/if}
+
+            {#if can.moderate}
+                <Dialog>
+                    <DialogTrigger asChild>
+                        {#snippet children(triggerProps)}
+                            <Button variant="destructive" size="sm" {...triggerProps}>
+                                {$t('common.delete')}
+                            </Button>
+                        {/snippet}
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogTitle>{$t('common.delete')}</DialogTitle>
+                        <DialogDescription>{$t('common.confirm_delete_topic')}</DialogDescription>
+                        <DialogFooter class="gap-2">
+                            <DialogClose asChild>
+                                {#snippet children(closeProps)}
+                                    <Button variant="secondary" {...closeProps}>
+                                        {$t('common.cancel')}
+                                    </Button>
+                                {/snippet}
+                            </DialogClose>
+                            <Button variant="destructive" onclick={destroyTopic}>
+                                {$t('common.delete')}
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            {/if}
         </div>
     </header>
 
@@ -129,6 +174,38 @@
                     <div class="text-muted-foreground flex items-center gap-2 text-xs">
                         <span class="text-foreground text-sm font-medium">{post.creator_name ?? '—'}</span>
                         <span>{formatDate(post.created_at)}</span>
+
+                        {#if can.moderate}
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    {#snippet children(triggerProps)}
+                                        <button
+                                            type="button"
+                                            class="text-destructive ml-auto text-xs hover:underline"
+                                            {...triggerProps}
+                                        >
+                                            {$t('common.delete')}
+                                        </button>
+                                    {/snippet}
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogTitle>{$t('common.delete')}</DialogTitle>
+                                    <DialogDescription>{$t('common.confirm_delete_reply')}</DialogDescription>
+                                    <DialogFooter class="gap-2">
+                                        <DialogClose asChild>
+                                            {#snippet children(closeProps)}
+                                                <Button variant="secondary" {...closeProps}>
+                                                    {$t('common.cancel')}
+                                                </Button>
+                                            {/snippet}
+                                        </DialogClose>
+                                        <Button variant="destructive" onclick={() => destroyPost(post.ulid)}>
+                                            {$t('common.delete')}
+                                        </Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+                        {/if}
                     </div>
                     <p class="mt-2 text-sm whitespace-pre-line">{post.body}</p>
                 </li>

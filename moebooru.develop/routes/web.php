@@ -127,11 +127,17 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Художники (реестр + ссылки; посты — по одноимённому тегу категории artist).
 Route::get('artists', [ArtistController::class, 'index'])->name('artists.index');
 
+Route::middleware(['auth', 'verified'])->group(function (): void {
+    Route::get('artists/create', [ArtistController::class, 'create'])->name('artists.create');
+    Route::post('artists', [ArtistController::class, 'store'])->name('artists.store');
+});
+
 Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('artists.show');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('artists/{artist:ulid}/edit', [ArtistController::class, 'edit'])->name('artists.edit');
     Route::match(['put', 'patch'], 'artists/{artist:ulid}', [ArtistController::class, 'update'])->name('artists.update');
+    Route::delete('artists/{artist:ulid}', [ArtistController::class, 'destroy'])->name('artists.destroy');
 });
 
 // Форум (TZ_AI.md 7.7): `forum/create` — до `forum/{topic:ulid}`.
@@ -147,7 +153,10 @@ Route::get('forum/{topic:ulid}', [ForumTopicController::class, 'show'])->name('f
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('forum/{topic:ulid}/edit', [ForumTopicController::class, 'edit'])->name('forum.edit');
     Route::match(['put', 'patch'], 'forum/{topic:ulid}', [ForumTopicController::class, 'update'])->name('forum.update');
+    Route::delete('forum/{topic:ulid}', [ForumTopicController::class, 'destroy'])->name('forum.destroy');
     Route::post('forum/{topic:ulid}/replies', [ForumPostController::class, 'store'])->name('forum.replies.store');
+    Route::delete('forum/{topic:ulid}/replies/{post:ulid}', [ForumPostController::class, 'destroy'])
+        ->name('forum.replies.destroy');
 });
 
 // Пулы (TZ_AI.md 7.8): `pools/create` — до `pools/{pool:ulid}`.
@@ -166,6 +175,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('pools/{pool:ulid}', [PoolController::class, 'destroy'])->name('pools.destroy');
     Route::post('pools/{pool:ulid}/posts', [PoolPostController::class, 'store'])->name('pools.posts.store');
     Route::delete('pools/{pool:ulid}/posts/{post:ulid}', [PoolPostController::class, 'destroy'])->name('pools.posts.destroy');
+    Route::patch('pools/{pool:ulid}/posts/order', [PoolPostController::class, 'reorder'])->name('pools.posts.reorder');
 });
 
 // Модерация комментариев и заметок (TZ_AI.md 7.6, 7.9).
@@ -175,6 +185,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
     Route::get('notes', [NoteController::class, 'index'])->name('notes.index');
+    Route::get('notes/{note:ulid}/versions', [NoteController::class, 'versions'])->name('notes.versions');
     Route::match(['put', 'patch'], 'notes/{note:ulid}', [NoteController::class, 'update'])->name('notes.update');
     Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('notes.destroy');
 });
@@ -226,6 +237,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::patch('flagged/{flag}/resolve', [AdminFlaggedController::class, 'resolve'])->name('flagged.resolve');
 
     Route::get('jobs', [AdminJobController::class, 'index'])->name('jobs.index');
+    Route::get('jobs/{task:ulid}', [AdminJobController::class, 'show'])->name('jobs.show');
 
     Route::get('analytics', [AdminAnalyticsController::class, 'index'])->name('analytics.index');
 

@@ -26,6 +26,8 @@ return [
     'back' => 'Back',
     'close' => 'Close',
     'confirm' => 'Confirm',
+    'confirm_delete_topic' => 'Delete the topic with all replies? This cannot be undone.',
+    'confirm_delete_reply' => 'Delete this message? This cannot be undone.',
     'loading' => 'Loading…',
     'empty' => 'Nothing here yet',
 
