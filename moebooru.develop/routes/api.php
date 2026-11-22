@@ -125,6 +125,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('pools', [PoolController::class, 'index'])->name('api.pools.index');
         Route::get('pools/{pool:ulid}', [PoolController::class, 'show'])->name('api.pools.show');
     });
+
+    Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('pools', [PoolController::class, 'store'])->name('api.pools.store');
+        Route::patch('pools/{pool:ulid}', [PoolController::class, 'update'])->name('api.pools.update');
+        Route::delete('pools/{pool:ulid}', [PoolController::class, 'destroy'])->name('api.pools.destroy');
+    });
 });
 
 // Художники: публичное чтение (батч C Фазы 7).

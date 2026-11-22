@@ -16,7 +16,7 @@
 - [ ] `/api/v1/tag_aliases`, `/api/v1/tag_implications` — CRUD + approve/reject — **чтение и approve/reject сделаны** (`TagAliasesApiTest`, `TagModerationApiTest`); store/update — открыты
 - [ ] `/api/v1/artists`, `/api/v1/artists/{ulid}/urls` — **list/show со ссылками сделаны** (`ArtistsApiTest`); отдельный эндпоинт `/urls` — открыт
 - [x] `/api/v1/comments`, `/api/v1/forum_topics`, `/api/v1/forum_posts` — сделано 2026-11-22: комментарии (list/store/delete), форум (индекс/тема/ответ); тесты `CommentsApiTest`, `ForumApiTest`, `ForumReplyApiTest`
-- [ ] `/api/v1/pools` — CRUD + add/remove posts — **чтение и add/remove сделаны** (`PoolsApiTest`, `PoolPostsApiTest`); create/update/destroy пула — открыты
+- [x] `/api/v1/pools` — CRUD + add/remove posts — сделано 2026-11-22: чтение, add/remove (`PoolPostsApiTest`), create/update/destroy (`PoolsCrudApiTest`)
 - [x] `/api/v1/notes` — CRUD + versions — сделано 2026-11-22: `SaveNoteAction` (геометрия, версии, broadcast), `NoteVersionResource`; тесты `NotesApiTest` (4)
 - [x] `/api/v1/dmails` — сделано 2026-11-22: index/show (только свои треды, чужой → 404); store — не сделан
 - [ ] `/api/v1/users` — list (admin), show, settings, blacklist — **list/show сделаны** (`UsersApiTest`); settings (500, нужен разбор) и blacklist — открыты

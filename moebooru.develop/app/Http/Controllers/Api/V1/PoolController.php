@@ -9,6 +9,7 @@ use App\Models\Pool;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Pools API v1 (TZ_DEVELOPER.md 7.2, AI-Фаза 7, батч C).
@@ -58,5 +59,50 @@ final class PoolController extends Controller
                 'posts' => $posts->map(fn (Post $post): array => (new PostResource($post))->resolve())->all(),
             ],
         ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        Gate::authorize('create', Pool::class);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:200'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'is_public' => ['sometimes', 'boolean'],
+        ]);
+
+        $pool = Pool::query()->create([
+            'name' => (string) $data['name'],
+            'description' => $data['description'] ?? null,
+            'is_public' => (bool) ($data['is_public'] ?? true),
+            'user_id' => $request->user()->getKey(),
+            'post_count' => 0,
+        ]);
+
+        return response()->json(['data' => (new PoolResource($pool))->resolve()], 201);
+    }
+
+    public function update(Request $request, Pool $pool): JsonResponse
+    {
+        Gate::authorize('update', $pool);
+
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:200'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'is_public' => ['sometimes', 'boolean'],
+        ]);
+
+        $pool->update($data);
+
+        return response()->json(['data' => (new PoolResource($pool->refresh()))->resolve()]);
+    }
+
+    public function destroy(Pool $pool): JsonResponse
+    {
+        Gate::authorize('delete', $pool);
+
+        $pool->delete();
+
+        return response()->json(null, 204);
     }
 }
