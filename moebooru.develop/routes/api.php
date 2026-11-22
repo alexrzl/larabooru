@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminBanController;
+use App\Http\Controllers\Api\V1\AdminTaskController;
 use App\Http\Controllers\Api\V1\ArtistController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
@@ -142,5 +143,13 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
         Route::get('admin/bans', [AdminBanController::class, 'bans'])->name('api.admin.bans');
         Route::get('admin/ip-bans', [AdminBanController::class, 'ipBans'])->name('api.admin.ip-bans');
+    });
+});
+
+// Админка: задачи очереди и аналитика (только стафф).
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
+        Route::get('admin/jobs', [AdminTaskController::class, 'jobs'])->name('api.admin.jobs');
+        Route::get('admin/analytics', [AdminTaskController::class, 'analytics'])->name('api.admin.analytics');
     });
 });
