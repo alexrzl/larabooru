@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Moderation\BanIpAction;
 use App\Http\Requests\StoreIpBanRequest;
 use App\Http\Resources\JsonApi\IpBanResource;
 use App\Models\IpBan;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,16 +48,16 @@ final class IpBanController extends Controller
         return Inertia::render('admin/ip-bans/Create');
     }
 
-    public function store(StoreIpBanRequest $request): RedirectResponse
+    public function store(StoreIpBanRequest $request, BanIpAction $action): RedirectResponse
     {
         $data = $request->validated();
 
-        IpBan::query()->create([
-            'ip_addr' => (string) $data['ip_addr'],
-            'reason' => $data['reason'] ?? null,
-            'expires_at' => $data['expires_at'] ?? null,
-            'banned_by' => $request->user()?->getKey(),
-        ]);
+        $action->execute(
+            $request->user(),
+            (string) $data['ip_addr'],
+            $data['reason'] ?? null,
+            isset($data['expires_at']) ? Carbon::parse((string) $data['expires_at']) : null,
+        );
 
         return redirect()->route('admin.ip-bans.index')->with('success', __('common.ip_banned'));
     }

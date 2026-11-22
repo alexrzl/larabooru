@@ -3,6 +3,7 @@
 namespace App\Actions\Moderation;
 
 use App\Events\PostFlagged;
+use App\Jobs\AutoFlagPostJob;
 use App\Models\FlaggedPostDetail;
 use App\Models\Post;
 use App\Models\User;
@@ -39,6 +40,9 @@ final class FlagPostAction
         ]);
 
         PostFlagged::dispatch($flag);
+
+        // Автоскрытие по порогу жалоб (config('moderation.autoflag_threshold')).
+        AutoFlagPostJob::dispatch((int) $post->getKey());
 
         return $flag;
     }

@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Moderation\BanUserAction;
 use App\Http\Requests\StoreBanRequest;
 use App\Http\Resources\JsonApi\BanResource;
 use App\Models\Ban;
+use App\Models\ModerationAction;
 use App\Models\User;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -47,19 +50,19 @@ final class BanController extends Controller
         return Inertia::render('admin/bans/Create');
     }
 
-    public function store(StoreBanRequest $request): RedirectResponse
+    public function store(StoreBanRequest $request, BanUserAction $action): RedirectResponse
     {
         $data = $request->validated();
         $target = User::query()->findOrFail((int) $data['user_id']);
 
         abort_unless($request->user()->can('ban', $target), 403);
 
-        Ban::query()->create([
-            'user_id' => $target->getKey(),
-            'reason' => $data['reason'] ?? null,
-            'expires_at' => $data['expires_at'] ?? null,
-            'banned_by' => $request->user()?->getKey(),
-        ]);
+        $action->execute(
+            $request->user(),
+            $target,
+            $data['reason'] ?? null,
+            isset($data['expires_at']) ? Carbon::parse((string) $data['expires_at']) : null,
+        );
 
         return redirect()->route('admin.bans.index')->with('success', __('common.user_banned'));
     }
@@ -67,6 +70,15 @@ final class BanController extends Controller
     public function destroy(Request $request, Ban $ban): RedirectResponse
     {
         abort_unless($request->user()->can('users.ban'), 403);
+
+        ModerationAction::query()->create([
+            'actor_id' => $request->user()->getKey(),
+            'action' => 'unban',
+            'subject_type' => 'users',
+            'subject_id' => $ban->user_id,
+            'reason' => null,
+            'metadata' => ['ban_id' => $ban->getKey()],
+        ]);
 
         $ban->delete();
 

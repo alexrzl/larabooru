@@ -49,9 +49,9 @@
 #### 6.5. Модерация
 - [x] `FlagPostAction` — создание `FlaggedPostDetail` + broadcast — сделано 2026-11-22: `PostFlagged` в `moderation.queue`, повторная жалоба того же пользователя отклоняется (422), псевдокод `docs/pseudocode/Moderation/FlagPostAction.md`
 - [x] `ResolveFlagAction` — удаление/одобрение + лог — сделано 2026-11-22: транзакция (флаг + `moderation_actions`), `delete_post` → `status = deleted` + `PostStatusChanged`; повторное закрытие — 422; в админке два исхода (решить / удалить пост)
-- [ ] `BanUserAction` — `Ban` + инвалидация сессий + broadcast
-- [ ] `BanIpAction`
-- [ ] `AutoFlagPostJob` — автоправила по количеству жалоб
+- [x] `BanUserAction` — `Ban` + инвалидация сессий + broadcast — сделано 2026-11-22: активный бан обновляется (не дублируется), `moderation_actions` + `UserBanned` в `user.{id}`, удаление строк `sessions` по `user_id` (при redis-драйвере таблица пуста — страхует middleware `not-banned`); разбан тоже логируется
+- [x] `BanIpAction` — сделано 2026-11-22: upsert по `ip_bans.ip_addr` (повторный бан обновляет срок/причину), `moderation_actions` (`ip_ban`), правило `unique` из запроса убрано осознанно
+- [x] `AutoFlagPostJob` — автоправила по количеству жалоб — сделано 2026-11-22: порог `config('moderation.autoflag_threshold')` (по умолчанию 3, согласовано), `status = flagged` + `moderation_actions` (`auto_flag`, actor = null) + `PostStatusChanged`; джоба ставится из `FlagPostAction`
 
 **Приёмка фазы 6:** голосование с ограничениями; применение алиаса тега переименовывает во всех постах; заметки валидируются по типу; модерация логируется. Actions/Services не зависят от `Request`/`Response`. Отклонения от псевдокода задокументированы.
 

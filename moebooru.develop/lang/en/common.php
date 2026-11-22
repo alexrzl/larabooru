@@ -206,6 +206,7 @@ return [
     'expires_forever' => 'Never',
     'banned_by' => 'Banned by',
     'user_banned' => 'User banned',
+    'ban_self' => 'You cannot ban yourself.',
     'user_unbanned' => 'Ban lifted',
     'ip_banned' => 'IP address banned',
     'ip_unbanned' => 'IP ban lifted',

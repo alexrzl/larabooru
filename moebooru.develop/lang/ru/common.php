@@ -207,6 +207,7 @@ return [
     'expires_forever' => 'Бессрочно',
     'banned_by' => 'Кто забанил',
     'user_banned' => 'Пользователь забанен',
+    'ban_self' => 'Нельзя забанить самого себя.',
     'user_unbanned' => 'Бан снят',
     'ip_banned' => 'IP-адрес забанен',
     'ip_unbanned' => 'Бан IP снят',

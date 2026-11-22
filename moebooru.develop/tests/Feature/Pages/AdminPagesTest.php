@@ -99,7 +99,7 @@ test('admin cannot ban themselves', function () {
     expect(Ban::query()->count())->toBe(0);
 });
 
-test('admin can ban an ip and duplicates are rejected', function () {
+test('admin can ban an ip and a repeated ban updates the same row', function () {
     $admin = adminUser();
 
     $this->actingAs($admin)
@@ -109,10 +109,11 @@ test('admin can ban an ip and duplicates are rejected', function () {
     expect(IpBan::query()->count())->toBe(1);
 
     $this->actingAs($admin)
-        ->post('/admin/ip-bans', ['ip_addr' => '203.0.113.10'])
-        ->assertSessionHasErrors('ip_addr');
+        ->post('/admin/ip-bans', ['ip_addr' => '203.0.113.10', 'reason' => 'bot again'])
+        ->assertRedirect();
 
-    expect(IpBan::query()->count())->toBe(1);
+    expect(IpBan::query()->count())->toBe(1)
+        ->and(IpBan::query()->value('reason'))->toBe('bot again');
 });
 
 test('bans index requires users.ban', function () {
