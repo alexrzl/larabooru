@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JsonApi\AdminUserResource;
 use App\Models\User;
+use App\Models\UserSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -55,5 +56,31 @@ final class UserController extends Controller
         $user->load(['roles', 'profile', 'bans']);
 
         return response()->json(['data' => (new AdminUserResource($user))->resolve()]);
+    }
+
+    /**
+     * Настройки пользователя (стафф). Дефолты совпадают с миграцией.
+     */
+    public function settings(User $user): JsonResponse
+    {
+        $settings = UserSetting::query()->firstOrCreate(['user_id' => $user->getKey()], [
+            'per_page' => 20,
+            'default_image_size' => 'sample',
+            'show_samples' => true,
+            'hide_ads' => false,
+            'receive_dmails' => true,
+            'comment_filter' => '',
+        ]);
+
+        return response()->json([
+            'data' => [
+                'per_page' => (int) $settings->per_page,
+                'default_image_size' => (string) $settings->default_image_size,
+                'show_samples' => (bool) $settings->show_samples,
+                'hide_ads' => (bool) $settings->hide_ads,
+                'receive_dmails' => (bool) $settings->receive_dmails,
+                'comment_filter' => (string) $settings->comment_filter,
+            ],
+        ]);
     }
 }
