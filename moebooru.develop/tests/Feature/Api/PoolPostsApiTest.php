@@ -1,0 +1,88 @@
+<?php
+
+use App\Models\Pool;
+use App\Models\Post;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Support\Facades\Hash;
+
+/**
+ * AI-Фаза 7 — Pools API: состав пула.
+ */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
+
+function poolEditor(): array
+{
+    $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+    $user->assignRole('user');
+
+    return [$user, $user->createToken('tests', ['posts.write'])->plainTextToken];
+}
+
+test('the owner adds a post by id and gets sequence', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id, 'post_count' => 0]);
+    $post = Post::factory()->create();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $post->id])
+        ->assertCreated()
+        ->assertJsonPath('data.post_id', $post->id)
+        ->assertJsonPath('data.added', true);
+
+    expect($pool->refresh()->post_count)->toBe(1)
+        ->and((int) $pool->posts()->whereKey($post->id)->first()?->pivot?->sequence)->toBe(1);
+});
+
+test('a post can be added by ulid and repeated calls are idempotent', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id, 'post_count' => 0]);
+    $post = Post::factory()->create();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $post->ulid])
+        ->assertCreated();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $post->ulid])
+        ->assertOk()
+        ->assertJsonPath('data.added', false);
+
+    expect($pool->refresh()->post_count)->toBe(1);
+});
+
+test('removing a post recomputes the counter instead of decrementing blindly', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id, 'post_count' => 1]);
+    $post = Post::factory()->create();
+    $pool->posts()->attach($post->id, ['sequence' => 1]);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/pools/{$pool->ulid}/posts/{$post->ulid}")
+        ->assertNoContent();
+
+    expect($pool->refresh()->post_count)->toBe(0)
+        ->and($pool->posts()->count())->toBe(0);
+});
+
+test('an unknown post is rejected with 422', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id]);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => 999999])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('post_id');
+});
+
+test('a stranger cannot change the pool', function () {
+    [, $token] = poolEditor();
+    $pool = Pool::factory()->create();
+    $post = Post::factory()->create();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $post->id])
+        ->assertForbidden();
+});

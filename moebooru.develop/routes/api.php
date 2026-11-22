@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\ForumController;
 use App\Http\Controllers\Api\V1\ForumReplyController;
 use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PoolController;
+use App\Http\Controllers\Api\V1\PoolPostController as ApiPoolPostController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAliasController;
@@ -159,5 +160,13 @@ Route::prefix('v1')->group(function (): void {
 Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
         Route::post('forum_topics/{topic:ulid}/replies', [ForumReplyController::class, 'store'])->name('api.forum.replies.store');
+    });
+});
+
+// Пулы: состав (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('pools/{pool:ulid}/posts', [ApiPoolPostController::class, 'store'])->name('api.pools.posts.store');
+        Route::delete('pools/{pool:ulid}/posts/{post:ulid}', [ApiPoolPostController::class, 'destroy'])->name('api.pools.posts.destroy');
     });
 });
