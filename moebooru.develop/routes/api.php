@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\TagAliasController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
 use App\Http\Controllers\Api\V1\TagController;
 use App\Http\Controllers\Api\V1\TagModerationController;
+use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -124,5 +125,13 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('throttle:api')->group(function (): void {
         Route::get('artists', [ArtistController::class, 'index'])->name('api.artists.index');
         Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('api.artists.show');
+    });
+});
+
+// Пользователи: только стафф (ability:admin), батч C Фазы 7.
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
+        Route::get('users', [UserController::class, 'index'])->name('api.users.index');
+        Route::get('users/{user}', [UserController::class, 'show'])->name('api.users.show');
     });
 });
