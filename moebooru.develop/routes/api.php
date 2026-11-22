@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DmailController;
+use App\Http\Controllers\Api\V1\ForumController;
 use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
@@ -97,5 +98,13 @@ Route::prefix('v1')->group(function (): void {
         Route::post('posts/{post:ulid}/notes', [NoteController::class, 'store'])->name('api.notes.store');
         Route::patch('notes/{note:ulid}', [NoteController::class, 'update'])->name('api.notes.update');
         Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('api.notes.destroy');
+    });
+});
+
+// Форум: публичное чтение (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::middleware('throttle:api')->group(function (): void {
+        Route::get('forum_topics', [ForumController::class, 'index'])->name('api.forum.index');
+        Route::get('forum_topics/{topic:ulid}', [ForumController::class, 'show'])->name('api.forum.show');
     });
 });
