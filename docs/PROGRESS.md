@@ -19,7 +19,7 @@
 | **Фаза 6: заметки** | **сделано** (2026-11-22): `GeometryService` (4 типа, нормализация 0..1, обрезка по краям, округление 6 знаков, нулевая площадь → ошибка), `SaveNoteAction` (создание/обновление, `note_versions` со снимком, `NoteUpdated` в `post.{ulid}`), `NoteEditor` получил **рисование рамки мышью/пальцем** на превью поста (координаты подставляются в поля), `NoteOverlay` уже рендерил все 4 типа. Тесты `NotesFlowTest` (9) |
 | **Фаза 6: художники + массовая правка — ФАЗА ЗАКРЫТА** | **сделано** (2026-11-22): `MergeArtistsAction` (перенос ссылок с дедупликацией, переподчинение алиасов/групп, аудит, удаление источника), `UrlNormalizerService` (канон URL: `www.`, слэш, `#fragment`, трекинг-параметры), `ArtistUrlObserver` через `#[ObservedBy]`, `MassEditTagsAction` + `MassEditTagsJob` с прогрессом в `job_tasks`. **`dev-phase-06.md` — 23/23** |
 | **Фаза 7, батч C (теги)** | **сделано** (2026-11-22): `GET /api/v1/tags` (поиск `q`, фильтр `category`, пагинация с `meta`), `GET /api/v1/tags/{slug}` — публичное чтение, `throttle:api`. Тесты `TagsApiTest` (4). Осталось в батче B: `POST /posts` (upload → `CreatePostAction`) |
-| Проверки | `php artisan test` — **8 failed, 381 passed (2249 assertions)** · PHPStan level 7 — **0 ошибок** · `pint --test` — **448 файлов** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
+| Проверки | `php artisan test` — **389 passed** (2285 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **448 файлов** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
 | Git | батч A Фазы 7 — `114a6c3` |
 
 ## Итог дня 2026-11-21 (коротко)

@@ -12,11 +12,10 @@ use Illuminate\Support\Facades\Route;
 | API v1 (TZ_DEVELOPER.md 7.1–7.2, ADR-0009)
 |--------------------------------------------------------------------------
 |
-| Read-only поиск/автодополнение — отложены из Фазы 4 (4.1). Аутентификация,
-| abilities и лимиты — Фаза 7 (батч A). Остальной CRUD — батчи B/C.
-|
-| Лимиты (config/api.php): публичные — 60/мин по IP, с токеном — 300/мин,
-| загрузка — 10/мин (`throttle:api-upload`).
+| Read-only поиск/автодополнение — из Фазы 4 (4.1). Аутентификация, abilities
+| и лимиты — Фаза 7 (батч A). Posts API — батч B, теги — батч C.
+| ВАЖНО: статические пути (`posts/search`, `tags/autocomplete`) объявляются
+| РАНЬШЕ динамических (`posts/{ulid}`, `tags/{slug}`), иначе они перехватываются.
 |
 */
 
@@ -28,7 +27,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
     });
 
-    // Posts: чтение — публично (ADR-0013), интеракции — с токеном.
+    // Статические пути — до динамических.
+    Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])
+        ->group(function (): void {
+            Route::post('posts/search', PostSearchController::class)->name('api.posts.search');
+            Route::get('tags/autocomplete', TagAutocompleteController::class)->name('api.tags.autocomplete');
+        });
+
+    // Публичное чтение: посты и теги.
     Route::middleware('throttle:api')->group(function (): void {
         Route::get('posts', [PostController::class, 'index'])->name('api.posts.index');
         Route::get('posts/{post:ulid}', [PostController::class, 'show'])->name('api.posts.show');
@@ -36,6 +42,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('api.tags.show');
     });
 
+    // Интеракции и правка постов — с токеном и ability.
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
         Route::post('posts/{post:ulid}/vote', [PostController::class, 'vote'])->name('api.posts.vote');
         Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])->name('api.posts.unvote');
@@ -45,10 +52,4 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('posts/{post:ulid}', [PostController::class, 'update'])->name('api.posts.update');
         Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])->name('api.posts.destroy');
     });
-
-    Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])
-        ->group(function (): void {
-            Route::post('posts/search', PostSearchController::class)->name('api.posts.search');
-            Route::get('tags/autocomplete', TagAutocompleteController::class)->name('api.tags.autocomplete');
-        });
 });
