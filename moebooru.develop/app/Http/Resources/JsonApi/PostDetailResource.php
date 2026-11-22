@@ -33,6 +33,8 @@ final class PostDetailResource extends PostResource
             'parent_id' => $post->parent_id,
             'has_children' => (bool) $post->has_children,
             'favorites_count' => $post->favorites_count,
+            // Голос текущего пользователя: 1, -1 или 0 (AI-Фаза 6.1, `VoteWidget`).
+            'my_vote' => $this->myVote($request, $post),
             'frames_count' => $post->frames_count,
             'is_warehoused' => (bool) $post->is_warehoused,
             'status' => $post->status,
@@ -51,6 +53,20 @@ final class PostDetailResource extends PostResource
         return array_merge(parent::relationships($request), [
             'parent' => PostResource::class,
         ]);
+    }
+
+    /**
+     * Голос текущего пользователя: 1, -1 или 0 (гость не голосует).
+     */
+    private function myVote(Request $request, Post $post): int
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return 0;
+        }
+
+        return (int) ($post->votes()->where('user_id', $user->getKey())->value('score') ?? 0);
     }
 
     /**

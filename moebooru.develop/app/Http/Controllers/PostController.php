@@ -130,6 +130,14 @@ final class PostController extends Controller
         return back();
     }
 
+    #[Authorize('vote', 'post')]
+    public function unvote(Request $request, Post $post, VotePostAction $action): RedirectResponse
+    {
+        $action->remove($request->user(), $post);
+
+        return back();
+    }
+
     #[Authorize('flag', 'post')]
     public function flag(StoreFlagRequest $request, Post $post, FlagPostAction $action): RedirectResponse
     {

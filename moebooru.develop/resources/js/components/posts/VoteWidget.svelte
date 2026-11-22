@@ -1,0 +1,100 @@
+<script lang="ts">
+    import { router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
+    import { Button } from '@/components/ui/button';
+    import { t } from '@/stores/locale';
+
+    /**
+     * Голосование за пост с оптимистичным UI (TZ_DEVELOPER.md 6.1, AI-Фаза 6).
+     *
+     * Правила сервера: свой пост — 422, повторный голос — 422, отзыв — DELETE.
+     * Поэтому «нажатие на тот же голос» означает отзыв, а не повтор.
+     * При ошибке UI откатывается к предыдущему состоянию.
+     */
+    interface Props {
+        postId: string;
+        score: number;
+        myVote: number;
+        disabled?: boolean;
+    }
+
+    let { postId, score, myVote, disabled = false }: Props = $props();
+
+    let liveScore = $state(untrack(() => score));
+    let vote = $state(untrack(() => myVote));
+    let pending = $state(false);
+
+    // Внешние изменения (broadcast `PostScoreChanged`, перезагрузка props)
+    // применяем, только когда нет незавершённого оптимистичного действия.
+    $effect(() => {
+        if (!pending) {
+            liveScore = score;
+            vote = myVote;
+        }
+    });
+
+    function submit(direction: 1 | -1): void {
+        if (pending || disabled || postId === '') {
+            return;
+        }
+
+        const before = { score: liveScore, vote };
+        const removing = vote === direction;
+
+        pending = true;
+        liveScore = liveScore + (removing ? -direction : direction - vote);
+        vote = removing ? 0 : direction;
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                pending = false;
+            },
+            onError: () => {
+                liveScore = before.score;
+                vote = before.vote;
+                pending = false;
+            },
+        };
+
+        if (removing) {
+            router.delete(`/posts/${postId}/vote`, options);
+
+            return;
+        }
+
+        router.post(`/posts/${postId}/vote`, { score: direction }, options);
+    }
+</script>
+
+<div class="flex items-center gap-2" data-slot="vote-widget">
+    <Button
+        variant={vote === 1 ? 'default' : 'outline'}
+        size="sm"
+        aria-pressed={vote === 1}
+        aria-label={$t('common.vote_up')}
+        disabled={disabled || pending}
+        onclick={() => submit(1)}
+    >
+        +
+    </Button>
+
+    <span class="min-w-8 text-center text-sm font-medium" data-slot="vote-score">
+        {liveScore}
+    </span>
+
+    <Button
+        variant={vote === -1 ? 'default' : 'outline'}
+        size="sm"
+        aria-pressed={vote === -1}
+        aria-label={$t('common.vote_down')}
+        disabled={disabled || pending}
+        onclick={() => submit(-1)}
+    >
+        −
+    </Button>
+
+    {#if vote !== 0}
+        <span class="text-muted-foreground text-xs">{$t('common.vote_remove')}</span>
+    {/if}
+</div>

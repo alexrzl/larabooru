@@ -76,6 +76,9 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('posts/{post:ulid}/vote', [PostController::class, 'vote'])
         ->whereUlid('post')
         ->name('posts.vote');
+    Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])
+        ->whereUlid('post')
+        ->name('posts.unvote');
 
     Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])
         ->whereUlid('post')

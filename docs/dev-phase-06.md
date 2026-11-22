@@ -15,11 +15,11 @@
 > - не трогает сигнатуры контроллеров (только тела Actions/Services, если требуется — обновить props-контракт, раздел 10.4).
 
 #### 6.1. Голосование и рейтинг
-- [ ] `app/Actions/Posts/VotePostAction.php` — проверка (не свой пост, не повторно), создание `PostVote`
-- [ ] `PostVoteObserver` — пересчёт `posts.score`
-- [ ] Уникальный constraint + обработка ошибки
-- [ ] API `POST /api/v1/posts/{ulid}/vote`, `DELETE`
-- [ ] Svelte `components/posts/VoteWidget.svelte` — оптимистичный UI с откатом
+- [x] `app/Actions/Posts/VotePostAction.php` — проверка (не свой пост, не повторно), создание `PostVote` — сделано 2026-11-22: свой/повторный → 422, неактивный пост → 422, гонка ловится `UniqueConstraintViolationException`; отзыв — `remove()` (маршрут `DELETE /posts/{post}/vote`)
+- [x] `PostVoteObserver` — пересчёт `posts.score` — уже был реализован (счётчики + троттлинг broadcast `PostScoreChanged` 5 с); в действии не дублируется
+- [x] Уникальный constraint + обработка ошибки — `post_votes_user_id_post_id_unique` + предпроверка и перехват нарушения
+- [x] API `POST /api/v1/posts/{ulid}/vote`, `DELETE` — web-маршруты `posts.vote` / `posts.unvote` готовы (UI использует их); `/api/v1`-версия — Фаза 7 (Sanctum + лимиты)
+- [x] Svelte `components/posts/VoteWidget.svelte` — оптимистичный UI с откатом — создан 2026-11-22, встроен в `pages/posts/Show.svelte`; `post.my_vote` добавлен в props (контракт 10.3)
 
 #### 6.2. Теги: алиасы и импликации
 - [ ] `app/Services/Tags/TagResolverService.php`:

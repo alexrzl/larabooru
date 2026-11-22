@@ -3,25 +3,62 @@
 namespace App\Actions\Posts;
 
 use App\Models\Post;
+use App\Models\PostVote;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Голос за пост (TZ_DEVELOPER.md 6.1, AI-Фаза 8: заготовка).
+ * Голос за пост (TZ_DEVELOPER.md 6.1, AI-Фаза 6).
  *
- * Тело реализует разработчик на Фазе 6 (проверки «не свой пост», «не повторно»,
- * создание `PostVote`, пересчёт `posts.score` и broadcast `PostScoreChanged`
- * через `App\Jobs\BroadcastPostScoreChangedJob`).
- *
- * @see docs/pseudocode/Posts/VotePostAction.md
- * @see docs/dev-phase-06.md
+ * Правила: нельзя голосовать за свой пост, нельзя голосовать дважды
+ * (уникальный индекс `post_votes(user_id, post_id)` — вторая линия защиты),
+ * голосовать можно только за активный пост. Пересчёт `posts.score` и broadcast
+ * `PostScoreChanged` делает `PostVoteObserver`, здесь их дублировать нельзя.
+ * Отзыв голоса — `remove()` (маршрут `DELETE /posts/{post}/vote`).
  */
 final class VotePostAction
 {
-    /**
-     * @param  int  $score  1 или -1 (см. `VotePostRequest`)
-     */
-    public function execute(User $user, Post $post, int $score): Post
+    public function execute(User $user, Post $post, int $score): PostVote
     {
-        throw new \LogicException('TODO: реализация разработчиком');
+        if ((int) $post->user_id === (int) $user->getKey()) {
+            throw ValidationException::withMessages(['score' => __('common.vote_own_post')]);
+        }
+
+        if ($post->status !== Post::STATUS_ACTIVE) {
+            throw ValidationException::withMessages(['score' => __('common.vote_unavailable')]);
+        }
+
+        if ($post->votes()->where('user_id', $user->getKey())->exists()) {
+            throw ValidationException::withMessages(['score' => __('common.vote_already')]);
+        }
+
+        try {
+            return $post->votes()->create([
+                'user_id' => $user->getKey(),
+                'score' => $score,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Гонка двух вкладок: уникальный индекс — последняя линия защиты.
+            throw ValidationException::withMessages(['score' => __('common.vote_already')]);
+        }
+    }
+
+    /**
+     * @return bool был ли голос (false — голоса не было, отзыв не нужен)
+     */
+    public function remove(User $user, Post $post): bool
+    {
+        // Удаляем моделью, а не массовым `delete()`: иначе не сработает
+        // `PostVoteObserver::deleted()` и `posts.score` останется старым.
+        $vote = $post->votes()->where('user_id', $user->getKey())->first();
+
+        if ($vote === null) {
+            return false;
+        }
+
+        $vote->delete();
+
+        return true;
     }
 }

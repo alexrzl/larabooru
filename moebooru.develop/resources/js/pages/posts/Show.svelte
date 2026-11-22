@@ -5,7 +5,7 @@
     import InputError from '@/components/InputError.svelte';
     import { CommentForm, CommentList, type CommentItem } from '@/components/comments';
     import { NoteEditor, NoteOverlay } from '@/components/notes';
-    import { PostGrid } from '@/components/posts';
+    import { PostGrid, VoteWidget } from '@/components/posts';
     import { TagPill } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import {
@@ -36,6 +36,7 @@
             rating: string;
             score: number;
             is_favorited: boolean;
+            my_vote: number;
             file_ext: string | null;
             source: string | null;
             file_size: number | null;
@@ -120,10 +121,6 @@
 
     const flagForm = useForm({ reason: '' });
 
-    function vote(score: number): void {
-        router.post(`/posts/${post.ulid}/vote`, { score }, { preserveScroll: true });
-    }
-
     function toggleFavorite(): void {
         const method = favorited ? 'delete' : 'post';
 
@@ -147,7 +144,6 @@
             <TagPill name={post.rating} category="meta" />
             <span class="text-muted-foreground">{$t('common.status')}: {post.status}</span>
             <span class="text-muted-foreground">{$t('common.created_at')}: {post.created_at ?? '—'}</span>
-            <span data-slot="post-score">{$t('common.sort_score')}: {liveScore}</span>
             <span class="text-muted-foreground">{$t('common.favorites_count')}: {post.favorites_count}</span>
         </div>
 
@@ -163,12 +159,7 @@
             {/if}
 
             {#if can.vote}
-                <Button variant="outline" size="sm" onclick={() => vote(1)}>
-                    {$t('common.vote_up')}
-                </Button>
-                <Button variant="outline" size="sm" onclick={() => vote(-1)}>
-                    {$t('common.vote_down')}
-                </Button>
+                <VoteWidget postId={post.ulid} score={liveScore} myVote={post.my_vote ?? 0} />
             {/if}
 
             {#if can.favorite}
