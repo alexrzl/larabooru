@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AdminBanController;
 use App\Http\Controllers\Api\V1\ArtistController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
@@ -133,5 +134,13 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
         Route::get('users', [UserController::class, 'index'])->name('api.users.index');
         Route::get('users/{user}', [UserController::class, 'show'])->name('api.users.show');
+    });
+});
+
+// Админка: баны (только стафф), батч C Фазы 7.
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
+        Route::get('admin/bans', [AdminBanController::class, 'bans'])->name('api.admin.bans');
+        Route::get('admin/ip-bans', [AdminBanController::class, 'ipBans'])->name('api.admin.ip-bans');
     });
 });
