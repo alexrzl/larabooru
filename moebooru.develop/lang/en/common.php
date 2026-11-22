@@ -211,6 +211,7 @@ return [
     'job_type' => 'Type',
     'job_status' => 'Status',
     'job_progress' => 'Progress',
+    'job_progress_toast' => 'Processing (:type): :progress%',
     'job_error' => 'Error',
     'jobs_empty' => 'No jobs',
     'status_all' => 'All',

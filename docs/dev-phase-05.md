@@ -46,10 +46,10 @@
 - [x] `composables/useEcho.ts` — обёртка с автоотпиской, типы для событий (`subscribeEcho` + `useEcho`)
 - [x] `composables/usePresence.ts` — счётчик онлайн
 - [x] `stores/notifications.ts` — счётчик DMail + тосты
-- [ ] Подписка на `post.{ulid}` в `pages/posts/Show.svelte` — страницы ещё нет (AI-Фаза 7)
-- [ ] Подписка на `forum.topic.{ulid}` в `pages/forum/Show.svelte` — страницы ещё нет (AI-Фаза 7)
-- [ ] Подписка на `user.{id}.jobs` в админке и на странице загрузки — страниц ещё нет (AI-Фаза 7)
-- [ ] Подписка на `moderation.queue` в `pages/admin/flagged/Index.svelte` — страницы ещё нет (AI-Фаза 7)
+- [x] Подписка на `post.{ulid}` в `pages/posts/Show.svelte` — сделано 2026-11-19 (батч A→C): `subscribeEcho` + `router.reload`, слияние сообщений по ULID
+- [x] Подписка на `forum.topic.{ulid}` в `pages/forum/Show.svelte` — сделано 2026-11-19: ответы добавляются в живой список, без перезагрузки
+- [x] Подписка на `user.{id}.jobs` в админке и на странице загрузки — сделано 2026-11-22: страница загрузки слушает свои задачи и показывает тост прогресса (`common.job_progress_toast`); админка слушает `admin.dashboard` (`JobFailed`) — это отдельный канал по ТЗ 6
+- [x] Подписка на `moderation.queue` в `pages/admin/flagged/Index.svelte` — сделано 2026-11-21 (батч D4): `PostFlagged` → `router.reload({only: ['flaggedPosts','stats']})`
 - [x] Инициализация Echo в `app.ts`: `window.Echo = createEcho()` (без `VITE_REVERB_APP_KEY` — `null`, страницы работают)
 
 **Дополнительно (сверх чек-листа):** типы payload'ов всех 13 событий — `resources/js/types/events.ts` (+ имена каналов); подписка на `user.{id}` в `layouts/AppLayout.svelte` (тост «новое сообщение»); ключ `common.dmail_received` в `lang/ru|en/common.php`; `laravel-echo ^2.6.3`, `pusher-js ^8.6.0` в `package.json`; `VITE_REVERB_*` добавлены в локальный `.env` (без них браузерный Echo не создаётся).

@@ -1,11 +1,12 @@
 <script module lang="ts">
     export const layout = {
-        breadcrumbs: [{ title: 'Upload', href: '/posts/create' }],
+        breadcrumbs: [{ title: 'common.upload_title', href: '/posts/create' }],
     };
 </script>
 
 <script lang="ts">
     import { useForm } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import UploadZone from '@/components/posts/UploadZone.svelte';
@@ -14,7 +15,10 @@
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import { useAuth } from '@/composables/useAuth';
+    import { useEcho } from '@/composables/useEcho';
     import { t } from '@/stores/locale';
+    import { channels } from '@/types/events';
 
     interface Props {
         limits: { image: string; video: string };
@@ -22,6 +26,22 @@
     }
 
     let { limits, extensions }: Props = $props();
+
+    // Прогресс своих задач обработки (канал `user.{id}.jobs`, ADR-0021).
+    // Продюсер `JobProgressUpdated` — Фаза 6: до неё подписка молча ждёт событий.
+    const { user } = useAuth();
+    const currentUserId = user()?.id;
+
+    if (currentUserId !== undefined) {
+        useEcho('private', channels.userJobs(currentUserId), 'JobProgressUpdated', (payload) => {
+            toast.message(
+                $t('common.job_progress_toast', {
+                    type: payload.type,
+                    progress: payload.progress,
+                }),
+            );
+        });
+    }
 
     const form = useForm({
         file: null as File | null,
@@ -43,9 +63,9 @@
     }
 </script>
 
-<AppHead title="Upload" />
+<AppHead title={$t('common.upload_title')} />
 
-<h1 class="sr-only">Upload</h1>
+<h1 class="sr-only">{$t('common.upload_title')}</h1>
 
 <form class="mx-auto flex max-w-2xl flex-col gap-6" onsubmit={submit}>
     <UploadZone

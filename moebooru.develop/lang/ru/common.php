@@ -212,6 +212,7 @@ return [
     'job_type' => 'Тип',
     'job_status' => 'Статус',
     'job_progress' => 'Прогресс',
+    'job_progress_toast' => 'Обработка (:type): :progress%',
     'job_error' => 'Ошибка',
     'jobs_empty' => 'Задач нет',
     'status_all' => 'Все',

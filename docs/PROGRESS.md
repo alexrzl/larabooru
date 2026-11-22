@@ -11,8 +11,9 @@
 | **Ловушка, найденная тестом** | наш `lang/{locale}/auth.php` **полностью заменяет** стандартный файл Laravel → пропал `auth.failed`; вернули штатные `failed`/`password`/`throttle` в оба файла (`LocalizationTest` снова зелёный) |
 | **AI-Фаза 8, батч A — заготовки Actions/Services** | **сделано** (2026-11-22): 10 заготовок с `TODO` — `Posts/{CreatePostAction, UpdatePostTagsAction}`, `Tags/MassEditTagsAction`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`, `Services/Tags/TagResolverService`, `Services/Notes/GeometryService`, `Services/Artists/UrlNormalizerService`. Псевдокод (8 файлов): `Tags/{TagResolverService, UpdatePostTagsAction, MassEditTagsAction}`, `Notes/GeometryService`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`. Чек-лист Фазы 8 сверен с кодом, остаток выписан в `docs/ai-phase-08.md` |
 | **AI-Фаза 8, остаток закрыт** | **сделано** (2026-11-22): `ArtistController` create/store/destroy + страница `artists/Create.svelte`; удаление темы и ответа форума (кнопки с диалогом, права `forum.moderate`); `PoolPostController::reorder` (+`ReorderPoolPostsRequest`); `NoteController::versions` (+`NoteVersionResource`); `AdminJobController::show` + страница `admin/jobs/Show.svelte`. Осталось только dev-часть: API записи, drag&drop, retry/cancel задач, нормализация ссылок художника. Тесты `Phase8EndpointsTest` (8) |
+| **Real-time 5.4 — закрыт полностью** | **сделано** (2026-11-22): подписка `user.{id}.jobs` на странице загрузки (`posts/Create.svelte`, `useEcho` + тост `common.job_progress_toast`); чек-лист `dev-phase-05.md` приведён в соответствие — 3 «устаревших» пункта отмечены закрытыми (post, forum.topic, moderation.queue работали с 19–21 ноября). **Фаза 5 разработчика закрыта целиком (29/29)**. Событие `JobProgressUpdated` ждёт продюсера из Фазы 6 |
 | Проверки | `php artisan test` — **322 passed** (2075 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **425 файлов** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
-| Git | остаток Фазы 8 — текущим коммитом |
+| Git | эта пара пунктов — текущим коммитом |
 
 ## Итог дня 2026-11-21 (коротко)
 
@@ -249,7 +250,7 @@
 | AI-Фаза 9 (не начата) | `docs/ai-phase-09.md` — переводы ru+en: часть уже сделана (`common`, `auth`, `validation`), нужно сверить чек-лист и закрыть остальное | AI |
 | AI-Фаза 10 (не начата) | `docs/ai-phase-10.md` — базовые Pest-тесты на модели (create + relations, минимум 50); часть покрыта фиче-тестами, нужен отдельный проход по моделям | AI |
 | AI-Фаза 11 (не начата) | `docs/ai-phase-11.md` — финальная сборка: README с инструкцией запуска | AI |
-| Real-time 5.4 — закрыт | все 4 подписки включены: `post.{ulid}`, `forum.topic.{ulid}`, `moderation.queue`, `admin.dashboard` (плюс `user.{id}` для DMail в layout). Продюсеры 4 событий ждут Фазу 6 | — |
+| Real-time 5.4 — закрыт полностью | все подписки работают: `post.{ulid}`, `forum.topic.{ulid}`, `moderation.queue`, `admin.dashboard`, `user.{id}` (DMail) и `user.{id}.jobs` (свои задачи на странице загрузки). **dev-phase-05.md — 29/29**. Продюсеры 4 событий ждут Фазу 6 | — |
 | Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
 | Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
 
