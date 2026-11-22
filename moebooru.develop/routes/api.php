@@ -39,6 +39,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('posts/{post:ulid}/favorite', [PostController::class, 'favorite'])->name('api.posts.favorite');
         Route::delete('posts/{post:ulid}/favorite', [PostController::class, 'unfavorite'])->name('api.posts.unfavorite');
         Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->name('api.posts.flag');
+        Route::patch('posts/{post:ulid}', [PostController::class, 'update'])->name('api.posts.update');
+        Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])->name('api.posts.destroy');
     });
 
     Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])

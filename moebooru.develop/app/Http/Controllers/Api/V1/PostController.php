@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Moderation\FlagPostAction;
+use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JsonApi\PostDetailResource;
@@ -10,6 +11,7 @@ use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Posts API v1 (TZ_DEVELOPER.md 7.2, AI-Фаза 7, батч B).
@@ -48,7 +50,7 @@ final class PostController extends Controller
 
     public function show(Post $post): JsonResponse
     {
-        abort_unless($post->status === Post::STATUS_ACTIVE || $post->visibility === Post::VISIBILITY_PUBLIC, 404);
+        abort_unless($post->status === Post::STATUS_ACTIVE && $post->visibility === Post::VISIBILITY_PUBLIC, 404);
 
         return response()->json(['data' => (new PostDetailResource($post))->resolve()]);
     }
@@ -90,6 +92,33 @@ final class PostController extends Controller
         $action->execute($request->user(), $post, (string) $data['reason']);
 
         return response()->json(['message' => __('common.flag_sent')], 201);
+    }
+
+    public function update(Request $request, Post $post, UpdatePostAction $action): JsonResponse
+    {
+        Gate::authorize('update', $post);
+
+        $data = $request->validate([
+            'source' => ['sometimes', 'nullable', 'url', 'max:255'],
+            'rating' => ['sometimes', 'in:safe,questionable,explicit'],
+            'visibility' => ['sometimes', 'in:public,unlisted,private'],
+            'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:posts,id'],
+            'tags' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'is_warehoused' => ['sometimes', 'boolean'],
+        ]);
+
+        $action->execute($request->user(), $post, $data);
+
+        return response()->json(['data' => (new PostDetailResource($post->refresh()))->resolve()]);
+    }
+
+    public function destroy(Post $post): JsonResponse
+    {
+        Gate::authorize('delete', $post);
+
+        $post->delete();
+
+        return response()->json(null, 204);
     }
 
     /**
