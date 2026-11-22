@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DmailController;
+use App\Http\Controllers\Api\V1\NoteController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAliasController;
@@ -85,5 +86,16 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
         Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])->name('api.comments.store');
         Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('api.comments.destroy');
+    });
+});
+
+// Заметки поста (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::get('posts/{post:ulid}/notes', [NoteController::class, 'index'])->middleware('throttle:api')->name('api.notes.index');
+    Route::get('notes/{note:ulid}/versions', [NoteController::class, 'versions'])->middleware('throttle:api')->name('api.notes.versions');
+    Route::middleware(['auth:sanctum', 'ability:notes.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('posts/{post:ulid}/notes', [NoteController::class, 'store'])->name('api.notes.store');
+        Route::patch('notes/{note:ulid}', [NoteController::class, 'update'])->name('api.notes.update');
+        Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('api.notes.destroy');
     });
 });
