@@ -7,7 +7,7 @@
 
 #### 7.1. Аутентификация API
 - [ ] Sanctum (`^4.3`): `/api/v1/auth/login`, `/logout`, `/tokens`
-- [ ] `EnsureApiAbility` — по abilities токена
+- [x] `EnsureApiAbility` — по abilities токена — сделано 2026-11-22: middleware `ability` через `tokenCan()`, сессия = полный доступ
 - [ ] Rate limits: `api` (60/мин), `api-authenticated` (300/мин), `api-upload` (10/мин)
 
 #### 7.2. Эндпоинты (JSON:API)
@@ -18,7 +18,7 @@
 - [ ] `/api/v1/comments`, `/api/v1/forum_topics`, `/api/v1/forum_posts`
 - [ ] `/api/v1/pools` — CRUD + add/remove posts
 - [ ] `/api/v1/notes` — CRUD + versions
-- [ ] `/api/v1/dmails`
+- [x] `/api/v1/dmails` — сделано 2026-11-22: index/show (только свои треды, чужой → 404); store — не сделан
 - [ ] `/api/v1/users` — list (admin), show, settings, blacklist
 - [ ] `/api/v1/admin/*` — модерация, баны, job_tasks, analytics
 - [ ] Все ответы — через `JsonApiResource` (Laravel 13), с `data.type`, `data.id`, `attributes`, `relationships`, `links`

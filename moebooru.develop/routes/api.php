@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\DmailController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAliasController;
@@ -55,5 +56,13 @@ Route::prefix('v1')->group(function (): void {
         Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->name('api.posts.flag');
         Route::patch('posts/{post:ulid}', [PostController::class, 'update'])->name('api.posts.update');
         Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])->name('api.posts.destroy');
+    });
+});
+
+// DMail: только свои переписки (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'ability:dmail', 'throttle:api-authenticated'])->group(function (): void {
+        Route::get('dmails', [DmailController::class, 'index'])->name('api.dmails.index');
+        Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('api.dmails.show');
     });
 });
