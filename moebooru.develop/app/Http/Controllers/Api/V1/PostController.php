@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Moderation\FlagPostAction;
+use App\Actions\Posts\CreatePostAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
@@ -11,7 +12,9 @@ use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Posts API v1 (TZ_DEVELOPER.md 7.2, AI-Фаза 7, батч B).
@@ -92,6 +95,31 @@ final class PostController extends Controller
         $action->execute($request->user(), $post, (string) $data['reason']);
 
         return response()->json(['message' => __('common.flag_sent')], 201);
+    }
+
+    public function store(Request $request, CreatePostAction $action): JsonResponse
+    {
+        Gate::authorize('create', Post::class);
+
+        $data = $request->validate([
+            'file' => ['required', 'file'],
+            'tags' => ['nullable', 'string', 'max:1000'],
+            'source' => ['nullable', 'url', 'max:255'],
+            'rating' => ['nullable', 'in:safe,questionable,explicit'],
+            'visibility' => ['nullable', 'in:public,unlisted,private'],
+        ]);
+
+        $file = $request->file('file');
+
+        if (! $file instanceof UploadedFile) {
+            throw ValidationException::withMessages(['file' => __('validation.required', ['attribute' => 'file'])]);
+        }
+
+        $tags = array_values(array_filter((array) preg_split('/\s+/', (string) ($data['tags'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)));
+
+        $post = $action->execute($request->user(), $data, $file, $tags);
+
+        return response()->json(['data' => (new PostResource($post))->resolve()], 201);
     }
 
     public function update(Request $request, Post $post, UpdatePostAction $action): JsonResponse

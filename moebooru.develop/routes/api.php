@@ -44,6 +44,7 @@ Route::prefix('v1')->group(function (): void {
 
     // Интеракции и правка постов — с токеном и ability.
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('posts', [PostController::class, 'store'])->middleware('throttle:api-upload')->name('api.posts.store');
         Route::post('posts/{post:ulid}/vote', [PostController::class, 'vote'])->name('api.posts.vote');
         Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])->name('api.posts.unvote');
         Route::post('posts/{post:ulid}/favorite', [PostController::class, 'favorite'])->name('api.posts.favorite');
