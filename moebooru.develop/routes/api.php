@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DmailController;
 use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
@@ -75,5 +76,14 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('tag-aliases/{alias}', [TagModerationController::class, 'destroyAlias'])->name('api.tag-aliases.destroy');
         Route::post('tag-implications/{implication}/approve', [TagModerationController::class, 'approveImplication'])->name('api.tag-implications.approve');
         Route::delete('tag-implications/{implication}', [TagModerationController::class, 'destroyImplication'])->name('api.tag-implications.destroy');
+    });
+});
+
+// Комментарии поста (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::get('posts/{post:ulid}/comments', [CommentController::class, 'index'])->middleware('throttle:api')->name('api.comments.index');
+    Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])->name('api.comments.store');
+        Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('api.comments.destroy');
     });
 });
