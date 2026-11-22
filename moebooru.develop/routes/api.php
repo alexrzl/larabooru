@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\PostController;
 use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
 use Illuminate\Support\Facades\Route;
@@ -24,6 +25,20 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'throttle:api-authenticated'])->group(function (): void {
         Route::get('auth/tokens', [AuthController::class, 'tokens'])->name('api.auth.tokens');
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    });
+
+    // Posts: чтение — публично (ADR-0013), интеракции — с токеном.
+    Route::middleware('throttle:api')->group(function (): void {
+        Route::get('posts', [PostController::class, 'index'])->name('api.posts.index');
+        Route::get('posts/{post:ulid}', [PostController::class, 'show'])->name('api.posts.show');
+    });
+
+    Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('posts/{post:ulid}/vote', [PostController::class, 'vote'])->name('api.posts.vote');
+        Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])->name('api.posts.unvote');
+        Route::post('posts/{post:ulid}/favorite', [PostController::class, 'favorite'])->name('api.posts.favorite');
+        Route::delete('posts/{post:ulid}/favorite', [PostController::class, 'unfavorite'])->name('api.posts.unfavorite');
+        Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->name('api.posts.flag');
     });
 
     Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])
