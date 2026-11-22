@@ -16,10 +16,13 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\Media\LocalMediaStorage;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -62,6 +65,22 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureMorphMap();
         $this->configureEvents();
+        $this->configureRateLimiting();
+    }
+
+    /**
+     * Лимиты API v1 (TZ_DEVELOPER.md 7.1, AI-Фаза 7): публичные — 60/мин по IP,
+     * с токеном — 300/мин по пользователю, загрузка — 10/мин.
+     */
+    protected function configureRateLimiting(): void
+    {
+        RateLimiter::for('api', static fn (Request $request): Limit => Limit::perMinute(60)->by($request->ip()));
+
+        RateLimiter::for('api-authenticated', static fn (Request $request): Limit => Limit::perMinute(300)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('api-upload', static fn (Request $request): Limit => Limit::perMinute(10)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
     }
 
     /**

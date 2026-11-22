@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
 use Illuminate\Support\Facades\Route;
@@ -9,17 +10,23 @@ use Illuminate\Support\Facades\Route;
 | API v1 (TZ_DEVELOPER.md 7.1–7.2, ADR-0009)
 |--------------------------------------------------------------------------
 |
-| Пока здесь только read-only эндпоинты поиска, отложенные из Фазы 4 (4.1).
-| Остальные маршруты `/api/v1/*` (CRUD, аутентификация Sanctum, abilities,
-| rate limits) — Фаза 7 разработчика; лимиты — Фаза 9.
+| Read-only поиск/автодополнение — отложены из Фазы 4 (4.1). Аутентификация,
+| abilities и лимиты — Фаза 7 (батч A). Остальной CRUD — батчи B/C.
 |
-| Доступ регулируется настройкой `api.public_read` (config/api.php):
-| публичное чтение по ADR-0013 либо токен Sanctum.
+| Лимиты (config/api.php): публичные — 60/мин по IP, с токеном — 300/мин,
+| загрузка — 10/мин (`throttle:api-upload`).
 |
 */
 
 Route::prefix('v1')->group(function (): void {
-    Route::middleware(config('api.public_read') ? [] : ['auth:sanctum'])
+    Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:api');
+
+    Route::middleware(['auth:sanctum', 'throttle:api-authenticated'])->group(function (): void {
+        Route::get('auth/tokens', [AuthController::class, 'tokens'])->name('api.auth.tokens');
+        Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
+    });
+
+    Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])
         ->group(function (): void {
             Route::post('posts/search', PostSearchController::class)->name('api.posts.search');
             Route::get('tags/autocomplete', TagAutocompleteController::class)->name('api.tags.autocomplete');

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureApiAbility;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -38,6 +39,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // пакет не регистрирует их сам, это делается здесь).
         $middleware->alias([
             'not-banned' => EnsureUserIsNotBanned::class,
+            'ability' => EnsureApiAbility::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
