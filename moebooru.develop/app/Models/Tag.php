@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Тег (TZ_DEVELOPER.md 4.3, 6.2; формат имён — ADR-0010).
@@ -43,6 +44,60 @@ class Tag extends Model
     public const CATEGORY_CHARACTER = 'character';
 
     public const CATEGORY_META = 'meta';
+
+    /**
+     * Порядок категорий в `posts.tags_array` (ADR-0010): general → artist →
+     * copyright → character → meta, внутри категории — по алфавиту.
+     *
+     * @var array<string, int>
+     */
+    public const CANONICAL_CATEGORY_ORDER = [
+        self::CATEGORY_GENERAL => 0,
+        self::CATEGORY_ARTIST => 1,
+        self::CATEGORY_COPYRIGHT => 2,
+        self::CATEGORY_CHARACTER => 3,
+        self::CATEGORY_META => 4,
+    ];
+
+    /**
+     * @param  iterable<Tag>  $tags
+     * @return list<string> имена в каноническом порядке
+     */
+    public static function sortCanonical(iterable $tags): array
+    {
+        $list = [];
+
+        foreach ($tags as $tag) {
+            $list[] = $tag;
+        }
+
+        usort($list, static fn (Tag $left, Tag $right): int => [
+            self::CANONICAL_CATEGORY_ORDER[$left->category] ?? 9,
+            $left->name,
+        ] <=> [
+            self::CANONICAL_CATEGORY_ORDER[$right->category] ?? 9,
+            $right->name,
+        ]);
+
+        return array_map(static fn (Tag $tag): string => $tag->name, $list);
+    }
+
+    /**
+     * Слаг, уникальный в таблице `tags` (суффикс `-2`, `-3`, … при занятом).
+     */
+    public static function generateUniqueSlug(string $name): string
+    {
+        $base = Str::slug($name);
+        $slug = $base === '' ? 'tag' : $base;
+        $suffix = 2;
+
+        while (self::query()->where('slug', $slug)->exists()) {
+            $slug = $base.'-'.$suffix;
+            $suffix++;
+        }
+
+        return $slug;
+    }
 
     /**
      * @return array<string, string>

@@ -22,13 +22,13 @@
 - [x] Svelte `components/posts/VoteWidget.svelte` — оптимистичный UI с откатом — создан 2026-11-22, встроен в `pages/posts/Show.svelte`; `post.my_vote` добавлен в props (контракт 10.3)
 
 #### 6.2. Теги: алиасы и импликации
-- [ ] `app/Services/Tags/TagResolverService.php`:
-  - `resolve(array $names): array` — применение алиасов
-  - `applyImplications(array $ids): array` — транзитивные импликации
+- [x] `app/Services/Tags/TagResolverService.php` — сделано 2026-11-22:
+  - `resolve(array $names): array` — применение алиасов — цепочки, защита от циклов (10 шагов → 422), только одобренные
+  - `applyImplications(array $ids): array` — транзитивные импликации — BFS по одобренным, без повторов
   - `normalizeName(string): string` — приведение ввода к формату БД: `trim`, нижний регистр, пробелы → `_` (`Cat Ears` → `cat_ears`); формат хранения — 4.2, ADR-0010
-- [ ] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string` в каноническом порядке (категории → алфавит, ADR-0010)
-- [ ] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация
-- [ ] Применение алиаса → job переименования во всех постах + уведомление
+- [x] `app/Actions/Tags/UpdatePostTagsAction.php` — единая точка: resolve + implications + history + observers + заполнение `tags_array`/`tags_string` в каноническом порядке (категории → алфавит, ADR-0010) — сделано 2026-11-22: создаёт отсутствующие теги, пишет историю только при изменении, пересчитывает счётчики, шлёт `PostTagsUpdated`; подключено в загрузку (оба `ProcessUploaded*Job`) и правку поста (`UpdatePostAction`)
+- [x] `ApproveTagAliasAction`, `ApproveTagImplicationAction` — модерация — сделано 2026-11-22: снимают `is_pending`, запускают джобы (`ApplyTagAliasJob`, `ApplyTagImplicationJob`), повторное одобрение → 422
+- [x] Применение алиаса → job переименования во всех постах + уведомление — `ApplyTagAliasJob` (пакетами, идемпотентно, удаляет опустевший источник-тег); уведомление — flash при одобрении (согласовано 2026-11-22)
 - [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
 
 #### 6.3. Заметки (расширяемая модель)

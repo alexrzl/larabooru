@@ -2,23 +2,28 @@
 
 namespace App\Actions\Tags;
 
+use App\Jobs\ApplyTagImplicationJob;
 use App\Models\TagImplication;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Утверждение импликации тегов (TZ_DEVELOPER.md 6.7, AI-Фаза 8: заготовка).
+ * Одобрение импликации (TZ_DEVELOPER.md 6.2, AI-Фаза 6).
  *
- * Тело реализует разработчик на Фазе 6: проставить `consequent` всем постам,
- * у которых есть `predicate` (и которых ещё нет), обновить `posts.tags_array`,
- * счётчики и кэш `related`.
- *
- * @see docs/pseudocode/Tags/ApproveTagImplicationAction.md
- * @see docs/dev-phase-06.md
+ * Снимает `is_pending` (резолвер начнёт добавлять консеквент новым постам) и
+ * запускает джобу, которая добавляет консеквент существующим постам с предикатом
+ * и пересчитывает `tags_array`/счётчики.
  */
 final class ApproveTagImplicationAction
 {
     public function execute(User $user, TagImplication $implication): void
     {
-        throw new \LogicException('TODO: реализация разработчиком');
+        if (! $implication->is_pending) {
+            throw ValidationException::withMessages(['implication' => __('common.implication_already_approved')]);
+        }
+
+        $implication->update(['is_pending' => false]);
+
+        ApplyTagImplicationJob::dispatch((int) $implication->getKey());
     }
 }

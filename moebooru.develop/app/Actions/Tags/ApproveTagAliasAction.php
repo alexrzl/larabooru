@@ -2,23 +2,30 @@
 
 namespace App\Actions\Tags;
 
+use App\Jobs\ApplyTagAliasJob;
 use App\Models\TagAlias;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Утверждение алиаса тега (TZ_DEVELOPER.md 6.7, AI-Фаза 8: заготовка).
+ * Одобрение алиаса тега (TZ_DEVELOPER.md 6.2, AI-Фаза 6).
  *
- * Тело реализует разработчик на Фазе 6: перенос постов с тега-алиаса на целевой
- * тег, удаление алиас-тега, пересчёт счётчиков и инвалидация кэша `related`.
- * Защита от циклов (`a → b → a`) — обязательна.
- *
- * @see docs/pseudocode/Tags/ApproveTagAliasAction.md
- * @see docs/dev-phase-06.md
+ * Снимает `is_pending` (резолвер тут же начинает разворачивать имя источника)
+ * и запускает джобу, которая переименовывает теги у уже существующих постов:
+ * `post_tag` источника заменяется на целевой тег, `tags_array`/`tags_string`
+ * пересчитываются (ADR-0010). Уведомление — flash при одобрении (согласовано
+ * с владельцем 2026-11-22).
  */
 final class ApproveTagAliasAction
 {
     public function execute(User $user, TagAlias $alias): void
     {
-        throw new \LogicException('TODO: реализация разработчиком');
+        if (! $alias->is_pending) {
+            throw ValidationException::withMessages(['alias' => __('common.alias_already_approved')]);
+        }
+
+        $alias->update(['is_pending' => false]);
+
+        ApplyTagAliasJob::dispatch((int) $alias->getKey());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Posts\UpdatePostTagsAction;
 use App\Jobs\Concerns\WritesPostFiles;
 use App\Models\Post;
 use App\Models\PostFile;
@@ -61,9 +62,13 @@ final class ProcessUploadedPostJob implements ShouldQueue
             'width' => $data->width,
             'height' => $data->height,
             'status' => Post::STATUS_ACTIVE,
-            'tags_array' => $this->tags,
-            'tags_string' => implode(' ', $this->tags),
         ]);
+
+        // Теги — только через единую точку (`aliases`, `implications`, порядок
+        // ADR-0010, `post_tag` + история). Прямая запись `tags_array` запрещена.
+        if ($this->tags !== [] && $post->user !== null) {
+            app(UpdatePostTagsAction::class)->execute($post->user, $post, $this->tags);
+        }
 
         // Дубликат по MD5 отсекается уникальным индексом `posts.md5`
         // (DuplicatePostException — CreatePostAction, Фаза 6), поэтому здесь

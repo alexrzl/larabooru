@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Posts\UpdatePostTagsAction;
 use App\Jobs\Concerns\WritesPostFiles;
 use App\Models\Post;
 use App\Models\PostFile;
@@ -60,9 +61,12 @@ final class ProcessUploadedVideoJob implements ShouldQueue
             'width' => $data->width ?? 0,
             'height' => $data->height ?? 0,
             'status' => Post::STATUS_ACTIVE,
-            'tags_array' => $this->tags,
-            'tags_string' => implode(' ', $this->tags),
         ]);
+
+        // Теги — только через единую точку (`UpdatePostTagsAction`).
+        if ($this->tags !== [] && $post->user !== null) {
+            app(UpdatePostTagsAction::class)->execute($post->user, $post, $this->tags);
+        }
 
         $media = $post->addMedia($disk->path($this->tempPath))
             ->usingFileName($md5.'.'.$extension)
