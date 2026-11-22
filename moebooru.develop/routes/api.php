@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\ArtistController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CommentController;
 use App\Http\Controllers\Api\V1\DmailController;
@@ -115,5 +116,13 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('throttle:api')->group(function (): void {
         Route::get('pools', [PoolController::class, 'index'])->name('api.pools.index');
         Route::get('pools/{pool:ulid}', [PoolController::class, 'show'])->name('api.pools.show');
+    });
+});
+
+// Художники: публичное чтение (батч C Фазы 7).
+Route::prefix('v1')->group(function (): void {
+    Route::middleware('throttle:api')->group(function (): void {
+        Route::get('artists', [ArtistController::class, 'index'])->name('api.artists.index');
+        Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('api.artists.show');
     });
 });
