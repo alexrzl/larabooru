@@ -18,8 +18,9 @@
 | **Фаза 6: баны + автофлаг** | **сделано** (2026-11-22): `BanUserAction` (один активный бан — обновляется, `moderation_actions`, инвалидация `sessions` по `user_id`, `UserBanned` в `user.{id}`), `BanIpAction` (upsert по `ip_bans.ip_addr`; правило `unique` из запроса убрано — повторный бан обновляет), разбан логируется (`unban`), `AutoFlagPostJob` (порог `config/moderation.php` = 3: `status='flagged'` + `audit` + `PostStatusChanged`; ставится из `FlagPostAction`). Модерация Фазы 6 закрыта. Тесты `BanAndAutoFlagTest` (9), `AdminPagesTest` обновлён под upsert |
 | **Фаза 6: заметки** | **сделано** (2026-11-22): `GeometryService` (4 типа, нормализация 0..1, обрезка по краям, округление 6 знаков, нулевая площадь → ошибка), `SaveNoteAction` (создание/обновление, `note_versions` со снимком, `NoteUpdated` в `post.{ulid}`), `NoteEditor` получил **рисование рамки мышью/пальцем** на превью поста (координаты подставляются в поля), `NoteOverlay` уже рендерил все 4 типа. Тесты `NotesFlowTest` (9) |
 | **Фаза 6: художники + массовая правка — ФАЗА ЗАКРЫТА** | **сделано** (2026-11-22): `MergeArtistsAction` (перенос ссылок с дедупликацией, переподчинение алиасов/групп, аудит, удаление источника), `UrlNormalizerService` (канон URL: `www.`, слэш, `#fragment`, трекинг-параметры), `ArtistUrlObserver` через `#[ObservedBy]`, `MassEditTagsAction` + `MassEditTagsJob` с прогрессом в `job_tasks`. **`dev-phase-06.md` — 23/23** |
-| Проверки | `php artisan test` — **371 passed** (2227 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **439 файлов** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
-| Git | художники + массовая правка — текущим коммитом |
+| **Фаза 7, батч A — аутентификация API** | **сделано** (2026-11-22): `Api\V1\AuthController` (`POST /api/v1/auth/login` → токен Sanctum с abilities, `logout` — отзыв, `GET /auth/tokens` — свои токены), `EnsureApiAbility` (алиас `ability`, через `tokenCan()`), лимиты `api` 60/мин, `api-authenticated` 300/мин, `api-upload` 10/мин. Тесты `AuthApiTest` (8) |
+| Проверки | `php artisan test` — **379 passed** (2254 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **442 файла** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
+| Git | батч A Фазы 7 — `114a6c3` |
 
 ## Итог дня 2026-11-21 (коротко)
 
