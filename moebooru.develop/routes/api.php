@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminBanController;
+use App\Http\Controllers\Api\V1\AdminFlagController;
 use App\Http\Controllers\Api\V1\AdminTaskController;
 use App\Http\Controllers\Api\V1\ArtistController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -157,6 +158,8 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
         Route::get('admin/jobs', [AdminTaskController::class, 'jobs'])->name('api.admin.jobs');
         Route::get('admin/analytics', [AdminTaskController::class, 'analytics'])->name('api.admin.analytics');
+        Route::get('admin/flags', [AdminFlagController::class, 'index'])->name('api.admin.flags');
+        Route::patch('admin/flags/{flag}/resolve', [AdminFlagController::class, 'resolve'])->name('api.admin.flags.resolve');
     });
 });
 
