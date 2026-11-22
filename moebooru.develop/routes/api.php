@@ -140,6 +140,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('users', [UserController::class, 'index'])->name('api.users.index');
         Route::get('users/{user}', [UserController::class, 'show'])->name('api.users.show');
         Route::get('users/{user}/settings', [UserController::class, 'settings'])->name('api.users.settings');
+        Route::get('users/{user}/blacklist', [UserController::class, 'blacklist'])->name('api.users.blacklist');
     });
 });
 

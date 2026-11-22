@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\JsonApi\AdminUserResource;
 use App\Models\User;
+use App\Models\UserBlacklistedTag;
 use App\Models\UserSetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -81,6 +82,20 @@ final class UserController extends Controller
                 'receive_dmails' => (bool) $settings->receive_dmails,
                 'comment_filter' => (string) $settings->comment_filter,
             ],
+        ]);
+    }
+
+    /**
+     * Чёрный список тегов пользователя (стафф): `text[]` из `user_blacklisted_tags`.
+     */
+    public function blacklist(User $user): JsonResponse
+    {
+        $tags = UserBlacklistedTag::query()
+            ->where('user_id', $user->getKey())
+            ->value('tags');
+
+        return response()->json([
+            'data' => ['tags' => is_array($tags) ? array_values($tags) : []],
         ]);
     }
 }
