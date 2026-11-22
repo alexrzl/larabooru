@@ -9,8 +9,9 @@
 |-----|-----------|
 | **AI-Фаза 7, батч E — локализация auth и настроек** | **закрыт, фаза 7 закрыта (22/22)**: `lang/{ru,en}/auth.php` (≈70 ключей на локаль), все 7 страниц `auth/*` на `$t('auth.*')`, заголовки страниц — ключи, переводимые в `AuthLayout`; локализованы `settings/{Profile,Security,Appearance}`, `DeleteUser`, `layouts/settings/Layout`, хлебные крошки (`Breadcrumbs` переводит `item.title`) |
 | **Ловушка, найденная тестом** | наш `lang/{locale}/auth.php` **полностью заменяет** стандартный файл Laravel → пропал `auth.failed`; вернули штатные `failed`/`password`/`throttle` в оба файла (`LocalizationTest` снова зелёный) |
-| Проверки | `php artisan test` — **314 passed** (2031 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **412 файлов** · `svelte-check` — **0/0** · `vp check` — **0 предупреждений** · `npm run build` — OK |
-| Git | батч E — текущим коммитом |
+| **AI-Фаза 8, батч A — заготовки Actions/Services** | **сделано** (2026-11-22): 10 заготовок с `TODO` — `Posts/{CreatePostAction, UpdatePostTagsAction}`, `Tags/MassEditTagsAction`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`, `Services/Tags/TagResolverService`, `Services/Notes/GeometryService`, `Services/Artists/UrlNormalizerService`. Псевдокод (8 файлов): `Tags/{TagResolverService, UpdatePostTagsAction, MassEditTagsAction}`, `Notes/GeometryService`, `Moderation/{ResolveFlagAction, BanUserAction, BanIpAction}`, `Artists/MergeArtistsAction`. Чек-лист Фазы 8 сверен с кодом, остаток выписан в `docs/ai-phase-08.md` |
+| Проверки | `php artisan test` — **314 passed** (2031 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **422 файла** · `svelte-check` — **0/0** · `vp check` — без предупреждений · `npm run build` — OK |
+| Git | батч A Фазы 8 — текущим коммитом |
 
 ## Итог дня 2026-11-21 (коротко)
 
@@ -243,7 +244,10 @@
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 8 (не начата) | `docs/ai-phase-08.md` — контроллеры и маршруты; значительная часть уже сделана вертикальными срезами Фазы 7 (Post/Favorite/Comment/Note/Tag/TagAlias/TagImplication/Artist/Forum/Pool/Dmail/Profile/Admin*). Сверить чек-лист и закрыть остаток (rate limiting, API-контроллеры — вне AI) | AI |
+| AI-Фаза 8 (в работе) | Заготовки Actions/Services и псевдокод готовы. **Остаток** (см. `docs/ai-phase-08.md`): `ArtistController` create/store/destroy (нужна страница), `ForumTopic/ForumPost::destroy`, `Pool::reorder`, `Note::versions`, `Admin\JobTask::show/retry/cancel`, API-эндпоинты записи (разработчик) | AI/разработчик |
+| AI-Фаза 9 (не начата) | `docs/ai-phase-09.md` — переводы ru+en: часть уже сделана (`common`, `auth`, `validation`), нужно сверить чек-лист и закрыть остальное | AI |
+| AI-Фаза 10 (не начата) | `docs/ai-phase-10.md` — базовые Pest-тесты на модели (create + relations, минимум 50); часть покрыта фиче-тестами, нужен отдельный проход по моделям | AI |
+| AI-Фаза 11 (не начата) | `docs/ai-phase-11.md` — финальная сборка: README с инструкцией запуска | AI |
 | Real-time 5.4 — закрыт | все 4 подписки включены: `post.{ulid}`, `forum.topic.{ulid}`, `moderation.queue`, `admin.dashboard` (плюс `user.{id}` для DMail в layout). Продюсеры 4 событий ждут Фазу 6 | — |
 | Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
 | Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
@@ -358,9 +362,12 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 8 — контроллеры и маршруты** (`docs/ai-phase-08.md`): сверить чек-лист с тем, что уже сделано вертикальными срезами Фазы 7, и закрыть остаток. Rate limiting, API-контроллеры для голосования/жалоб — вне AI (разработчик).
-2. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions: оживут голосование/жалобы/комментарии/заметки и **продюсеры событий** (`CommentPosted`, `PostFlagged`, `DmailReceived`, `UserBanned` и др.) — сейчас real-time-подписки включены, но эти события никто не отправляет.
-3. **Решения к человеку:** 404 vs 403 для `private`-постов (ADR-0020 против `PostPolicy::view()`); менять ли редирект после загрузки на `posts.show` (правка 6 медиа-тестов); права медиа-файлов в Docker (постоянное решение — `permissions` в `config/filesystems.php`); нестабильный сидер `SEED_WITH_MEDIA`; `npm audit` (12 high); хостинг prod; бейдж непрочитанных DMail в сайдбаре.
+1. **AI-Фаза 9 — переводы** (`docs/ai-phase-09.md`): сверить с тем, что уже есть в `lang/{ru,en}/{common,auth,validation}.php`, и закрыть остаток (кнопки/статусы/навигация).
+2. **AI-Фаза 10 — базовые тесты** (`docs/ai-phase-10.md`): Pest-тесты на все модели (create + relations), минимум 50.
+3. **AI-Фаза 11 — финальная сборка**: README с инструкцией запуска.
+4. **Остаток Фазы 8** — по списку в `docs/ai-phase-08.md` (destroy/reorder/versions/job-retry — часть упирается в Фазу 6).
+5. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions: оживут голосование/жалобы/комментарии/заметки и **продюсеры событий**; после этого — API-эндпоинты записи.
+6. **Решения к человеку:** 404 vs 403 для `private`-постов; редирект после загрузки; права медиа в Docker; сидер `SEED_WITH_MEDIA`; `npm audit` (12 high); хостинг prod; бейдж непрочитанных DMail.
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
