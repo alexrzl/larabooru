@@ -32,14 +32,14 @@
 - [ ] `MassEditTagsAction` — job с прогрессом (через `job_tasks`)
 
 #### 6.3. Заметки (расширяемая модель)
-- [ ] `app/Services/Notes/GeometryService.php`:
-  - `validate(array $geometry, string $type): bool`
-  - `normalize(array $geometry, string $type): array` — координаты 0..1
-  - Типы: `rectangle`, `point`, `polygon`, `link`
-- [ ] `app/Actions/Notes/SaveNoteAction.php` — сохранение + `note_versions` + broadcast
-- [ ] Svelte `NoteEditor.svelte` — рисование прямоугольника поверх поста
-- [ ] Svelte `NoteOverlay.svelte` — рендер всех заметок
-- [ ] Опционально: GIN-индекс на `geometry` (jsonb_path_ops) для поиска по координатам
+- [x] `app/Services/Notes/GeometryService.php` — сделано 2026-11-22:
+  - `validate(array $geometry, string $type): bool` — реализовано как `isValid()` (та же логика нормализации; формальная проверка — `App\Rules\NoteGeometry`)
+  - `normalize(array $geometry, string $type): array` — координаты 0..1, обрезка по краям, округление до 6 знаков; нулевая площадь прямоугольника — ошибка
+  - Типы: `rectangle`, `point`, `polygon`, `link` — все четыре поддерживаются
+- [x] `app/Actions/Notes/SaveNoteAction.php` — сохранение + `note_versions` + broadcast — сделано 2026-11-22: создание (version 1) и обновление (version + 1), снимок geometry+body+автор в `note_versions`, `NoteUpdated` в `post.{ulid}`
+- [x] Svelte `NoteEditor.svelte` — рисование прямоугольника поверх поста — добавлено 2026-11-22: рамка мышью/пальцем на превью поста (`pointer`-события, `touch-none`), координаты подставляются в поля; числовой ввод сохранён
+- [x] Svelte `NoteOverlay.svelte` — рендер всех заметок — уже был (прямоугольники, точки, полигоны, ссылки), используется на странице поста
+- [x] Опционально: GIN-индекс на `geometry` (`jsonb_path_ops`) — не внедрялся: поиска по координатам в ТЗ нет; вернуться в Фазе 10, если понадобится
 
 #### 6.4. Художники
 - [ ] `app/Actions/Artists/MergeArtistsAction.php` — слияние

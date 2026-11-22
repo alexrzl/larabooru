@@ -12,9 +12,12 @@
      */
     let {
         postUlid,
+        imageUrl = null,
         disabled = false,
     }: {
         postUlid: string;
+        /** Превью поста для рисования прямоугольника мышью (TZ 6.3). */
+        imageUrl?: string | null;
         disabled?: boolean;
     } = $props();
 
@@ -23,6 +26,66 @@
         geometry: { x: 0.1, y: 0.1, w: 0.3, h: 0.2 },
         body: '',
     });
+
+    let canvas = $state<HTMLElement | null>(null);
+    let start = $state<{ x: number; y: number } | null>(null);
+    let end = $state<{ x: number; y: number } | null>(null);
+
+    const selection = $derived.by(() => {
+        if (start === null || end === null) {
+            return null;
+        }
+
+        return {
+            x: Math.min(start.x, end.x),
+            y: Math.min(start.y, end.y),
+            w: Math.abs(end.x - start.x),
+            h: Math.abs(end.y - start.y),
+        };
+    });
+
+    function relative(event: PointerEvent): { x: number; y: number } {
+        const element = canvas;
+
+        if (element === null) {
+            return { x: 0, y: 0 };
+        }
+
+        const box = element.getBoundingClientRect();
+
+        return {
+            x: Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)),
+            y: Math.min(1, Math.max(0, (event.clientY - box.top) / box.height)),
+        };
+    }
+
+    function onPointerDown(event: PointerEvent): void {
+        if (disabled) {
+            return;
+        }
+
+        start = relative(event);
+        end = start;
+        (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    }
+
+    function onPointerMove(event: PointerEvent): void {
+        if (start !== null) {
+            end = relative(event);
+        }
+    }
+
+    function onPointerUp(): void {
+        const box = selection;
+
+        if (box !== null && box.w > 0.01 && box.h > 0.01) {
+            form.type = 'rectangle';
+            form.geometry = { x: box.x, y: box.y, w: box.w, h: box.h };
+        }
+
+        start = null;
+        end = null;
+    }
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -35,6 +98,26 @@
 </script>
 
 <form class="grid gap-2" onsubmit={submit} data-slot="note-editor">
+    {#if imageUrl}
+        <div
+            bind:this={canvas}
+            class="bg-muted relative w-full max-w-sm cursor-crosshair touch-none overflow-hidden rounded-md select-none"
+            onpointerdown={onPointerDown}
+            onpointermove={onPointerMove}
+            onpointerup={onPointerUp}
+            role="presentation"
+            data-slot="note-canvas"
+        >
+            <img src={imageUrl} alt="" class="pointer-events-none w-full" draggable="false" />
+            {#if selection}
+                <div
+                    class="absolute border border-amber-400 bg-amber-300/25"
+                    style="left:{selection.x * 100}%;top:{selection.y * 100}%;width:{selection.w * 100}%;height:{selection.h * 100}%"
+                ></div>
+            {/if}
+        </div>
+        <p class="text-muted-foreground text-xs">{$t('common.note_draw_hint')}</p>
+    {/if}
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
             <label class="text-xs" for="note-type">{$t('common.note_type')}</label>

@@ -112,6 +112,8 @@ return [
     'note_type' => 'Note type',
     'note_body' => 'Text',
     'note_saved' => 'Note saved',
+    'note_invalid_geometry' => 'Invalid note geometry (coordinates 0..1, the rectangle must stay inside the image).',
+    'note_draw_hint' => 'Drag a box over the preview — the coordinates will fill in.',
     'tag_history' => 'Tag history',
     'status' => 'Status',
     'created_at' => 'Created',

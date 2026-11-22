@@ -276,7 +276,7 @@
 
         {#if can.add_note}
             <div class="rounded-lg border p-3">
-                <NoteEditor postUlid={post.ulid} />
+                <NoteEditor postUlid={post.ulid} imageUrl={media} />
             </div>
         {/if}
     </section>
