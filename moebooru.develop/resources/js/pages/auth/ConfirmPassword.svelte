@@ -1,8 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Confirm password',
-        description:
-            'This is a secure area of the application. Please confirm your password before continuing.',
+        title: 'auth.confirm_title',
+        description: 'auth.confirm_description',
     };
 </script>
 
@@ -13,22 +12,24 @@
     import PasswordInput from '@/components/PasswordInput.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
-        import { store } from '@/routes/password/confirm';
+    import { store } from '@/routes/password/confirm';
+    import { t } from '@/stores/locale';
 </script>
 
-<AppHead title="Confirm password" />
+<AppHead title={$t('auth.confirm_title')} />
 
 <Form {...store.form()} resetOnSuccess>
     {#snippet children({ errors, processing })}
         <div class="space-y-6">
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{$t('auth.password')}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     class="mt-1 block w-full"
                     required
                     autocomplete="current-password"
+                    placeholder={$t('auth.password')}
                 />
                 <InputError message={errors.password} />
             </div>
@@ -40,7 +41,7 @@
                     loading={processing}
                     data-test="confirm-password-button"
                 >
-                                        Confirm password
+                    {$t('auth.confirm_button')}
                 </Button>
             </div>
         </div>

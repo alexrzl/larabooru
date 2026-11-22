@@ -8,14 +8,15 @@
 > Без сложной логики. Real-time, drag&drop, интерактив — в `TZ_DEVELOPER.md`.
 > Все страницы — `resources/js/pages/{Module}/{Page}.svelte` с `lang="ts"`.
 >
-> **Статус 2026-11-21: 21 из 22 пунктов закрыто** — батчи A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9), D1 «Профиль» (7.2), D2 «DMail» (7.10), D3 «Админка: пользователи и баны» (7.11), D4 «Админка: жалобы, задачи, аналитика, настройки» (7.11). Остался **7.1** — 5 auth-страниц (адаптировать из starter kit и локализовать). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
+> **Статус 2026-11-22: 22 из 22 пунктов — ФАЗА 7 ЗАКРЫТА.** Батчи: A «Посты» (7.3), B «Теги и художники» (7.4, 7.5), C «Сообщество» (7.6–7.9), D1 «Профиль» (7.2), D2 «DMail» (7.10), D3/D4 «Админка» (7.11), E «Аутентификация и локализация» (7.1). Сделано вертикальным срезом (решение дня): страница + тонкий контроллер + маршрут + `interface Props` + `assertInertia`-тест. Маршруты и контроллеры — это чек-лист AI-Фазы 8, поэтому её пункты по готовым модулям закрываются здесь же.
 >
 > **Сверх чек-листа в батчах A–C:** `app/Support/Inertia/PaginationProps.php` (форма `{data, meta, links[]}` строго по контракту — Laravel отдаёт её иначе), `ui/PaginationLinks.svelte` (страничная пагинация для Inertia; курсорная `ui/Pagination` осталась для API/ADR-0009), заготовки Actions (посты/теги/заметки/комментарии/художники) + псевдокод, `PostTagHistoryResource`, `creator_name` в `ForumTopic`/`ForumPost`/`Pool` ресурсах, `Post::tagHistories()`, real-time-подписки `post.{ulid}` и `forum.topic.{ulid}`, `TagInput` в `Create.svelte`, `NoteEditor`.
 >
 > **Открытые вопросы батчей A–C:** (1) ADR-0020 требует 404 для `private`-постов посторонним, а `PostPolicy::view()` даёт 403 — нужен `Response::denyAsNotFound()` в политике (зона разработчика); (2) после загрузки поста редирект идёт на `home` (как в тестах Фазы 3), хотя страница поста уже есть — смена редиректа = правка 6 медиа-тестов, отдельное решение; (3) остались подписки `moderation.queue` и `user.{id}.jobs` (обе — в админке, батч D); (4) удаление поста из пула, редактирование `alias_id`/`group_id` у художника и слияние художников — не сделаны (UI/Фаза 6).
 
-### 7.1. Аутентификация (уже есть в starter kit — адаптировать)
-- [ ] `pages/auth/Login.svelte`, `Register.svelte`, `ForgotPassword.svelte`, `ResetPassword.svelte`, `VerifyEmail.svelte`
+### 7.1. Аутентификация (уже есть в starter kit — адаптировать) ✅ (2026-11-22)
+- [x] `pages/auth/Login.svelte`, `Register.svelte`, `ForgotPassword.svelte`, `ResetPassword.svelte`, `VerifyEmail.svelte` — переведены на ключи `auth.*` (файл `lang/{ru,en}/auth.php`), заголовки страниц экспортируются как ключи и переводятся в `AuthLayout`; заодно локализованы `ConfirmPassword`, `TwoFactorChallenge`, `settings/{Profile,Security,Appearance}`, `DeleteUser` и хлебные крошки (`Breadcrumbs` переводит `item.title`)
+- Ловушка: наш `lang/{locale}/auth.php` **полностью заменяет** стандартный файл Laravel — штатные `failed`/`password`/`throttle` пришлось вернуть в него (иначе падает `LocalizationTest`)
 
 ### 7.2. Профиль ✅ (2026-11-21)
 - [x] `pages/profile/Show.svelte`, `Edit.svelte`, `Blacklist.svelte`, `Subscriptions.svelte` — карточка со статистикой, правка био **и загрузка аватара**, чёрный список тегов (`text[]`), подписки на поиски; маршруты названы `account.*` (имена `profile.*` заняты starter kit), URL — `/profile…`

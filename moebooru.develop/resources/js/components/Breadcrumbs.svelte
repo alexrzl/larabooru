@@ -9,6 +9,7 @@
         BreadcrumbSeparator,
     } from '@/components/ui/breadcrumb';
     import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
+    import { t } from '@/stores/locale';
 
     let {
         breadcrumbs = [],
@@ -22,12 +23,12 @@
         {#each breadcrumbs as item, index (item.href)}
             <BreadcrumbItem>
                 {#if index === breadcrumbs.length - 1}
-                    <BreadcrumbPage>{item.title}</BreadcrumbPage>
+                    <BreadcrumbPage>{$t(item.title)}</BreadcrumbPage>
                 {:else}
                     <BreadcrumbLink asChild>
                         {#snippet children(props)}
                             <Link href={item.href} class={props.class}>
-                                {item.title}
+                                {$t(item.title)}
                             </Link>
                         {/snippet}
                     </BreadcrumbLink>

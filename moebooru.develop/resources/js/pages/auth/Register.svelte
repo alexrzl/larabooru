@@ -1,7 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Create an account',
-        description: 'Enter your details below to create your account',
+        title: 'auth.register_title',
+        description: 'auth.register_description',
     };
 </script>
 
@@ -14,13 +14,14 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-        import { login } from '@/routes';
+    import { login } from '@/routes';
     import { store } from '@/routes/register';
+    import { t } from '@/stores/locale';
 
     let { passwordRules }: { passwordRules: string } = $props();
 </script>
 
-<AppHead title="Register" />
+<AppHead title={$t('auth.register_title')} />
 
 <Form
     {...store.form()}
@@ -30,33 +31,33 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="name">{$t('auth.name')}</Label>
                 <Input
                     id="name"
                     type="text"
                     required
                     autocomplete="name"
                     name="name"
-                    placeholder="Full name"
+                    placeholder={$t('auth.name_placeholder')}
                 />
                 <InputError message={errors.name} />
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">{$t('auth.email')}</Label>
                 <Input
                     id="email"
                     type="email"
                     required
                     autocomplete="email"
                     name="email"
-                    placeholder="email@example.com"
+                    placeholder={$t('auth.email_placeholder')}
                 />
                 <InputError message={errors.email} />
             </div>
 
             <div class="grid gap-2">
-                <Label for="handle">Handle</Label>
+                <Label for="handle">{$t('common.handle')}</Label>
                 <Input
                     id="handle"
                     type="text"
@@ -64,33 +65,31 @@
                     name="handle"
                     placeholder="nickname"
                 />
-                <p class="text-muted-foreground text-xs">
-                    3–32 characters: a-z, 0-9, _ . - — leave empty to generate from e-mail
-                </p>
+                <p class="text-muted-foreground text-xs">{$t('common.handle_hint')}</p>
                 <InputError message={errors.handle} />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{$t('auth.password')}</Label>
                 <PasswordInput
                     id="password"
                     required
                     autocomplete="new-password"
                     name="password"
-                    placeholder="Password"
+                    placeholder={$t('auth.password')}
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password} />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">{$t('auth.password_confirm')}</Label>
                 <PasswordInput
                     id="password_confirmation"
                     required
                     autocomplete="new-password"
                     name="password_confirmation"
-                    placeholder="Confirm password"
+                    placeholder={$t('auth.password_confirm')}
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password_confirmation} />
@@ -102,14 +101,14 @@
                 loading={processing}
                 data-test="register-user-button"
             >
-                                Create account
+                {$t('auth.register_button')}
             </Button>
         </div>
 
         <div class="text-center text-sm text-muted-foreground">
-            Already have an account?
+            {$t('auth.have_account')}
             <TextLink href={login()} class="underline underline-offset-4">
-                Log in
+                {$t('auth.log_in')}
             </TextLink>
         </div>
     {/snippet}

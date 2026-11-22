@@ -1,7 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Log in to your account',
-        description: 'Enter your email and password below to log in',
+        title: 'auth.login_title',
+        description: 'auth.login_description',
     };
 </script>
 
@@ -15,9 +15,10 @@
     import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-        import { register } from '@/routes';
+    import { register } from '@/routes';
     import { store } from '@/routes/login';
     import { request } from '@/routes/password';
+    import { t } from '@/stores/locale';
 
     let {
         status = '',
@@ -28,7 +29,7 @@
     } = $props();
 </script>
 
-<AppHead title="Log in" />
+<AppHead title={$t('auth.login_title')} />
 
 {#if status}
     <div class="mb-4 text-center text-sm font-medium text-green-600">
@@ -44,24 +45,24 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">{$t('auth.email')}</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
                     required
                     autocomplete="email"
-                    placeholder="email@example.com"
+                    placeholder={$t('auth.email_placeholder')}
                 />
                 <InputError message={errors.email} />
             </div>
 
             <div class="grid gap-2">
                 <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
+                    <Label for="password">{$t('auth.password')}</Label>
                     {#if canResetPassword}
                         <TextLink href={request()} class="text-sm">
-                            Forgot your password?
+                            {$t('auth.forgot_link')}
                         </TextLink>
                     {/if}
                 </div>
@@ -70,7 +71,7 @@
                     name="password"
                     required
                     autocomplete="current-password"
-                    placeholder="Password"
+                    placeholder={$t('auth.password')}
                 />
                 <InputError message={errors.password} />
             </div>
@@ -78,7 +79,7 @@
             <div class="flex items-center justify-between">
                 <Label for="remember" class="flex items-center space-x-3">
                     <Checkbox id="remember" name="remember" />
-                    <span>Remember me</span>
+                    <span>{$t('auth.remember')}</span>
                 </Label>
             </div>
 
@@ -88,13 +89,13 @@
                 loading={processing}
                 data-test="login-button"
             >
-                                Log in
+                {$t('auth.login_button')}
             </Button>
         </div>
 
         <div class="text-center text-sm text-muted-foreground">
-            Don't have an account?
-            <TextLink href={register()}>Sign up</TextLink>
+            {$t('auth.no_account')}
+            <TextLink href={register()}>{$t('auth.sign_up')}</TextLink>
         </div>
     {/snippet}
 </Form>

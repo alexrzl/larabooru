@@ -4,7 +4,7 @@
     export const layout = {
         breadcrumbs: [
             {
-                title: 'Appearance settings',
+                title: 'auth.settings_appearance_breadcrumb',
                 href: editAppearance(),
             },
         ],
@@ -19,15 +19,15 @@
     import { t } from '@/stores/locale';
 </script>
 
-<AppHead title="Appearance settings" />
+<AppHead title={$t('auth.settings_appearance_breadcrumb')} />
 
-<h1 class="sr-only">Appearance settings</h1>
+<h1 class="sr-only">{$t('auth.settings_appearance_breadcrumb')}</h1>
 
 <div class="space-y-6">
     <Heading
         variant="small"
-        title="Appearance settings"
-        description="Update the appearance settings for your account"
+        title={$t('auth.appearance')}
+        description={$t('auth.appearance_description')}
     />
     <AppearanceTabs />
 

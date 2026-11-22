@@ -9,6 +9,7 @@
     import { edit as editAppearance } from '@/routes/appearance';
     import { edit as editProfile } from '@/routes/profile';
     import { edit as editSecurity } from '@/routes/security';
+    import { t } from '@/stores/locale';
     import type { NavItem } from '@/types';
 
     let {
@@ -17,20 +18,11 @@
         children?: Snippet;
     } = $props();
 
-    const sidebarNavItems: NavItem[] = [
-        {
-            title: 'Profile',
-            href: editProfile(),
-        },
-        {
-            title: 'Security',
-            href: editSecurity(),
-        },
-        {
-            title: 'Appearance',
-            href: editAppearance(),
-        },
-    ];
+    const sidebarNavItems = $derived.by((): NavItem[] => [
+        { title: $t('common.profile'), href: editProfile() },
+        { title: $t('auth.security'), href: editSecurity() },
+        { title: $t('auth.appearance'), href: editAppearance() },
+    ]);
 
     const url = currentUrlState();
 </script>
@@ -38,15 +30,15 @@
 <!-- Отступы и ширина приходят из общего контейнера `AppLayout` (см. его комментарий). -->
 <div>
     <Heading
-        title="Settings"
-        description="Manage your profile and account settings"
+        title={$t('auth.settings_title')}
+        description={$t('auth.settings_description')}
     />
 
     <div class="flex flex-col lg:flex-row lg:space-x-12">
         <aside class="w-full max-w-xl lg:w-48">
             <nav
                 class="flex flex-col space-y-1 space-x-0"
-                aria-label="Settings"
+                aria-label={$t('auth.settings_title')}
             >
                 {#each sidebarNavItems as item (toUrl(item.href))}
                     <Button

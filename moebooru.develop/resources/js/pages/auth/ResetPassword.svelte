@@ -1,7 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Reset password',
-        description: 'Please enter your new password below',
+        title: 'auth.reset_title',
+        description: 'auth.reset_description',
     };
 </script>
 
@@ -13,7 +13,8 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-        import { update } from '@/routes/password';
+    import { update } from '@/routes/password';
+    import { t } from '@/stores/locale';
 
     let {
         token,
@@ -26,7 +27,7 @@
     } = $props();
 </script>
 
-<AppHead title="Reset password" />
+<AppHead title={$t('auth.reset_title')} />
 
 <Form
     {...update.form()}
@@ -36,7 +37,7 @@
     {#snippet children({ errors, processing })}
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="email">Email</Label>
+                <Label for="email">{$t('auth.email')}</Label>
                 <Input
                     id="email"
                     type="email"
@@ -50,26 +51,26 @@
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">{$t('auth.password')}</Label>
                 <PasswordInput
                     id="password"
                     name="password"
                     autocomplete="new-password"
                     class="mt-1 block w-full"
-                    placeholder="Password"
+                    placeholder={$t('auth.password')}
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password} />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">{$t('auth.password_confirm')}</Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"
                     autocomplete="new-password"
                     class="mt-1 block w-full"
-                    placeholder="Confirm password"
+                    placeholder={$t('auth.password_confirm')}
                     passwordrules={passwordRules}
                 />
                 <InputError message={errors.password_confirmation} />
@@ -81,7 +82,7 @@
                 loading={processing}
                 data-test="reset-password-button"
             >
-                                Reset password
+                {$t('auth.reset_button')}
             </Button>
         </div>
     {/snippet}

@@ -1,8 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Email verification',
-        description:
-            'Please verify your email address by clicking on the link we just emailed to you.',
+        title: 'auth.verify_title',
+        description: 'auth.verify_description',
     };
 </script>
 
@@ -11,8 +10,9 @@
     import AppHead from '@/components/AppHead.svelte';
     import TextLink from '@/components/TextLink.svelte';
     import { Button } from '@/components/ui/button';
-        import { logout } from '@/routes';
+    import { logout } from '@/routes';
     import { send } from '@/routes/verification';
+    import { t } from '@/stores/locale';
 
     let {
         status = '',
@@ -21,23 +21,22 @@
     } = $props();
 </script>
 
-<AppHead title="Email verification" />
+<AppHead title={$t('auth.verify_title')} />
 
 {#if status === 'verification-link-sent'}
     <div class="mb-4 text-center text-sm font-medium text-green-600">
-        A new verification link has been sent to the email address you provided
-        during registration.
+        {$t('auth.verify_sent')}
     </div>
 {/if}
 
 <Form {...send.form()} class="space-y-6 text-center">
     {#snippet children({ processing })}
         <Button type="submit" loading={processing} variant="secondary">
-                        Resend verification email
+            {$t('auth.resend_button')}
         </Button>
 
         <TextLink href={logout()} as="button" class="mx-auto block text-sm">
-            Log out
+            {$t('auth.log_out')}
         </TextLink>
     {/snippet}
 </Form>

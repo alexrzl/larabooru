@@ -1,7 +1,7 @@
 <script module lang="ts">
     export const layout = {
-        title: 'Forgot password',
-        description: 'Enter your email to receive a password reset link',
+        title: 'auth.forgot_title',
+        description: 'auth.forgot_description',
     };
 </script>
 
@@ -13,8 +13,9 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
-        import { login } from '@/routes';
+    import { login } from '@/routes';
     import { email } from '@/routes/password';
+    import { t } from '@/stores/locale';
 
     let {
         status = '',
@@ -23,7 +24,7 @@
     } = $props();
 </script>
 
-<AppHead title="Forgot password" />
+<AppHead title={$t('auth.forgot_title')} />
 
 {#if status}
     <div class="mb-4 text-center text-sm font-medium text-green-600">
@@ -35,13 +36,13 @@
     <Form {...email.form()}>
         {#snippet children({ errors, processing })}
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">{$t('auth.email')}</Label>
                 <Input
                     id="email"
                     type="email"
                     name="email"
                     autocomplete="off"
-                    placeholder="email@example.com"
+                    placeholder={$t('auth.email_placeholder')}
                 />
                 <InputError message={errors.email} />
             </div>
@@ -53,14 +54,14 @@
                     loading={processing}
                     data-test="email-password-reset-link-button"
                 >
-                                        Email password reset link
+                    {$t('auth.forgot_button')}
                 </Button>
             </div>
         {/snippet}
     </Form>
 
     <div class="space-x-1 text-center text-sm text-muted-foreground">
-        <span>Or, return to</span>
-        <TextLink href={login()}>log in</TextLink>
+        <span>{$t('auth.or_return')}</span>
+        <TextLink href={login()}>{$t('auth.log_in')}</TextLink>
     </div>
 </div>
