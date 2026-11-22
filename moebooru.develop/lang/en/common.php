@@ -192,6 +192,8 @@ return [
     'not_spam' => 'Not spam',
     'moderate' => 'Moderate',
     'active' => 'Active',
+    'more' => 'More',
+
     'author' => 'Author',
 
     // Admin (AI phase 7.11).

@@ -76,7 +76,7 @@ final class CheckTranslations extends Command
 
             $content = (string) file_get_contents($file->getPathname());
 
-            preg_match_all('/(?:\$t|translate)\(\s*[\'"]([a-z0-9_.]+)[\'"]/', $content, $matches);
+            preg_match_all('/(?:\$t|translate)\(\s*[\'"]([a-z0-9_]+\.[a-z0-9_.]+)[\'"]/', $content, $matches);
 
             foreach ($matches[1] as $key) {
                 $keys[$key] = true;
@@ -103,7 +103,7 @@ final class CheckTranslations extends Command
             $messages = require $file;
 
             foreach (Arr::dot($messages) as $key => $value) {
-                $result[$group.'.'.$key] = (string) $value;
+                $result[$group.'.'.$key] = is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
             }
         }
 
