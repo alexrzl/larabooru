@@ -176,3 +176,54 @@ test('analytics policy: only admin', function () {
         ->and(Gate::forUser($moderator)->allows('view', AnalyticsEvent::class))->toBeFalse()
         ->and(Gate::forUser($user)->allows('view', AnalyticsEvent::class))->toBeFalse();
 });
+
+test('post policy: non-active and trashed posts are hidden from everyone but staff', function () {
+    ['owner' => $owner, 'user' => $user, 'moderator' => $moderator, 'admin' => $admin] = policyUsers();
+
+    $pending = Post::factory()->pending()->create(['user_id' => $owner->id]);
+    $flagged = Post::factory()->create(['user_id' => $owner->id, 'status' => Post::STATUS_FLAGGED]);
+    $trashed = Post::factory()->create(['user_id' => $owner->id]);
+    $trashed->delete();
+
+    expect(Gate::forUser(null)->allows('view', $pending))->toBeFalse()
+        ->and(Gate::forUser($user)->allows('view', $pending))->toBeFalse()
+        ->and(Gate::forUser($moderator)->allows('view', $pending))->toBeTrue()
+        ->and(Gate::forUser(null)->allows('view', $flagged))->toBeFalse()
+        ->and(Gate::forUser($user)->allows('view', $flagged))->toBeFalse()
+        ->and(Gate::forUser($admin)->allows('view', $flagged))->toBeTrue()
+        ->and(Gate::forUser($user)->allows('view', $trashed))->toBeFalse()
+        ->and(Gate::forUser($moderator)->allows('view', $trashed))->toBeTrue();
+});
+
+test('post policy: write actions require content visible to the user', function () {
+    ['owner' => $owner, 'user' => $user] = policyUsers();
+
+    $active = Post::factory()->create(['user_id' => $owner->id]);
+    $private = Post::factory()->private()->create(['user_id' => $owner->id]);
+    $trashed = Post::factory()->create(['user_id' => $owner->id]);
+    $trashed->delete();
+    $deleted = Post::factory()->create(['user_id' => $owner->id, 'status' => Post::STATUS_DELETED]);
+
+    foreach (['vote', 'favorite', 'flag'] as $ability) {
+        expect(Gate::forUser($user)->allows($ability, $active))->toBeTrue()
+            ->and(Gate::forUser($user)->allows($ability, $private))->toBeFalse()
+            ->and(Gate::forUser($user)->allows($ability, $trashed))->toBeFalse()
+            ->and(Gate::forUser($user)->allows($ability, $deleted))->toBeFalse();
+    }
+});
+
+test('note policy: note visibility is never wider than the parent post', function () {
+    ['owner' => $owner, 'user' => $user, 'moderator' => $moderator] = policyUsers();
+
+    $private = Post::factory()->private()->create(['user_id' => $owner->id]);
+    $note = Note::factory()->create(['post_id' => $private->id, 'user_id' => $owner->id, 'is_active' => true]);
+    $inactive = Note::factory()->create(['user_id' => $owner->id, 'is_active' => false]);
+
+    expect(Gate::forUser(null)->allows('view', $note))->toBeFalse()
+        ->and(Gate::forUser($user)->allows('view', $note))->toBeFalse()
+        ->and(Gate::forUser($owner)->allows('view', $note))->toBeTrue()
+        ->and(Gate::forUser($moderator)->allows('view', $note))->toBeTrue()
+        ->and(Gate::forUser(null)->allows('view', $inactive))->toBeFalse()
+        ->and(Gate::forUser($owner)->allows('view', $inactive))->toBeFalse()
+        ->and(Gate::forUser($moderator)->allows('view', $inactive))->toBeTrue();
+});

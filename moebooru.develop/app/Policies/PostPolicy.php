@@ -15,27 +15,18 @@ class PostPolicy
     use ChecksRoles;
 
     /**
-     * Гость видит публичные и unlisted посты (ADR-0013, ADR-0020);
-     * `private` — только автор и стафф; удалённые — только стафф.
+     * Чтение поста (ADR-0013, ADR-0020): гость видит `public` и `unlisted`;
+     * `private` — автор и стафф; всё, что не `active` (`pending`, `flagged`,
+     * `deleted`) и мягко удалённое — только стафф (С9 пост-ревью 2026-11-23:
+     * прямая ссылка обходила пре-модерацию и автофлаг).
      */
     public function view(?User $user, Post $post): bool
     {
-        // Мягко удалённый пост (`SoftDeletes`) скрыт от всех, кроме стаффа: иначе
-        // файл такого поста продолжает отдаваться по прямой ссылке (Д1, вектор 1).
-        if ($post->trashed() && ! $this->isStaff($user)) {
+        if (! $this->isContentVisible($user, $post)) {
             return false;
         }
 
-        if ($post->status === Post::STATUS_DELETED && ! $this->isStaff($user)) {
-            return false;
-        }
-
-        if ($post->visibility === Post::VISIBILITY_PRIVATE) {
-            return $user !== null
-                && ($post->user_id === $user->id || $this->isStaff($user));
-        }
-
-        return true;
+        return $post->status === Post::STATUS_ACTIVE || $this->isStaff($user);
     }
 
     public function create(User $user): bool
@@ -62,16 +53,44 @@ class PostPolicy
 
     public function vote(User $user, Post $post): bool
     {
-        return $user->can('posts.vote');
+        return $user->can('posts.vote') && $this->isContentVisible($user, $post);
     }
 
     public function favorite(User $user, Post $post): bool
     {
-        return $user->can('posts.favorite');
+        return $user->can('posts.favorite') && $this->isContentVisible($user, $post);
     }
 
     public function flag(User $user, Post $post): bool
     {
-        return $user->can('posts.flag');
+        return $user->can('posts.flag') && $this->isContentVisible($user, $post);
+    }
+
+    /**
+     * Видимость содержимого без учёта статуса: пост не удалён (мягко или
+     * модерацией), а `private` доступен только автору и стаффу.
+     *
+     * Действия записи (`vote`/`favorite`/`flag`) проверяют именно это, а не
+     * `view()`: `pending`/`flagged` должны доходить до Action, который отвечает
+     * понятной ошибкой валидации, а не 403 (С10 пост-ревью; ср. `VoteTest`
+     * «cannot vote for a post that is not active»). Накрутить счёт невидимого
+     * поста всё равно нельзя — Action статус проверяет сам.
+     */
+    private function isContentVisible(?User $user, Post $post): bool
+    {
+        if ($post->trashed() && ! $this->isStaff($user)) {
+            return false;
+        }
+
+        if ($post->status === Post::STATUS_DELETED && ! $this->isStaff($user)) {
+            return false;
+        }
+
+        if ($post->visibility === Post::VISIBILITY_PRIVATE) {
+            return $user !== null
+                && ($post->user_id === $user->id || $this->isStaff($user));
+        }
+
+        return true;
     }
 }

@@ -79,6 +79,19 @@ test('post page denies access to private posts', function () {
             ->where('can.edit', true));
 });
 
+test('post page hides pending and flagged posts from guests', function () {
+    $owner = tap(User::factory()->create())->assignRole('user');
+    $pending = Post::factory()->pending()->create(['user_id' => $owner->id]);
+    $flagged = Post::factory()->create(['user_id' => $owner->id, 'status' => Post::STATUS_FLAGGED]);
+
+    // С9 пост-ревью: прямая ссылка больше не обходит пре-модерацию и автофлаг.
+    $this->get("/posts/{$pending->ulid}")->assertForbidden();
+    $this->get("/posts/{$flagged->ulid}")->assertForbidden();
+
+    $moderator = tap(User::factory()->create())->assignRole('moderator');
+    $this->actingAs($moderator)->get("/posts/{$flagged->ulid}")->assertOk();
+});
+
 test('post edit page is available to the owner only', function () {
     $owner = tap(User::factory()->create())->assignRole('user');
     $stranger = tap(User::factory()->create())->assignRole('user');
