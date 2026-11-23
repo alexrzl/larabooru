@@ -1,12 +1,18 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Rate limiting маршрутов Fortify (TZ_DEVELOPER.md 9.2, docs/dev-phase-02.md 2.1):
  * `POST /register` и `POST /forgot-password` — 3 попытки в час с одного IP.
+ *
+ * Роли засеяны: успешная регистрация выдаёт роль `user` (Н4 пост-ревью).
  */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
 test('registration is rate limited to three attempts per hour', function () {
     // Данные заведомо невалидные: проверяем именно лимитер, а не создание пользователя.
     // Inertia возвращает редирект с ошибками валидации (302), а не 422.

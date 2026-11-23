@@ -44,11 +44,18 @@ class CreateNewUser implements CreatesNewUsers
             ? (string) $input['handle']
             : HandleGenerator::unique(HandleGenerator::fromEmail((string) $input['email']));
 
-        return User::create([
+        $user = User::create([
             'name' => $input['name'],
             'handle' => $handle,
             'email' => $input['email'],
             'password' => $input['password'],
         ]);
+
+        // Роль `user` (25 прав из `RoleAndPermissionSeeder`) — без неё новый аккаунт
+        // получал 403 на голос/избранное/жалобу/комментарий (Н4 пост-ревью 2026-11-23).
+        // Требует, чтобы роли были засеяны: это делает деплой (Фаза 12).
+        $user->assignRole('user');
+
+        return $user;
     }
 }
