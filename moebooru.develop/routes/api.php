@@ -46,7 +46,7 @@ Route::prefix('v1')->group(function (): void {
     // Статические пути — до динамических.
     Route::middleware(config('api.public_read') ? ['throttle:api'] : ['auth:sanctum', 'throttle:api'])
         ->group(function (): void {
-            Route::post('posts/search', PostSearchController::class)->name('api.posts.search');
+            Route::post('posts/search', PostSearchController::class)->middleware('throttle:search')->name('api.posts.search');
             Route::get('tags/autocomplete', TagAutocompleteController::class)->name('api.tags.autocomplete');
         });
 
@@ -63,7 +63,7 @@ Route::prefix('v1')->group(function (): void {
 
     // Интеракции и правка постов — с токеном и ability.
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
-        Route::post('posts', [PostController::class, 'store'])->middleware('throttle:api-upload')->name('api.posts.store');
+        Route::post('posts', [PostController::class, 'store'])->middleware('throttle:upload')->name('api.posts.store');
         Route::post('posts/{post:ulid}/vote', [PostController::class, 'vote'])->name('api.posts.vote');
         Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])->name('api.posts.unvote');
         Route::post('posts/{post:ulid}/favorite', [PostController::class, 'favorite'])->name('api.posts.favorite');
@@ -100,7 +100,7 @@ Route::prefix('v1')->group(function (): void {
 Route::prefix('v1')->group(function (): void {
     Route::get('posts/{post:ulid}/comments', [CommentController::class, 'index'])->middleware('throttle:api')->name('api.comments.index');
     Route::middleware(['auth:sanctum', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
-        Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])->name('api.comments.store');
+        Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])->middleware('throttle:comment')->name('api.comments.store');
         Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('api.comments.destroy');
     });
 });

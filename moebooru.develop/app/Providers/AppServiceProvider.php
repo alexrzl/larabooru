@@ -100,7 +100,17 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api-authenticated', static fn (Request $request): Limit => Limit::perMinute(300)
             ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
 
-        RateLimiter::for('api-upload', static fn (Request $request): Limit => Limit::perMinute(10)
+        // Загрузка постов (ТЗ 9.2): 10/час пользователю, 60/час модератору/админу.
+        RateLimiter::for('upload', static fn (Request $request): Limit => Limit::perHour(
+            ($request->user()?->hasAnyRole(['moderator', 'admin']) ?? false) ? 60 : 10,
+        )->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Поиск (ТЗ 9.2): 30/мин — и для API, и для веб-страницы постов.
+        RateLimiter::for('search', static fn (Request $request): Limit => Limit::perMinute(30)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Комментарии (ТЗ 9.2): 20/час пользователю.
+        RateLimiter::for('comment', static fn (Request $request): Limit => Limit::perHour(20)
             ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
     }
 

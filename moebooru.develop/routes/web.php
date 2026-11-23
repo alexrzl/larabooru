@@ -48,7 +48,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('posts/create', [PostController::class, 'create'])->name('posts.create');
 });
 
-Route::get('posts', [PostController::class, 'index'])->name('posts.index');
+Route::get('posts', [PostController::class, 'index'])->middleware('throttle:search')->name('posts.index');
 
 Route::get('posts/{post:ulid}', [PostController::class, 'show'])
     ->whereUlid('post')
@@ -58,7 +58,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 
     // Загрузка поста (TZ_DEVELOPER.md 3.4)
-    Route::post('posts', [PostController::class, 'store'])->name('posts.store');
+    Route::post('posts', [PostController::class, 'store'])->middleware('throttle:upload')->name('posts.store');
 
     // Правка и удаление (тела — заготовки Actions, Фаза 6)
     Route::get('posts/{post:ulid}/edit', [PostController::class, 'edit'])
@@ -85,7 +85,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUlid('post')
         ->name('posts.flag');
 
-    Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])
+    Route::post('posts/{post:ulid}/comments', [CommentController::class, 'store'])->middleware('throttle:comment')
         ->whereUlid('post')
         ->name('comments.store');
 
