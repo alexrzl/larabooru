@@ -103,7 +103,9 @@ final class CheckTranslations extends Command
             $messages = require $file;
 
             foreach (Arr::dot($messages) as $key => $value) {
-                $result[$group.'.'.$key] = is_scalar($value) ? (string) $value : json_encode($value, JSON_UNESCAPED_UNICODE);
+                $result[$group.'.'.$key] = is_scalar($value)
+                    ? (string) $value
+                    : (string) json_encode($value, JSON_UNESCAPED_UNICODE);
             }
         }
 

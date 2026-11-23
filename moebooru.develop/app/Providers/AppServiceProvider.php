@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Contracts\MediaStorage;
 use App\Events\PostTagsUpdated;
 use App\Listeners\InvalidateRelatedTagsCache;
+use App\Mail\Transport\FileTransport;
 use App\Models\Artist;
 use App\Models\Comment;
 use App\Models\Dmail;
@@ -66,6 +67,22 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMorphMap();
         $this->configureEvents();
         $this->configureRateLimiting();
+        $this->configureMailTransport();
+    }
+
+    /**
+     * Файловая «ловушка» писем вместо отправки (как заглушка OpenServer).
+     *
+     * Регистрирует mailer `file` (config/mail.php): письма складываются как
+     * `.eml` в `MAIL_FILE_PATH`. Для staging/prod остаётся `smtp`.
+     */
+    protected function configureMailTransport(): void
+    {
+        $this->app->afterResolving('mail.manager', static function ($manager): void {
+            $manager->extend('file', static function (array $config = []): FileTransport {
+                return new FileTransport((string) ($config['path'] ?? storage_path('app/mail')));
+            });
+        });
     }
 
     /**

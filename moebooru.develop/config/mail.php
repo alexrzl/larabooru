@@ -30,7 +30,7 @@ return [
     | your mailers below. You may also add additional mailers if needed.
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
-    |            "postmark", "resend", "log", "array",
+    |            "postmark", "resend", "log", "array", "file",
     |            "failover", "roundrobin"
     |
     */
@@ -73,6 +73,16 @@ return [
         'log' => [
             'transport' => 'log',
             'channel' => env('MAIL_LOG_CHANNEL'),
+        ],
+
+        /*
+         * Файловая «ловушка» писем (аналог заглушки OpenServer, ADR-0024):
+         * письма не отправляются, а складываются как `.eml` в `MAIL_FILE_PATH`.
+         * Регистрация транспорта — `AppServiceProvider::configureMailTransport()`.
+         */
+        'file' => [
+            'transport' => 'file',
+            'path' => env('MAIL_FILE_PATH', storage_path('app/mail')),
         ],
 
         'array' => [
