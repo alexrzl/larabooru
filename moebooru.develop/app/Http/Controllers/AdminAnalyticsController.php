@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Media\MediaUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -104,17 +105,21 @@ final class AdminAnalyticsController extends Controller
                 'period_users' => $sum('users'),
                 'period_searches' => $sum('searches'),
             ],
-            'topTags' => Tag::query()
-                ->orderByDesc('post_count')
-                ->orderBy('name')
-                ->limit((int) config('analytics.dashboard.top_tags', 20))
-                ->get(['name', 'category', 'post_count'])
-                ->map(static fn (Tag $tag): array => [
-                    'name' => (string) $tag->name,
-                    'category' => (string) $tag->category,
-                    'post_count' => (int) $tag->post_count,
-                ])
-                ->all(),
+            'topTags' => Cache::remember(
+                'analytics:top-tags',
+                now()->addMinutes(5),
+                static fn (): array => Tag::query()
+                    ->orderByDesc('post_count')
+                    ->orderBy('name')
+                    ->limit((int) config('analytics.dashboard.top_tags', 20))
+                    ->get(['name', 'category', 'post_count'])
+                    ->map(static fn (Tag $tag): array => [
+                        'name' => (string) $tag->name,
+                        'category' => (string) $tag->category,
+                        'post_count' => (int) $tag->post_count,
+                    ])
+                    ->all(),
+            ),
             'topPosts' => Post::query()
                 ->where('status', Post::STATUS_ACTIVE)
                 ->orderByDesc('score')

@@ -22,11 +22,13 @@ use App\Services\Media\LocalMediaStorage;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -157,5 +159,37 @@ class AppServiceProvider extends ServiceProvider
                 ->uncompromised()
             : null,
         );
+
+        $this->configurePerformanceGuards();
+    }
+
+    /**
+     * Границы производительности для разработки (Dev-ФАЗА 10).
+     *
+     * `preventLazyLoading()` ловит N+1 на страницах (по умолчанию — в local,
+     * включается в любом окружении через `PREVENT_LAZY_LOADING=true`), а
+     * `DB::listen()` пишет в лог запросы дольше `SLOW_QUERY_MS` (по умолчанию 200 мс).
+     */
+    protected function configurePerformanceGuards(): void
+    {
+        Model::preventLazyLoading((bool) config('performance.prevent_lazy_loading', false));
+        Model::preventAccessingMissingAttributes((bool) config('performance.prevent_lazy_loading', false));
+
+        $threshold = (int) config('performance.slow_query_ms', 200);
+
+        if (! app()->environment(['local', 'testing']) || $threshold <= 0) {
+            return;
+        }
+
+        DB::listen(static function ($query) use ($threshold): void {
+            $time = (float) $query->time;
+
+            if ($time >= $threshold) {
+                Log::warning('Медленный запрос', [
+                    'ms' => round($time, 1),
+                    'sql' => $query->sql,
+                ]);
+            }
+        });
     }
 }
