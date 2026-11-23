@@ -1,7 +1,58 @@
 # Прогресс работ (память между сессиями)
 
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
-> Последнее обновление: **2026-11-22, конец дня.** Закрыты **Фазы 0–6 разработчика** и **AI-Фазы 1–8 (8 — по AI-части)**. **Фаза 7 (API v1) — 10 из 17 пунктов**, включая весь CRUD (посты, теги, алиасы/импликации, DMail, комментарии, заметки, форум, пулы, художники, users, admin), Scribe отложен (нет сети) и заменён каталогом `docs/api-v1.md`. **AI-Фаза 9 начата**: команда `app:check-translations` — 263 ключа, пропусков нет; осталось 4 пункта (доменные файлы переводов). Дальше — остаток Фазы 7 (7 пунктов) и AI-10/AI-11.
+> Последнее обновление: **2026-11-23, конец дня.** **Все AI-фазы 1–11 закрыты** (последняя — AI-11 «Финальная сборка»), **Фазы разработчика 1–10 закрыты** (7 — API v1 17/17, 8 — аналитика 12/12, 9 — безопасность 22/22, 10 — оптимизация 12/12). Открыто только: **Фаза 0** (1 пункт — выбор хостинга prod), **Фаза 11** (E2E/нагрузка, 5 пунктов) и **Фаза 12** (деплой, 8 пунктов — ждёт хостинг). Проверки: **558 тестов**, PHPStan 0, `TODO:` в коде — 0.
+> **Ночь 2026-11-23:** выполнена **Волна 1 пост-ревью** ([`CODE_REVIEW_2026-11-23.md`](../CODE_REVIEW_2026-11-23.md), 74 замечания) — 7 батчей, коммиты `bd2571c`…`5f74549`; разбор и план — `CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md`. Дальше: **Волна 2** (тестовое окружение Д9 + env-контур С40/Д6) и **Волна 3** (развёртывание в Docker Д7/Д8/С1).
+
+## Итог дня 2026-11-23 (коротко)
+
+| Что | Результат |
+|-----|-----------|
+| **Фаза 7 (API v1) — ЗАКРЫТА (17/17)** | Остаток: `store`/`update` предложений алиасов и импликаций, `GET/POST /api/v1/artists/{ulid}/urls` (дедупликация по `normalized_url`), документация вместо Scribe — `GET /api/v1/openapi.json` (спецификация генерируется из маршрутов) и `GET /docs` (HTML, в prod только админ). Тесты `TagProposalsApiTest` (7), `OpenApiTest` (2). Коммиты `6765962`, `03d3a1b` |
+| **AI-Фаза 9 — ЗАКРЫТА (5/5)** | 8 доменных файлов переводов (`posts/tags/forum/pools/notes/dmails/users/admin`, ru+en) — **118 ключей** перенесены из `common`, JS переведён на `<module>.*`; `validation`/`auth` проверены. Ловушка: префиксная замена `common.favorite` задела общий `common.favorites` → граница слова `(?![\w])`. Проверка: 263 ключа без пропусков. Коммит `6a268e5` |
+| **Dev-Фаза 8 — ЗАКРЫТА (12/12)** | A+B: `config/analytics.php`, `AnalyticsService::track()` (очередь, хэши IP/сессии), `RecordAnalyticsEventJob`, middleware `TrackPageView`, слушатель `RecordAnalyticsEventListener` (`Registered`, `CommentPosted`, `PostStatusChanged`), `searches.count` из поиска, `AggregateDailyAnalyticsJob` (03:00, 6 метрик, `AnalyticsUpdated`), `PruneAnalyticsEventsJob` (90 дней, BRIN). C+D: дашборд с периодом (1/7/30/90/365 + `from`/`to`), серии, топ-20 тегов (bar), топ-10 постов, графики инлайновым SVG (LayerChart/Chart.js не ставили — нет сети), внешняя аналитика Plausible/Umami в `AppLayout` только в prod. Тесты `AnalyticsTest` (10), `AnalyticsDashboardTest` (4), `ExternalAnalyticsTest` (1). Коммиты `852f306`, `989c7a1` |
+| **Dev-Фаза 9 — ЗАКРЫТА (22/22)** | A: свой `HtmlSanitizer` (DOMDocument + whitelist) и трейт `SanitizesHtml` на `Comment/ForumPost/Note/Dmail/Pool`; B: лимиты `upload` 10/час (60/час стаффу), `search` 30/мин, `comment` 20/час, `login` 5/мин (email+IP); C: `SecurityHeaders` (CSP с Vite/Reverb, X-Frame-Options, nosniff, Referrer/Permissions-Policy, HSTS в prod); D: `UrlGuard` (SSRF), `config/hashing.php` (Argon2id), secure-cookies в prod, аудит `role_update`/`tag_alias_approve`/`tag_implication_approve`. Тесты `HtmlSanitizerTest` (4), `RateLimitTest` (5), `SecurityHeadersTest` (4), `SecurityHardeningTest` (7). Коммиты `6abd78f`, `b2775f1`, `ca29a58`, `ebf2760`, `71d5aeb` |
+| **AI-Фаза 10 — ЗАКРЫТА (8/8)** | `RelationCoverageTest` — **79 тестов моделей** (все 37 моделей: создание + связи, полиморфные, pivot, касты), приёмка `AiPhase10AcceptanceTest` (матрица ролей, JSON:API, `tags_array`, делегирование в Actions, паритет ru/en). Коммит `9b2582d` |
+| **Dev-Фаза 10 — ЗАКРЫТА (12/12)** | Индексы подтверждены тестом по `pg_indexes` (GIN `search_vector`/`tags_array`, B-tree `posts(status, created_at DESC)`, `comments(post_id, created_at)`, `dmails(to_id, has_seen)`, BRIN агрегатов, unique `md5`/`tags.name`/`tags.slug`); планы запросов — `IndexesAndPlansTest` (list/теги/полнотекст идут по своим индексам при `enable_seqscan=off`); `config/performance.php`: `preventLazyLoading` + лог запросов > `SLOW_QUERY_MS`; кэш топ-тегов дашборда; `LazyLoadingTest` (13 маршрутов без N+1). CDN-заголовки `/media/*` и `loading=lazy` уже были. Коммит `c2eb9e0` |
+| Проверки на конец дня | `php artisan test` — **558 passed** (2900 assertions) · PHPStan level 7 — **0 ошибок** · `pint --test` — **538 файлов** · `svelte-check` — **0/0** · `vp check` — чисто · `npm run build` — OK · `app:check-translations` — 274 ключа без пропусков · `TODO:` в `app/` — **0** |
+| Уроки дня | (1) FormRequest с route-параметром в API не видит модель → ложный 403; в API-контроллере нужен явный `Gate::authorize()`. (2) Маршрут, вставленный не в ту `ability`-группу, отвечает «Missing token ability» — проверять `route:list`. (3) `DOMDocument` добавляет подразумеваемый `<p>` и утекает `<?xml encoding>` — оборачивать во временный `<div>` и срезать обёртку. (4) `env()` вне `config/` запрещён PHPStan — выносить в конфиг. (5) `expect()->toContain($a, $b)` — второй аргумент это ещё одна подстрока, а не сообщение. (6) `Actions` объявлены `final` — моком не подменяются. |
+| Git | `6765962`, `03d3a1b`, `6a268e5`, `852f306`, `989c7a1`, `6abd78f`, `b2775f1`, `ca29a58`, `ebf2760`, `71d5aeb`, `9b2582d`, `c2eb9e0`, `b1d7f21` — всё запушено в `origin/main` |
+
+## Пост-ревью 2026-11-23 (ночь): Волна 1 — ЗАКРЫТА (7/7)
+
+Разбор 74 замечаний ревью — в `CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md` (триаж: **16 важных / 38 средних / 20 несрочных**, 6 волн).
+Выполнена **Волна 1 «закрыть утечки и поломки»** — все 7 батчей, каждый отдельным коммитом:
+
+| Батч | Что сделано | Коммит |
+|------|-------------|--------|
+| **1.1** Медиа-эндпоинт (Д1, Н2, С19) | `/media/{path}` отдаёт только файл, привязанный к владельцу (пост через `post_files`/`post_frames` или профиль через `user_profiles.avatar_path`); владелец-пост ищется `withTrashed()`, решение принимает `PostPolicy::view()`; путь принимается только каноническим (расхождение нормализации Flysystem и точного сравнения в БД закрыто); `PathTraversalDetected` → 404 вместо 500; не-медиа типы (HTML/SVG) — `Content-Disposition: attachment`; приватное больше не помечается `public`; `throttle:media`; команда `media:prune-temporary` по расписанию для брошенных `tmp/*` | `bd2571c` |
+| **1.2** Политики видимости (С9, С10, Д3-веб) | `PostPolicy::view()`: `pending`/`flagged`/удалённые — только стаффу; `vote`/`favorite`/`flag` требуют видимости содержимого (при этом `pending` по-прежнему даёт ошибку валидации из Action, как в `VoteTest`); `NotePolicy::view()` учитывает видимость родительского поста | `a514e26` |
+| **1.3** Роль при регистрации (Н4) | `CreateNewUser` выдаёт роль `user`: новый аккаунт больше не получает 403 на голос/избранное/жалобу/комментарий | `fb847ff` |
+| **1.4** Санитайзер (Д2) | Ранний выход срабатывал по шаблону с обязательным пробелом после имени тега → `<svg/onload=…>`, `<img/src=…>` не санитизировались. Теперь разметкой считается тег с закрывающим `>`, plain text (`< 3`, `a<b`) не трогается | `16aa9ee` |
+| **1.5** Аутентификация API (Д4, С4, С6) | `not-banned` подключён ко всем группам `api` (и отдаёт 403 JSON, а не редирект); `AuthController::login` проверяет активный бан и подтверждённый e-mail; ability `admin` не выдаётся стаффу с включённым 2FA; `BanUserAction` и смена/сброс пароля отзывают токены; срок жизни токена `SANCTUM_EXPIRATION` (30 дней) + `SANCTUM_TOKEN_PREFIX`; `DELETE /api/v1/auth/tokens/{id}`; лимитер `api-login` 5/мин на email+IP | `f3c0592` |
+| **1.6** Видимость в API v1 (Д3, С8, С10) | `Gate::authorize('view', …)` в комментариях/заметках/истории версий; список пулов фильтруется как в веб-версии, `show` пула проверяет политику и не раскрывает невидимые посты (новый скоуп `Post::visibleTo`); спам-комментарии — только стаффу; `Gate::authorize` в vote/favorite/flag; `api.public_read=false` закрывает **все** GET (`EnsureApiReadAccess`). Попутно: на публичных read-маршрутах пользователь по токену не разрешался вообще (guard по умолчанию `web`) — добавлен `ResolveOptionalApiUser` | `318c9d8` |
+| **1.7** Загрузка через API (Д5, С23) | API-загрузка переведена на `StorePostRequest` (те же `max:`, `mimes:`, `ImageFileRule`/`VideoFileRule`, что в вебе); расширение выводится из MIME (`App\Support\Media\MediaType` + карта `media.mime_extensions`), а не из имени от клиента — от него зависят обработчик, имя временного файла и `posts.file_ext` | `5f74549` |
+
+**ВАЖНО: как прогонять тесты, пока не сделан батч 2.1.** `docker-compose.yml` задаёт контейнеру `app`
+`QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`, `BROADCAST_CONNECTION=reverb`, `MAIL_MAILER=log`,
+а `phpunit.xml` без `force="true"` их не перебивает — это замечание **Д9**. Без переопределений тесты идут
+в `APP_ENV=local` с очередью в Redis: 13 «падений» на ровном месте (`ProcessUploadedJobTest` и др.) и очистка **dev-базы**.
+
+```bash
+docker compose exec -T -e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test \
+  -e QUEUE_CONNECTION=sync -e CACHE_STORE=array -e SESSION_DRIVER=array \
+  -e BROADCAST_CONNECTION=null -e MAIL_MAILER=array app php artisan test
+```
+
+**Проверки Волны 1:** прогоны по батчам — 218 (Auth/Pages/Security/Media), 143 (Api), 240 (Api/Pages) passed;
+**финальный полный прогон — 604 passed (3051 assertions), 0 падений** (до правок было 558 тестов; +46 новых);
+PHPStan level 7 — **0 ошибок** после каждого батча; `pint --test` — чисто; `app:check-translations` — 274 ключа.
+
+**Дальше по плану:** Волна 2 (Д9 + Н24 + С40 + Д6: `force="true"` в `phpunit.xml`, `.env.example`, README/`make`),
+затем Волна 3 (Д7/Д8/С1: prod-compose + entrypoint, hardening dev-стека, `trustProxies` + XFF в nginx).
+
+**Открытый вопрос владельцу:** `pending`/`flagged` посты сейчас видит **только стафф** — автор тоже теряет доступ
+(буквальное прочтение С9; ср. `PostPolicy::update`, где автор правит свой пост). Переключается одной строкой в `PostPolicy::view()`.
 
 ## Итог дня 2026-11-22 (коротко)
 
@@ -180,10 +231,9 @@
 
 | Параметр          | Значение                                                          |
 |-------------------|-------------------------------------------------------------------|
-| Фаза разработчика | **Фазы 0–6 закрыты** (Фаза 6 — 2026-11-22, выполнена агентом по поручению человека): инфраструктура (1), auth (2+), медиа (3), поиск/кэш (4), real-time + подписки (5), бизнес-логика (6). В Фазе 0 открыт только выбор хостинга prod. Следующая — **Фаза 7 (API v1, JSON:API + Sanctum)** |
-| AI-фаза           | **AI-Фаза 7 «Inertia-страницы» — ЗАКРЫТА 2026-11-22 (22/22)**: батчи A–E (посты, теги/художники, сообщество, профиль, DMail, админка, auth+локализация). Следующая — **AI-Фаза 8** (контроллеры/маршруты; часть закрыта вертикальными срезами) |
-| Статус            | **Стенд работает в WSL**: Docker-стек (`wsl -e docker ps` — 7 сервисов) и **контейнерная** PostgreSQL; приложение на <http://localhost:8000>; в приложении 6 тестовых героев (id 22–27, пароль `password`); локальный PostgreSQL 18.6 (47 миграций) — отдельная БД, приложением не используется; поиск/счётчики/кэш, API v1, real-time (все 4 подписки), темы (ADR-0022), публичный `handle` (ADR-0023); проверки 2026-11-21 — 314 passed / PHPStan 0 / pint 412 файлов / vp check чисто |
-| Репозиторий       | <https://github.com/alexrzl/moebooru> (`origin`)                  |
+| Фаза разработчика | **Фазы 0–10 закрыты** (6 — 2026-11-22; 7–10 — 2026-11-23). В Фазе 0 открыт только **выбор хостинга prod**. Остались **Фаза 11 «E2E/нагрузка» (0 из 5)** и **Фаза 12 «Деплой» (0 из 8 — ждёт хостинг)** |
+| AI-фаза           | **Все AI-фазы 1–11 закрыты** (последняя — AI-11 «Финальная сборка», 2026-11-23). AI-очередь пуста |
+| Статус            | **Стенд в WSL**: Docker-стек (app, nginx :8000, postgres, redis, reverb, horizon, vite, mailpit :8025) и **контейнерная** PostgreSQL; 6 тестовых героев (`raziel@example.com` … `catherine@example.com`, пароль `password`), админ `test@example.com`; локальный PostgreSQL 18.6 — отдельная БД, приложением не используется; закрыты API v1 (17/17), аналитика, безопасность (22/22), оптимизация (12/12); проверки 2026-11-23 — 558 passed / PHPStan 0 / pint 538 / svelte-check 0-0 / build OK |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
 ## Сделано
@@ -255,17 +305,14 @@
 
 ## В работе (не закончено!)
 
-**Состояние на конец дня 2026-11-17:** недописанных файлов нет, дерево чистое, `main` = `origin/main` (`27764e0`). Незакрытые блоки и файлы, которых ещё **нет**:
+**Состояние на конец дня 2026-11-23:** недописанных файлов нет, дерево чистое, `main` = `origin/main` (`b1d7f21`). Незакрытые блоки:
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
-| AI-Фаза 8 (AI-часть закрыта) | Заготовки Actions/Services и псевдокод — готовы; контроллеры/маршруты — остаток закрыт (artist CRUD + страница, удаление темы/ответа, pool reorder-эндпоинт, note versions, job show). **Осталось только разработчику:** API записи, drag&drop пула, retry/cancel задач, `UrlNormalizerService` в `ArtistController::store` | разработчик |
-| AI-Фаза 9 (не начата) | `docs/ai-phase-09.md` — переводы ru+en: часть уже сделана (`common`, `auth`, `validation`), нужно сверить чек-лист и закрыть остальное | AI |
-| AI-Фаза 10 (не начата) | `docs/ai-phase-10.md` — базовые Pest-тесты на модели (create + relations, минимум 50); часть покрыта фиче-тестами, нужен отдельный проход по моделям | AI |
-| AI-Фаза 11 (не начата) | `docs/ai-phase-11.md` — финальная сборка: README с инструкцией запуска | AI |
-| Real-time 5.4 — закрыт полностью | все подписки работают: `post.{ulid}`, `forum.topic.{ulid}`, `moderation.queue`, `admin.dashboard`, `user.{id}` (DMail) и `user.{id}.jobs` (свои задачи на странице загрузки). **dev-phase-05.md — 29/29**. Продюсеры 4 событий ждут Фазу 6 | — |
-| Продюсеры 9 событий | классы готовы и покрыты тестами, но события пока никто не отправляет: `CommentPosted`, `NoteUpdated`, `ForumReplyPosted`, `PostFlagged`, `CommentFlagged`, `DmailReceived`, `TagSubscriptionMatch`, `UserBanned` — Actions Фазы 6 (заготовки уже созданы для vote/flag/note/comment/update); `AnalyticsUpdated` — Фаза 8; `JobProgressUpdated` — прогресс задач (Фаза 6/10) | разработчик |
-| Приёмка Фазы 5 в браузере | две вкладки с постом, DMail, очередь модерации: нужны UI-события (Actions Фазы 6) и страницы (AI-Фаза 7). Живой WebSocket-смоук события пройден 2026-11-18 | человек |
+| **Dev-Фаза 0** | Один пункт — **выбор хостинга prod** (ADR-0015). Блокирует Фазу 12 | человек |
+| **Dev-Фаза 11 «E2E/нагрузка»** (`docs/dev-phase-11.md`, 0 из 5) | Playwright E2E, нагрузка k6/Artillery, OWASP ZAP, покрытие ≥80%, `tsc --noEmit` в проверках. Требует установки браузеров и инструментов (сеть) | AI (по готовности инструментов) |
+| **Dev-Фаза 12 «Деплой»** (`docs/dev-phase-12.md`, 0 из 8) | prod-образ и `docker-compose.prod.yml`, nginx, Supervisor (Horizon+Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL; включить job деплоя в CI | человек (хостинг) → AI |
+| **Хвосты вне фаз** | `npm audit` (12 high); права медиа в Docker (0600/0700 от root → 404); флаки `SEED_WITH_MEDIA`; 404 vs 403 для `private`-постов (ADR-0020 vs `PostPolicy::view()`); редирект после загрузки (сейчас `home`) | человек / разработчик |
 
 **AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — ✅ закрыта 2026-11-16 (батчи A и B).** Коммиты: `6ffbbcc` (батч A), `e64579f` (батч B).
 
@@ -377,12 +424,12 @@
 
 ## Следующие шаги
 
-1. **AI-Фаза 9 — переводы** (`docs/ai-phase-09.md`): сверить с тем, что уже есть в `lang/{ru,en}/{common,auth,validation}.php`, и закрыть остаток (кнопки/статусы/навигация).
-2. **AI-Фаза 10 — базовые тесты** (`docs/ai-phase-10.md`): Pest-тесты на все модели (create + relations), минимум 50.
-3. **AI-Фаза 11 — финальная сборка**: README с инструкцией запуска.
-4. **Остаток Фазы 8** — по списку в `docs/ai-phase-08.md` (destroy/reorder/versions/job-retry — часть упирается в Фазу 6).
-5. **Фаза 6 разработчика** (`docs/dev-phase-06.md`) — тела заготовок Actions: оживут голосование/жалобы/комментарии/заметки и **продюсеры событий**; после этого — API-эндпоинты записи.
-6. **Решения к человеку:** 404 vs 403 для `private`-постов; редирект после загрузки; права медиа в Docker; сидер `SEED_WITH_MEDIA`; `npm audit` (12 high); хостинг prod; бейдж непрочитанных DMail.
+1. **Решение по хостингу prod** (Dev-Фаза 0 → ADR-0015) — без него Фаза 12 не начинается. Варианты: VPS + Docker Compose (рекомендуется: prod-стадия образа и `docker-compose.yml` уже есть), PaaS с managed PostgreSQL/Redis, Kubernetes (только если кластер уже есть).
+2. **Dev-Фаза 12 «Production deployment»** — после решения: `docker-compose.prod.yml`, nginx, Supervisor (Horizon + Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL, включение job деплоя в `.github/workflows/tests.yml` (сейчас закомментирован с пометкой ADR-0015).
+3. **Dev-Фаза 11 «E2E и нагрузка»** — начать можно без сети: конфиг Playwright и сценарии, k6-скрипты для ключевых ручек, `tsc --noEmit` в проверки, замер покрытия (порог ≥80%).
+4. **Хвосты:** `npm audit` (12 high), права медиа в Docker (`permissions` в `config/filesystems.php` или запуск Horizon от `www-data`), флаки `SEED_WITH_MEDIA`, 404/403 для `private`-постов, редирект после загрузки.
+5. **AI-очередь пуста** — новых AI-фаз нет; дальше только зоны разработчика (Dev-11, Dev-12) и решения человека.
+
 ## Принятые решения (не менять без ADR)
 
 | Решение                                                              | Где зафиксировано                                    |
@@ -427,8 +474,8 @@
 Скопировать в новую сессию:
 
 ```text
-Прочитай AGENTS.md, docs/PROGRESS.md и docs/ai-phase-07.md.
-Продолжай с раздела «Следующие шаги». Сначала покажи план.
+Прочитай AGENTS.md и docs/PROGRESS.md.
+Продолжаем с раздела «Следующие шаги». Сначала покажи план.
 ```
 
 Если нужен локальный стенд: `cd moebooru.develop && make up` (или `docker compose up -d`) — приложение на <http://localhost:8000>; остановить — `make down`.
