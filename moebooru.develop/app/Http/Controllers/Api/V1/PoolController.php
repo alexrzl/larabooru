@@ -7,6 +7,7 @@ use App\Http\Resources\JsonApi\PoolResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Pool;
 use App\Models\Post;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,21 @@ final class PoolController extends Controller
     {
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
+        $user = $request->user();
+        $isStaff = $user !== null && $user->hasAnyRole(['moderator', 'admin']);
+
         $pools = Pool::query()
+            // Д3 пост-ревью: тот же фильтр, что в веб-версии — приватные пулы
+            // видны владельцу и стаффу, остальным их в списке нет.
+            ->when(! $isStaff, function (Builder $builder) use ($user): void {
+                $builder->where(function (Builder $inner) use ($user): void {
+                    $inner->where('is_public', true);
+
+                    if ($user !== null) {
+                        $inner->orWhere('user_id', $user->getKey());
+                    }
+                });
+            })
             ->with('creator')
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -47,9 +62,14 @@ final class PoolController extends Controller
         ]);
     }
 
-    public function show(Pool $pool): JsonResponse
+    public function show(Request $request, Pool $pool): JsonResponse
     {
+        Gate::authorize('view', $pool);
+
+        // Состав пула не раскрывает посты, которых зритель не видит (Д3 пост-ревью):
+        // иначе ULID приватного поста утекал вместе с пулом.
         $posts = $pool->posts()
+            ->visibleTo($request->user())
             ->orderByPivot('sequence')
             ->get();
 

@@ -200,6 +200,34 @@ class Post extends Model implements HasMedia
     }
 
     /**
+     * Посты, которые видит зритель — запросный эквивалент `PostPolicy::view()`
+     * (Д3/С10 пост-ревью 2026-11-23): неактивные и чужие приватные посты скрыты,
+     * стафф видит всё. Нужен там, где политика не применяется к каждой строке —
+     * состав пулов и под-ресурсы (комментарии, заметки).
+     *
+     * При изменении правил видимости правьте и политику, и этот скоуп.
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user !== null && $user->hasAnyRole(['moderator', 'admin'])) {
+            return $query;
+        }
+
+        return $query
+            ->where('status', self::STATUS_ACTIVE)
+            ->where(function (Builder $inner) use ($user): void {
+                $inner->where('visibility', '!=', self::VISIBILITY_PRIVATE);
+
+                if ($user !== null) {
+                    $inner->orWhere('user_id', $user->getKey());
+                }
+            });
+    }
+
+    /**
      * Коллекции медиа (ADR-0019): оригинал (один файл) и кадры анимаций.
      */
     public function registerMediaCollections(): void

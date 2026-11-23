@@ -60,6 +60,10 @@ final class PostController extends Controller
 
     public function vote(Request $request, Post $post, VotePostAction $action): JsonResponse
     {
+        // С10 пост-ревью: в API не было ни одной проверки политики — токен с
+        // `posts.write` голосовал за невидимый пост и накручивал ему счёт.
+        Gate::authorize('vote', $post);
+
         $data = $request->validate(['score' => ['required', 'integer', 'in:1,-1']]);
 
         $action->execute($request->user(), $post, (int) $data['score']);
@@ -69,6 +73,8 @@ final class PostController extends Controller
 
     public function unvote(Request $request, Post $post, VotePostAction $action): JsonResponse
     {
+        Gate::authorize('vote', $post);
+
         $action->remove($request->user(), $post);
 
         return response()->json(['data' => ['score' => $post->refresh()->score]]);
@@ -76,6 +82,8 @@ final class PostController extends Controller
 
     public function favorite(Request $request, Post $post): JsonResponse
     {
+        Gate::authorize('favorite', $post);
+
         $post->favorites()->firstOrCreate(['user_id' => $request->user()->getKey()]);
 
         return response()->json(['data' => ['is_favorited' => true, 'favorites_count' => $post->refresh()->favorites_count]], 201);
@@ -83,6 +91,8 @@ final class PostController extends Controller
 
     public function unfavorite(Request $request, Post $post): JsonResponse
     {
+        Gate::authorize('favorite', $post);
+
         $post->favorites()->where('user_id', $request->user()->getKey())->delete();
 
         return response()->json(['data' => ['is_favorited' => false, 'favorites_count' => $post->refresh()->favorites_count]]);
@@ -90,6 +100,8 @@ final class PostController extends Controller
 
     public function flag(Request $request, Post $post, FlagPostAction $action): JsonResponse
     {
+        Gate::authorize('flag', $post);
+
         $data = $request->validate(['reason' => ['required', 'string', 'max:2000']]);
 
         $action->execute($request->user(), $post, (string) $data['reason']);

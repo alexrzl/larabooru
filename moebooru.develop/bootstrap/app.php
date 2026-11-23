@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Middleware\EnsureApiAbility;
+use App\Http\Middleware\EnsureApiReadAccess;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ResolveOptionalApiUser;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleAuthRoutes;
@@ -56,6 +58,13 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleInertiaRequests::class,
             TrackPageView::class,
             AddLinkHeadersForPreloadedAssets::class,
+        ]);
+
+        // API (Д3/С8/С10 пост-ревью): сначала разрешаем пользователя по токену, если он
+        // есть (публичное чтение остаётся публичным), затем применяем флаг `api.public_read`.
+        $middleware->api(append: [
+            ResolveOptionalApiUser::class,
+            EnsureApiReadAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

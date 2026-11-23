@@ -23,6 +23,9 @@ final class NoteController extends Controller
 {
     public function index(Post $post): JsonResponse
     {
+        // Д3 пост-ревью: заметки поста подчиняются видимости поста.
+        Gate::authorize('view', $post);
+
         $notes = $post->notes()
             ->where('is_active', true)
             ->orderBy('id')
@@ -35,6 +38,9 @@ final class NoteController extends Controller
 
     public function store(Request $request, Post $post, SaveNoteAction $action): JsonResponse
     {
+        // Нельзя размечать пост, которого не видишь (Д3/С10 пост-ревью).
+        Gate::authorize('view', $post);
+
         $data = $request->validate([
             'type' => ['required', 'in:rectangle,point,polygon,link'],
             'geometry' => ['required', 'array'],
@@ -75,6 +81,10 @@ final class NoteController extends Controller
 
     public function versions(Note $note): JsonResponse
     {
+        // Д3 пост-ревью: история версий — тот же уровень доступа, что и заметка
+        // (`NotePolicy::view()` учитывает видимость родительского поста).
+        Gate::authorize('view', $note);
+
         $versions = $note->versions()
             ->with('user')
             ->orderByDesc('version')

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\JsonApi\CommentResource;
 use App\Models\Comment;
 use App\Models\Post;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -20,10 +21,21 @@ use Illuminate\Support\Facades\Gate;
  */
 final class CommentController extends Controller
 {
-    public function index(Post $post): JsonResponse
+    public function index(Request $request, Post $post): JsonResponse
     {
+        // Д3 пост-ревью: комментарии приватного или неактивного поста не отдаются
+        // посторонним (политика — единственная точка правды по видимости).
+        Gate::authorize('view', $post);
+
+        $viewer = $request->user();
+        $isStaff = $viewer !== null && $viewer->hasAnyRole(['moderator', 'admin']);
+
         $comments = $post->comments()
             ->with('user')
+            // Спам виден только стаффу (С10 пост-ревью).
+            ->when(! $isStaff, function (Builder $query): void {
+                $query->where('is_spam', false);
+            })
             ->oldest()
             ->get();
 

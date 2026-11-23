@@ -60,7 +60,11 @@ final class PoolController extends Controller
 
         return Inertia::render('pools/Show', [
             'pool' => (new PoolResource($pool))->resolve(),
-            'posts' => PostResource::collection($pool->posts()->with('user')->get())->resolve(),
+            // Состав пула подчиняется видимости постов (Д3 пост-ревью): иначе
+            // приватный пост утекал бы вместе с публичным пулом.
+            'posts' => PostResource::collection(
+                $pool->posts()->visibleTo($user)->with('user')->get(),
+            )->resolve(),
             'can' => [
                 'update' => (bool) $user?->can('update', $pool),
                 'delete' => (bool) $user?->can('delete', $pool),
