@@ -180,8 +180,18 @@ interface AdminJobsIndexProps {
 }
 
 interface AdminAnalyticsDashboardProps {
-  totals: { posts: number; users: number; comments: number; tags: number };
-  aggregates: { date: string; metric: string; dimension: string; value: number }[];
+  period: { days: number; from: string; to: string };       // ISO-даты, days ≤ analytics.dashboard.max_days
+  series: {
+    date: string;                                           // по одному элементу на день периода
+    posts: number; views: number; comments: number; users: number; searches: number;
+  }[];
+  totals: {
+    posts: number; users: number; comments: number; tags: number;   // всего в системе
+    period_posts: number; period_views: number; period_comments: number;   // суммы за период
+    period_users: number; period_searches: number;
+  };
+  topTags: { name: string; category: string; post_count: number }[];       // топ-20 (analytics.dashboard.top_tags)
+  topPosts: { ulid: string; score: number; rating: string; preview: string | null; created_at: string | null }[];  // топ-10 по score
 }
 
 interface AdminSettingsIndexProps {

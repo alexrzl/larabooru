@@ -17,17 +17,17 @@
 - [x] Retention: `analytics_events` — 90 дней (BRIN-индекс ускоряет удаление по дате), агрегаты — бессрочно — сделано 2026-11-23: `PruneAnalyticsEventsJob` (пакетами по 5000, BRIN по `created_at`), 90 дней по умолчанию
 
 #### 8.3. Дашборд
-- [ ] `Admin\AnalyticsController` — данные за период
-- [ ] `pages/admin/analytics/Dashboard.svelte` — LayerChart или Chart.js:
+- [x] `Admin\AnalyticsController` — данные за период — сделано 2026-11-23: период `days` или произвольный `from`/`to` (обрезается по `max_days`), серии по дням, топ-20 тегов, топ-10 постов по score
+- [x] `pages/admin/analytics/Dashboard.svelte` — LayerChart или Chart.js: — сделано 2026-11-23: 4 линейных графика (посты, просмотры, комментарии, пользователи) и bar-чарт топ-20 тегов — инлайновый SVG (без LayerChart/Chart.js: нет сети для npm), таблица топ-10 постов
   - Пользователи (line)
   - Посты (line + bar)
   - Топ-20 тегов (bar)
   - Топ-10 постов по score (table)
-- [ ] Фильтры: день / неделя / месяц / произвольный
+- [x] Фильтры: день / неделя / месяц / произвольный — сделано 2026-11-23: кнопки 1/7/30/90/365 дней + произвольный диапазон (`from`/`to`), лимит из конфига
 
 #### 8.4. Внешняя аналитика
-- [ ] Plausible/Umami — скрипт в `AppLayout.svelte` (только prod), URL из `config('analytics.external.url')`
-- [ ] Отключаемо через `config('analytics.external.enabled')`
+- [x] Plausible/Umami — скрипт в `AppLayout.svelte` (только prod), URL из `config('analytics.external.url')` — сделано 2026-11-23: shared-prop `analytics` из `HandleInertiaRequests`, инъекция скрипта в `AppLayout` (Plausible `/js/script.js`, Umami `/script.js`), только prod
+- [x] Отключаемо через `config('analytics.external.enabled')` — сделано 2026-11-23: `config/analytics.php` → `external.enabled|provider|url|domain`, env `ANALYTICS_EXTERNAL_*`
 
 **Приёмка фазы 8:** дашборд показывает реальные данные, события не теряются, внешний скрипт работает.
 

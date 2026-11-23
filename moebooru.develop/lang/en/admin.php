@@ -4,6 +4,19 @@
  *  * Admin: users, bans, reports, jobs, analytics, settings.
  */
 return [
+    'period_from' => 'From',
+    'period_to' => 'To',
+    'analytics' => 'Analytics',
+    'period_day' => 'Day',
+    'period_days' => 'days',
+    'period_views' => 'Views',
+    'period_users' => 'New users',
+    'period_searches' => 'Searches',
+    'analytics_dynamics' => 'Daily dynamics',
+    'per_day_max' => 'max/day',
+    'top_tags' => 'Top 20 tags',
+    'top_posts' => 'Top 10 posts by score',
+    'score' => 'Score',
 
     'app_name' => 'Moebooru',
     'delete_post' => 'Delete post',

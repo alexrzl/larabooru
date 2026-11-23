@@ -4,6 +4,19 @@
  *  * Админка: пользователи, баны, жалобы, задачи, аналитика, настройки.
  */
 return [
+    'period_from' => 'С',
+    'period_to' => 'По',
+    'analytics' => 'Аналитика',
+    'period_day' => 'День',
+    'period_days' => 'дней',
+    'period_views' => 'Просмотры',
+    'period_users' => 'Новые пользователи',
+    'period_searches' => 'Поиски',
+    'analytics_dynamics' => 'Динамика по дням',
+    'per_day_max' => 'макс/день',
+    'top_tags' => 'Топ-20 тегов',
+    'top_posts' => 'Топ-10 постов по score',
+    'score' => 'Score',
 
     'app_name' => 'Moebooru',
     'delete_post' => 'Удалить пост',

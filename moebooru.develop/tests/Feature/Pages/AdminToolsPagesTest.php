@@ -103,11 +103,14 @@ test('analytics dashboard shows totals and requires analytics.view', function ()
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('admin/analytics/Dashboard')
-            ->hasAll(['totals', 'aggregates'])
-            ->has('totals', fn (Assert $totals) => $totals->hasAll(['posts', 'users', 'comments', 'tags']))
-            ->has('aggregates', 1)
-            ->where('aggregates.0.metric', 'posts.uploaded')
-            ->where('aggregates.0.value', 3));
+            ->hasAll(['period', 'series', 'totals', 'topTags', 'topPosts'])
+            ->where('period.days', 30)
+            ->has('series', 30)
+            ->has('totals', fn (Assert $totals) => $totals->hasAll([
+                'posts', 'users', 'comments', 'tags',
+                'period_posts', 'period_views', 'period_comments', 'period_users', 'period_searches',
+            ]))
+            ->where('totals.period_posts', 3));
 });
 
 test('settings page updates personal settings', function () {

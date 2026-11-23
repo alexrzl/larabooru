@@ -51,6 +51,14 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
+            // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
+            // и только если включено конфигом.
+            'analytics' => [
+                'enabled' => (bool) config('analytics.external.enabled') && app()->isProduction(),
+                'provider' => (string) config('analytics.external.provider'),
+                'url' => (string) config('analytics.external.url'),
+                'domain' => (string) config('analytics.external.domain'),
+            ],
         ];
     }
 
