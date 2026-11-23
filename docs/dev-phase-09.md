@@ -12,12 +12,12 @@
 - [x] Svelte: не использовать `{@html}` без явной санитизации — проверено 2026-11-23: `{@html}` только в `PaginationLinks.svelte` для меток пагинатора Laravel (уже экранированы движком); пользовательский контент рендерится как текст
 
 #### 9.2. Rate limiting
-- [ ] `login` — 5/мин по IP + email
-- [ ] `register` — 3/час по IP
-- [ ] `upload` — 10/час user, 60/час moderator
-- [ ] `api`, `api-authenticated`, `api-upload`
-- [ ] `search` — 30/мин
-- [ ] `comment` — 20/час user
+- [x] `login` — 5/мин по IP + email — проверено 2026-11-23: лимитер Fortify `login` 5/мин по email+IP, тест: после 5 попыток 429
+- [x] `register` — 3/час по IP — было: `RateLimiter::for('register')` 3/час + `ThrottleAuthRoutes` (проверено)
+- [x] `upload` — 10/час user, 60/час moderator — сделано 2026-11-23: лимитер `upload` (10/час / 60/час по роли) на `POST /posts` и `POST /api/v1/posts`
+- [x] `api`, `api-authenticated`, `api-upload` — `api` 60/мин, `api-authenticated` 300/мин; `api-upload` заменён на `upload` по ТЗ 9.2
+- [x] `search` — 30/мин — сделано 2026-11-23: лимитер `search` на `GET /posts` и `POST /api/v1/posts/search`
+- [x] `comment` — 20/час user — сделано 2026-11-23: лимитер `comment` на создание комментария (веб и API)
 
 #### 9.3. CSRF, CSP, заголовки
 - [ ] CSRF — встроенный
