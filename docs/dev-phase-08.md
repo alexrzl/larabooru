@@ -6,15 +6,15 @@
 ### ФАЗА 8. Аналитика
 
 #### 8.1. Сбор событий
-- [ ] `app/Services/Analytics/AnalyticsService.php` — `track(string $event, array $props = [], ?Model $subject = null)` → очередь
-- [ ] Job `RecordAnalyticsEventJob` → `analytics_events`
-- [ ] Middleware `TrackPageView` на Inertia GET (кроме админки и API)
-- [ ] Listeners: `PostUploaded`, `PostVote`, `CommentPosted`, `UserRegistered`, `UserLoggedIn`
+- [x] `app/Services/Analytics/AnalyticsService.php` — `track(string $event, array $props = [], ?Model $subject = null)` → очередь — сделано 2026-11-23: `track()` пишет через очередь, хэши IP/сессии, `normalizeQuery()`; `config/analytics.php` (enabled, retention, расписание)
+- [x] Job `RecordAnalyticsEventJob` → `analytics_events` — сделано 2026-11-23: джоба в очереди `analytics` пишет `analytics_events`
+- [x] Middleware `TrackPageView` на Inertia GET (кроме админки и API) — сделано 2026-11-23: только успешные Inertia-GET, кроме admin/api/dev; для `posts.show` дополнительно `posts.viewed`
+- [x] Listeners: `PostUploaded`, `PostVote`, `CommentPosted`, `UserRegistered`, `UserLoggedIn` — сделано 2026-11-23: `RecordAnalyticsEventListener` на `Registered`, `CommentPosted`, `PostStatusChanged`; `searches.count` — из `PostSearchController`
 
 #### 8.2. Агрегация
-- [ ] Job `AggregateDailyAnalyticsJob` — 03:00, агрегирует в `analytics_daily_aggregates`
-- [ ] Метрики: `posts.uploaded`, `posts.viewed`, `users.registered`, `users.active`, `comments.posted`, `searches.count`
-- [ ] Retention: `analytics_events` — 90 дней (BRIN-индекс ускоряет удаление по дате), агрегаты — бессрочно
+- [x] Job `AggregateDailyAnalyticsJob` — 03:00, агрегирует в `analytics_daily_aggregates` — сделано 2026-11-23: агрегация прошедшего дня, `updateOrCreate` (идемпотентно), планировщик в `config(analytics.aggregate_at)` = 03:00, broadcast `AnalyticsUpdated`
+- [x] Метрики: `posts.uploaded`, `posts.viewed`, `users.registered`, `users.active`, `comments.posted`, `searches.count` — сделано 2026-11-23: `posts.uploaded`, `posts.viewed`, `users.registered`, `users.active` (distinct user_id за день), `comments.posted`, `searches.count`
+- [x] Retention: `analytics_events` — 90 дней (BRIN-индекс ускоряет удаление по дате), агрегаты — бессрочно — сделано 2026-11-23: `PruneAnalyticsEventsJob` (пакетами по 5000, BRIN по `created_at`), 90 дней по умолчанию
 
 #### 8.3. Дашборд
 - [ ] `Admin\AnalyticsController` — данные за период

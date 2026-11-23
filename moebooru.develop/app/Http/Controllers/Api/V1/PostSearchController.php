@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\SearchPostsRequest;
 use App\Http\Resources\JsonApi\JsonApiCollection;
 use App\Http\Resources\JsonApi\PostResource;
+use App\Services\Analytics\AnalyticsService;
 use App\Services\Search\PostSearchService;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -18,9 +19,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class PostSearchController extends Controller
 {
-    public function __invoke(SearchPostsRequest $request, PostSearchService $search): JsonApiCollection
+    public function __invoke(SearchPostsRequest $request, PostSearchService $search, AnalyticsService $analytics): JsonApiCollection
     {
         $data = $request->validated();
+
+        // Метрика `searches.count` (ТЗ 8.2): пишем нормализованный запрос и теги.
+        $analytics->track('searches.count', [
+            'query' => $analytics->normalizeQuery((string) ($data['query'] ?? '')),
+            'tags' => array_slice((array) ($data['tags'] ?? []), 0, 10),
+        ]);
 
         $posts = $search->searchCombined($data['tags'] ?? [], $data['query'] ?? null)
             ->orderByDesc('created_at')

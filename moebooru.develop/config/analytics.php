@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * Аналитика (TZ_DEVELOPER.md, ФАЗА 8; dev-phase-08.md).
+ */
+return [
+    /*
+     * Сбор событий. `false` полностью выключает запись (`track()` — no-op),
+     * полезно на staging, чтобы не засорять агрегаты.
+     */
+    'enabled' => (bool) env('ANALYTICS_ENABLED', true),
+
+    /*
+     * Сколько дней хранить сырые события в `analytics_events`
+     * (агрегаты в `analytics_daily_aggregates` — бессрочно, ТЗ 8.2).
+     */
+    'retention_days' => (int) env('ANALYTICS_RETENTION_DAYS', 90),
+
+    // Во сколько агрегировать прошедший день (ТЗ: 03:00).
+    'aggregate_at' => (string) env('ANALYTICS_AGGREGATE_AT', '03:00'),
+
+    // Во сколько удалять устаревшие события.
+    'prune_at' => (string) env('ANALYTICS_PRUNE_AT', '04:30'),
+
+    /*
+     * Внешняя аналитика (Plausible/Umami) — скрипт подключается только в prod
+     * и только если `enabled` (ТЗ 8.4).
+     */
+    'external' => [
+        'enabled' => (bool) env('ANALYTICS_EXTERNAL_ENABLED', false),
+        'provider' => (string) env('ANALYTICS_EXTERNAL_PROVIDER', 'plausible'),
+        'url' => (string) env('ANALYTICS_EXTERNAL_URL', ''),
+        'domain' => (string) env('ANALYTICS_EXTERNAL_DOMAIN', ''),
+    ],
+
+    // Сколько точек отдавать дашборду по умолчанию (период «месяц»).
+    'dashboard' => [
+        'default_days' => (int) env('ANALYTICS_DASHBOARD_DAYS', 30),
+        'max_days' => (int) env('ANALYTICS_DASHBOARD_MAX_DAYS', 365),
+        'top_tags' => 20,
+        'top_posts' => 10,
+    ],
+];

@@ -1,5 +1,7 @@
 <?php
 
+use App\Jobs\AggregateDailyAnalyticsJob;
+use App\Jobs\PruneAnalyticsEventsJob;
 use App\Jobs\RecomputeAllCountersJob;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -13,4 +15,15 @@ Artisan::command('inspire', function () {
 Schedule::job(new RecomputeAllCountersJob)
     ->dailyAt('04:00')
     ->name('recompute-all-counters')
+    ->withoutOverlapping();
+
+// Аналитика (ФАЗА 8.2): агрегация прошедшего дня и чистка сырых событий.
+Schedule::job(new AggregateDailyAnalyticsJob)
+    ->dailyAt((string) config('analytics.aggregate_at', '03:00'))
+    ->name('aggregate-daily-analytics')
+    ->withoutOverlapping();
+
+Schedule::job(new PruneAnalyticsEventsJob)
+    ->dailyAt((string) config('analytics.prune_at', '04:30'))
+    ->name('prune-analytics-events')
     ->withoutOverlapping();

@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Contracts\MediaStorage;
+use App\Events\CommentPosted;
+use App\Events\PostStatusChanged;
 use App\Events\PostTagsUpdated;
 use App\Listeners\InvalidateRelatedTagsCache;
+use App\Listeners\RecordAnalyticsEventListener;
 use App\Mail\Transport\FileTransport;
 use App\Models\Artist;
 use App\Models\Comment;
@@ -17,6 +20,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\Media\LocalMediaStorage;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
@@ -106,6 +110,13 @@ class AppServiceProvider extends ServiceProvider
     protected function configureEvents(): void
     {
         Event::listen(PostTagsUpdated::class, InvalidateRelatedTagsCache::class);
+
+        // Аналитика (ФАЗА 8.1): регистрация, комментарии, публикация постов.
+        Event::listen([
+            Registered::class,
+            CommentPosted::class,
+            PostStatusChanged::class,
+        ], RecordAnalyticsEventListener::class);
     }
 
     /**

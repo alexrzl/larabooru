@@ -6,6 +6,7 @@ use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleAuthRoutes;
+use App\Http\Middleware\TrackPageView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureUserIsNotBanned::class,
             ThrottleAuthRoutes::class,
             HandleInertiaRequests::class,
+            TrackPageView::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
     })
