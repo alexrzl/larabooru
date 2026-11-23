@@ -30,7 +30,7 @@ return [
     | your mailers below. You may also add additional mailers if needed.
     |
     | Supported: "smtp", "sendmail", "mailgun", "ses", "ses-v2",
-    |            "postmark", "resend", "log", "array", "file",
+    |            "postmark", "resend", "log", "array", "file", "mailpit",
     |            "failover", "roundrobin"
     |
     */
@@ -68,6 +68,22 @@ return [
         'sendmail' => [
             'transport' => 'sendmail',
             'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
+        ],
+
+        /*
+         * SMTP-ловушка Mailpit (сервис `mailpit` в docker-compose, UI на 8025):
+         * письма копятся в веб-интерфейсе вместо отправки наружу.
+         * Использование: MAIL_MAILER=mailpit (пароль/логин не нужны).
+         */
+        'mailpit' => [
+            'transport' => 'smtp',
+            'scheme' => null,
+            'host' => env('MAILPIT_HOST', 'mailpit'),
+            'port' => (int) env('MAILPIT_PORT', 1025),
+            'username' => null,
+            'password' => null,
+            'timeout' => null,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
 
         'log' => [

@@ -189,6 +189,25 @@ services:
             timeout: 5s
             retries: 5
 
+    # SMTP-ловушка с веб-UI (http://localhost:8025): письма не уходят наружу,
+    # а видны в браузере. Альтернатива файловой ловушке (`MAIL_MAILER=file`).
+    mailpit:
+        image: axllent/mailpit:v1.21
+        container_name: moebooru-mailpit
+        restart: unless-stopped
+        ports:
+            - '1025:1025'   # SMTP для приложения
+            - '8025:8025'   # веб-UI
+        environment:
+            MP_MAX_MESSAGES: 500
+            MP_SMTP_AUTH_ACCEPT_ANY: 1
+            MP_SMTP_AUTH_ALLOW_INSECURE: 1
+        healthcheck:
+            test: ['CMD', 'wget', '--spider', '-q', 'http://localhost:8025/livez']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+
 volumes:
     postgres-data:
     redis-data:
