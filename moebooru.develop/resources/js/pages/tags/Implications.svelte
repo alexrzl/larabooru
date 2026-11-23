@@ -57,12 +57,12 @@
     }
 </script>
 
-<AppHead title={$t('common.tag_implications')} />
+<AppHead title={$t('tags.tag_implications')} />
 
 <div class="flex flex-col gap-4" data-page="tags-implications">
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
-            {$t('common.tag_implications')}
+            {$t('tags.tag_implications')}
             <span class="text-muted-foreground text-sm font-normal">{implications.meta.total}</span>
         </h1>
         <Button variant="outline" size="sm" asChild>
@@ -78,7 +78,7 @@
             onsubmit={submit}
         >
             <div class="grid gap-1">
-                <label class="text-xs" for="implication-predicate">{$t('common.predicate')}</label>
+                <label class="text-xs" for="implication-predicate">{$t('tags.predicate')}</label>
                 <Select bind:value={form.predicate_id}>
                     <SelectTrigger id="implication-predicate" class="w-full">
                         {tagOptions.find((tag) => String(tag.id) === form.predicate_id)?.name ?? '—'}
@@ -93,7 +93,7 @@
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="implication-consequent">{$t('common.consequent')}</label>
+                <label class="text-xs" for="implication-consequent">{$t('tags.consequent')}</label>
                 <Select bind:value={form.consequent_id}>
                     <SelectTrigger id="implication-consequent" class="w-full">
                         {tagOptions.find((tag) => String(tag.id) === form.consequent_id)?.name ?? '—'}
@@ -118,7 +118,7 @@
                 loading={form.processing}
                 disabled={form.predicate_id === '' || form.consequent_id === ''}
             >
-                {$t('common.implication_create')}
+                {$t('tags.implication_create')}
             </Button>
         </form>
     {/if}
@@ -130,8 +130,8 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.predicate')}</th>
-                        <th class="p-2 font-medium">{$t('common.consequent')}</th>
+                        <th class="p-2 font-medium">{$t('tags.predicate')}</th>
+                        <th class="p-2 font-medium">{$t('tags.consequent')}</th>
                         <th class="p-2 font-medium">{$t('common.reason')}</th>
                         <th class="p-2 font-medium">{$t('common.status')}</th>
                         <th class="p-2 font-medium"></th>

@@ -75,8 +75,8 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">{$t('common.flagged_posts')}</h1>
         <p class="text-muted-foreground text-sm">
-            {$t('common.pending_flags')}: <span class="text-foreground font-semibold">{stats.total_pending}</span>
-            · {$t('common.resolved_today')}: {stats.resolved_today}
+            {$t('admin.pending_flags')}: <span class="text-foreground font-semibold">{stats.total_pending}</span>
+            · {$t('admin.resolved_today')}: {stats.resolved_today}
         </p>
     </header>
 
@@ -125,21 +125,21 @@
                                 {#if can.resolve}
                                     <div class="flex justify-end gap-2">
                                         <Button size="sm" variant="outline" onclick={() => resolve(flag.id)}>
-                                            {$t('common.resolve')}
+                                            {$t('admin.resolve')}
                                         </Button>
 
                                         <Dialog>
                                             <DialogTrigger asChild>
                                                 {#snippet children(triggerProps)}
                                                     <Button variant="destructive" size="sm" {...triggerProps}>
-                                                        {$t('common.delete_post')}
+                                                        {$t('admin.delete_post')}
                                                     </Button>
                                                 {/snippet}
                                             </DialogTrigger>
                                             <DialogContent>
-                                                <DialogTitle>{$t('common.delete_post')}</DialogTitle>
+                                                <DialogTitle>{$t('admin.delete_post')}</DialogTitle>
                                                 <DialogDescription>
-                                                    {$t('common.confirm_delete_post')}
+                                                    {$t('admin.confirm_delete_post')}
                                                 </DialogDescription>
                                                 <DialogFooter class="gap-2">
                                                     <DialogClose asChild>
@@ -150,7 +150,7 @@
                                                         {/snippet}
                                                     </DialogClose>
                                                     <Button variant="destructive" onclick={() => resolve(flag.id, true)}>
-                                                        {$t('common.delete_post')}
+                                                        {$t('admin.delete_post')}
                                                     </Button>
                                                 </DialogFooter>
                                             </DialogContent>

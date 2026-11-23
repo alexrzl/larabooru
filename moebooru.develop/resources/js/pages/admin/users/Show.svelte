@@ -78,7 +78,7 @@
                 </p>
                 <p class="text-muted-foreground text-xs">
                     {$t('common.roles')}: {user.roles.join(', ') || '—'} ·
-                    {user.is_banned ? $t('common.banned') : $t('common.not_banned')}
+                    {user.is_banned ? $t('users.banned') : $t('admin.not_banned')}
                 </p>
             </div>
         </div>
@@ -107,14 +107,14 @@
                     </SelectContent>
                 </Select>
             </div>
-            <Button loading={roleForm.processing} onclick={saveRole}>{$t('common.change_role')}</Button>
+            <Button loading={roleForm.processing} onclick={saveRole}>{$t('users.change_role')}</Button>
             <InputError message={roleForm.errors.role} />
         </section>
     {/if}
 
     {#if can.ban}
         <section class="grid gap-2 rounded-lg border p-3">
-            <h2 class="text-sm font-semibold">{$t('common.ban_user')}</h2>
+            <h2 class="text-sm font-semibold">{$t('admin.ban_user')}</h2>
             <form class="flex flex-wrap items-end gap-2" onsubmit={banUser}>
                 <div class="grid flex-1 gap-1">
                     <label class="text-xs" for="ban-reason">{$t('common.reason')}</label>
@@ -122,7 +122,7 @@
                     <InputError message={banForm.errors.reason} />
                 </div>
                 <div class="grid gap-1">
-                    <label class="text-xs" for="ban-expires">{$t('common.expires_at')}</label>
+                    <label class="text-xs" for="ban-expires">{$t('admin.expires_at')}</label>
                     <input
                         id="ban-expires"
                         type="datetime-local"
@@ -132,7 +132,7 @@
                     <InputError message={banForm.errors.expires_at} />
                 </div>
                 <Button type="submit" variant="destructive" loading={banForm.processing}>
-                    {$t('common.ban_user')}
+                    {$t('admin.ban_user')}
                 </Button>
             </form>
         </section>
@@ -149,8 +149,8 @@
                     <thead class="bg-muted/50 text-left">
                         <tr>
                             <th class="p-2 font-medium">{$t('common.reason')}</th>
-                            <th class="p-2 font-medium">{$t('common.expires_at')}</th>
-                            <th class="p-2 font-medium">{$t('common.banned_by')}</th>
+                            <th class="p-2 font-medium">{$t('admin.expires_at')}</th>
+                            <th class="p-2 font-medium">{$t('admin.banned_by')}</th>
                             <th class="p-2 font-medium"></th>
                         </tr>
                     </thead>
@@ -160,14 +160,14 @@
                                 <td class="p-2">{ban.reason ?? '—'}</td>
                                 <td class="text-muted-foreground p-2">
                                     {ban.is_active
-                                        ? (ban.expires_at ? formatDate(ban.expires_at) : $t('common.expires_forever'))
-                                        : `${formatDate(ban.expires_at)} (${$t('common.not_banned')})`}
+                                        ? (ban.expires_at ? formatDate(ban.expires_at) : $t('admin.expires_forever'))
+                                        : `${formatDate(ban.expires_at)} (${$t('admin.not_banned')})`}
                                 </td>
                                 <td class="text-muted-foreground p-2">{ban.banned_by_name ?? '—'}</td>
                                 <td class="p-2 text-right">
                                     {#if can.ban && ban.is_active}
                                         <Button size="sm" variant="outline" onclick={() => unban(ban.id)}>
-                                            {$t('common.unban')}
+                                            {$t('admin.unban')}
                                         </Button>
                                     {/if}
                                 </td>

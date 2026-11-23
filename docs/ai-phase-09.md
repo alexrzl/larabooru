@@ -5,11 +5,11 @@
 
 ## ФАЗА 9. Переводы (ru + en)
 
-- [ ] `lang/ru/common.php` (кнопки, статусы, навигация)
-- [ ] `lang/ru/validation.php`, `lang/ru/auth.php`
-- [ ] `lang/ru/posts.php`, `tags.php`, `forum.php`, `pools.php`, `notes.php`, `dmails.php`, `users.php`, `admin.php`
-- [ ] То же для `lang/en/` (перевод по ключам — можно машинный, с пометкой на вычитку)
-- [ ] Grep-скрипт в CI: каждый `$t('...')` из `resources/js/` есть в обоих языках
+- [x] `lang/ru/common.php` (кнопки, статусы, навигация) — сделано 2026-11-23: общие кнопки/статусы/навигация; доменные тексты вынесены в `posts/tags/forum/pools/notes/dmails/users/admin` (118 ключей)
+- [x] `lang/ru/validation.php`, `lang/ru/auth.php` — проверено 2026-11-23: файлы есть, штатные ключи Laravel (`failed`/`password`/`throttle`) сохранены после переопределения
+- [x] `lang/ru/posts.php`, `tags.php`, `forum.php`, `pools.php`, `notes.php`, `dmails.php`, `users.php`, `admin.php` — сделано 2026-11-23: 8 доменных файлов в ru и en, ключи разложены по модулям (JS переведён с `common.*` на `<module>.*`)
+- [x] То же для `lang/en/` (перевод по ключам — можно машинный, с пометкой на вычитку) — сделано 2026-11-23: en повторяет структуру ru (263 ключа, пропусков нет)
+- [x] Grep-скрипт в CI: каждый `$t('...')` из `resources/js/` есть в обоих языках — сделано 2026-11-23: `php artisan app:check-translations` (263 ключа, пропусков нет; код возврата 1 при пропуске)
 
 **Приёмка фазы 9:** скрипт-проверка зелёная, `$t` работает без fallback на ключ.
 

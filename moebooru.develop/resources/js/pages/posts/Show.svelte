@@ -144,7 +144,7 @@
             <TagPill name={post.rating} category="meta" />
             <span class="text-muted-foreground">{$t('common.status')}: {post.status}</span>
             <span class="text-muted-foreground">{$t('common.created_at')}: {post.created_at ?? '—'}</span>
-            <span class="text-muted-foreground">{$t('common.favorites_count')}: {post.favorites_count}</span>
+            <span class="text-muted-foreground">{$t('posts.favorites_count')}: {post.favorites_count}</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -164,7 +164,7 @@
 
             {#if can.favorite}
                 <Button variant="outline" size="sm" onclick={toggleFavorite}>
-                    {favorited ? $t('common.unfavorite') : $t('common.favorite')}
+                    {favorited ? $t('posts.unfavorite') : $t('posts.favorite')}
                 </Button>
             {/if}
 
@@ -173,13 +173,13 @@
                     <DialogTrigger asChild>
                         {#snippet children(triggerProps)}
                             <Button variant="outline" size="sm" {...triggerProps}>
-                                {$t('common.flag')}
+                                {$t('posts.flag')}
                             </Button>
                         {/snippet}
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogTitle>{$t('common.flag')}</DialogTitle>
-                        <DialogDescription>{$t('common.flag_reason')}</DialogDescription>
+                        <DialogTitle>{$t('posts.flag')}</DialogTitle>
+                        <DialogDescription>{$t('posts.flag_reason')}</DialogDescription>
                         <Textarea bind:value={flagForm.reason} rows={3} />
                         <InputError message={flagForm.errors.reason} />
                         <div class="flex justify-end gap-2">
@@ -191,7 +191,7 @@
                                 {/snippet}
                             </DialogClose>
                             <Button loading={flagForm.processing} onclick={sendFlag}>
-                                {$t('common.flag_send')}
+                                {$t('posts.flag_send')}
                             </Button>
                         </div>
                     </DialogContent>
@@ -232,7 +232,7 @@
     <dl class="grid gap-1 text-sm sm:grid-cols-2">
         {#if post.source}
             <div class="flex gap-2">
-                <dt class="text-muted-foreground">{$t('common.source')}:</dt>
+                <dt class="text-muted-foreground">{$t('posts.source')}:</dt>
                 <dd>
                     <a class="underline" href={post.source} rel="noreferrer noopener" target="_blank">
                         {post.source}
@@ -242,7 +242,7 @@
         {/if}
         {#if post.file_size !== null}
             <div class="flex gap-2">
-                <dt class="text-muted-foreground">{$t('common.file_size')}:</dt>
+                <dt class="text-muted-foreground">{$t('posts.file_size')}:</dt>
                 <dd>{post.file_size}</dd>
             </div>
         {/if}
@@ -262,7 +262,7 @@
     {/if}
 
     <section class="grid gap-3">
-        <h2 class="text-base font-semibold">{$t('common.notes')}</h2>
+        <h2 class="text-base font-semibold">{$t('posts.notes')}</h2>
 
         {#if notes.length > 0}
             <ul class="grid gap-1 text-sm">
@@ -291,7 +291,7 @@
 
     {#if tagHistory.length > 0}
         <section class="grid gap-2">
-            <h2 class="text-base font-semibold">{$t('common.tag_history')}</h2>
+            <h2 class="text-base font-semibold">{$t('posts.tag_history')}</h2>
             <ul class="grid gap-1 text-xs">
                 {#each tagHistory as entry, index (index)}
                     <li class="text-muted-foreground">
@@ -305,7 +305,7 @@
 
     {#if relatedPosts.length > 0}
         <section class="grid gap-2">
-            <h2 class="text-base font-semibold">{$t('common.related_posts')}</h2>
+            <h2 class="text-base font-semibold">{$t('posts.related_posts')}</h2>
             <PostGrid posts={relatedPosts} />
         </section>
     {/if}

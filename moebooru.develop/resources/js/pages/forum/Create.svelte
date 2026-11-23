@@ -22,10 +22,10 @@
     }
 </script>
 
-<AppHead title={$t('common.forum_new_topic')} />
+<AppHead title={$t('forum.forum_new_topic')} />
 
 <form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="forum-create">
-    <h1 class="text-lg font-semibold">{$t('common.forum_new_topic')}</h1>
+    <h1 class="text-lg font-semibold">{$t('forum.forum_new_topic')}</h1>
 
     <div class="grid gap-2">
         <label class="text-sm" for="topic-title">{$t('common.title')}</label>
@@ -34,7 +34,7 @@
     </div>
 
     <div class="grid gap-2">
-        <label class="text-sm" for="topic-body">{$t('common.forum_reply')}</label>
+        <label class="text-sm" for="topic-body">{$t('forum.forum_reply')}</label>
         <Textarea id="topic-body" bind:value={form.body} rows={6} disabled={!can.create} />
         <InputError message={form.errors.body} />
     </div>

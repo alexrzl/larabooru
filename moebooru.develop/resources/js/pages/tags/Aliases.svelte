@@ -55,12 +55,12 @@
     }
 </script>
 
-<AppHead title={$t('common.tag_aliases')} />
+<AppHead title={$t('tags.tag_aliases')} />
 
 <div class="flex flex-col gap-4" data-page="tags-aliases">
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
-            {$t('common.tag_aliases')}
+            {$t('tags.tag_aliases')}
             <span class="text-muted-foreground text-sm font-normal">{aliases.meta.total}</span>
         </h1>
         <Button variant="outline" size="sm" asChild>
@@ -82,7 +82,7 @@
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="alias-target">{$t('common.alias_target')}</label>
+                <label class="text-xs" for="alias-target">{$t('tags.alias_target')}</label>
                 <Select bind:value={form.alias_id}>
                     <SelectTrigger id="alias-target" class="w-full">
                         {tagOptions.find((tag) => String(tag.id) === form.alias_id)?.name ?? '—'}
@@ -103,7 +103,7 @@
             </div>
 
             <Button type="submit" loading={form.processing} disabled={form.name === '' || form.alias_id === ''}>
-                {$t('common.alias_create')}
+                {$t('tags.alias_create')}
             </Button>
         </form>
     {/if}
@@ -116,7 +116,7 @@
                 <thead class="bg-muted/50 text-left">
                     <tr>
                         <th class="p-2 font-medium">{$t('common.tags')}</th>
-                        <th class="p-2 font-medium">{$t('common.alias_target')}</th>
+                        <th class="p-2 font-medium">{$t('tags.alias_target')}</th>
                         <th class="p-2 font-medium">{$t('common.reason')}</th>
                         <th class="p-2 font-medium">{$t('common.status')}</th>
                         <th class="p-2 font-medium"></th>
@@ -130,7 +130,7 @@
                             <td class="text-muted-foreground p-2">{alias.reason ?? '—'}</td>
                             <td class="p-2">
                                 {#if alias.is_pending}
-                                    {$t('common.alias_pending')}
+                                    {$t('tags.alias_pending')}
                                 {:else}
                                     {$t('common.success')}
                                 {/if}

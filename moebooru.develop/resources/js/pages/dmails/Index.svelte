@@ -47,14 +47,14 @@
 <div class="flex flex-col gap-4" data-page="dmails-index">
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
-            {$t('common.inbox')}
+            {$t('dmails.inbox')}
             <span class="text-muted-foreground text-sm font-normal">{threads.meta.total}</span>
         </h1>
 
         {#if can.create}
             <Button asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/dmails/create" {...buttonProps}>{$t('common.new_dmail')}</Link>
+                    <Link href="/dmails/create" {...buttonProps}>{$t('dmails.new_dmail')}</Link>
                 {/snippet}
             </Button>
         {/if}

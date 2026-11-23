@@ -45,15 +45,15 @@
 
     <dl class="grid gap-2 text-sm sm:grid-cols-2">
         <div class="rounded-lg border p-3">
-            <dt class="text-muted-foreground text-xs">{$t('common.job_type')}</dt>
+            <dt class="text-muted-foreground text-xs">{$t('admin.job_type')}</dt>
             <dd class="font-mono">{job.type}</dd>
         </div>
         <div class="rounded-lg border p-3">
-            <dt class="text-muted-foreground text-xs">{$t('common.job_status')}</dt>
+            <dt class="text-muted-foreground text-xs">{$t('admin.job_status')}</dt>
             <dd>{job.status}</dd>
         </div>
         <div class="rounded-lg border p-3">
-            <dt class="text-muted-foreground text-xs">{$t('common.job_progress')}</dt>
+            <dt class="text-muted-foreground text-xs">{$t('admin.job_progress')}</dt>
             <dd>{job.progress}%</dd>
         </div>
         <div class="rounded-lg border p-3">
@@ -64,14 +64,14 @@
 
     {#if job.error_message}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.job_error')}</h2>
+            <h2 class="text-sm font-semibold">{$t('admin.job_error')}</h2>
             <pre class="bg-muted overflow-x-auto rounded-md p-3 text-xs whitespace-pre-wrap">{job.error_message}</pre>
         </section>
     {/if}
 
     {#if job.data && Object.keys(job.data).length > 0}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.dimension')}</h2>
+            <h2 class="text-sm font-semibold">{$t('admin.dimension')}</h2>
             <pre class="bg-muted overflow-x-auto rounded-md p-3 text-xs">{JSON.stringify(job.data, null, 2)}</pre>
         </section>
     {/if}

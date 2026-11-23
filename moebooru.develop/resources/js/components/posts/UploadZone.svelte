@@ -71,6 +71,6 @@
         {/if}
         <p class="text-sm text-muted-foreground">{selected?.name}</p>
     {:else}
-        <p class="text-sm text-muted-foreground">{$t('common.upload_drop_hint')}</p>
+        <p class="text-sm text-muted-foreground">{$t('posts.upload_drop_hint')}</p>
     {/if}
 </div>

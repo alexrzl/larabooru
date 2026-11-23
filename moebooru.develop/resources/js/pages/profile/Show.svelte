@@ -45,20 +45,20 @@
         <div class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/profile/edit" {...buttonProps}>{$t('common.profile_edit')}</Link>
+                    <Link href="/profile/edit" {...buttonProps}>{$t('users.profile_edit')}</Link>
                 {/snippet}
             </Button>
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
                     <Link href="/profile/blacklist" {...buttonProps}>
-                        {$t('common.profile_blacklist')}
+                        {$t('users.profile_blacklist')}
                     </Link>
                 {/snippet}
             </Button>
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
                     <Link href="/profile/subscriptions" {...buttonProps}>
-                        {$t('common.profile_subscriptions')}
+                        {$t('users.profile_subscriptions')}
                     </Link>
                 {/snippet}
             </Button>
@@ -72,7 +72,7 @@
 
     {#if user.bio}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.bio')}</h2>
+            <h2 class="text-sm font-semibold">{$t('users.bio')}</h2>
             <p class="max-w-2xl text-sm whitespace-pre-line">{user.bio}</p>
         </section>
     {/if}

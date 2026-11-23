@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * Tags: list, card, aliases and implications.
+ */
+return [
+
+    'tags_remove' => 'Remove tag :name',
+    'tags_suggestions' => 'Tag suggestions',
+    'tags_empty' => 'No tags found',
+    'tag_search_placeholder' => 'Tag name or prefix…',
+    'tag_sort_name' => 'By name',
+    'tag_sort_post_count' => 'By posts',
+    'tag_related' => 'Related tags',
+    'tag_aliases' => 'Aliases',
+    'tag_implications' => 'Implications',
+    'tag_posts' => 'Posts with this tag',
+    'alias_target' => 'Target tag',
+    'alias_create' => 'Suggest an alias',
+    'alias_pending' => 'Pending review',
+    'implication_create' => 'Suggest an implication',
+    'predicate' => 'From tag',
+    'consequent' => 'To tag',
+
+];

@@ -61,7 +61,7 @@
                 id="admin-user-search"
                 name="search"
                 bind:value={search}
-                placeholder={$t('common.search_by_name_handle_email')}
+                placeholder={$t('users.search_by_name_handle_email')}
                 class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
             />
         </div>
@@ -105,9 +105,9 @@
                             <td class="text-muted-foreground p-2">{user.roles.join(', ') || '—'}</td>
                             <td class="p-2">
                                 {#if user.is_banned}
-                                    <span class="text-destructive">{$t('common.banned')}</span>
+                                    <span class="text-destructive">{$t('users.banned')}</span>
                                 {:else}
-                                    {$t('common.not_banned')}
+                                    {$t('admin.not_banned')}
                                 {/if}
                             </td>
                             <td class="p-2 text-right">

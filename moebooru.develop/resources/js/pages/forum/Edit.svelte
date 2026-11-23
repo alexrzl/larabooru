@@ -50,12 +50,12 @@
     {#if can.moderate}
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" bind:checked={form.is_sticky} />
-            {$t('common.forum_sticky')}
+            {$t('forum.forum_sticky')}
         </label>
 
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" bind:checked={form.is_locked} />
-            {$t('common.forum_locked')}
+            {$t('forum.forum_locked')}
         </label>
     {/if}
 

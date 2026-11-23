@@ -37,30 +37,30 @@
     }
 </script>
 
-<AppHead title={$t('common.profile_subscriptions')} />
+<AppHead title={$t('users.profile_subscriptions')} />
 
 <div class="flex flex-col gap-4" data-page="profile-subscriptions">
-    <h1 class="text-lg font-semibold">{$t('common.profile_subscriptions')}</h1>
+    <h1 class="text-lg font-semibold">{$t('users.profile_subscriptions')}</h1>
 
     <form
         class="grid gap-3 rounded-lg border p-3 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end"
         onsubmit={submit}
     >
         <div class="grid gap-1">
-            <label class="text-xs" for="sub-name">{$t('common.subscription_name')}</label>
+            <label class="text-xs" for="sub-name">{$t('users.subscription_name')}</label>
             <Input id="sub-name" bind:value={form.name} placeholder="1girl solo" />
             <InputError message={form.errors.name} />
         </div>
 
         <div class="grid gap-1">
-            <label class="text-xs" for="sub-query">{$t('common.tag_query')}</label>
+            <label class="text-xs" for="sub-query">{$t('users.tag_query')}</label>
             <Input id="sub-query" bind:value={form.tag_query} placeholder="1girl -comic" />
             <InputError message={form.errors.tag_query} />
         </div>
 
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" bind:checked={form.is_visible_on_profile} />
-            {$t('common.visible_on_profile')}
+            {$t('users.visible_on_profile')}
         </label>
 
         <Button
@@ -68,7 +68,7 @@
             loading={form.processing}
             disabled={form.name === '' || form.tag_query === ''}
         >
-            {$t('common.add_subscription')}
+            {$t('users.add_subscription')}
         </Button>
     </form>
 
@@ -79,9 +79,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.subscription_name')}</th>
-                        <th class="p-2 font-medium">{$t('common.tag_query')}</th>
-                        <th class="p-2 font-medium">{$t('common.visible_on_profile')}</th>
+                        <th class="p-2 font-medium">{$t('users.subscription_name')}</th>
+                        <th class="p-2 font-medium">{$t('users.tag_query')}</th>
+                        <th class="p-2 font-medium">{$t('users.visible_on_profile')}</th>
                         <th class="p-2 font-medium"></th>
                     </tr>
                 </thead>

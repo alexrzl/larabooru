@@ -22,10 +22,10 @@
     }
 </script>
 
-<AppHead title={$t('common.pool_new')} />
+<AppHead title={$t('pools.pool_new')} />
 
 <form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="pools-create">
-    <h1 class="text-lg font-semibold">{$t('common.pool_new')}</h1>
+    <h1 class="text-lg font-semibold">{$t('pools.pool_new')}</h1>
 
     <div class="grid gap-2">
         <label class="text-sm" for="pool-name">{$t('common.name')}</label>

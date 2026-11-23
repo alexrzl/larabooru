@@ -36,10 +36,10 @@
     }
 </script>
 
-<AppHead title={$t('common.profile_edit')} />
+<AppHead title={$t('users.profile_edit')} />
 
 <form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="profile-edit">
-    <h1 class="text-lg font-semibold">{$t('common.profile_edit')}</h1>
+    <h1 class="text-lg font-semibold">{$t('users.profile_edit')}</h1>
 
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
@@ -47,13 +47,13 @@
             <Input id="profile-name" value={user.name} disabled />
         </div>
         <div class="grid gap-1">
-            <label class="text-sm" for="profile-email">{$t('common.email')}</label>
+            <label class="text-sm" for="profile-email">{$t('users.email')}</label>
             <Input id="profile-email" value={user.email} disabled />
         </div>
     </div>
 
     <div class="grid gap-2">
-        <span class="text-sm">{$t('common.avatar')}</span>
+        <span class="text-sm">{$t('users.avatar')}</span>
         <div class="flex items-center gap-3">
             <UserAvatar name={user.name} src={profile.avatar} size="lg" />
             <input
@@ -64,7 +64,7 @@
                 class="text-muted-foreground file:bg-secondary file:text-secondary-foreground hover:file:bg-secondary/80 text-sm file:mr-3 file:rounded-md file:border-0 file:px-3 file:py-1.5 file:text-xs file:font-medium"
             />
         </div>
-        <p class="text-muted-foreground text-xs">{$t('common.avatar_hint')}</p>
+        <p class="text-muted-foreground text-xs">{$t('users.avatar_hint')}</p>
         <InputError message={form.errors.avatar} />
     </div>
 
@@ -76,7 +76,7 @@
     </div>
 
     <div class="grid gap-2">
-        <label class="text-sm" for="profile-bio">{$t('common.bio')}</label>
+        <label class="text-sm" for="profile-bio">{$t('users.bio')}</label>
         <Textarea id="profile-bio" bind:value={form.bio} rows={5} disabled={!can.update} />
         <InputError message={form.errors.bio} />
     </div>

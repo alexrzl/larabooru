@@ -72,7 +72,7 @@
         variant={vote === 1 ? 'default' : 'outline'}
         size="sm"
         aria-pressed={vote === 1}
-        aria-label={$t('common.vote_up')}
+        aria-label={$t('posts.vote_up')}
         disabled={disabled || pending}
         onclick={() => submit(1)}
     >
@@ -87,7 +87,7 @@
         variant={vote === -1 ? 'default' : 'outline'}
         size="sm"
         aria-pressed={vote === -1}
-        aria-label={$t('common.vote_down')}
+        aria-label={$t('posts.vote_down')}
         disabled={disabled || pending}
         onclick={() => submit(-1)}
     >
@@ -95,6 +95,6 @@
     </Button>
 
     {#if vote !== 0}
-        <span class="text-muted-foreground text-xs">{$t('common.vote_remove')}</span>
+        <span class="text-muted-foreground text-xs">{$t('posts.vote_remove')}</span>
     {/if}
 </div>

@@ -67,13 +67,13 @@
         </h1>
 
         <div class="flex items-center gap-2">
-            <span class="text-muted-foreground text-xs">{$t('common.job_status')}</span>
+            <span class="text-muted-foreground text-xs">{$t('admin.job_status')}</span>
             <Select value={status} onValueChange={applyStatus}>
                 <SelectTrigger class="w-44">
-                    {status === 'all' ? $t('common.status_all') : status}
+                    {status === 'all' ? $t('admin.status_all') : status}
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="all">{$t('common.status_all')}</SelectItem>
+                    <SelectItem value="all">{$t('admin.status_all')}</SelectItem>
                     {#each statuses as value (value)}
                         <SelectItem {value}>{value}</SelectItem>
                     {/each}
@@ -83,16 +83,16 @@
     </header>
 
     {#if jobs.data.length === 0}
-        <p class="text-muted-foreground text-sm">{$t('common.jobs_empty')}</p>
+        <p class="text-muted-foreground text-sm">{$t('admin.jobs_empty')}</p>
     {:else}
         <div class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.job_type')}</th>
-                        <th class="p-2 font-medium">{$t('common.job_status')}</th>
-                        <th class="p-2 font-medium">{$t('common.job_progress')}</th>
-                        <th class="p-2 font-medium">{$t('common.job_error')}</th>
+                        <th class="p-2 font-medium">{$t('admin.job_type')}</th>
+                        <th class="p-2 font-medium">{$t('admin.job_status')}</th>
+                        <th class="p-2 font-medium">{$t('admin.job_progress')}</th>
+                        <th class="p-2 font-medium">{$t('admin.job_error')}</th>
                         <th class="p-2 font-medium">{$t('common.created_at')}</th>
                     </tr>
                 </thead>

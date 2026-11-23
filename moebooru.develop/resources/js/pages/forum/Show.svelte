@@ -112,9 +112,9 @@
             <h1 class="text-lg font-semibold">{topic.title}</h1>
             <p class="text-muted-foreground text-sm">
                 {topic.creator_name ?? '—'} · {formatDate(topic.created_at)} ·
-                {$t('common.replies')}: {topic.response_count}
-                {#if topic.is_sticky}· {$t('common.forum_sticky')}{/if}
-                {#if topic.is_locked}· {$t('common.forum_locked')}{/if}
+                {$t('forum.replies')}: {topic.response_count}
+                {#if topic.is_sticky}· {$t('forum.forum_sticky')}{/if}
+                {#if topic.is_locked}· {$t('forum.forum_locked')}{/if}
             </p>
         </div>
 
@@ -131,7 +131,7 @@
 
             {#if can.lock}
                 <Button variant="outline" size="sm" onclick={toggleLock}>
-                    {topic.is_locked ? $t('common.forum_reply') : $t('common.lock')}
+                    {topic.is_locked ? $t('forum.forum_reply') : $t('common.lock')}
                 </Button>
             {/if}
 
@@ -146,7 +146,7 @@
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>{$t('common.delete')}</DialogTitle>
-                        <DialogDescription>{$t('common.confirm_delete_topic')}</DialogDescription>
+                        <DialogDescription>{$t('forum.confirm_delete_topic')}</DialogDescription>
                         <DialogFooter class="gap-2">
                             <DialogClose asChild>
                                 {#snippet children(closeProps)}
@@ -190,7 +190,7 @@
                                 </DialogTrigger>
                                 <DialogContent>
                                     <DialogTitle>{$t('common.delete')}</DialogTitle>
-                                    <DialogDescription>{$t('common.confirm_delete_reply')}</DialogDescription>
+                                    <DialogDescription>{$t('forum.confirm_delete_reply')}</DialogDescription>
                                     <DialogFooter class="gap-2">
                                         <DialogClose asChild>
                                             {#snippet children(closeProps)}
@@ -215,15 +215,15 @@
 
     {#if can.reply}
         <form class="grid gap-2 rounded-lg border p-3" onsubmit={submit}>
-            <Textarea bind:value={form.body} rows={3} placeholder={$t('common.forum_reply')} />
+            <Textarea bind:value={form.body} rows={3} placeholder={$t('forum.forum_reply')} />
             <InputError message={form.errors.body} />
             <div>
                 <Button type="submit" loading={form.processing} disabled={form.body === ''}>
-                    {$t('common.forum_reply')}
+                    {$t('forum.forum_reply')}
                 </Button>
             </div>
         </form>
     {:else if topic.is_locked}
-        <p class="text-muted-foreground text-sm">{$t('common.forum_topic_locked')}</p>
+        <p class="text-muted-foreground text-sm">{$t('forum.forum_topic_locked')}</p>
     {/if}
 </div>

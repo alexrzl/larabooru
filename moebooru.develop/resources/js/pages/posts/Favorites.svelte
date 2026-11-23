@@ -38,7 +38,7 @@
 
     <PostGrid
         posts={posts.data}
-        emptyTitle={$t('common.favorites_empty')}
+        emptyTitle={$t('posts.favorites_empty')}
         emptyDescription={$t('common.posts_empty_hint')}
     />
 

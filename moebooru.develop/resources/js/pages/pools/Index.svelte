@@ -44,14 +44,14 @@
         {#if can.create}
             <Button asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/pools/create" {...buttonProps}>{$t('common.pool_new')}</Link>
+                    <Link href="/pools/create" {...buttonProps}>{$t('pools.pool_new')}</Link>
                 {/snippet}
             </Button>
         {/if}
     </header>
 
     {#if pools.data.length === 0}
-        <p class="text-muted-foreground text-sm">{$t('common.pools_empty')}</p>
+        <p class="text-muted-foreground text-sm">{$t('pools.pools_empty')}</p>
     {:else}
         <div class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

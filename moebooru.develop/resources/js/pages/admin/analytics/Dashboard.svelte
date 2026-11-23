@@ -23,13 +23,13 @@
 <div class="flex flex-col gap-5" data-page="admin-analytics-dashboard">
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">{$t('common.analytics')}</h1>
-        <p class="text-muted-foreground text-xs">{$t('common.analytics_stub')}</p>
+        <p class="text-muted-foreground text-xs">{$t('admin.analytics_stub')}</p>
     </header>
 
     <dl class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {#each [
             { label: $t('common.posts'), value: totals.posts },
-            { label: $t('common.users'), value: totals.users },
+            { label: $t('admin.users'), value: totals.users },
             { label: $t('common.comments'), value: totals.comments },
             { label: $t('common.tags'), value: totals.tags },
         ] as item (item.label)}
@@ -41,7 +41,7 @@
     </dl>
 
     <section class="grid gap-2">
-        <h2 class="text-sm font-semibold">{$t('common.analytics_aggregates')}</h2>
+        <h2 class="text-sm font-semibold">{$t('admin.analytics_aggregates')}</h2>
 
         {#if aggregates.length === 0}
             <p class="text-muted-foreground text-sm">{$t('common.empty')}</p>
@@ -51,9 +51,9 @@
                     <thead class="bg-muted/50 text-left">
                         <tr>
                             <th class="p-2 font-medium">{$t('common.created_at')}</th>
-                            <th class="p-2 font-medium">{$t('common.job_type')}</th>
-                            <th class="p-2 font-medium">{$t('common.dimension')}</th>
-                            <th class="p-2 text-right font-medium">{$t('common.value')}</th>
+                            <th class="p-2 font-medium">{$t('admin.job_type')}</th>
+                            <th class="p-2 font-medium">{$t('admin.dimension')}</th>
+                            <th class="p-2 text-right font-medium">{$t('admin.value')}</th>
                         </tr>
                     </thead>
                     <tbody>

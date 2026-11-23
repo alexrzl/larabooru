@@ -52,7 +52,7 @@
         {#if can.ban}
             <Button asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/admin/ip-bans/create" {...buttonProps}>{$t('common.ban_user')}</Link>
+                    <Link href="/admin/ip-bans/create" {...buttonProps}>{$t('admin.ban_user')}</Link>
                 {/snippet}
             </Button>
         {/if}
@@ -65,10 +65,10 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.ip_addr')}</th>
+                        <th class="p-2 font-medium">{$t('admin.ip_addr')}</th>
                         <th class="p-2 font-medium">{$t('common.reason')}</th>
-                        <th class="p-2 font-medium">{$t('common.expires_at')}</th>
-                        <th class="p-2 font-medium">{$t('common.banned_by')}</th>
+                        <th class="p-2 font-medium">{$t('admin.expires_at')}</th>
+                        <th class="p-2 font-medium">{$t('admin.banned_by')}</th>
                         <th class="p-2 font-medium"></th>
                     </tr>
                 </thead>
@@ -81,10 +81,10 @@
                                 {#if ban.is_active}
                                     {ban.expires_at
                                         ? formatDate(ban.expires_at)
-                                        : $t('common.expires_forever')}
+                                        : $t('admin.expires_forever')}
                                 {:else}
                                     <span class="text-muted-foreground">
-                                        {formatDate(ban.expires_at)} · {$t('common.not_banned')}
+                                        {formatDate(ban.expires_at)} · {$t('admin.not_banned')}
                                     </span>
                                 {/if}
                             </td>
@@ -92,7 +92,7 @@
                             <td class="p-2 text-right">
                                 {#if can.ban && ban.is_active}
                                     <Button size="sm" variant="outline" onclick={() => unban(ban.id)}>
-                                        {$t('common.unban')}
+                                        {$t('admin.unban')}
                                     </Button>
                                 {/if}
                             </td>

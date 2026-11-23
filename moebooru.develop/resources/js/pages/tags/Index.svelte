@@ -63,13 +63,13 @@
             <div class="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" asChild>
                     {#snippet children(buttonProps)}
-                        <Link href="/tags/aliases" {...buttonProps}>{$t('common.tag_aliases')}</Link>
+                        <Link href="/tags/aliases" {...buttonProps}>{$t('tags.tag_aliases')}</Link>
                     {/snippet}
                 </Button>
                 <Button variant="outline" size="sm" asChild>
                     {#snippet children(buttonProps)}
                         <Link href="/tags/implications" {...buttonProps}>
-                            {$t('common.tag_implications')}
+                            {$t('tags.tag_implications')}
                         </Link>
                     {/snippet}
                 </Button>
@@ -88,7 +88,7 @@
                 id="tag-search"
                 name="search"
                 bind:value={search}
-                placeholder={$t('common.tag_search_placeholder')}
+                placeholder={$t('tags.tag_search_placeholder')}
                 class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
             />
         </div>
@@ -114,11 +114,11 @@
             <label class="text-xs" for="tag-sort">{$t('common.sort')}</label>
             <Select bind:value={sort}>
                 <SelectTrigger id="tag-sort" class="w-full">
-                    {sort === 'name' ? $t('common.tag_sort_name') : $t('common.tag_sort_post_count')}
+                    {sort === 'name' ? $t('tags.tag_sort_name') : $t('tags.tag_sort_post_count')}
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="name">{$t('common.tag_sort_name')}</SelectItem>
-                    <SelectItem value="post_count">{$t('common.tag_sort_post_count')}</SelectItem>
+                    <SelectItem value="name">{$t('tags.tag_sort_name')}</SelectItem>
+                    <SelectItem value="post_count">{$t('tags.tag_sort_post_count')}</SelectItem>
                 </SelectContent>
             </Select>
             <input type="hidden" name="sort" value={sort} />
@@ -128,7 +128,7 @@
     </Form>
 
     {#if tags.data.length === 0}
-        <p class="text-muted-foreground text-sm">{$t('common.tags_empty')}</p>
+        <p class="text-muted-foreground text-sm">{$t('tags.tags_empty')}</p>
     {:else}
         <div class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">

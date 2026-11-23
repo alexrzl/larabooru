@@ -1,0 +1,25 @@
+<?php
+
+/**
+ * Теги: список, карточка, алиасы и импликации.
+ */
+return [
+
+    'tags_remove' => 'Удалить тег :name',
+    'tags_suggestions' => 'Подсказки тегов',
+    'tags_empty' => 'Тегов не найдено',
+    'tag_search_placeholder' => 'Имя тега или начало…',
+    'tag_sort_name' => 'По имени',
+    'tag_sort_post_count' => 'По постам',
+    'tag_related' => 'Связанные теги',
+    'tag_aliases' => 'Алиасы',
+    'tag_implications' => 'Импликации',
+    'tag_posts' => 'Посты с тегом',
+    'alias_target' => 'Целевой тег',
+    'alias_create' => 'Предложить алиас',
+    'alias_pending' => 'На проверке',
+    'implication_create' => 'Предложить импликацию',
+    'predicate' => 'Из тега',
+    'consequent' => 'В тег',
+
+];

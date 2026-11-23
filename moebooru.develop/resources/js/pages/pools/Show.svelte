@@ -80,13 +80,13 @@
                 <InputError message={form.errors.post_id} />
             </div>
             <Button type="submit" loading={form.processing} disabled={form.post_id === ''}>
-                {$t('common.add_to_pool')}
+                {$t('pools.add_to_pool')}
             </Button>
         </form>
     {/if}
 
     <section class="grid gap-2">
-        <h2 class="text-sm font-semibold">{$t('common.pool_posts')}</h2>
+        <h2 class="text-sm font-semibold">{$t('pools.pool_posts')}</h2>
         <PostGrid
             posts={posts}
             emptyTitle={$t('common.posts_empty')}

@@ -58,7 +58,7 @@
     <form class="flex max-w-2xl flex-col gap-4" onsubmit={submit}>
         <div class="grid gap-2 sm:grid-cols-2">
             <div class="grid gap-1">
-                <label class="text-sm" for="settings-per-page">{$t('common.per_page')}</label>
+                <label class="text-sm" for="settings-per-page">{$t('admin.per_page')}</label>
                 <Input
                     id="settings-per-page"
                     type="number"
@@ -72,7 +72,7 @@
 
             <div class="grid gap-1">
                 <label class="text-sm" for="settings-image-size">
-                    {$t('common.default_image_size')}
+                    {$t('admin.default_image_size')}
                 </label>
                 <Select bind:value={form.default_image_size} disabled={!can.update}>
                     <SelectTrigger id="settings-image-size" class="w-full">
@@ -91,21 +91,21 @@
         <div class="grid gap-2">
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" bind:checked={form.show_samples} disabled={!can.update} />
-                {$t('common.show_samples')}
+                {$t('admin.show_samples')}
             </label>
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" bind:checked={form.hide_ads} disabled={!can.update} />
-                {$t('common.hide_ads')}
+                {$t('admin.hide_ads')}
             </label>
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" bind:checked={form.receive_dmails} disabled={!can.update} />
-                {$t('common.receive_dmails')}
+                {$t('admin.receive_dmails')}
             </label>
         </div>
 
         <div class="grid gap-2">
             <label class="text-sm" for="settings-comment-filter">
-                {$t('common.comment_filter')}
+                {$t('admin.comment_filter')}
             </label>
             <Textarea
                 id="settings-comment-filter"
@@ -124,13 +124,13 @@
     </form>
 
     <section class="grid gap-1 text-sm">
-        <h2 class="font-semibold">{$t('common.platform')}</h2>
+        <h2 class="font-semibold">{$t('admin.platform')}</h2>
         <dl class="text-muted-foreground grid gap-1 sm:grid-cols-2">
-            <div>{$t('common.app_name')}: <span class="text-foreground">{platform.app_name}</span></div>
-            <div>{$t('common.queue_driver')}: <span class="text-foreground">{platform.queue}</span></div>
-            <div>{$t('common.broadcast_driver')}: <span class="text-foreground">{platform.broadcast}</span></div>
-            <div>{$t('common.image_limit')}: <span class="text-foreground">{platform.image_limit}</span></div>
-            <div>{$t('common.video_limit')}: <span class="text-foreground">{platform.video_limit}</span></div>
+            <div>{$t('admin.app_name')}: <span class="text-foreground">{platform.app_name}</span></div>
+            <div>{$t('admin.queue_driver')}: <span class="text-foreground">{platform.queue}</span></div>
+            <div>{$t('admin.broadcast_driver')}: <span class="text-foreground">{platform.broadcast}</span></div>
+            <div>{$t('admin.image_limit')}: <span class="text-foreground">{platform.image_limit}</span></div>
+            <div>{$t('admin.video_limit')}: <span class="text-foreground">{platform.video_limit}</span></div>
         </dl>
     </section>
 </div>

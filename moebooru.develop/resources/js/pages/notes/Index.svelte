@@ -54,8 +54,8 @@
                 <thead class="bg-muted/50 text-left">
                     <tr>
                         <th class="p-2 font-medium">{$t('common.posts')}</th>
-                        <th class="p-2 font-medium">{$t('common.note_type')}</th>
-                        <th class="p-2 font-medium">{$t('common.note_body')}</th>
+                        <th class="p-2 font-medium">{$t('notes.note_type')}</th>
+                        <th class="p-2 font-medium">{$t('notes.note_body')}</th>
                         <th class="p-2 font-medium">{$t('common.status')}</th>
                         <th class="p-2 font-medium"></th>
                     </tr>

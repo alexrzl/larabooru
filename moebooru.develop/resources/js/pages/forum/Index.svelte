@@ -48,7 +48,7 @@
         {#if can.create}
             <Button asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/forum/create" {...buttonProps}>{$t('common.forum_new_topic')}</Link>
+                    <Link href="/forum/create" {...buttonProps}>{$t('forum.forum_new_topic')}</Link>
                 {/snippet}
             </Button>
         {/if}
@@ -63,7 +63,7 @@
                     <tr>
                         <th class="p-2 font-medium">{$t('common.title')}</th>
                         <th class="p-2 font-medium">{$t('common.author')}</th>
-                        <th class="p-2 text-right font-medium">{$t('common.replies')}</th>
+                        <th class="p-2 text-right font-medium">{$t('forum.replies')}</th>
                         <th class="p-2 font-medium">{$t('common.created_at')}</th>
                     </tr>
                 </thead>
@@ -76,12 +76,12 @@
                                 </Link>
                                 {#if topic.is_sticky}
                                     <span class="text-muted-foreground text-xs">
-                                        · {$t('common.forum_sticky')}
+                                        · {$t('forum.forum_sticky')}
                                     </span>
                                 {/if}
                                 {#if topic.is_locked}
                                     <span class="text-muted-foreground text-xs">
-                                        · {$t('common.forum_locked')}
+                                        · {$t('forum.forum_locked')}
                                     </span>
                                 {/if}
                             </td>

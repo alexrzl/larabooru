@@ -1,6 +1,6 @@
 <script module lang="ts">
     export const layout = {
-        breadcrumbs: [{ title: 'common.upload_title', href: '/posts/create' }],
+        breadcrumbs: [{ title: 'posts.upload_title', href: '/posts/create' }],
     };
 </script>
 
@@ -35,7 +35,7 @@
     if (currentUserId !== undefined) {
         useEcho('private', channels.userJobs(currentUserId), 'JobProgressUpdated', (payload) => {
             toast.message(
-                $t('common.job_progress_toast', {
+                $t('posts.job_progress_toast', {
                     type: payload.type,
                     progress: payload.progress,
                 }),
@@ -63,9 +63,9 @@
     }
 </script>
 
-<AppHead title={$t('common.upload_title')} />
+<AppHead title={$t('posts.upload_title')} />
 
-<h1 class="sr-only">{$t('common.upload_title')}</h1>
+<h1 class="sr-only">{$t('posts.upload_title')}</h1>
 
 <form class="mx-auto flex max-w-2xl flex-col gap-6" onsubmit={submit}>
     <UploadZone
@@ -76,7 +76,7 @@
     />
 
     <p class="text-sm text-muted-foreground">
-        {$t('common.upload_limits', {
+        {$t('posts.upload_limits', {
             image: limits.image,
             video: limits.video,
         })}
@@ -85,19 +85,19 @@
     <div class="grid gap-2">
         <Label for="tags">{$t('common.tags')}</Label>
         <!-- Автодополнение через `/api/v1/tags/autocomplete` (AI-Фаза 6.3; хвост 4.4). -->
-        <TagInput id="tags" bind:value={form.tags} placeholder={$t('common.tags_placeholder')} />
+        <TagInput id="tags" bind:value={form.tags} placeholder={$t('posts.tags_placeholder')} />
         <InputError message={form.errors.tags} />
     </div>
 
     <div class="grid gap-2">
-        <Label for="source">{$t('common.source')}</Label>
+        <Label for="source">{$t('posts.source')}</Label>
         <Input id="source" bind:value={form.source} type="url" placeholder="https://" />
         <InputError message={form.errors.source} />
     </div>
 
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-2">
-            <Label for="rating">{$t('common.rating')}</Label>
+            <Label for="rating">{$t('posts.rating')}</Label>
             <Select bind:value={form.rating}>
                 <SelectTrigger id="rating" class="w-full">{form.rating}</SelectTrigger>
                 <SelectContent>
@@ -136,7 +136,7 @@
 
     <div class="flex items-center gap-4">
         <Button type="submit" disabled={form.processing || form.file === null}>
-            {$t('common.upload_submit')}
+            {$t('posts.upload_submit')}
         </Button>
     </div>
 </form>

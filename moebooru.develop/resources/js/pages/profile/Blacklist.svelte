@@ -24,10 +24,10 @@
     }
 </script>
 
-<AppHead title={$t('common.profile_blacklist')} />
+<AppHead title={$t('users.profile_blacklist')} />
 
 <form class="mx-auto flex max-w-2xl flex-col gap-4" onsubmit={submit} data-page="profile-blacklist">
-    <h1 class="text-lg font-semibold">{$t('common.profile_blacklist')}</h1>
+    <h1 class="text-lg font-semibold">{$t('users.profile_blacklist')}</h1>
 
     {#if tags.length > 0}
         <div class="flex flex-wrap gap-1" data-slot="blacklist-tags">
@@ -46,7 +46,7 @@
             placeholder="scat guro"
             disabled={!can.update}
         />
-        <p class="text-muted-foreground text-xs">{$t('common.blacklist_hint')}</p>
+        <p class="text-muted-foreground text-xs">{$t('users.blacklist_hint')}</p>
         <InputError message={form.errors.tags} />
     </div>
 

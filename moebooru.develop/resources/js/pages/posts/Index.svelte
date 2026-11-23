@@ -54,7 +54,7 @@
         {#if can.create_post}
             <Button asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/posts/create" {...buttonProps}>{$t('common.upload_title')}</Link>
+                    <Link href="/posts/create" {...buttonProps}>{$t('posts.upload_title')}</Link>
                 {/snippet}
             </Button>
         {/if}
@@ -72,12 +72,12 @@
                 id="filter-tags"
                 name="tags"
                 bind:value={tags}
-                placeholder={$t('common.tags_placeholder')}
+                placeholder={$t('posts.tags_placeholder')}
             />
         </div>
 
         <div class="grid gap-1">
-            <label class="text-xs" for="filter-rating">{$t('common.rating')}</label>
+            <label class="text-xs" for="filter-rating">{$t('posts.rating')}</label>
             <Select bind:value={rating}>
                 <SelectTrigger id="filter-rating" class="w-full">
                     {rating === 'any' ? $t('common.any') : rating}
@@ -98,15 +98,15 @@
             <Select bind:value={sort}>
                 <SelectTrigger id="filter-sort" class="w-full">
                     {sort === 'newest'
-                        ? $t('common.sort_newest')
+                        ? $t('posts.sort_newest')
                         : sort === 'score'
-                          ? $t('common.sort_score')
-                          : $t('common.sort_favorites')}
+                          ? $t('posts.sort_score')
+                          : $t('posts.sort_favorites')}
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="newest">{$t('common.sort_newest')}</SelectItem>
-                    <SelectItem value="score">{$t('common.sort_score')}</SelectItem>
-                    <SelectItem value="favorites">{$t('common.sort_favorites')}</SelectItem>
+                    <SelectItem value="newest">{$t('posts.sort_newest')}</SelectItem>
+                    <SelectItem value="score">{$t('posts.sort_score')}</SelectItem>
+                    <SelectItem value="favorites">{$t('posts.sort_favorites')}</SelectItem>
                 </SelectContent>
             </Select>
             <input type="hidden" name="sort" value={sort} />
@@ -117,7 +117,7 @@
 
     {#if relatedTags.length > 0}
         <div class="flex flex-wrap items-center gap-1" data-slot="related-tags">
-            <span class="text-muted-foreground text-xs">{$t('common.related_tags')}:</span>
+            <span class="text-muted-foreground text-xs">{$t('posts.related_tags')}:</span>
             {#each relatedTags as tag (tag.id)}
                 <TagPill
                     name={tag.name}

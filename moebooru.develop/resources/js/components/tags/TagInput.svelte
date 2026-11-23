@@ -217,7 +217,7 @@
         <ul
             id={suggestionListId}
             role="listbox"
-            aria-label={$t('common.tags_suggestions')}
+            aria-label={$t('tags.tags_suggestions')}
             class="bg-popover z-50 max-h-64 overflow-y-auto rounded-md border shadow-md"
         >
             {#each suggestions as suggestion, index (suggestion.id)}

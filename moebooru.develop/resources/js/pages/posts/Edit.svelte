@@ -61,19 +61,19 @@
 
     <div class="grid gap-2">
         <label class="text-sm" for="edit-tags">{$t('common.tags')}</label>
-        <TagInput id="edit-tags" bind:value={form.tags} placeholder={$t('common.tags_placeholder')} />
+        <TagInput id="edit-tags" bind:value={form.tags} placeholder={$t('posts.tags_placeholder')} />
         <InputError message={form.errors.tags} />
     </div>
 
     <div class="grid gap-2">
-        <label class="text-sm" for="edit-source">{$t('common.source')}</label>
+        <label class="text-sm" for="edit-source">{$t('posts.source')}</label>
         <Input id="edit-source" bind:value={form.source} type="url" placeholder="https://" />
         <InputError message={form.errors.source} />
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2">
         <div class="grid gap-2">
-            <label class="text-sm" for="edit-rating">{$t('common.rating')}</label>
+            <label class="text-sm" for="edit-rating">{$t('posts.rating')}</label>
             <Select bind:value={form.rating} disabled={!can.edit}>
                 <SelectTrigger id="edit-rating" class="w-full">{form.rating}</SelectTrigger>
                 <SelectContent>

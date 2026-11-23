@@ -1,0 +1,37 @@
+<?php
+
+/**
+ * Posts section texts (TZ_AI.md phase 9): upload, post card, voting, reports, post tags.
+ *
+ * Keys look like `posts.upload_title`; shared buttons and statuses stay in `common`.
+ */
+return [
+
+    'upload_drop_hint' => 'Drop a file here or click to choose',
+    'upload_limits' => 'Images: up to :image · video: up to :video',
+    'upload_submit' => 'Upload',
+    'source' => 'Source',
+    'rating' => 'Rating',
+    'tags_placeholder' => 'Add a tag…',
+    'favorites_empty' => 'No favorites yet',
+    'upload_title' => 'Upload a post',
+    'sort_newest' => 'Newest',
+    'sort_score' => 'By score',
+    'sort_favorites' => 'By favorites',
+    'related_tags' => 'Related tags',
+    'related_posts' => 'Related posts',
+    'vote_up' => 'Upvote',
+    'vote_down' => 'Downvote',
+    'vote_remove' => 'Withdraw vote',
+    'favorite' => 'Add to favorites',
+    'unfavorite' => 'Remove from favorites',
+    'flag' => 'Report',
+    'flag_reason' => 'Reason',
+    'flag_send' => 'Send report',
+    'notes' => 'Notes',
+    'tag_history' => 'Tag history',
+    'file_size' => 'Size',
+    'favorites_count' => 'Favorites',
+    'job_progress_toast' => 'Processing (:type): :progress%',
+
+];

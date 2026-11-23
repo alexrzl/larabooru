@@ -23,10 +23,10 @@
     }
 </script>
 
-<AppHead title={$t('common.new_dmail')} />
+<AppHead title={$t('dmails.new_dmail')} />
 
 <form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="dmails-create">
-    <h1 class="text-lg font-semibold">{$t('common.new_dmail')}</h1>
+    <h1 class="text-lg font-semibold">{$t('dmails.new_dmail')}</h1>
 
     <div class="grid gap-2">
         <label class="text-sm" for="dmail-to">{$t('common.recipient')}</label>

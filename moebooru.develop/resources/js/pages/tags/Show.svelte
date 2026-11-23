@@ -64,7 +64,7 @@
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
                     <Link href={`/posts?tags=${tag.name}`} {...buttonProps}>
-                        {$t('common.tag_posts')}
+                        {$t('tags.tag_posts')}
                     </Link>
                 {/snippet}
             </Button>
@@ -83,7 +83,7 @@
 
     {#if relatedTags.length > 0}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.tag_related')}</h2>
+            <h2 class="text-sm font-semibold">{$t('tags.tag_related')}</h2>
             <div class="flex flex-wrap gap-1">
                 {#each relatedTags as related (related.id)}
                     <TagPill
@@ -99,14 +99,14 @@
 
     {#if aliases.length > 0}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.tag_aliases')}</h2>
+            <h2 class="text-sm font-semibold">{$t('tags.tag_aliases')}</h2>
             <ul class="grid gap-1 text-sm">
                 {#each aliases as alias (alias.id)}
                     <li class="text-muted-foreground">
                         <span class="text-foreground">{alias.name}</span> →
                         {alias.alias_name ?? '—'}
                         {#if alias.is_pending}
-                            <span class="text-xs">({$t('common.alias_pending')})</span>
+                            <span class="text-xs">({$t('tags.alias_pending')})</span>
                         {/if}
                     </li>
                 {/each}
@@ -116,7 +116,7 @@
 
     {#if implications.length > 0}
         <section class="grid gap-1">
-            <h2 class="text-sm font-semibold">{$t('common.tag_implications')}</h2>
+            <h2 class="text-sm font-semibold">{$t('tags.tag_implications')}</h2>
             <ul class="grid gap-1 text-sm">
                 {#each implications as implication (implication.id)}
                     <li class="text-muted-foreground">
@@ -132,7 +132,7 @@
     {/if}
 
     <section class="grid gap-2">
-        <h2 class="text-sm font-semibold">{$t('common.tag_posts')}</h2>
+        <h2 class="text-sm font-semibold">{$t('tags.tag_posts')}</h2>
         <PostGrid
             posts={posts}
             emptyTitle={$t('common.posts_empty')}

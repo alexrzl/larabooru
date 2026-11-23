@@ -116,11 +116,11 @@
                 ></div>
             {/if}
         </div>
-        <p class="text-muted-foreground text-xs">{$t('common.note_draw_hint')}</p>
+        <p class="text-muted-foreground text-xs">{$t('notes.note_draw_hint')}</p>
     {/if}
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
-            <label class="text-xs" for="note-type">{$t('common.note_type')}</label>
+            <label class="text-xs" for="note-type">{$t('notes.note_type')}</label>
             <Select bind:value={form.type} disabled={disabled}>
                 <SelectTrigger id="note-type" class="w-full">{form.type}</SelectTrigger>
                 <SelectContent>
@@ -192,12 +192,12 @@
         </div>
     {/if}
 
-    <Textarea bind:value={form.body} rows={2} placeholder={$t('common.note_body')} disabled={disabled} />
+    <Textarea bind:value={form.body} rows={2} placeholder={$t('notes.note_body')} disabled={disabled} />
     <InputError message={form.errors.geometry ?? form.errors.body} />
 
     <div>
         <Button type="submit" size="sm" loading={form.processing} disabled={disabled}>
-            {$t('common.note_add')}
+            {$t('notes.note_add')}
         </Button>
     </div>
 </form>
