@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\SanitizesHtml;
 use Database\Factories\CommentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, SanitizesHtml;
 
     public const UPDATED_AT = null;
 
@@ -49,5 +50,15 @@ class Comment extends Model
     public function fragments(): HasMany
     {
         return $this->hasMany(CommentFragment::class);
+    }
+
+    /**
+     * Поля, которые санитизируются при записи (TZ_DEVELOPER.md 9.1).
+     *
+     * @return list<string>
+     */
+    protected function htmlAttributes(): array
+    {
+        return ['body'];
     }
 }

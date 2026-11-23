@@ -6,10 +6,10 @@
 ### ФАЗА 9. Безопасность
 
 #### 9.1. Санитизация
-- [ ] `spatie/laravel-html-sanitizer` или HTML Purifier
-- [ ] Санитизация `comments.body`, `forum_posts.body`, `notes.body`, `dmails.body`, `pools.description`
-- [ ] Whitelist: `p, br, strong, em, a, code, blockquote, ul, ol, li`
-- [ ] Svelte: не использовать `{@html}` без явной санитизации
+- [x] `spatie/laravel-html-sanitizer` или HTML Purifier — сделано 2026-11-23: свой `App\Support\Html\HtmlSanitizer` (DOMDocument + whitelist) вместо пакета — установка требует сети. Проверено тестами XSS
+- [x] Санитизация `comments.body`, `forum_posts.body`, `notes.body`, `dmails.body`, `pools.description` — сделано 2026-11-23: трейт `App\Models\Concerns\SanitizesHtml` на моделях `Comment`, `ForumPost`, `Note`, `Dmail`, `Pool` (все пути записи: веб, API, сидеры)
+- [x] Whitelist: `p, br, strong, em, a, code, blockquote, ul, ol, li` — сделано 2026-11-23: `p, br, strong, em, a, code, blockquote, ul, ol, li`; у ссылок только http/https/относительные + `rel=nofollow noopener`
+- [x] Svelte: не использовать `{@html}` без явной санитизации — проверено 2026-11-23: `{@html}` только в `PaginationLinks.svelte` для меток пагинатора Laravel (уже экранированы движком); пользовательский контент рендерится как текст
 
 #### 9.2. Rate limiting
 - [ ] `login` — 5/мин по IP + email

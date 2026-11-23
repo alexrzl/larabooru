@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\SanitizesHtml;
 use Database\Factories\DmailFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,7 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Dmail extends Model
 {
     /** @use HasFactory<DmailFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, SanitizesHtml;
 
     public const UPDATED_AT = null;
 
@@ -48,5 +49,15 @@ class Dmail extends Model
     public function recipient(): BelongsTo
     {
         return $this->belongsTo(User::class, 'to_id');
+    }
+
+    /**
+     * Поля, которые санитизируются при записи (TZ_DEVELOPER.md 9.1).
+     *
+     * @return list<string>
+     */
+    protected function htmlAttributes(): array
+    {
+        return ['body'];
     }
 }

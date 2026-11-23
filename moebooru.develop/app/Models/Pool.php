@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\SanitizesHtml;
 use App\Observers\PoolObserver;
 use Database\Factories\PoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class Pool extends Model
 {
     /** @use HasFactory<PoolFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, SanitizesHtml;
 
     /**
      * @return array<string, string>
@@ -59,5 +60,15 @@ class Pool extends Model
             ->using(PoolPost::class)
             ->withPivot('sequence')
             ->orderBy('pool_post.sequence');
+    }
+
+    /**
+     * Поля, которые санитизируются при записи (TZ_DEVELOPER.md 9.1).
+     *
+     * @return list<string>
+     */
+    protected function htmlAttributes(): array
+    {
+        return ['description'];
     }
 }

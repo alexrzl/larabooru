@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\SanitizesHtml;
 use Database\Factories\ForumPostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ForumPost extends Model
 {
     /** @use HasFactory<ForumPostFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, SanitizesHtml;
 
     public const UPDATED_AT = null;
 
@@ -54,5 +55,15 @@ class ForumPost extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    /**
+     * Поля, которые санитизируются при записи (TZ_DEVELOPER.md 9.1).
+     *
+     * @return list<string>
+     */
+    protected function htmlAttributes(): array
+    {
+        return ['body'];
     }
 }

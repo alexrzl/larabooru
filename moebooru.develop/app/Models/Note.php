@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasPublicUlid;
+use App\Models\Concerns\SanitizesHtml;
 use Database\Factories\NoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Note extends Model
 {
     /** @use HasFactory<NoteFactory> */
-    use HasFactory, HasPublicUlid;
+    use HasFactory, HasPublicUlid, SanitizesHtml;
 
     public const TYPE_RECTANGLE = 'rectangle';
 
@@ -58,5 +59,15 @@ class Note extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(NoteVersion::class);
+    }
+
+    /**
+     * Поля, которые санитизируются при записи (TZ_DEVELOPER.md 9.1).
+     *
+     * @return list<string>
+     */
+    protected function htmlAttributes(): array
+    {
+        return ['body'];
     }
 }
