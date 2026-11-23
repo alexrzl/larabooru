@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\DmailController;
 use App\Http\Controllers\Api\V1\ForumController;
 use App\Http\Controllers\Api\V1\ForumReplyController;
 use App\Http\Controllers\Api\V1\NoteController;
+use App\Http\Controllers\Api\V1\OpenApiController;
 use App\Http\Controllers\Api\V1\PoolController;
 use App\Http\Controllers\Api\V1\PoolPostController as ApiPoolPostController;
 use App\Http\Controllers\Api\V1\PostController;
@@ -84,8 +85,12 @@ Route::prefix('v1')->group(function (): void {
 // Модерация тегов: только стафф (ability:admin), батч C Фазы 7.
 Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
+        Route::post('tag-aliases', [TagModerationController::class, 'storeAlias'])->middleware('throttle:api-authenticated')->name('api.tag-aliases.store');
+        Route::patch('tag-aliases/{alias}', [TagModerationController::class, 'updateAlias'])->middleware('throttle:api-authenticated')->name('api.tag-aliases.update');
         Route::post('tag-aliases/{alias}/approve', [TagModerationController::class, 'approveAlias'])->name('api.tag-aliases.approve');
         Route::delete('tag-aliases/{alias}', [TagModerationController::class, 'destroyAlias'])->name('api.tag-aliases.destroy');
+        Route::post('tag-implications', [TagModerationController::class, 'storeImplication'])->middleware('throttle:api-authenticated')->name('api.tag-implications.store');
+        Route::patch('tag-implications/{implication}', [TagModerationController::class, 'updateImplication'])->middleware('throttle:api-authenticated')->name('api.tag-implications.update');
         Route::post('tag-implications/{implication}/approve', [TagModerationController::class, 'approveImplication'])->name('api.tag-implications.approve');
         Route::delete('tag-implications/{implication}', [TagModerationController::class, 'destroyImplication'])->name('api.tag-implications.destroy');
     });
@@ -138,6 +143,7 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('throttle:api')->group(function (): void {
         Route::get('artists', [ArtistController::class, 'index'])->name('api.artists.index');
         Route::get('artists/{artist:ulid}', [ArtistController::class, 'show'])->name('api.artists.show');
+        Route::get('artists/{artist:ulid}/urls', [ArtistController::class, 'urls'])->name('api.artists.urls');
     });
 });
 
@@ -165,6 +171,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('admin/jobs', [AdminTaskController::class, 'jobs'])->name('api.admin.jobs');
         Route::get('admin/analytics', [AdminTaskController::class, 'analytics'])->name('api.admin.analytics');
         Route::get('admin/flags', [AdminFlagController::class, 'index'])->name('api.admin.flags');
+        Route::post('artists/{artist:ulid}/urls', [ArtistController::class, 'storeUrl'])->name('api.artists.urls.store');
         Route::patch('admin/flags/{flag}/resolve', [AdminFlagController::class, 'resolve'])->name('api.admin.flags.resolve');
     });
 });
@@ -182,4 +189,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('pools/{pool:ulid}/posts', [ApiPoolPostController::class, 'store'])->name('api.pools.posts.store');
         Route::delete('pools/{pool:ulid}/posts/{post:ulid}', [ApiPoolPostController::class, 'destroy'])->name('api.pools.posts.destroy');
     });
+});
+
+// Спецификация API (генерируется из маршрутов; /docs — в routes/web.php).
+Route::prefix('v1')->group(function (): void {
+    Route::get('openapi.json', [OpenApiController::class, 'spec'])->middleware('throttle:api')->name('api.openapi');
 });

@@ -131,6 +131,8 @@ return [
     'not_spam' => 'Not spam',
     'moderate' => 'Moderate',
     'active' => 'Active',
+    'duplicate_url' => 'This link is already added.',
+
     'more' => 'More',
 
     'author' => 'Author',

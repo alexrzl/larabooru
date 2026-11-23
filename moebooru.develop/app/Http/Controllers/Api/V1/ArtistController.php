@@ -7,8 +7,11 @@ use App\Http\Resources\JsonApi\ArtistResource;
 use App\Http\Resources\JsonApi\ArtistUrlResource;
 use App\Models\Artist;
 use App\Models\ArtistUrl;
+use App\Services\Artists\UrlNormalizerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Artists API v1 (TZ_DEVELOPER.md 7.2, AI-Фаза 7, батч C).
@@ -44,6 +47,36 @@ final class ArtistController extends Controller
                 'total' => $artists->total(),
             ],
         ]);
+    }
+
+    public function urls(Artist $artist): JsonResponse
+    {
+        $urls = $artist->urls()->orderBy('id')->get();
+
+        return response()->json([
+            'data' => $urls->map(fn (ArtistUrl $url): array => (new ArtistUrlResource($url))->resolve())->all(),
+        ]);
+    }
+
+    /**
+     * Добавление ссылки: политика `update` художника, `normalized_url`
+     * заполняет `ArtistUrlObserver` (дубли по нормализованному адресу — 422).
+     */
+    public function storeUrl(Request $request, Artist $artist): JsonResponse
+    {
+        Gate::authorize('update', $artist);
+
+        $data = $request->validate(['url' => ['required', 'url', 'max:2048']]);
+
+        $normalized = app(UrlNormalizerService::class)->normalize((string) $data['url']);
+
+        if ($artist->urls()->where('normalized_url', $normalized)->exists()) {
+            throw ValidationException::withMessages(['url' => __('common.duplicate_url')]);
+        }
+
+        $url = $artist->urls()->create(['url' => (string) $data['url'], 'normalized_url' => $normalized]);
+
+        return response()->json(['data' => (new ArtistUrlResource($url))->resolve()], 201);
     }
 
     public function show(Artist $artist): JsonResponse

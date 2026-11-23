@@ -5,6 +5,7 @@ use App\Http\Controllers\AdminFlaggedController;
 use App\Http\Controllers\AdminJobController;
 use App\Http\Controllers\AdminSettingsController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\Api\V1\OpenApiController;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\BanController;
 use App\Http\Controllers\CommentController;
@@ -247,6 +248,11 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('settings', [AdminSettingsController::class, 'index'])->name('settings.index');
     Route::patch('settings', [AdminSettingsController::class, 'update'])->name('settings.update');
 });
+
+// Документация API: в prod — только админ (Scribe заменён генератором из маршрутов).
+Route::get('docs', [OpenApiController::class, 'docs'])
+    ->middleware(app()->isProduction() ? ['auth', 'role:admin'] : [])
+    ->name('docs');
 
 require __DIR__.'/settings.php';
 
