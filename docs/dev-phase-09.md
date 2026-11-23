@@ -20,10 +20,10 @@
 - [x] `comment` — 20/час user — сделано 2026-11-23: лимитер `comment` на создание комментария (веб и API)
 
 #### 9.3. CSRF, CSP, заголовки
-- [ ] CSRF — встроенный
-- [ ] Middleware `SecurityHeaders`: CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy
-- [ ] CSP: `default-src 'self'`, `img-src 'self' data:`, `media-src 'self'`, `script-src 'self'`, `connect-src 'self' wss://...`
-- [ ] HSTS в prod
+- [x] CSRF — встроенный — проверено 2026-11-23: защита Laravel активна на web-маршрутах (`VerifyCsrfToken` в группе `web`), Inertia передаёт токен автоматически
+- [x] Middleware `SecurityHeaders`: CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy — сделано 2026-11-23: `app/Http/Middleware/SecurityHeaders.php` + `config/security.php`
+- [x] CSP: `default-src 'self'`, `img-src 'self' data:`, `media-src 'self'`, `script-src 'self'`, `connect-src 'self' wss://…` — сделано: базовые директивы + в local добавлены Vite (5173) и Reverb WS (8080), `style-src 'unsafe-inline'` (инлайн-стили компонентов), `object-src 'none'`, `frame-ancestors 'self'`
+- [x] HSTS в prod — сделано 2026-11-23: только `app()->isProduction()` **и** HTTPS, `max-age` + `includeSubDomains` из конфига; тест проверяет, что вне prod заголовка нет
 
 #### 9.4. SSRF-защита (batch upload по URL, если будет)
 - [ ] Только `http`/`https`

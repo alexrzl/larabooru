@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureApiAbility;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleAuthRoutes;
 use App\Http\Middleware\TrackPageView;
@@ -50,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleAppearance::class,
             SetLocale::class,
             EnsureUserIsNotBanned::class,
+            SecurityHeaders::class,
             ThrottleAuthRoutes::class,
             HandleInertiaRequests::class,
             TrackPageView::class,
