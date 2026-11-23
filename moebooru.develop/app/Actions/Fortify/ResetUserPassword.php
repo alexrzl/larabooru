@@ -25,5 +25,8 @@ class ResetUserPassword implements ResetsUserPasswords
         $user->forceFill([
             'password' => $input['password'],
         ])->save();
+
+        // Сброс пароля отзывает API-токены (С6 пост-ревью).
+        $user->tokens()->delete();
     }
 }

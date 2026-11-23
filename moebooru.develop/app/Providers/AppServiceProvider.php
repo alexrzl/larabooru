@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
@@ -124,6 +125,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(1200)
                 ->by($user !== null ? 'user:'.$user->getKey() : 'ip:'.$request->ip());
         });
+
+        // Вход в API (С4 пост-ревью): порог как у веб-входа (5/мин на email+IP),
+        // иначе перебор пароля не расходовал бы счётчик аккаунта.
+        RateLimiter::for('api-login', static fn (Request $request): Limit => Limit::perMinute(5)
+            ->by(Str::transliterate(Str::lower((string) $request->input('email')).'|'.$request->ip())));
     }
 
     /**

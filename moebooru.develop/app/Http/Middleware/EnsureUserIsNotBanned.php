@@ -2,10 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Ban;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Активный бан — запись в `bans` с `expires_at = null` (бессрочный) или в будущем.
  * Гость проходит дальше: его ограничивают auth-маршруты.
- * Заблокированный пользователь разлогинивается и получает сообщение на странице входа.
+ * Заблокированный пользователь разлогинивается и получает сообщение на странице входа;
+ * в API (в т.ч. с токеном Sanctum) — 403 JSON, потому что сессии там нет.
  */
 class EnsureUserIsNotBanned
 {
@@ -25,15 +26,14 @@ class EnsureUserIsNotBanned
             return $next($request);
         }
 
-        $isBanned = DB::table('bans')
-            ->where('user_id', $user->getKey())
-            ->where(function ($query) {
-                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
-            })
-            ->exists();
-
-        if (! $isBanned) {
+        if (! Ban::activeForUser((int) $user->getKey())) {
             return $next($request);
+        }
+
+        // Д4 пост-ревью: middleware подключён и к группе `api` — без этой ветки
+        // забаненный получал бы редирект на web-логин вместо отказа.
+        if ($request->is('api/*') || $request->expectsJson()) {
+            return response()->json(['message' => __('common.account_banned')], 403);
         }
 
         Auth::guard('web')->logout();

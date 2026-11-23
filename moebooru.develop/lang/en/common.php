@@ -32,6 +32,7 @@ return [
     'error' => 'Error',
     'success' => 'Done',
     'account_banned' => 'Your account has been banned.',
+    'email_not_verified' => 'Verify your e-mail address to sign in.',
     'tags' => 'Tags',
     'visibility' => 'Visibility',
     'upload_queued' => 'File accepted: the post is being processed.',

@@ -46,4 +46,20 @@ class Ban extends Model
     {
         return $this->belongsTo(User::class, 'banned_by');
     }
+
+    /**
+     * Есть ли у пользователя активный бан (бессрочный или ещё не истёкший).
+     *
+     * Единая точка правила для middleware `not-banned` (web+api) и входа в API
+     * (Д4 пост-ревью 2026-11-23: забаненный выпускал себе токен логином).
+     */
+    public static function activeForUser(int $userId): bool
+    {
+        return self::query()
+            ->where('user_id', $userId)
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+    }
 }

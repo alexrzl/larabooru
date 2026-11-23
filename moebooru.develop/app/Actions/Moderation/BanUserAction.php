@@ -65,6 +65,10 @@ final class BanUserAction
             // таблица `sessions` не используется — запрос ничего не удалит.
             DB::table('sessions')->where('user_id', $target->getKey())->delete();
 
+            // Отзыв API-токенов (Д4 пост-ревью): иначе забаненный продолжал работать
+            // по уже выданному токену Sanctum.
+            $target->tokens()->delete();
+
             return $ban;
         });
 
