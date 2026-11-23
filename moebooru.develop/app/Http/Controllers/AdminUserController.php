@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Resources\JsonApi\AdminUserResource;
 use App\Http\Resources\JsonApi\BanResource;
+use App\Models\ModerationAction;
 use App\Models\User;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Database\Eloquent\Builder;
@@ -75,7 +76,18 @@ final class AdminUserController extends Controller
             'role' => ['required', Rule::in(['user', 'moderator', 'admin'])],
         ]);
 
+        $previous = $user->getRoleNames()->all();
         $user->syncRoles([$data['role']]);
+
+        // Аудит админских действий (ТЗ 9.5).
+        ModerationAction::query()->create([
+            'actor_id' => $request->user()?->getKey(),
+            'action' => 'role_update',
+            'subject_type' => 'users',
+            'subject_id' => $user->getKey(),
+            'reason' => null,
+            'metadata' => ['role' => (string) $data['role'], 'previous' => $previous],
+        ]);
 
         return back()->with('success', __('common.saved'));
     }

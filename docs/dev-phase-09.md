@@ -26,16 +26,16 @@
 - [x] HSTS в prod — сделано 2026-11-23: только `app()->isProduction()` **и** HTTPS, `max-age` + `includeSubDomains` из конфига; тест проверяет, что вне prod заголовка нет
 
 #### 9.4. SSRF-защита (batch upload по URL, если будет)
-- [ ] Только `http`/`https`
-- [ ] Блокировка приватных IP (10.x, 172.16-31.x, 192.168.x, 127.x, ::1)
-- [ ] Ограничение размера, таймауты
-- [ ] Проверка Content-Type
+- [x] Только `http`/`https` — сделано 2026-11-23: `App\Support\Http\UrlGuard` (схемы из `security.ssrf.allowed_schemes`), тесты на `ftp://`
+- [x] Блокировка приватных IP (10.x, 172.16-31.x, 192.168.x, 127.x, ::1) — сделано: проверяются **все** адреса хоста (A/AAAA) через `FILTER_FLAG_NO_PRIV_RANGE|NO_RES_RANGE`, включая `169.254.169.254`; тесты на каждый диапазон
+- [x] Ограничение размера, таймауты — сделано: `security.ssrf.max_bytes` (10 МиБ) и `timeout` (10 с) в конфиге + геттеры `UrlGuard`; тест на переопределение
+- [x] Проверка Content-Type — сделано: whitelist `image/*`, `video/*`, `application/octet-stream` (`isAllowedContentType`), тесты на `text/html` и параметры в заголовке
 
 #### 9.5. Прочее
-- [ ] Cookies: `HttpOnly`, `Secure`, `SameSite=Lax`
-- [ ] Пароли — Argon2id
-- [ ] Аудит админских действий в `moderation_actions`
-- [ ] Проверка файлов через Imagick/ffprobe (реальная природа)
+- [x] Cookies: `HttpOnly`, `Secure`, `SameSite=Lax` — проверено 2026-11-23: `http_only=true`, `same_site=lax`, `secure` по умолчанию включается в prod (`env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production')`)
+- [x] Пароли — Argon2id — сделано 2026-11-23: `config/hashing.php` с драйвером `argon2id` (память/потоки/время из env, `HASH_DRIVER=bcrypt` как фолбэк), тест проверяет префикс `$argon2id$`
+- [x] Аудит админских действий в `moderation_actions` — сделано 2026-11-23: добавлены `role_update` (смена роли), `tag_alias_approve`, `tag_implication_approve` (в Actions, покрывает веб и API); ранее — баны/разбаны, жалобы, автофлаг
+- [x] Проверка файлов через Imagick/ffprobe (реальная природа) — проверено 2026-11-23: `ImageFileRule` (расширение + magic bytes + **реальное декодирование Imagick**), `VideoFileRule` (расширение + MIME) и `VideoService::process()` (ffprobe в задаче); тест: текст под именем `.png` → 422
 
 **Приёмка фазы 9:** OWASP Top 10 покрыт, тесты на XSS/CSRF зелёные, rate limits работают.
 

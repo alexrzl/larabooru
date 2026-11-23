@@ -3,6 +3,7 @@
 namespace App\Actions\Tags;
 
 use App\Jobs\ApplyTagAliasJob;
+use App\Models\ModerationAction;
 use App\Models\TagAlias;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -25,6 +26,15 @@ final class ApproveTagAliasAction
         }
 
         $alias->update(['is_pending' => false]);
+
+        ModerationAction::query()->create([
+            'actor_id' => $user->getKey(),
+            'action' => 'tag_alias_approve',
+            'subject_type' => 'tag_aliases',
+            'subject_id' => $alias->getKey(),
+            'reason' => $alias->reason,
+            'metadata' => ['name' => (string) $alias->name, 'alias_id' => (int) $alias->alias_id],
+        ]);
 
         ApplyTagAliasJob::dispatch((int) $alias->getKey());
     }

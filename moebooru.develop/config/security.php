@@ -49,4 +49,19 @@ return [
         'max_age' => (int) env('SECURITY_HSTS_MAX_AGE', 31536000),
         'include_subdomains' => (bool) env('SECURITY_HSTS_SUBDOMAINS', true),
     ],
+
+    /*
+     * SSRF-защита для «загрузки по URL» (`App\Support\Http\UrlGuard`).
+     * Пока такой фичи нет — сервис и правила готовы заранее.
+     */
+    'ssrf' => [
+        'allowed_schemes' => ['http', 'https'],
+        'max_bytes' => (int) env('SECURITY_SSRF_MAX_BYTES', 10_485_760),
+        'timeout' => (int) env('SECURITY_SSRF_TIMEOUT', 10),
+        'allowed_content_types' => [
+            'image/*',
+            'video/*',
+            'application/octet-stream',
+        ],
+    ],
 ];

@@ -133,6 +133,8 @@ return [
     'active' => 'Active',
     'duplicate_url' => 'This link is already added.',
 
+    'url_not_allowed' => 'This URL cannot be used.',
+
     'more' => 'More',
 
     'author' => 'Author',
