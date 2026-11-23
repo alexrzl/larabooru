@@ -7,6 +7,7 @@ use App\Actions\Posts\CreatePostAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StorePostRequest;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
@@ -109,17 +110,15 @@ final class PostController extends Controller
         return response()->json(['message' => __('common.flag_sent')], 201);
     }
 
-    public function store(Request $request, CreatePostAction $action): JsonResponse
+    public function store(StorePostRequest $request, CreatePostAction $action): JsonResponse
     {
         Gate::authorize('create', Post::class);
 
-        $data = $request->validate([
-            'file' => ['required', 'file'],
-            'tags' => ['nullable', 'string', 'max:1000'],
-            'source' => ['nullable', 'url', 'max:255'],
-            'rating' => ['nullable', 'in:safe,questionable,explicit'],
-            'visibility' => ['nullable', 'in:public,unlisted,private'],
-        ]);
+        // Д5 пост-ревью: API использует те же правила, что и веб-загрузка
+        // (`max:`, `mimes:`, `ImageFileRule`/`VideoFileRule`) — раньше здесь было
+        // только `required,file`, и через API на публично раздаваемый диск
+        // попадал файл любого типа и размера.
+        $data = $request->validated();
 
         $file = $request->file('file');
 

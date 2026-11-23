@@ -45,6 +45,20 @@ return [
 
     ],
 
+    // Расширение по определённому MIME (С23 пост-ревью): имя файла от клиента —
+    // не источник истины. Используется `App\Support\Media\MediaType`.
+    'mime_extensions' => [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/gif' => 'gif',
+        'image/webp' => 'webp',
+        'image/avif' => 'avif',
+        'image/heic' => 'heic',
+        'image/heif' => 'heic',
+        'video/mp4' => 'mp4',
+        'video/webm' => 'webm',
+    ],
+
     // Временные файлы загрузки (`tmp/`): если job упал или был прерван, файл
     // остаётся на диске. Через `/media/{path}` он больше не отдаётся (нужен
     // владелец — Д1), но место занимает; чистит `media:prune-temporary`.

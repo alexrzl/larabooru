@@ -6,6 +6,7 @@ use App\Jobs\ProcessUploadedPostJob;
 use App\Jobs\ProcessUploadedVideoJob;
 use App\Models\Post;
 use App\Models\User;
+use App\Support\Media\MediaType;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,9 @@ final class CreatePostAction
      */
     public function execute(User $user, array $data, UploadedFile $file, array $tags = []): Post
     {
-        $extension = strtolower($file->getClientOriginalExtension());
+        // Расширение — по содержимому файла, а не по имени от клиента (С23):
+        // от него зависят и обработчик, и `posts.file_ext`, и имя временного файла.
+        $extension = MediaType::extensionFor($file);
         $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
         $md5 = (string) md5_file((string) $file->getRealPath());
 

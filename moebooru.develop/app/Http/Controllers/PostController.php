@@ -24,6 +24,7 @@ use App\Models\Tag;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Media\MediaType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -156,7 +157,7 @@ final class PostController extends Controller
             throw ValidationException::withMessages(['file' => __('validation.required', ['attribute' => 'file'])]);
         }
 
-        $extension = strtolower($file->getClientOriginalExtension());
+        $extension = MediaType::extensionFor($file);
         $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
 
         $md5 = (string) md5_file((string) $file->getRealPath());
