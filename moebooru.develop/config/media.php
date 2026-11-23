@@ -45,6 +45,14 @@ return [
 
     ],
 
+    // Временные файлы загрузки (`tmp/`): если job упал или был прерван, файл
+    // остаётся на диске. Через `/media/{path}` он больше не отдаётся (нужен
+    // владелец — Д1), но место занимает; чистит `media:prune-temporary`.
+    'temporary' => [
+        'directory' => 'tmp',
+        'ttl_hours' => (int) env('MEDIA_TMP_TTL_HOURS', 24),
+    ],
+
     'allowed' => [
 
         'image_extensions' => array_values(array_filter(array_map(

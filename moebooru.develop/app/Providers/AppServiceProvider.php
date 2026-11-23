@@ -114,6 +114,16 @@ class AppServiceProvider extends ServiceProvider
         // Комментарии (ТЗ 9.2): 20/час пользователю.
         RateLimiter::for('comment', static fn (Request $request): Limit => Limit::perHour(20)
             ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Медиа (Н2 пост-ревью): листинги тянут десятки файлов на страницу, поэтому
+        // лимит щедрый — он против флуда, а не против просмотра. Ключ — пользователь
+        // или IP; за nginx IP пока общий для всех гостей (С1, Волна 3).
+        RateLimiter::for('media', static function (Request $request): Limit {
+            $user = $request->user();
+
+            return Limit::perMinute(1200)
+                ->by($user !== null ? 'user:'.$user->getKey() : 'ip:'.$request->ip());
+        });
     }
 
     /**

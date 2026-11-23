@@ -39,6 +39,7 @@ Route::inertia('/', 'Dashboard')->name('home');
 // public/unlisted — доступны всем, private — только автору и стаффу.
 Route::get('media/{path}', MediaController::class)
     ->where('path', '.*')
+    ->middleware('throttle:media')
     ->name('media.show');
 
 // Публичные страницы постов (ADR-0013: гость только читает; видимость поста

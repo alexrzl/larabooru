@@ -20,6 +20,12 @@ class PostPolicy
      */
     public function view(?User $user, Post $post): bool
     {
+        // Мягко удалённый пост (`SoftDeletes`) скрыт от всех, кроме стаффа: иначе
+        // файл такого поста продолжает отдаваться по прямой ссылке (Д1, вектор 1).
+        if ($post->trashed() && ! $this->isStaff($user)) {
+            return false;
+        }
+
         if ($post->status === Post::STATUS_DELETED && ! $this->isStaff($user)) {
             return false;
         }

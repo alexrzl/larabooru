@@ -27,3 +27,9 @@ Schedule::job(new PruneAnalyticsEventsJob)
     ->dailyAt((string) config('analytics.prune_at', '04:30'))
     ->name('prune-analytics-events')
     ->withoutOverlapping();
+
+// Медиа (Д1 пост-ревью): брошенные `tmp/*` после падений job обработки.
+Schedule::command('media:prune-temporary')
+    ->hourly()
+    ->withoutOverlapping()
+    ->name('prune-temporary-media');
