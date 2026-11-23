@@ -42,7 +42,22 @@ test('plain text is not HTML-escaped', function () {
     $sanitizer = app(HtmlSanitizer::class);
 
     expect($sanitizer->clean('Рыба & мясо < 3'))->toBe('Рыба & мясо < 3')
+        ->and($sanitizer->clean('1 < 2 и 3 > 2'))->toBe('1 < 2 и 3 > 2')
+        ->and($sanitizer->clean('a<b'))->toBe('a<b')
         ->and($sanitizer->clean(null))->toBeNull();
+});
+
+test('slash-separated markup cannot bypass the whitelist', function () {
+    $sanitizer = app(HtmlSanitizer::class);
+
+    // Д2 пост-ревью: `<svg/onload=…>` браузер парсит как обычный тег, а прежний
+    // ранний выход по regex требовал пробел после имени тега и пропускал payload.
+    expect($sanitizer->clean('<svg/onload=alert(1)>'))->not->toContain('onload')
+        ->and($sanitizer->clean('<svg/onload=alert(1)>'))->not->toContain('alert')
+        ->and($sanitizer->clean('<img/src=x onerror=alert(1)>'))->not->toContain('onerror')
+        ->and($sanitizer->clean('<img/src=x onerror=alert(1)>'))->not->toContain('<img')
+        ->and($sanitizer->clean('<a/href=javascript:alert(1)>x</a>'))->not->toContain('javascript:')
+        ->and($sanitizer->clean('<b/onclick="x()">t</b>'))->toBe('t');
 });
 
 test('the sanitizer is applied on save for the five content fields', function () {
