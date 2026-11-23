@@ -51,6 +51,20 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 **Дальше по плану:** Волна 2 (Д9 + Н24 + С40 + Д6: `force="true"` в `phpunit.xml`, `.env.example`, README/`make`),
 затем Волна 3 (Д7/Д8/С1: prod-compose + entrypoint, hardening dev-стека, `trustProxies` + XFF в nginx).
 
+### Чек-лист Волны 1 (пост-ревью) — отмечено сделанное
+
+- [x] **1.1** Медиа-эндпоинт: владелец файла (пост/аватар), канонический путь, 404 вместо 500, `Content-Disposition`, приватный кэш, `throttle:media`, `media:prune-temporary` — коммит `bd2571c`
+- [x] **1.2** Политики видимости: `pending`/`flagged`/удалённые — стаффу; `vote`/`favorite`/`flag`; `NotePolicy` — `a514e26`
+- [x] **1.3** Роль `user` при регистрации — `fb847ff`
+- [x] **1.4** Санитайзер: обход через slash-формы закрыт — `16aa9ee`
+- [x] **1.5** API-логин (бан/e-mail/2FA), TTL и отзыв токенов, лимитер `api-login` — `f3c0592`
+- [x] **1.6** Видимость в API v1: под-ресурсы, пулы, состав пула, `public_read`, опциональная аутентификация — `318c9d8`
+- [x] **1.7** Валидация загрузки в API + расширение по MIME — `5f74549`
+- [x] **Приёмка Волны 1:** полный прогон **604 passed** (3051 assertions), PHPStan level 7 — 0, `pint --test` — чисто, переводы 274 ключа
+- [ ] **Волна 2** — Д9 (тестовое окружение), С40, Д6, С36, С35, Н23, Н24
+- [ ] **Волна 3** — Д8 (prod-контур), Д7 (порты и пароли dev-стека), С1/С3 (прокси и хосты), С24/С39/Н17 (пиннинг и CI)
+- [ ] **Волны 4–6** — средние (38) и несрочные (20) замечания по плану
+
 **Открытый вопрос владельцу:** `pending`/`flagged` посты сейчас видит **только стафф** — автор тоже теряет доступ
 (буквальное прочтение С9; ср. `PostPolicy::update`, где автор правит свой пост). Переключается одной строкой в `PostPolicy::view()`.
 
@@ -233,7 +247,8 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–10 закрыты** (6 — 2026-11-22; 7–10 — 2026-11-23). В Фазе 0 открыт только **выбор хостинга prod**. Остались **Фаза 11 «E2E/нагрузка» (0 из 5)** и **Фаза 12 «Деплой» (0 из 8 — ждёт хостинг)** |
 | AI-фаза           | **Все AI-фазы 1–11 закрыты** (последняя — AI-11 «Финальная сборка», 2026-11-23). AI-очередь пуста |
-| Статус            | **Стенд в WSL**: Docker-стек (app, nginx :8000, postgres, redis, reverb, horizon, vite, mailpit :8025) и **контейнерная** PostgreSQL; 6 тестовых героев (`raziel@example.com` … `catherine@example.com`, пароль `password`), админ `test@example.com`; локальный PostgreSQL 18.6 — отдельная БД, приложением не используется; закрыты API v1 (17/17), аналитика, безопасность (22/22), оптимизация (12/12); проверки 2026-11-23 — 558 passed / PHPStan 0 / pint 538 / svelte-check 0-0 / build OK |
+| Статус            | **Стенд в WSL**: Docker-стек (app, nginx :8000, postgres, redis, reverb, horizon, vite, mailpit :8025) и **контейнерная** PostgreSQL; 6 тестовых героев (`raziel@example.com` … `catherine@example.com`, пароль `password`), админ `test@example.com`; локальный PostgreSQL 18.6 — отдельная БД, приложением не используется; закрыты API v1 (17/17), аналитика, безопасность (22/22), оптимизация (12/12); проверки 2026-11-23 (ночь) — **604 passed** (3051 assertions: +46 тестов пост-ревью) / PHPStan 0 / pint чисто |
+| Пост-ревью        | **Волна 1 из 6 закрыта** (7 батчей; важные Д1–Д9, С4, С6, С9, С10, Н2, Н4, С19, С23 — закрыты, С1 и С40 частично), коммиты `bd2571c`…`5f74549` + `564b845` (docs). Разбор и план — `../CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md`; дальше Волна 2 (Д9/С40/Д6) и Волна 3 (Д7/Д8/С1) |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
 ## Сделано
@@ -305,14 +320,20 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## В работе (не закончено!)
 
-**Состояние на конец дня 2026-11-23:** недописанных файлов нет, дерево чистое, `main` = `origin/main` (`b1d7f21`). Незакрытые блоки:
+**Состояние на конец дня 2026-11-23 (с учётом ночной Волны 1 пост-ревью):** недописанных файлов нет.
+Ветка `main` **впереди `origin/main` на 8 коммитов** (не запушены: `bd2571c`, `a514e26`, `fb847ff`, `16aa9ee`, `f3c0592`, `318c9d8`, `5f74549`, `564b845`).
+В рабочем дереве — только `docs/PROGRESS.md` (эта правка; закоммитить). Незакрытые блоки:
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
 | **Dev-Фаза 0** | Один пункт — **выбор хостинга prod** (ADR-0015). Блокирует Фазу 12 | человек |
 | **Dev-Фаза 11 «E2E/нагрузка»** (`docs/dev-phase-11.md`, 0 из 5) | Playwright E2E, нагрузка k6/Artillery, OWASP ZAP, покрытие ≥80%, `tsc --noEmit` в проверках. Требует установки браузеров и инструментов (сеть) | AI (по готовности инструментов) |
 | **Dev-Фаза 12 «Деплой»** (`docs/dev-phase-12.md`, 0 из 8) | prod-образ и `docker-compose.prod.yml`, nginx, Supervisor (Horizon+Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL; включить job деплоя в CI | человек (хостинг) → AI |
-| **Хвосты вне фаз** | `npm audit` (12 high); права медиа в Docker (0600/0700 от root → 404); флаки `SEED_WITH_MEDIA`; 404 vs 403 для `private`-постов (ADR-0020 vs `PostPolicy::view()`); редирект после загрузки (сейчас `home`) | человек / разработчик |
+| **Пост-ревью, Волна 2** (Д9, С40, Д6, С36, С35, Н23, Н24) | **Д9:** `force="true"` для `APP_ENV`/`DB_*` в `phpunit.xml`, снять хардкод `APP_ENV`/`DB_DATABASE` у `app`/`horizon`/`reverb` в `docker-compose.yml`, `-e`-переопределения в `Makefile`, предупреждение в `README.md`, мёртвый `createdb` в `.github/workflows/tests.yml`. **С40:** строка `.env.example:143` (фатальная для phpdotenv), `APP_DEBUG`/`LOG_LEVEL`/`FORTIFY_EMAIL_VERIFICATION`/`sslmode`. **Д6:** `SESSION_SECURE_COOKIE` + `filter_var(...)` в `config/session.php`. **С35/С36/Н23:** README (нет `cp .env.example .env`), `MAIL_MAILER: log` в compose перебивает `.env`. **Файлы:** `phpunit.xml`, `docker-compose.yml`, `Makefile`, `README.md`, `.env.example`, `config/session.php`, `.github/workflows/tests.yml` | AI |
+| **Пост-ревью, Волна 3** (Д7, Д8, С1, С3, С24, С39, Н17 + nginx/PHP) | **Д8:** `docker-compose.prod.yml` (нет), `docker/php/entrypoint.sh` (нет: ожидание БД → `migrate --force` → `storage:link` → `optimize` → `php-fpm`), `CMD`/`ENTRYPOINT` в prod-стадии `Dockerfile`, `healthcheck` у `app`/`nginx`/`horizon`/`reverb`, `package:discover` явно, заявленная стадия `assets`; prod-образ не воспроизводим из чистого клона (`public/build` в `.gitignore`). **Д7:** порты на loopback, `requirepass` для Redis, пароли через `${…:?}`, без `MP_SMTP_AUTH_ACCEPT_ANY`, не публиковать 8080, `REVERB_*` на окружение. **С1/С3:** `$middleware->trustProxies()` + `fastcgi_param HTTP_X_FORWARDED_FOR/-PROTO` в `docker/nginx/default.conf`, `trustHosts()` + `URL::forceRootUrl()`. **С24/С39/Н17:** digest/SHA-пиннинг, SBOM/scan/smoke в CI, `package-ecosystem: docker` в Dependabot. **Файлы:** `Dockerfile`, `docker-compose.yml`, `docker/php/entrypoint.sh` (новый), `docker/nginx/default.conf`, `docker/php/conf.d/{app,opcache}.ini` + `cli.ini` (новый), `.dockerignore`, `bootstrap/app.php`, `.github/workflows/tests.yml`, `.github/dependabot.yml`, `docs/deploy.md` (новый) | AI |
+| **Пост-ревью, волны 4–6** (средние 38 и несрочные 20) | **Доступ/лимиты:** С2 (`ip_bans` не применяются — нужен middleware), С5, С7 (`/health` отдаёт текст исключений), С11 (веб-поиск + `statement_timeout`), С12–С15. **Медиа:** С16 (лимиты Imagick + `policy.xml`), С17, С18 (лимиты видео, `retry_after`), С21, С22, Н8 (`RegeneratePreviewsJob`), Н9 (`strip`). **Инфраструктура:** С25–С28, С31, С32, С37, С38, Н18–Н22, Н25. **Фронт/док:** Н1, Н3, Н6, Н7, Н10–Н16, Н23. Полный список с приоритетами — в §2 плана | AI |
+| **Хвосты вне фаз** | `npm audit` (12 high); права медиа в Docker (0600/0700 от root → 404); флаки `SEED_WITH_MEDIA`; редирект после загрузки (сейчас `home`) | человек / разработчик |
+| **Снято Волной 1** | ~~404/403 для `private`-постов~~ — для `/media` теперь **404** (не раскрываем существование), на страницах остаётся 403 через `#[Authorize]` (осознанное отклонение от ADR-0020, записано в `docs/ai-phase-07.md`) | — |
 
 **AI-Фаза 5 «API Resources и FormRequests» (`docs/ai-phase-05.md`) — ✅ закрыта 2026-11-16 (батчи A и B).** Коммиты: `6ffbbcc` (батч A), `e64579f` (батч B).
 
@@ -424,11 +445,14 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## Следующие шаги
 
-1. **Решение по хостингу prod** (Dev-Фаза 0 → ADR-0015) — без него Фаза 12 не начинается. Варианты: VPS + Docker Compose (рекомендуется: prod-стадия образа и `docker-compose.yml` уже есть), PaaS с managed PostgreSQL/Redis, Kubernetes (только если кластер уже есть).
-2. **Dev-Фаза 12 «Production deployment»** — после решения: `docker-compose.prod.yml`, nginx, Supervisor (Horizon + Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL, включение job деплоя в `.github/workflows/tests.yml` (сейчас закомментирован с пометкой ADR-0015).
-3. **Dev-Фаза 11 «E2E и нагрузка»** — начать можно без сети: конфиг Playwright и сценарии, k6-скрипты для ключевых ручек, `tsc --noEmit` в проверки, замер покрытия (порог ≥80%).
-4. **Хвосты:** `npm audit` (12 high), права медиа в Docker (`permissions` в `config/filesystems.php` или запуск Horizon от `www-data`), флаки `SEED_WITH_MEDIA`, 404/403 для `private`-постов, редирект после загрузки.
-5. **AI-очередь пуста** — новых AI-фаз нет; дальше только зоны разработчика (Dev-11, Dev-12) и решения человека.
+1. **Пост-ревью, Волна 2** (≈1 вечер, зона AI) — **Д9:** `force="true"` для `APP_ENV`/`DB_CONNECTION`/`DB_DATABASE`/`DB_HOST`/`DB_USERNAME`/`DB_PASSWORD` в `phpunit.xml`, снять хардкод `APP_ENV`/`DB_DATABASE` у сервисов `app`/`horizon`/`reverb` в `docker-compose.yml`, `-e`-переопределения в `Makefile`, предупреждение в README, мёртвый `createdb` в CI. **С40:** строка `.env.example:143` фатальна для phpdotenv (свежая установка и CI падают), плюс `APP_DEBUG`/`LOG_LEVEL`/`sslmode`. **Д6:** `SESSION_SECURE_COOKIE` + `filter_var(...)` в `config/session.php`. **С35/С36/Н23/Н24.** До этого батча тесты в Docker запускать только с явными `-e`-переопределениями (команда — в разделе «Пост-ревью: Волна 1»).
+2. **Пост-ревью, Волна 3** (≈2–3 вечера, зона AI) — **Д8:** `docker-compose.prod.yml` + `docker/php/entrypoint.sh` (ожидание БД → `migrate --force` → `storage:link` → `optimize` → `php-fpm`), `CMD`/`ENTRYPOINT` в prod-стадии, healthcheck, явный `package:discover`, стадия `assets`; **Д7:** loopback-порты, `requirepass`, пароли из env, без публикации Mailpit/Reverb; **С1/С3:** `trustProxies` + `fastcgi_param HTTP_X_FORWARDED_FOR/-PROTO`, `trustHosts` + `forceRootUrl`; **С24/С39/Н17:** пиннинг образов и actions, SBOM/scan/smoke, Dependabot для docker. Порядок «2 → 3» обязателен: без Волны 2 прогон тестов в Docker недостоверен.
+3. **Решение по хостингу prod** (Dev-Фаза 0 → ADR-0015) — без него Фаза 12 не начинается. Варианты: VPS + Docker Compose (рекомендуется: prod-стадия образа и `docker-compose.yml` уже есть), PaaS с managed PostgreSQL/Redis, Kubernetes (только если кластер уже есть).
+4. **Dev-Фаза 12 «Production deployment»** — выполняется вместе с Волной 3: nginx, Supervisor (Horizon + Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL, включение job деплоя в `.github/workflows/tests.yml` (сейчас закомментирован с пометкой ADR-0015).
+5. **Пост-ревью, волны 4–6** — средние (38) и несрочные (20) замечания по плану: доступ/лимиты (С2, С5, С7, С11–С15), медиа-ресурсы (С16–С18, С21, С22, Н8, Н9), инфраструктура (С25–С28, С31, С32, С37, С38, Н18–Н22, Н25), фронт и документация (Н1, Н3, Н6, Н7, Н10–Н16, Н23).
+6. **Dev-Фаза 11 «E2E и нагрузка»** — начать можно без сети: конфиг Playwright и сценарии, k6-скрипты для ключевых ручек, `tsc --noEmit` в проверки, замер покрытия (порог ≥80%).
+7. **Хвосты:** `npm audit` (12 high), права медиа в Docker (`permissions` в `config/filesystems.php` или запуск Horizon от `www-data`), флаки `SEED_WITH_MEDIA`, редирект после загрузки (сейчас `home`).
+8. **AI-очередь пуста** — новых AI-фаз нет; дальше зоны разработчика (Dev-11, Dev-12) и решения человека.
 
 ## Принятые решения (не менять без ADR)
 
@@ -462,10 +486,12 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 3. ~~**Русский полнотекст:** словарь `russian` в `update_post_search_vector()`~~ — **решено 2026-11-15 на Фазе 4:** `simple` для тегов и латиницы (`tags_string`, `source`, `tags.name`), `russian` для русских текстов (комментарии, форум, пулы, заметки) — см. `docs/dev-phase-04.md` 4.1.
 4. **Версия PostgreSQL:** локально 18.6, в `docker-compose.yml` — `postgres:16` (по ТЗ). Оставляем так или выравниваем?
 5. **`npm audit`: 12 high severity** после установки `laravel-echo`/`pusher-js` (2026-11-17) — разбираться сейчас (и как) или отложить?
-6. **404 или 403 для `private`-постов** (батч A): ADR-0020 требует 404 для посторонних, `PostPolicy::view()` даёт 403. Нужен `Response::denyAsNotFound()` в политике — правка политики = зона разработчика. Оставляем 403 или правим?
+6. **404 или 403 для `private`-постов** (батч A): ADR-0020 требует 404 для посторонних, `PostPolicy::view()` даёт 403. **Частично решено Волной 1:** `/media/{path}` теперь отдаёт 404 (не раскрывает существование), на страницах остаётся 403 через `#[Authorize]`. Править политики на `Response::denyAsNotFound()` (зона разработчика) или оставляем как есть?
 7. **Редирект после загрузки поста** (батч A): сейчас `home` (так фиксируют 6 медиа-тестов Фазы 3), хотя страница поста уже есть. Меняем на `posts.show` (правка 6 тестов) или оставляем?
 8. **Права медиа в Docker** (2026-11-19): диск `media` пишет файлы `0600`/каталоги `0700` от root, php-fpm работает от `www-data` → 404 на картинки. Обход — `chown -R www-data:www-data storage/app/media`. Постоянное решение — `permissions => ['file' => 0644, 'dir' => 0755]` в `config/filesystems.php` или Horizon от `www-data`; это медиа-конфиг, зона разработчика.
 9. **Сидер с медиа бывает нестабилен:** `SEED_TEST_DATA=true SEED_WITH_MEDIA=true php artisan migrate:fresh --seed` упал в `seedPosts` (factory), повторный запуск без `--seed` прошёл. Причину не искал (dev-сидер, повторный запуск решает).
+10. **Видимость `pending`/`flagged` для автора** (Волна 1, батч 1.2): сейчас такой пост видит **только стафф** — автор получает 403 на странице поста, хотя `update`/`edit` ему доступны (это буквальное прочтение С9 ревью). Оставляем «только стафф» или пускаем автора (одна строка в `PostPolicy::view()`)?
+11. **`pending`/`flagged` в API** (`Api/V1/PostController::show`): эндпоинт требует `status=active && visibility=public` даже для автора — жёстче ADR-0020. Выравнивать с веб-политикой или оставляем «API видит только публичное»?
 
 ## Как продолжить
 
@@ -484,6 +510,13 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## Заметки по окружению (Windows, локальная машина)
 
+- **Тесты в Docker до исправления Д9 (Волна 2) запускать только с `-e`-переопределениями** (2026-11-23): `docker-compose.yml` задаёт контейнеру `app` `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`, `BROADCAST_CONNECTION=reverb`, `MAIL_MAILER=log`, а `phpunit.xml` без `force="true"` их не перебивает. Симптомы: 13 «падений» в `ProcessUploadedJobTest` и др. (задачи уходят в Redis и не выполняются синхронно) и **очистка dev-базы** через `RefreshDatabase`. Рабочая команда:
+  ```bash
+  docker compose exec -T -e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test \
+    -e QUEUE_CONNECTION=sync -e CACHE_STORE=array -e SESSION_DRIVER=array \
+    -e BROADCAST_CONNECTION=null -e MAIL_MAILER=array app php artisan test
+  ```
+  При запуске в фоне из PowerShell пишите весь вывод в файл (`*> log.txt`): пайп через `Select-String` съедает список падений.
 - **Vite в WSL не видит правки на `D:\`** (2026-11-21): dev-сервер запускается в WSL (на 5173 слушает `wslrelay`), проект лежит на Windows-диске (`/mnt/d`), inotify через 9p не работает → Vite отдаёт закэшированные модули, и браузер показывает **старую страницу**, хотя файл на диске уже правильный. В `vite.config.ts` добавлено `server.watch.usePolling: true` для WSL (определяется по `/proc/version`), после правки конфига dev-сервер надо перезапустить один раз. Проверка: `curl "http://localhost:5173/resources/js/<файл>?t=1"` отдаёт новый код, обычный URL — старый.
 - **Docker-стек тоже живёт в WSL** (2026-11-21): `wsl -e docker ps` показывает `moeboorudevelop-*` и `moebooru-postgres`; **Windows-овый `docker.exe` его не видит** (идёт в npipe Docker Desktop, а демон — в WSL). Приложение на `localhost:8000` — это nginx из стека, БД — **контейнерный** PostgreSQL (не тот, что на хосте в 5432). Поэтому данные, созданные Windows-овым `php artisan`/скриптами, приложению **не видны**: миграции и сиды выполнять через `wsl -e bash -lc "docker exec moeboorudevelop-app-1 php artisan …"`.
   - Симптом, который это вызвал: логин тестового пользователя давал «Неверный e-mail или пароль», хотя в Windows-БД пароль верный.
