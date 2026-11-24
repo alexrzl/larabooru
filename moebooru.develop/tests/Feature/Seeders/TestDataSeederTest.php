@@ -10,6 +10,7 @@ use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Database\Seeders\TagCategorySeeder;
 use Database\Seeders\TestDataSeeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -78,6 +79,27 @@ test('test data seeder fills the database with users, posts, tags and pools', fu
         ->all();
 
     expect($positions)->toBe(collect($positions)->sort()->values()->all());
+});
+
+test('posts get a ulid even when model events are disabled', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+
+    // `DatabaseSeeder` использует `WithoutModelEvents` → событие `creating` не
+    // срабатывает, поэтому ULID обязан выставляться в `initializeHasPublicUlid`.
+    // До фикса сидинг полного стенда падал: `null value in column "ulid"`.
+    Model::withoutEvents(function (): void {
+        $seeder = new TestDataSeeder;
+        $seeder->users = 2;
+        $seeder->posts = 3;
+        $seeder->tags = 5;
+        $seeder->pools = 1;
+        $seeder->run();
+    });
+
+    expect(Post::query()->count())->toBe(3)
+        ->and(Post::query()->whereNull('ulid')->count())->toBe(0)
+        ->and(Pool::query()->whereNull('ulid')->count())->toBe(0)
+        ->and(Comment::query()->whereNull('ulid')->count())->toBe(0);
 });
 
 test('test data seeder with media runs the upload pipeline', function () {
