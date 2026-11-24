@@ -3,6 +3,7 @@
 > Этот файл — «передачка» между вечерами. Агент читает его **в начале** работы и обновляет **в конце** каждого блока.
 > Последнее обновление: **2026-11-23, конец дня.** **Все AI-фазы 1–11 закрыты** (последняя — AI-11 «Финальная сборка»), **Фазы разработчика 1–10 закрыты** (7 — API v1 17/17, 8 — аналитика 12/12, 9 — безопасность 22/22, 10 — оптимизация 12/12). Открыто только: **Фаза 0** (1 пункт — выбор хостинга prod), **Фаза 11** (E2E/нагрузка, 5 пунктов) и **Фаза 12** (деплой, 8 пунктов — ждёт хостинг). Проверки: **558 тестов**, PHPStan 0, `TODO:` в коде — 0.
 > **Ночь 2026-11-23:** выполнена **Волна 1 пост-ревью** ([`CODE_REVIEW_2026-11-23.md`](../CODE_REVIEW_2026-11-23.md), 74 замечания) — 7 батчей, коммиты `bd2571c`…`5f74549`; разбор и план — `CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md`. Дальше: **Волна 2** (тестовое окружение Д9 + env-контур С40/Д6) и **Волна 3** (развёртывание в Docker Д7/Д8/С1).
+> **День 2026-11-24:** **Волна 2 пост-ревью закрыта** — Д9 (тесты в Docker шли в `local` и чистили dev-БД), Н24, С40 (фатальная строка `.env.example` — свежий клон и CI падали), Д6, С35, С36, С37; коммиты `54bcbd6`, `3e7ea69`. Приёмка: **610 passed** в контейнере без `-e`-переопределений. Дальше: **Волна 3** (Д7/Д8/С1 — контур развёртывания в Docker).
 
 ## Итог дня 2026-11-23 (коротко)
 
@@ -61,12 +62,29 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 - [x] **1.6** Видимость в API v1: под-ресурсы, пулы, состав пула, `public_read`, опциональная аутентификация — `318c9d8`
 - [x] **1.7** Валидация загрузки в API + расширение по MIME — `5f74549`
 - [x] **Приёмка Волны 1:** полный прогон **604 passed** (3051 assertions), PHPStan level 7 — 0, `pint --test` — чисто, переводы 274 ключа
-- [ ] **Волна 2** — Д9 (тестовое окружение), С40, Д6, С36, С35, Н23, Н24
+- [x] **Волна 2** — Д9 (тестовое окружение), Н24, С40, Д6, С35, С36, С37 — коммиты `54bcbd6`, `3e7ea69`
 - [ ] **Волна 3** — Д8 (prod-контур), Д7 (порты и пароли dev-стека), С1/С3 (прокси и хосты), С24/С39/Н17 (пиннинг и CI)
 - [ ] **Волны 4–6** — средние (38) и несрочные (20) замечания по плану
 
 **Открытый вопрос владельцу:** `pending`/`flagged` посты сейчас видит **только стафф** — автор тоже теряет доступ
 (буквальное прочтение С9; ср. `PostPolicy::update`, где автор правит свой пост). Переключается одной строкой в `PostPolicy::view()`.
+
+## Пост-ревью 2026-11-24: Волна 2 — ЗАКРЫТА (2/2)
+
+| Батч | Что сделано | Коммит |
+|------|-------------|--------|
+| **2.1** Тестовое окружение (Д9, Н24) | `phpunit.xml` форсирует `APP_ENV`/`DB_CONNECTION`/`DB_DATABASE`/драйверы/`APP_KEY` и **дублирует их блоком `<server>`**; `make test` передаёт `-e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test`; CI таргетит тестовую БД (шаг `createdb` перестал быть мёртвым); README предупреждает, что тесты идут по `moebooru_develop_test`; страж-тест `TestingEnvironmentTest` (3) | `54bcbd6` |
+| **2.2** Env-контур (С40, Д6, С35, С36, С37) | `.env.example`: закомментирована фатальная строка `MAIL_FILE_PATH=…, SENTRY_LARAVEL_DSN= (пусто)`, `FORTIFY_EMAIL_VERIFICATION=false` (ADR-0013), в prod-блоке `FORTIFY=true`/`SESSION_SECURE_COOKIE=true`, заглушки `REVERB_APP_*`; `config/session.php` — `filter_var(...)` (пустая переменная больше не перекрывает дефолт); compose: `MAIL_MAILER`/`APP_ENV`/`DB_DATABASE` из `.env` (С36) + `VITE_USE_POLLING` для сервиса `vite` (С37); README: `cp .env.example .env` первым шагом, Mailpit, сборка ассетов для prod; `vite.config.ts` читает `VITE_USE_POLLING`; тест `EnvExampleTest` (3) | `3e7ea69` |
+
+**Главный вывод про механизм (важно для будущих прогонов).** `force="true"` в `phpunit.xml` пишет значения только в `putenv()` и `$_ENV`, а Laravel читает **`$_SERVER` первым** (phpdotenv: `ServerConstAdapter` → `EnvConstAdapter` → `PutenvAdapter`). `docker-compose.yml` задаёт контейнеру `APP_ENV=local` и redis-драйверы → они попадают в `$_SERVER` → одного `force` не хватало: тесты в контейнере продолжали идти в `local` и по dev-базе (первый прогон дал 85 падений, в т.ч. аналитику — задачи уходили в Redis). Лечение — блок `<server>` в `phpunit.xml`; страж-тест проверяет и `config()`, и `$_SERVER`, поэтому при удалении блока тесты упадут.
+
+**Приёмка Волны 2:**
+- **маркерный эксперимент (Д9):** dev-маркер цел, тестовый уничтожен, dev-БД не тронута (`users=12, roles=3, permissions=41, tags=20`);
+- **полный прогон в контейнере без `-e`-переопределений — 610 passed (3072 assertions), 0 падений**; PHPStan level 7 — 0; `pint --test` — чисто; `svelte-check` — 0/0; `npm run build` — exit 0;
+- `dotenv`-проба: `.env.example` парсится (109 переменных), контрольный опыт со старой строкой даёт `Failed to parse dotenv file. Encountered unexpected whitespace` — до правки свежий клон и CI действительно падали;
+- `docker compose config --quiet` — валиден, интерполяция даёт `MAIL_MAILER: file` (а не жёсткий `log`).
+
+**Побочная находка (не из ревью, кандидат в работу).** `SetLocale::handle` использует `$user?->getAttribute('locale')`, а модель, созданная фабрикой без `locale`, не держит атрибут в памяти → при `preventAccessingMissingAttributes` это исключение. Поэтому `PREVENT_LAZY_LOADING=true` в тестах включать нельзя (в `.env` он `false`). Починка: `$user?->getRawOriginal('locale') ?? config('app.locale')` + `locale` в `UserFactory` — после этого строгий режим можно включить и в тестах (сейчас N+1 проверяет только `LazyLoadingTest`).
 
 ## Итог дня 2026-11-22 (коротко)
 
@@ -247,8 +265,8 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 |-------------------|-------------------------------------------------------------------|
 | Фаза разработчика | **Фазы 0–10 закрыты** (6 — 2026-11-22; 7–10 — 2026-11-23). В Фазе 0 открыт только **выбор хостинга prod**. Остались **Фаза 11 «E2E/нагрузка» (0 из 5)** и **Фаза 12 «Деплой» (0 из 8 — ждёт хостинг)** |
 | AI-фаза           | **Все AI-фазы 1–11 закрыты** (последняя — AI-11 «Финальная сборка», 2026-11-23). AI-очередь пуста |
-| Статус            | **Стенд в WSL**: Docker-стек (app, nginx :8000, postgres, redis, reverb, horizon, vite, mailpit :8025) и **контейнерная** PostgreSQL; 6 тестовых героев (`raziel@example.com` … `catherine@example.com`, пароль `password`), админ `test@example.com`; локальный PostgreSQL 18.6 — отдельная БД, приложением не используется; закрыты API v1 (17/17), аналитика, безопасность (22/22), оптимизация (12/12); проверки 2026-11-23 (ночь) — **604 passed** (3051 assertions: +46 тестов пост-ревью) / PHPStan 0 / pint чисто |
-| Пост-ревью        | **Волна 1 из 6 закрыта** (7 батчей; важные Д1–Д9, С4, С6, С9, С10, Н2, Н4, С19, С23 — закрыты, С1 и С40 частично), коммиты `bd2571c`…`5f74549` + `564b845` (docs). Разбор и план — `../CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md`; дальше Волна 2 (Д9/С40/Д6) и Волна 3 (Д7/Д8/С1) |
+| Статус            | **Стенд в WSL**: Docker-стек (app, nginx :8000, postgres, redis, reverb, horizon, vite, mailpit :8025) и **контейнерная** PostgreSQL; 6 тестовых героев (`raziel@example.com` … `catherine@example.com`, пароль `password`), админ `test@example.com`; локальный PostgreSQL 18.6 — отдельная БД, приложением не используется; закрыты API v1 (17/17), аналитика, безопасность (22/22), оптимизация (12/12); проверки 2026-11-24 — **610 passed** (3072 assertions) / PHPStan 0 / pint чисто / svelte-check 0-0 / build OK |
+| Пост-ревью        | **Волны 1–2 из 6 закрыты** (9 батчей; важные Д1–Д9, С4, С6, С9, С10, С40, Н2, Н4, Н24, С19, С23, С35–С37, Д6 — закрыты, С1 частично), коммиты `bd2571c`…`5f74549`, `564b845`, `54bcbd6`, `3e7ea69`. Разбор и план — `../CODE_REVIEW_REMEDIATION_PLAN_2026-11-23.md`; дальше **Волна 3** (Д7/Д8/С1) |
 | Проект            | `moebooru.develop/` — Laravel 13.42 + Svelte starter kit, PostgreSQL 18.6 (хост) / 16 (Docker) |
 
 ## Сделано
@@ -320,18 +338,18 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## В работе (не закончено!)
 
-**Состояние на конец дня 2026-11-23 (с учётом ночной Волны 1 пост-ревью):** недописанных файлов нет.
-Ветка `main` **впереди `origin/main` на 8 коммитов** (не запушены: `bd2571c`, `a514e26`, `fb847ff`, `16aa9ee`, `f3c0592`, `318c9d8`, `5f74549`, `564b845`).
-В рабочем дереве — только `docs/PROGRESS.md` (эта правка; закоммитить). Незакрытые блоки:
+**Состояние на 2026-11-24 (после Волны 2 пост-ревью):** недописанных файлов нет.
+Ветка `main` **впереди `origin/main` на 2 коммита** (не запушены: `54bcbd6` — Волна 2.1, `3e7ea69` — Волна 2.2) плюс этот docs-коммит.
+Незакрытые блоки:
 
 | Что | Чего нет / что осталось | Чей фронт |
 |-----|--------------------------|-----------|
 | **Dev-Фаза 0** | Один пункт — **выбор хостинга prod** (ADR-0015). Блокирует Фазу 12 | человек |
 | **Dev-Фаза 11 «E2E/нагрузка»** (`docs/dev-phase-11.md`, 0 из 5) | Playwright E2E, нагрузка k6/Artillery, OWASP ZAP, покрытие ≥80%, `tsc --noEmit` в проверках. Требует установки браузеров и инструментов (сеть) | AI (по готовности инструментов) |
 | **Dev-Фаза 12 «Деплой»** (`docs/dev-phase-12.md`, 0 из 8) | prod-образ и `docker-compose.prod.yml`, nginx, Supervisor (Horizon+Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL; включить job деплоя в CI | человек (хостинг) → AI |
-| **Пост-ревью, Волна 2** (Д9, С40, Д6, С36, С35, Н23, Н24) | **Д9:** `force="true"` для `APP_ENV`/`DB_*` в `phpunit.xml`, снять хардкод `APP_ENV`/`DB_DATABASE` у `app`/`horizon`/`reverb` в `docker-compose.yml`, `-e`-переопределения в `Makefile`, предупреждение в `README.md`, мёртвый `createdb` в `.github/workflows/tests.yml`. **С40:** строка `.env.example:143` (фатальная для phpdotenv), `APP_DEBUG`/`LOG_LEVEL`/`FORTIFY_EMAIL_VERIFICATION`/`sslmode`. **Д6:** `SESSION_SECURE_COOKIE` + `filter_var(...)` в `config/session.php`. **С35/С36/Н23:** README (нет `cp .env.example .env`), `MAIL_MAILER: log` в compose перебивает `.env`. **Файлы:** `phpunit.xml`, `docker-compose.yml`, `Makefile`, `README.md`, `.env.example`, `config/session.php`, `.github/workflows/tests.yml` | AI |
+| ~~**Пост-ревью, Волна 2** (Д9, С40, Д6, С36, С35, Н23, Н24)~~ ✅ закрыта (`54bcbd6`, `3e7ea69`) | **Д9:** `force="true"` для `APP_ENV`/`DB_*` в `phpunit.xml`, снять хардкод `APP_ENV`/`DB_DATABASE` у `app`/`horizon`/`reverb` в `docker-compose.yml`, `-e`-переопределения в `Makefile`, предупреждение в `README.md`, мёртвый `createdb` в `.github/workflows/tests.yml`. **С40:** строка `.env.example:143` (фатальная для phpdotenv), `APP_DEBUG`/`LOG_LEVEL`/`FORTIFY_EMAIL_VERIFICATION`/`sslmode`. **Д6:** `SESSION_SECURE_COOKIE` + `filter_var(...)` в `config/session.php`. **С35/С36/Н23:** README (нет `cp .env.example .env`), `MAIL_MAILER: log` в compose перебивает `.env`. **Файлы:** `phpunit.xml`, `docker-compose.yml`, `Makefile`, `README.md`, `.env.example`, `config/session.php`, `.github/workflows/tests.yml` | AI |
 | **Пост-ревью, Волна 3** (Д7, Д8, С1, С3, С24, С39, Н17 + nginx/PHP) | **Д8:** `docker-compose.prod.yml` (нет), `docker/php/entrypoint.sh` (нет: ожидание БД → `migrate --force` → `storage:link` → `optimize` → `php-fpm`), `CMD`/`ENTRYPOINT` в prod-стадии `Dockerfile`, `healthcheck` у `app`/`nginx`/`horizon`/`reverb`, `package:discover` явно, заявленная стадия `assets`; prod-образ не воспроизводим из чистого клона (`public/build` в `.gitignore`). **Д7:** порты на loopback, `requirepass` для Redis, пароли через `${…:?}`, без `MP_SMTP_AUTH_ACCEPT_ANY`, не публиковать 8080, `REVERB_*` на окружение. **С1/С3:** `$middleware->trustProxies()` + `fastcgi_param HTTP_X_FORWARDED_FOR/-PROTO` в `docker/nginx/default.conf`, `trustHosts()` + `URL::forceRootUrl()`. **С24/С39/Н17:** digest/SHA-пиннинг, SBOM/scan/smoke в CI, `package-ecosystem: docker` в Dependabot. **Файлы:** `Dockerfile`, `docker-compose.yml`, `docker/php/entrypoint.sh` (новый), `docker/nginx/default.conf`, `docker/php/conf.d/{app,opcache}.ini` + `cli.ini` (новый), `.dockerignore`, `bootstrap/app.php`, `.github/workflows/tests.yml`, `.github/dependabot.yml`, `docs/deploy.md` (новый) | AI |
-| **Пост-ревью, волны 4–6** (средние 38 и несрочные 20) | **Доступ/лимиты:** С2 (`ip_bans` не применяются — нужен middleware), С5, С7 (`/health` отдаёт текст исключений), С11 (веб-поиск + `statement_timeout`), С12–С15. **Медиа:** С16 (лимиты Imagick + `policy.xml`), С17, С18 (лимиты видео, `retry_after`), С21, С22, Н8 (`RegeneratePreviewsJob`), Н9 (`strip`). **Инфраструктура:** С25–С28, С31, С32, С37, С38, Н18–Н22, Н25. **Фронт/док:** Н1, Н3, Н6, Н7, Н10–Н16, Н23. Полный список с приоритетами — в §2 плана | AI |
+| **Пост-ревью, волны 4–6** (средние 38 и несрочные 20) | **Доступ/лимиты:** С2 (`ip_bans` не применяются — нужен middleware), С5, С7 (`/health` отдаёт текст исключений), С11 (веб-поиск + `statement_timeout`), С12–С15. **Медиа:** С16 (лимиты Imagick + `policy.xml`), С17, С18 (лимиты видео, `retry_after`), С21, С22, Н8 (`RegeneratePreviewsJob`), Н9 (`strip`). **Инфраструктура:** С25–С28, С31, С32, С38, Н18–Н22, Н25. **Фронт/док:** Н1, Н3, Н6, Н7, Н10–Н16, Н23. Полный список с приоритетами — в §2 плана | AI |
 | **Хвосты вне фаз** | `npm audit` (12 high); права медиа в Docker (0600/0700 от root → 404); флаки `SEED_WITH_MEDIA`; редирект после загрузки (сейчас `home`) | человек / разработчик |
 | **Снято Волной 1** | ~~404/403 для `private`-постов~~ — для `/media` теперь **404** (не раскрываем существование), на страницах остаётся 403 через `#[Authorize]` (осознанное отклонение от ADR-0020, записано в `docs/ai-phase-07.md`) | — |
 
@@ -445,11 +463,11 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## Следующие шаги
 
-1. **Пост-ревью, Волна 2** (≈1 вечер, зона AI) — **Д9:** `force="true"` для `APP_ENV`/`DB_CONNECTION`/`DB_DATABASE`/`DB_HOST`/`DB_USERNAME`/`DB_PASSWORD` в `phpunit.xml`, снять хардкод `APP_ENV`/`DB_DATABASE` у сервисов `app`/`horizon`/`reverb` в `docker-compose.yml`, `-e`-переопределения в `Makefile`, предупреждение в README, мёртвый `createdb` в CI. **С40:** строка `.env.example:143` фатальна для phpdotenv (свежая установка и CI падают), плюс `APP_DEBUG`/`LOG_LEVEL`/`sslmode`. **Д6:** `SESSION_SECURE_COOKIE` + `filter_var(...)` в `config/session.php`. **С35/С36/Н23/Н24.** До этого батча тесты в Docker запускать только с явными `-e`-переопределениями (команда — в разделе «Пост-ревью: Волна 1»).
-2. **Пост-ревью, Волна 3** (≈2–3 вечера, зона AI) — **Д8:** `docker-compose.prod.yml` + `docker/php/entrypoint.sh` (ожидание БД → `migrate --force` → `storage:link` → `optimize` → `php-fpm`), `CMD`/`ENTRYPOINT` в prod-стадии, healthcheck, явный `package:discover`, стадия `assets`; **Д7:** loopback-порты, `requirepass`, пароли из env, без публикации Mailpit/Reverb; **С1/С3:** `trustProxies` + `fastcgi_param HTTP_X_FORWARDED_FOR/-PROTO`, `trustHosts` + `forceRootUrl`; **С24/С39/Н17:** пиннинг образов и actions, SBOM/scan/smoke, Dependabot для docker. Порядок «2 → 3» обязателен: без Волны 2 прогон тестов в Docker недостоверен.
-3. **Решение по хостингу prod** (Dev-Фаза 0 → ADR-0015) — без него Фаза 12 не начинается. Варианты: VPS + Docker Compose (рекомендуется: prod-стадия образа и `docker-compose.yml` уже есть), PaaS с managed PostgreSQL/Redis, Kubernetes (только если кластер уже есть).
-4. **Dev-Фаза 12 «Production deployment»** — выполняется вместе с Волной 3: nginx, Supervisor (Horizon + Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL, включение job деплоя в `.github/workflows/tests.yml` (сейчас закомментирован с пометкой ADR-0015).
-5. **Пост-ревью, волны 4–6** — средние (38) и несрочные (20) замечания по плану: доступ/лимиты (С2, С5, С7, С11–С15), медиа-ресурсы (С16–С18, С21, С22, Н8, Н9), инфраструктура (С25–С28, С31, С32, С37, С38, Н18–Н22, Н25), фронт и документация (Н1, Н3, Н6, Н7, Н10–Н16, Н23).
+1. **Пост-ревью, Волна 3** (≈2–3 вечера, зона AI) — **Д8:** `docker-compose.prod.yml` + `docker/php/entrypoint.sh` (ожидание БД → `migrate --force` → `storage:link` → `optimize` → `php-fpm`), `CMD`/`ENTRYPOINT` в prod-стадии, healthcheck, явный `package:discover`, стадия `assets`; **Д7:** loopback-порты, `requirepass`, пароли из env, без публикации Mailpit/Reverb; **С1/С3:** `trustProxies` + `fastcgi_param HTTP_X_FORWARDED_FOR/-PROTO`, `trustHosts` + `forceRootUrl`; **С24/С39/Н17:** пиннинг образов и actions, SBOM/scan/smoke, Dependabot для docker. Волна 2 закрыта, поэтому прогон тестов в Docker уже достоверен (`docker compose exec app php artisan test` / `make test`).
+2. **Решение по хостингу prod** (Dev-Фаза 0 → ADR-0015) — без него Фаза 12 не начинается. Варианты: VPS + Docker Compose (рекомендуется: prod-стадия образа и `docker-compose.yml` уже есть), PaaS с managed PostgreSQL/Redis, Kubernetes (только если кластер уже есть).
+3. **Dev-Фаза 12 «Production deployment»** — выполняется вместе с Волной 3: nginx, Supervisor (Horizon + Reverb), бэкапы PostgreSQL и медиа, `deploy.md`, Sentry, SSL, включение job деплоя в `.github/workflows/tests.yml` (сейчас закомментирован с пометкой ADR-0015).
+4. **Пост-ревью, волны 4–6** — средние (38) и несрочные (20) замечания по плану: доступ/лимиты (С2, С5, С7, С11–С15), медиа-ресурсы (С16–С18, С21, С22, Н8, Н9), инфраструктура (С25–С28, С31, С32, С38, Н18–Н22, Н25), фронт и документация (Н1, Н3, Н6, Н7, Н10–Н16, Н23).
+5. **Кандидат (не из ревью):** `SetLocale` + `locale` в `UserFactory` — после починки можно включить `PREVENT_LAZY_LOADING=true` в тестах (сейчас строгий режим выключен, N+1 проверяет только `LazyLoadingTest`).
 6. **Dev-Фаза 11 «E2E и нагрузка»** — начать можно без сети: конфиг Playwright и сценарии, k6-скрипты для ключевых ручек, `tsc --noEmit` в проверки, замер покрытия (порог ≥80%).
 7. **Хвосты:** `npm audit` (12 high), права медиа в Docker (`permissions` в `config/filesystems.php` или запуск Horizon от `www-data`), флаки `SEED_WITH_MEDIA`, редирект после загрузки (сейчас `home`).
 8. **AI-очередь пуста** — новых AI-фаз нет; дальше зоны разработчика (Dev-11, Dev-12) и решения человека.
@@ -510,13 +528,11 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 ## Заметки по окружению (Windows, локальная машина)
 
-- **Тесты в Docker до исправления Д9 (Волна 2) запускать только с `-e`-переопределениями** (2026-11-23): `docker-compose.yml` задаёт контейнеру `app` `QUEUE_CONNECTION=redis`, `CACHE_STORE=redis`, `SESSION_DRIVER=redis`, `BROADCAST_CONNECTION=reverb`, `MAIL_MAILER=log`, а `phpunit.xml` без `force="true"` их не перебивает. Симптомы: 13 «падений» в `ProcessUploadedJobTest` и др. (задачи уходят в Redis и не выполняются синхронно) и **очистка dev-базы** через `RefreshDatabase`. Рабочая команда:
+- **Тесты запускать в контейнере; Д9 исправлен (2026-11-24).** `php artisan test` в контейнере (`docker compose exec app php artisan test` или `make test`) идёт в `APP_ENV=testing` и по БД `moebooru_develop_test` — dev-данные не затрагиваются, `-e`-переопределения больше не нужны. Механика: `phpunit.xml` форсирует значения и дублирует их блоком `<server>`, потому что PHPUnit с `force="true"` пишет только `putenv()`/`$_ENV`, а Laravel читает `$_SERVER` первым (его заполняет окружение контейнера: `APP_ENV=local`, redis-драйверы). Страж — `tests/Feature/TestingEnvironmentTest.php`: если блок `<server>` убрать, тесты упадут. **Локальный прогон на хосте** покрывает всё, кроме медиа-тестов: они пишут в `sys_get_temp_dir()`, а в песочнице этот каталог не writable (`FileNotWritableException`) — медиа-часть проверяется в контейнере.
   ```bash
-  docker compose exec -T -e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test \
-    -e QUEUE_CONNECTION=sync -e CACHE_STORE=array -e SESSION_DRIVER=array \
-    -e BROADCAST_CONNECTION=null -e MAIL_MAILER=array app php artisan test
+  docker compose exec -T app php artisan test        # полный прогон, 610 passed (2026-11-24)
   ```
-  При запуске в фоне из PowerShell пишите весь вывод в файл (`*> log.txt`): пайп через `Select-String` съедает список падений.
+  При запуске в фоне из PowerShell пишите весь вывод в файл (`*> log.txt`): пайп через `Select-String` съедает список падений, а `[exit code: 1]` в отчёте — артефакт stderr (git/npm/rolldown пишут предупреждения в stderr); истинный код проверяйте через `sh -lc '... ; echo $?'`.
 - **Vite в WSL не видит правки на `D:\`** (2026-11-21): dev-сервер запускается в WSL (на 5173 слушает `wslrelay`), проект лежит на Windows-диске (`/mnt/d`), inotify через 9p не работает → Vite отдаёт закэшированные модули, и браузер показывает **старую страницу**, хотя файл на диске уже правильный. В `vite.config.ts` добавлено `server.watch.usePolling: true` для WSL (определяется по `/proc/version`), после правки конфига dev-сервер надо перезапустить один раз. Проверка: `curl "http://localhost:5173/resources/js/<файл>?t=1"` отдаёт новый код, обычный URL — старый.
 - **Docker-стек тоже живёт в WSL** (2026-11-21): `wsl -e docker ps` показывает `moeboorudevelop-*` и `moebooru-postgres`; **Windows-овый `docker.exe` его не видит** (идёт в npipe Docker Desktop, а демон — в WSL). Приложение на `localhost:8000` — это nginx из стека, БД — **контейнерный** PostgreSQL (не тот, что на хосте в 5432). Поэтому данные, созданные Windows-овым `php artisan`/скриптами, приложению **не видны**: миграции и сиды выполнять через `wsl -e bash -lc "docker exec moeboorudevelop-app-1 php artisan …"`.
   - Симптом, который это вызвал: логин тестового пользователя давал «Неверный e-mail или пароль», хотя в Windows-БД пароль верный.
