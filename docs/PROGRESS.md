@@ -125,6 +125,20 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 **Prod-контур оставлен запущенным** на <http://localhost:8001> (остановить: `docker compose --env-file .env.production -f docker-compose.prod.yml down`). `.env.production` — локальный, в git не попадает.
 
+## 2026-11-24 (продолжение): починка входа и демо-аккаунтов
+
+**Симптом от владельца:** на prod-стенде <http://localhost:8001> «авторизация сломана, не работает кнопка для авторизации».
+
+**Причина 1 — куки сессии с флагом `Secure` поверх http.** Шаблон `.env.production.example` ставит `SESSION_SECURE_COOKIE=true` (верно для боя за TLS), а локальный стенд открыт по `http://` → браузер **не сохраняет** `XSRF-TOKEN` и сессию → POST `/login` отбивается по CSRF, кнопка «ничего не делает». Лечение: в локальном `.env.production` — `false`; в `docs/deploy.md` добавлена строка в troubleshooting.
+
+**Причина 2 — в prod-БД не было ни одного пользователя** (`users=0`): миграции применяет entrypoint, но аккаунтов prod-контур не заводит по замыслу. Заодно вскрылся изъян моего runbook: он предлагал `php artisan tinker`, а `laravel/tinker` и `fakerphp/faker` — dev-зависимости, которых в prod-образе нет (`TestDataSeeder` падает на `undefined function fake()`). Добавлен `AdminUserSeeder` (env `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_NAME`, идемпотентен, без faker) + тест; runbook исправлен. **Важно:** autoload в образе зафиксирован (`composer dump-autoload --classmap-authoritative`), поэтому новый сидер требует **пересбора образа** — копирование файла в работающий контейнер не помогает.
+
+**Регрессия (моя), найденная при этой проверке:** восстановление стенда 2026-11-24 шло через `migrate:fresh --seed`, а курируемые герои (`raziel@example.com` … `catherine@example.com`) в прошлых сессиях создавались **вручную** в контейнере (см. запись 2026-11-21) → сидер их не воспроизводил, и в dev-БД остались только случайные fake-пользователи. Добавлен `DemoUsersSeeder` (6 героев с ролями, пароль `password`, без faker) + вызов из `DatabaseSeeder` под `SEED_TEST_DATA=true` + тест. Стенд восстановлен, вход проверен curl: `raziel@example.com` → 302 → `/dashboard` → 200, `/profile` → 200.
+
+**Мелочь для будущих SQL-проверок:** роли хранятся по морф-карте — в `model_has_roles.model_type` лежит `users`, а не FQCN `App\Models\User`; запрос с FQCN даёт ложное «без роли».
+
+**Состояние входов:** dev <http://localhost:8000> — `test@example.com` (admin, `SEED_TEST_DATA`) и 6 героев, пароль `password`; prod <http://localhost:8001> — `raziel@example.com` (admin, создан `AdminUserSeeder`), пароль `password`.
+
 ## Итог дня 2026-11-22 (коротко)
 
 | Что | Результат |

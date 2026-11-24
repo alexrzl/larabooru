@@ -111,8 +111,10 @@ docker compose --env-file .env.production -f docker-compose.prod.yml up -d --bui
 
 `guest → user → moderator → admin` (spatie/laravel-permission). Проверки — Policies + атрибуты
 `#[Authorize]`; в админке доступны пользователи, баны, IP-баны, жалобы, задачи очереди, аналитика, настройки.
-Тестовые аккаунты после сидинга: `test@example.com` (админ) и герои `raziel@example.com` …
-`catherine@example.com`, пароль `password`.
+Тестовые аккаунты после сидинга (`SEED_TEST_DATA=true`, пароль у всех `password`):
+админ `test@example.com` и герои `raziel@example.com` (admin), `kain@example.com` (moderator),
+`moebius@example.com`, `vorador@example.com`, `janos@example.com`, `catherine@example.com` (user).
+Набор воспроизводим — `DemoUsersSeeder` (вызывается из `DatabaseSeeder`, идемпотентен).
 
 ## Тесты и проверки
 

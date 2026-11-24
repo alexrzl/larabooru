@@ -49,16 +49,24 @@
    ```
    В логах `app` должны быть строки `[entrypoint]`: ожидание БД → `применяем миграции` →
    `собираем кэши` → `запускаем: php-fpm`.
-5. **Один раз после первого старта — базовые справочники** (идемпотентно; без них RBAC пуст
-   и права не работают):
+5. **Один раз после первого старта — базовые справочники и первый администратор**
+   (идемпотентно; без ролей RBAC пуст и права не работают):
    ```bash
-   docker compose --env-file .env.production -f docker-compose.prod.yml exec app \
-     php artisan db:seed --class=RoleAndPermissionSeeder --force
-   docker compose --env-file .env.production -f docker-compose.prod.yml exec app \
-     php artisan db:seed --class=TagCategorySeeder --force
+   dc="docker compose --env-file .env.production -f docker-compose.prod.yml"
+   $dc exec app php artisan db:seed --class=RoleAndPermissionSeeder --force
+   $dc exec app php artisan db:seed --class=TagCategorySeeder --force
+   $dc exec -e ADMIN_EMAIL=admin@example.com -e ADMIN_PASSWORD='сильный-пароль' \
+     app php artisan db:seed --class=AdminUserSeeder --force
    ```
-   Тестовые данные (`SEED_TEST_DATA`) в prod **не** запускаются. Первого админа назначают вручную:
-   `php artisan tinker` → `User::where('email', …)->first()->assignRole('admin')`.
+   `AdminUserSeeder` читает `ADMIN_EMAIL`/`ADMIN_PASSWORD`/`ADMIN_NAME` из окружения; без
+   `ADMIN_PASSWORD` он генерирует пароль и печатает его один раз. Запуск идемпотентен:
+   повторный вызов не создаёт дубликат, а обновляет пароль.
+   **Почему не `tinker`:** в prod-образе нет dev-зависимостей (`laravel/tinker`,
+   `fakerphp/faker`), поэтому `artisan tinker` и тестовые сидеры там недоступны
+   (`TestDataSeeder` падает на `fake()`). Администратора создаёт сидер.
+   **После добавления нового сидера нужен пересбор образа:** autoload в образе
+   зафиксирован (`composer dump-autoload --classmap-authoritative`), и класс,
+   скопированный в работающий контейнер, не найдётся.
 
 ## Обновление версии
 
@@ -111,6 +119,7 @@ Entrypoint применит новые миграции и пересоберё�
 
 | Симптом | Причина и что смотреть |
 |---|---|
+| Кнопка «Войти» ничего не делает, вход не проходит | Куки сессии отдаются с флагом `Secure`, а стенд открыт по `http://` — браузер их не сохраняет, POST `/login` падает по CSRF. Для локальной проверки по http: `SESSION_SECURE_COOKIE=false` (в бою за TLS — `true`) |
 | `app` не становится `healthy` | логи `app`: БД недоступна (проверить `DB_*`, `REDIS_PASSWORD`) или миграции упали |
 | nginx отдаёт 502 | `app` ещё не поднялся: nginx ждёт `condition: service_healthy`; смотреть логи app |
 | Статика 404 | том `public` пуст — entrypoint не смог скопировать (`docker compose … logs app`) |

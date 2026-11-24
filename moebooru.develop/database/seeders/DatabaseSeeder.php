@@ -33,6 +33,9 @@ class DatabaseSeeder extends Seeder
         // Объёмные тестовые данные — только по явному флагу (dev):
         // `SEED_TEST_DATA=true php artisan db:seed` (config/seeding.php).
         if (config('seeding.test_data')) {
+            // Курируемые аккаунты — до объёмных данных: они документированы в README,
+            // и раньше создавались вручную, из-за чего `migrate:fresh --seed` их терял.
+            $this->call(DemoUsersSeeder::class);
             $this->call(TestDataSeeder::class);
         }
     }
