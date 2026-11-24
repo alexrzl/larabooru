@@ -55,7 +55,7 @@ fresh:
 	$(DC) exec app php artisan migrate:fresh --seed
 
 test:
-	$(DC) exec app php artisan test
+	$(DC) exec -e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test app php artisan test
 
 pint:
 	$(DC) exec app vendor/bin/pint
