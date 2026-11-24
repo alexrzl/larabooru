@@ -8,6 +8,7 @@
     type NoteRow = {
         ulid: string;
         post_id: number;
+        post_ulid: string | null;
         version: number;
         is_active: boolean;
         type: string;
@@ -64,9 +65,13 @@
                     {#each notes.data as note (note.ulid)}
                         <tr class="border-t">
                             <td class="p-2">
-                                <Link href={`/posts/${note.ulid}`} class="hover:underline">
+                                {#if note.post_ulid}
+                                    <Link href={`/posts/${note.post_ulid}`} class="hover:underline">
+                                        #{note.post_id}
+                                    </Link>
+                                {:else}
                                     #{note.post_id}
-                                </Link>
+                                {/if}
                             </td>
                             <td class="p-2 font-mono text-xs">{note.type}</td>
                             <td class="text-muted-foreground p-2">{note.body ?? '—'}</td>

@@ -97,6 +97,7 @@
                     {
                         ulid: payload.comment_ulid,
                         post_id: 0,
+                        post_ulid: payload.post_ulid,
                         body: payload.body,
                         is_spam: false,
                         created_at: payload.created_at,

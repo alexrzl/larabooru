@@ -8,6 +8,7 @@
     type CommentRow = {
         ulid: string;
         post_id: number;
+        post_ulid: string | null;
         body: string;
         is_spam: boolean;
         created_at: string | null;
@@ -70,12 +71,16 @@
                         <tr class="border-t">
                             <td class="text-muted-foreground p-2">{comment.author?.name ?? '—'}</td>
                             <td class="p-2">
-                                <a
-                                    class="hover:underline"
-                                    href={`/posts/${comment.post_id}`}
-                                >
+                                {#if comment.post_ulid}
+                                    <a
+                                        class="hover:underline"
+                                        href={`/posts/${comment.post_ulid}`}
+                                    >
+                                        {comment.body}
+                                    </a>
+                                {:else}
                                     {comment.body}
-                                </a>
+                                {/if}
                             </td>
                             <td class="text-muted-foreground p-2">{formatDate(comment.created_at)}</td>
                             <td class="p-2">

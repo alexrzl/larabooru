@@ -26,6 +26,8 @@ final class NoteResource extends JsonApiResource
         return [
             'ulid' => $note->ulid,
             'post_id' => $note->post_id,
+            // ULID поста для ссылок на странице модерации заметок (в API — relationship `post`).
+            'post_ulid' => $note->relationLoaded('post') ? $note->post?->ulid : null,
             'version' => $note->version,
             'is_active' => (bool) $note->is_active,
             'type' => $note->type,

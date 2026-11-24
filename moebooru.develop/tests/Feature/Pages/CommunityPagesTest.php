@@ -112,7 +112,8 @@ test('private pool is hidden from guests', function () {
 test('comment moderation page is staff only and toggles spam', function () {
     $user = tap(User::factory()->create())->assignRole('user');
     $admin = tap(User::factory()->create())->assignRole('admin');
-    $comment = Comment::factory()->create(['is_spam' => false]);
+    $post = Post::factory()->create();
+    $comment = Comment::factory()->create(['post_id' => $post->id, 'is_spam' => false]);
 
     $this->actingAs($user)->get('/comments')->assertForbidden();
 
@@ -122,7 +123,11 @@ test('comment moderation page is staff only and toggles spam', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('comments/Index')
             ->hasAll(['comments.data', 'comments.meta', 'comments.links', 'can'])
-            ->where('can.moderate', true));
+            ->where('can.moderate', true)
+            // Ссылка на пост со страницы модерации строится по ULID: числовой
+            // `post_id` маршрут `/posts/{post:ulid}` не принимает (вёл на 404).
+            ->where('comments.data.0.post_id', $post->id)
+            ->where('comments.data.0.post_ulid', $post->ulid));
 
     $this->actingAs($admin)->patch("/comments/{$comment->ulid}/moderate")->assertRedirect();
 
@@ -132,7 +137,8 @@ test('comment moderation page is staff only and toggles spam', function () {
 test('note moderation page is staff only', function () {
     $user = tap(User::factory()->create())->assignRole('user');
     $admin = tap(User::factory()->create())->assignRole('admin');
-    Note::factory()->create();
+    $post = Post::factory()->create();
+    Note::factory()->create(['post_id' => $post->id]);
 
     $this->actingAs($user)->get('/notes')->assertForbidden();
 
@@ -142,5 +148,8 @@ test('note moderation page is staff only', function () {
         ->assertInertia(fn (Assert $page) => $page
             ->component('notes/Index')
             ->hasAll(['notes.data', 'notes.meta', 'notes.links', 'can'])
-            ->has('notes.data', 1));
+            ->has('notes.data', 1)
+            // Ссылка на пост со страницы модерации — по ULID, а не по `post_id`.
+            ->where('notes.data.0.post_id', $post->id)
+            ->where('notes.data.0.post_ulid', $post->ulid));
 });

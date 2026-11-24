@@ -262,6 +262,8 @@ interface Props {
 > **Форма пагинации (уточнение 2026-11-19).** Контракт `data` + `meta{current_page,last_page,per_page,total}` + `links[{url,label,active}]` отличается от стандартного ответа Laravel-ресурса (`links` — объект `{first,last,prev,next}`, массив ссылок — в `meta.links`). Форма собирается `App\Support\Inertia\PaginationProps::wrap()`; страницы рендерят ссылки через `ui/PaginationLinks.svelte` (курсорная `ui/Pagination.svelte` — для API v1, ADR-0009).
 >
 > **`CommentResource.author` (уточнение 2026-11-19).** Для Inertia-страниц ресурс отдаёт краткую подпись автора `author: {id, name}` — как `post_id` дублирует relationship `post`; в API полные данные автора по-прежнему через `?include=user`.
+>
+> **`post_ulid` в `CommentResource`/`NoteResource` (уточнение 2026-11-24).** Ссылки на пост со страниц модерации (`Comments/Index`, `Notes/Index`) строятся по `post_ulid`: числовой `post_id` маршрут `/posts/{post:ulid}` не принимает (вело на 404). Атрибут отдаётся, только когда связь `post` загружена; в API полные данные — через `?include=post`.
 #### `Tags/Show`, `Tags/Edit`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
 
 ```typescript

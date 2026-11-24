@@ -5,6 +5,8 @@
 export type CommentItem = {
     ulid: string;
     post_id: number;
+    /** ULID поста для ссылки `/posts/{ulid}` (числовой `post_id` маршрут не принимает). */
+    post_ulid: string | null;
     body: string;
     is_spam: boolean;
     created_at: string | null;
