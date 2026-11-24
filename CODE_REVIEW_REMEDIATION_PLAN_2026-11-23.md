@@ -10,7 +10,7 @@
 |---|---|---|
 | **1. Закрыть утечки и поломки** (Д1–Д9, С1*, С4, С6, С9, С10, Н2, Н4, С19, С23) | ✅ **закрыта (7/7 батчей)** | `bd2571c`, `a514e26`, `fb847ff`, `16aa9ee`, `f3c0592`, `318c9d8`, `5f74549` |
 | **2. Тестовое окружение и env-контур** (Д9, Н24, С40, Д6, С35, С36, С37) | ✅ **закрыта (2/2 батча)** | `54bcbd6`, `3e7ea69` |
-| **3. Развёртывание в Docker** (Д7, Д8, С1, С3 + hardening) | 🔄 **3.1 и 3.2 закрыты**, осталось 3.3–3.4 | `73448a5` (3.1), `9e1ed46` (3.2) |
+| **3. Развёртывание в Docker** (Д7, Д8, С1, С3 + hardening) | ✅ **закрыта (4/4 батча)** | `73448a5` (3.1), `9e1ed46` (3.2), `d405fbf` (3.3), `883322e` (3.4) |
 | 4–6. Средние и несрочные | ⏳ | — |
 
 \* С1 закрыт частично: `api-login` уже лимитируется по `email|IP` (батч 1.5), но сам `trustProxies` + проброс `X-Forwarded-For` в nginx — в волне 3.
@@ -19,9 +19,13 @@
 
 **Приёмка Волны 2:** полный прогон в контейнере **без** `-e`-переопределений — **610 passed** (3072 assertions, 0 падений); маркерный эксперимент Д9 (dev-маркер цел, тестовый уничтожен, dev-БД не тронута); `dotenv`-проба `.env.example` (парсится; контрольный опыт со старой строкой даёт `Encountered unexpected whitespace`); `docker compose config --quiet` — валиден; PHPStan 0; `pint` чисто; `svelte-check` 0/0; `npm run build` — exit 0.
 
-**Важное уточнение по Д9 (найдено при исполнении):** `force="true"` в `phpunit.xml` пишет значения только в `putenv()` и `$_ENV`, а Laravel читает **`$_SERVER` первым** (phpdotenv: `ServerConstAdapter` → `EnvConstAdapter` → `PutenvAdapter`). Окружение контейнера (`APP_ENV=local`, redis-драйверы) попадает именно в `$_SERVER`, поэтому одного `force` было недостаточно — значения продублированы блоком `<server>` (см. `docs/PROGRESS.md`, раздел «Пост-ревью 2026-11-24»).
+**Приёмка Волны 3:** prod-контур поднимается одной командой (`docker compose --env-file .env.production -f docker-compose.prod.yml up -d`) — 6/6 сервисов healthy, `/up`, `/health`, `/`, `/build/manifest.json` → 200, миграции и кэши (config/events/routes/views CACHED) применяет entrypoint; все порты dev-стека — только loopback, Redis без пароля отвечает `NOAUTH`; `Host: attacker.test` → **400** (доверие к хостам), статика с `Cache-Control: max-age=2592000`, `nonexistent.php` → 404; prod-образ воспроизводим из чистого клона (стадия `assets` собирает фронтенд внутри) и собирается с пиннутыми digest'ами; полный `php artisan test` — **612 passed** (3108 assertions), PHPStan level 7 — 0, `pint` — 540 файлов, `docker compose config` и YAML — валидны.
 
-**Состояние кода:** `HEAD` = `3e7ea69` (Волна 2 закрыта), рабочее дерево чистое.
+**Найдено при исполнении Волны 3 (не из ревью):** сборка падала из-за `.dockerignore`, исключавшего каталоги `storage/framework/views` и `storage/logs` целиком (`realpath()` → пустой `view.compiled` → «Please provide a valid cache path») — закрывает Н22; `pecl install imagick redis` без версии упал на «No releases available» → расширения переведены на пиннутые исходники GitHub; два контура в одном каталоге конфликтовали по имени Compose-проекта → у prod-контура `name: moebooru-prod`; `DB_SSLMODE=require` несовместим со встроенным postgres → значение настраиваемое; `pkgconf-bin` — отдельный пакет, из-за чего purge не снимал `pkgconf`.
+
+ `force="true"` в `phpunit.xml` пишет значения только в `putenv()` и `$_ENV`, а Laravel читает **`$_SERVER` первым** (phpdotenv: `ServerConstAdapter` → `EnvConstAdapter` → `PutenvAdapter`). Окружение контейнера (`APP_ENV=local`, redis-драйверы) попадает именно в `$_SERVER`, поэтому одного `force` было недостаточно — значения продублированы блоком `<server>` (см. `docs/PROGRESS.md`, раздел «Пост-ревью 2026-11-24»).
+
+**Состояние кода:** `HEAD` = `368fcb1` (Волна 3 закрыта, включая дочистку `pkgconf-bin`), рабочее дерево чистое. Не запушено **13 коммитов** (Волны 2–3 + фиксы вне ревью) — push за владельцем.
 
 ---
 
