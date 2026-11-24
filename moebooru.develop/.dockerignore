@@ -39,3 +39,9 @@ docs
 .phpunit.cache
 .php-cs-fixer.cache
 .phpstan.cache
+
+# Dev-артефакты, которые иначе попадали в prod-слой (С21 пост-ревью)
+storage/inertia-devtools
+storage/media-library
+storage/app/mail
+storage/framework/cache/locks

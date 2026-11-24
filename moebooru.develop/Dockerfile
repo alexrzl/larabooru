@@ -11,7 +11,7 @@
 #            entrypoint (ожидание БД, миграции, кэши) и CMD php-fpm
 # ==============================================================================
 
-FROM php:8.4-fpm-bookworm AS base
+FROM php:8.4-fpm-bookworm@sha256:54ce0ded7582385bf6b522aff920d2eff5ec60da9476d8c52ce6aa69c9c5c7cb AS base
 
 # Версии расширений пиннуются (С24 пост-ревью): `pecl install imagick redis` без
 # версии зависел от канала pecl.php.net и делал образ невоспроизводимым — в сборке
@@ -66,8 +66,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Composer из официального образа
-COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+# Composer из официального образа (digest — С24 пост-ревью: плавающие теги
+# делали сборку невоспроизводимой)
+COPY --from=composer:2@sha256:cd3a90dc5624c59a2f9ddf80dad08569f06416db31de519024f249d63bca554b /usr/bin/composer /usr/bin/composer
 
 # Общие настройки PHP (лимиты загрузки по ADR-0014: 500 МБ видео)
 COPY docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/zz-app.ini
@@ -105,7 +106,7 @@ COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 FROM base AS assets
 
 # Node — копированием из официального образа (без `curl | bash`, С24 пост-ревью).
-COPY --from=node:22-bookworm-slim /usr/local /usr/local
+COPY --from=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb /usr/local /usr/local
 
 COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts
@@ -132,6 +133,31 @@ RUN mkdir -p storage/framework/views storage/framework/cache/data storage/framew
 # в .gitignore), поэтому образ собирается из чистого клона.
 # ------------------------------------------------------------------------------
 FROM base AS prod
+
+# С25 пост-ревью: убираем из рантайма сборочные зависимости — заголовки `-dev`,
+# `pkg-config`/`pkgconf` и `git`. Скомпилированные расширения (`*.so`) и
+# рантайм-библиотеки остаются: purge без `--auto-remove` их не трогает (autoremove
+# рискован — он снёс бы библиотеки, от которых зависят делегаты Imagick, например
+# libheif1 для HEIC). Часть транзитивных `-dev`-пакетов (libopenexr-dev,
+# x11proto-*, autotools-dev, dpkg-dev) остаётся — их снимает только полное
+# разделение на стадии builder/runtime, это отдельная задача.
+RUN apt-get purge -y \
+        git \
+        pkg-config \
+        pkgconf \
+        libmagickwand-dev \
+        libfreetype6-dev \
+        libjpeg62-turbo-dev \
+        libpng-dev \
+        libwebp-dev \
+        libavif-dev \
+        libheif-dev \
+        libzip-dev \
+        libicu-dev \
+        libpq-dev \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -f /usr/local/bin/composer
 
 COPY docker/php/conf.d/opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
 

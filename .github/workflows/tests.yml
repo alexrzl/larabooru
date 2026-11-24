@@ -135,52 +135,48 @@ jobs:
         with:
           persist-credentials: false
 
-      # Фронтенд собирается ДО сборки образа: vite-плагин Wayfinder вызывает
-      # `php artisan wayfinder:generate`, поэтому нужны PHP и vendor.
-      - name: Setup PHP
-        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
-        with:
-          php-version: '8.4'
-          extensions: mbstring, exif, fileinfo, gd, intl, zip, pdo_pgsql, imagick, pcntl, posix
-          tools: composer:v2
-
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: moebooru.develop/package-lock.json
-
-      - name: Build frontend assets
-        run: |
-          composer install --no-interaction --prefer-dist --no-progress
-          cp .env.example .env
-          php artisan key:generate
-          npm ci
-          npm run build
-
+      # Ассеты собираются внутри образа (стадия `assets` в Dockerfile), поэтому
+      # шаги «Setup PHP/Node + npm run build» здесь больше не нужны (Д8 пост-ревью).
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push (prod stage)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: moebooru.develop
           file: moebooru.develop/Dockerfile
           target: prod
           push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          # С39 пост-ревью: только неизменяемый тег (мутабельный `${{ github.ref_name }}`
+          # убран), плюс SBOM и provenance-аттестация.
+          tags: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          sbom: true
+          provenance: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # С39: образ должен не только собраться, но и запускаться.
+      - name: Smoke test (prod image boots)
+        run: |
+          IMAGE="ghcr.io/${{ github.repository }}:sha-${{ github.sha }}"
+          docker run --rm -e APP_KEY="base64:$(openssl rand -base64 32)" "$IMAGE" php artisan --version
+
+      # С39: скан уязвимостей (Trivy). Падает на HIGH/CRITICAL, кроме неисправимых.
+      - name: Scan image (Trivy)
+        uses: aquasecurity/trivy-action@38b337fff0a2f984d5be173c99e3f633438167ec # trivy v0.76.2
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
 
   # 1.2.4 Автодеплой на staging — ЗАГОТОВКА.
   # Хостинг ещё не выбран (ADR-0015), поэтому job выключен: включим на Фазе 12,

@@ -35,3 +35,27 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # Образы контейнеров (Н17 пост-ревью): без этого плавающие теги
+  # (php/postgres/redis/nginx/mailpit) не обновлялись автоматически.
+  - package-ecosystem: "docker"
+    directory: "/moebooru.develop"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 5
+    groups:
+      docker:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/moebooru.develop"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 5
+    groups:
+      docker-compose:
+        patterns:
+          - "*"
