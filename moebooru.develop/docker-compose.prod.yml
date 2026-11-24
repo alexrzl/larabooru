@@ -1,0 +1,176 @@
+# ==============================================================================
+# docker-compose.prod.yml — контур развёртывания (TZ_DEVELOPER.md ФАЗА 12, ADR-0015)
+#
+# ВАЖНО: у контура своё имя проекта (`name:` ниже). Без него Compose берёт имя
+# каталога (`moebooru.develop` → `moeboorudevelop`), совпадает с dev-контуром и
+# `up -d` пересоздаёт dev-контейнеры, а тома/БД смешиваются.
+#
+# Чем отличается от docker-compose.yml (dev) — подробности в docs/deploy.md:
+#   • код и собранные ассеты внутри образа, bind-mount проекта нет;
+#   • внутренние порты (postgres/redis/reverb) НЕ публикуются на хост — только nginx;
+#   • секреты — из .env.production (в git не попадает; шаблон .env.production.example);
+#   • миграции, symlink и кэши применяет entrypoint сервиса app (RUN_MIGRATIONS=true),
+#     поэтому они не выполняются параллельно из нескольких контейнеров;
+#   • healthcheck у всех сервисов, nginx стартует только после готовности app;
+#   • общий том public: app выкладывает туда собранные ассеты, nginx их раздаёт.
+#
+# Запуск (см. docs/deploy.md):
+#   cp .env.production.example .env.production    # заполнить APP_KEY, пароли, домен
+#   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+#
+# `--env-file` обязателен: из него Compose подставляет `${…}` (пароли сервисов
+# postgres/redis), а `env_file:` передаёт те же значения контейнерам приложения.
+#
+# Деплой из GHCR (без локальной сборки):
+#   APP_IMAGE=ghcr.io/<owner>/moebooru@sha256:<digest> \
+#     docker compose --env-file .env.production -f docker-compose.prod.yml up -d
+# ==============================================================================
+
+name: moebooru-prod
+
+x-app-environment: &app-environment
+    APP_ENV: production
+    APP_DEBUG: 'false'
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: 5432
+    # Встроенный postgres в контуре TLS не отдаёт, поэтому по умолчанию `prefer`
+    # (для managed-PG с сертификатом поставьте DB_SSLMODE=require в .env.production).
+    DB_SSLMODE: ${DB_SSLMODE:-prefer}
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+    SESSION_DRIVER: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    BROADCAST_CONNECTION: reverb
+    REVERB_HOST: reverb
+    REVERB_PORT: 8080
+
+x-app-service: &app-service
+    image: ${APP_IMAGE:-moebooru-prod:local}
+    restart: unless-stopped
+    env_file:
+        - .env.production
+    environment:
+        <<: *app-environment
+    volumes:
+        - media:/var/www/html/storage/app/media
+        - public:/var/www/html/public-shared
+    depends_on:
+        postgres:
+            condition: service_healthy
+        redis:
+            condition: service_healthy
+
+services:
+    app:
+        <<: *app-service
+        # Образ собирается только здесь: horizon и reverb используют тот же тег
+        # (иначе Compose собирал бы один и тот же образ трижды).
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: prod
+        environment:
+            <<: *app-environment
+            # Миграции и кэши — только здесь (entrypoint).
+            RUN_MIGRATIONS: 'true'
+        healthcheck:
+            test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 60s
+
+    horizon:
+        <<: *app-service
+        command: php artisan horizon
+        depends_on:
+            app:
+                condition: service_started
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD-SHELL", "php artisan horizon:status | grep -q running"]
+            interval: 30s
+            timeout: 10s
+            retries: 3
+            start_period: 30s
+
+    reverb:
+        <<: *app-service
+        command: php artisan reverb:start --host=0.0.0.0 --port=8080
+        depends_on:
+            app:
+                condition: service_started
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8080) ? 0 : 1);'"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 20s
+
+    nginx:
+        image: nginx:1.27-alpine
+        restart: unless-stopped
+        ports:
+            # Наружу — только он. 8001 по умолчанию, чтобы не конфликтовать с dev-стеком.
+            - '${APP_PORT:-8001}:80'
+        volumes:
+            # Статика и index.php — из тома, который наполняет app.
+            - public:/var/www/html/public:ro
+            - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+        depends_on:
+            app:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 20s
+
+    postgres:
+        image: postgres:16
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:-moebooru}
+            POSTGRES_USER: ${DB_USERNAME:-moebooru}
+            # Без пароля не стартуем: значение берётся из .env.production (или окружения).
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD обязателен — см. .env.production.example}
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+            - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-moebooru} -d ${DB_DATABASE:-moebooru}"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+    redis:
+        image: redis:7
+        restart: unless-stopped
+        command: sh -c 'redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"'
+        environment:
+            REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD обязателен — см. .env.production.example}
+        volumes:
+            - redis-data:/data
+        healthcheck:
+            test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+            interval: 10s
+            timeout: 5s
+            retries: 10
+
+volumes:
+    # Медиа-файлы (оригиналы, превью, кадры) — вне жизненного цикла контейнеров.
+    media:
+    # Том для статики: app выкладывает `public/`, nginx раздаёт.
+    public:
+    postgres-data:
+    redis-data:

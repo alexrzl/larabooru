@@ -13,13 +13,17 @@ node_modules
 # поэтому public/build НЕ исключается: ассеты попадают в образ из контекста.
 public/hot
 
-# Пользовательские медиа и рантайм Laravel
+# Пользовательские медиа и рантайм Laravel.
+# ВАЖНО: исключаем СОДЕРЖИМОЕ каталогов, а не сами каталоги (Н22 пост-ревью):
+# `config/view.php` использует `realpath(storage_path('framework/views'))`, и если
+# каталога нет, `config('view.compiled')` пуст → Blade падает с
+# «Please provide a valid cache path» (сборка стадии assets ломалась именно так).
 storage/app/media
 storage/app/private
-storage/framework/cache/data
-storage/framework/sessions
-storage/framework/views
-storage/logs
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
 bootstrap/cache/*.php
 
 # Локальные секреты и БД

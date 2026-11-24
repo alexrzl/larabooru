@@ -89,6 +89,19 @@ VITE_USE_POLLING=true   # в .env — прокидывается в сервис
 - Документация: каталог [`../docs/api-v1.md`](../docs/api-v1.md), машиночитаемая спецификация —
   `GET /api/v1/openapi.json`, HTML-таблица — `GET /docs` (в prod доступ только админу).
 
+## Развёртывание (prod-контур)
+
+Отдельный контур для сервера: `docker-compose.prod.yml` (app, nginx, horizon, reverb, postgres, redis),
+entrypoint применяет миграции и собирает кэши, наружу смотрит только nginx.
+
+```bash
+cp .env.production.example .env.production     # заполнить APP_KEY, пароли, домен
+chmod 600 .env.production
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+```
+
+Полный runbook (первый запуск, обновление, откат, бэкапы, TLS, troubleshooting) — [`../docs/deploy.md`](../docs/deploy.md).
+
 ## Роли и доступ
 
 `guest → user → moderator → admin` (spatie/laravel-permission). Проверки — Policies + атрибуты

@@ -6,11 +6,18 @@
 # Стадии:
 #   base   — PHP 8.4-fpm + системные зависимости медиа-стека
 #   dev    — base + Xdebug (локальная разработка)
-#   assets — сборка фронтенда (Node)
-#   prod   — base без Xdebug, только production-зависимости
+#   assets — base + Node: сборка фронтенда внутри сборки образа (нужен PHP: Wayfinder)
+#   prod   — base без Xdebug, production-зависимости, ассеты из стадии assets,
+#            entrypoint (ожидание БД, миграции, кэши) и CMD php-fpm
 # ==============================================================================
 
 FROM php:8.4-fpm-bookworm AS base
+
+# Версии расширений пиннуются (С24 пост-ревью): `pecl install imagick redis` без
+# версии зависел от канала pecl.php.net и делал образ невоспроизводимым — в сборке
+# 2026-11-24 канал ответил «No releases available for package», и сборка упала.
+ARG IMAGICK_VERSION=3.8.1
+ARG PHPREDIS_VERSION=6.3.0
 
 ENV DEBIAN_FRONTEND=noninteractive \
     COMPOSER_ALLOW_SUPERUSER=1 \
@@ -23,6 +30,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # их повторная сборка через docker-php-ext-install не нужна (и требует libonig/libmagickwand).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
+        curl \
         unzip \
         zip \
         pkg-config \
@@ -42,8 +50,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq-dev \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
     && docker-php-ext-install -j"$(nproc)" exif gd intl pdo_pgsql zip opcache pcntl posix \
-    && pecl install imagick redis \
-    && docker-php-ext-enable imagick redis \
+    && curl -fsSL "https://github.com/Imagick/imagick/archive/refs/tags/${IMAGICK_VERSION}.tar.gz" -o /tmp/imagick.tar.gz \
+    && mkdir -p /tmp/imagick \
+    && tar -xzf /tmp/imagick.tar.gz -C /tmp/imagick --strip-components=1 \
+    && cd /tmp/imagick && phpize && ./configure && make -j"$(nproc)" && make install \
+    && docker-php-ext-enable imagick \
+    && cd / \
+    && curl -fsSL "https://github.com/phpredis/phpredis/archive/refs/tags/${PHPREDIS_VERSION}.tar.gz" -o /tmp/redis.tar.gz \
+    && mkdir -p /tmp/redis \
+    && tar -xzf /tmp/redis.tar.gz -C /tmp/redis --strip-components=1 \
+    && cd /tmp/redis && phpize && ./configure && make -j"$(nproc)" && make install \
+    && docker-php-ext-enable redis \
+    && cd / \
+    && rm -rf /tmp/imagick /tmp/redis /tmp/imagick.tar.gz /tmp/redis.tar.gz \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -76,12 +95,41 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
 
 # ------------------------------------------------------------------------------
+# assets: сборка фронтенда внутри сборки образа
+#
+# Vite-плагин Wayfinder вызывает `php artisan wayfinder:generate`, поэтому стадии
+# нужен и PHP (base), и Node. Раньше ассеты собирались на хосте ДО `docker build`
+# — из-за этого prod-образ не воспроизводился из чистого клона (Д8 пост-ревью).
+# В prod-стадию отсюда попадает только `public/build`.
+# ------------------------------------------------------------------------------
+FROM base AS assets
+
+# Node — копированием из официального образа (без `curl | bash`, С24 пост-ревью).
+COPY --from=node:22-bookworm-slim /usr/local /usr/local
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts
+
+COPY . .
+
+# laravel-vite-plugin требует «увидеть» приложение (.env/APP_KEY) — создаём
+# временный .env только в этой стадии: в prod-образ он не попадает.
+# Каталоги рантайма создаём явно: `config/view.php` берёт `realpath(storage_path('framework/views'))`,
+# и без каталога Blade падает с «Please provide a valid cache path» (Н22 пост-ревью).
+# `wayfinder:generate` вызывается и плагином Vite, но здесь — явно, чтобы ошибка
+# генерации типов была видна в логе сборки, а не только внутри плагина.
+RUN mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache \
+    && cp .env.example .env \
+    && php artisan key:generate --ansi \
+    && php artisan wayfinder:generate --with-form \
+    && npm ci \
+    && npm run build
+
+# ------------------------------------------------------------------------------
 # prod: без Xdebug, только production-зависимости
 #
-# ВАЖНО: фронтенд собирается ДО сборки образа (`npm run build` в CI или локально),
-# потому что vite-плагин @laravel/vite-plugin-wayfinder вызывает
-# `php artisan wayfinder:generate` и требует полноценного PHP-окружения.
-# Собранные ассеты попадают в образ из контекста (`public/build`, см. .dockerignore).
+# Ассеты берутся из стадии assets (в контексте их может не быть: `public/build`
+# в .gitignore), поэтому образ собирается из чистого клона.
 # ------------------------------------------------------------------------------
 FROM base AS prod
 
@@ -92,7 +140,24 @@ RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --opti
 
 COPY . .
 
-RUN composer dump-autoload --no-dev --classmap-authoritative \
-    && chown -R www-data:www-data storage bootstrap/cache
+# Ассеты — из стадии assets.
+COPY --from=assets /var/www/html/public/build ./public/build
+
+# `package:discover` — явно (С33): раньше срабатывал побочным эффектом
+# `composer dump-autoload` при `--no-scripts`. `public-shared` — точка монтирования
+# общего тома, из которого nginx раздаёт статику (владелец — www-data, чтобы
+# entrypoint мог наполнять том под непривилегированным пользователем).
+RUN composer dump-autoload --no-dev --no-scripts --classmap-authoritative \
+    && mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache \
+    && php artisan package:discover --ansi \
+    && mkdir -p public-shared \
+    && chown -R www-data:www-data public public-shared storage bootstrap/cache
+
+COPY docker/php/entrypoint.sh /usr/local/bin/entrypoint.sh
+RUN chmod +x /usr/local/bin/entrypoint.sh
 
 USER www-data
+
+# Entrypoint: ожидание БД → миграции → кэши (при RUN_MIGRATIONS=true) → команда.
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+CMD ["php-fpm"]
