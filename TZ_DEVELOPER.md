@@ -1037,11 +1037,11 @@ settings.update
 
 | Событие                | Канал                        | Payload                                                                       |
 |------------------------|------------------------------|-------------------------------------------------------------------------------|
-| `CommentPosted`        | `post.{postUlid}`            | `{post_ulid, comment_ulid, author: {id, name}, body, created_at}`             |
+| `CommentPosted`        | `post.{postUlid}`            | `{post_ulid, comment_ulid, author: {handle, name}, body, created_at}`        |
 | `NoteUpdated`          | `post.{postUlid}`            | `{post_ulid, note_ulid, version, is_active}`                                  |
 | `PostStatusChanged`    | `post.{postUlid}`            | `{post_ulid, status}`                                                         |
 | `PostScoreChanged`     | `post.{postUlid}`            | `{post_ulid, new_score}`                                                      |
-| `ForumReplyPosted`     | `forum.topic.{topicUlid}`    | `{topic_ulid, forum_post_ulid, parent_ulid, author: {id, name}, body, created_at}` |
+| `ForumReplyPosted`     | `forum.topic.{topicUlid}`    | `{topic_ulid, forum_post_ulid, parent_ulid, author: {handle, name}, body, created_at}` |
 | `PostFlagged`          | `moderation.queue`           | `{post_ulid, reason, flagged_at}`                                             |
 | `CommentFlagged`       | `moderation.queue`           | `{comment_ulid, post_ulid, reason, flagged_at}`                               |
 | `DmailReceived`        | `user.{userId}`              | `{dmail_ulid, thread_ulid, from: {id, name}, subject}`                        |
@@ -1054,6 +1054,7 @@ settings.update
 **Правила payload'ов и событий (ADR-0021):**
 
 - внешние сущности — ULID (`post_ulid`, `comment_ulid`, `note_ulid`, `dmail_ulid`, `thread_ulid`, `forum_post_ulid`, `job_task_ulid`); внутренние id (`user_id`, `banned_by`) допустимы только в приватных каналах владельца и стаффа;
+- автор на публичных каналах (`post.{ulid}`, `forum.topic.{ulid}`) — `{handle, name}`: `handle` публичный (ADR-0023), внутренний `author.id` не отдаётся (Н15 ревью 2026-11-23, ADR-0021 п. 8);
 - время — ISO 8601 (UTC); списки моделей (`$model->toArray()`) в broadcast не передаются целиком;
 - на публичных каналах (`post.{ulid}`, `forum.topic.{ulid}`) запрещены IP, e-mail, `md5` и служебные поля, которых нет на странице (ADR-0003, «Последствия»);
 - события публичных каналов отправляются только для постов и тем, видимых гостю (`posts.visibility = public|unlisted`, ADR-0020); для `private`-постов broadcast не отправляется вовсе — публичный канал не проверяет права;

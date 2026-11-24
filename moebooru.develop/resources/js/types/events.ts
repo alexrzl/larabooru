@@ -6,13 +6,15 @@
  * класса PHP (`PostScoreChanged` → `.listen('.PostScoreChanged', …)`).
  *
  * Внешние сущности — ULID; внутренние id (`user_id`, `banned_by`) приходят
- * только на приватные каналы владельца и стаффа.
+ * только на приватные каналы владельца и стаффа. На публичных каналах автор
+ * отдаётся как `{handle, name}` (Н15 пост-ревью 2026-11-23, ADR-0021 п. 8).
  */
 
 export type CommentPostedPayload = {
     post_ulid: string;
     comment_ulid: string;
-    author: { id: number; name: string };
+    /** Публичный идентификатор автора: `handle` (ADR-0023), внутренний `id` не отдаётся. */
+    author: { handle: string | null; name: string | null };
     body: string;
     created_at: string;
 };
@@ -38,7 +40,8 @@ export type ForumReplyPostedPayload = {
     topic_ulid: string;
     forum_post_ulid: string;
     parent_ulid: string | null;
-    author: { id: number; name: string };
+    /** Публичный идентификатор автора: `handle` (ADR-0023), внутренний `id` не отдаётся. */
+    author: { handle: string | null; name: string | null };
     body: string;
     created_at: string;
 };

@@ -19,6 +19,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Media\LocalMediaStorage;
+use App\Support\Security\PasswordPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -233,15 +234,9 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
-        );
+        // Н5 пост-ревью: строгая политика — не только в production, но и в staging
+        // (тот же сервер, отдельная БД и домен). Правила — в PasswordPolicy.
+        Password::defaults(fn (): ?Password => PasswordPolicy::for((string) app()->environment()));
 
         $this->configurePerformanceGuards();
     }

@@ -14,8 +14,12 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Новый комментарий (TZ_DEVELOPER.md 6, ADR-0021) — канал `post.{postUlid}`.
  *
- * Payload: `{post_ulid, comment_ulid, author: {id, name}, body, created_at}`.
+ * Payload: `{post_ulid, comment_ulid, author: {handle, name}, body, created_at}`.
  * Служебные поля (`ip_addr`, e-mail) на публичный канал не попадают.
+ *
+ * Н15 пост-ревью 2026-11-23: канал `post.{ulid}` публичный, поэтому внутренний
+ * `author.id` в payload не отдаётся (ADR-0021 п. 8: внутренние id — только на
+ * приватных каналах). Публичный идентификатор автора — `handle` (ADR-0023).
  */
 final class CommentPosted implements ShouldBroadcast
 {
@@ -48,7 +52,7 @@ final class CommentPosted implements ShouldBroadcast
             'post_ulid' => $this->comment->post->ulid,
             'comment_ulid' => $this->comment->ulid,
             'author' => [
-                'id' => $this->comment->user?->id,
+                'handle' => $this->comment->user?->handle,
                 'name' => $this->comment->user?->name,
             ],
             'body' => $this->comment->body,

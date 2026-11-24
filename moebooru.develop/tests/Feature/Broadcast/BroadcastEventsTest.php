@@ -164,6 +164,21 @@ test('public post channels never carry service fields', function () {
         ->and($payload)->not->toContain('10.0.0.1');
 });
 
+test('public channels carry the author handle instead of the internal user id', function () {
+    $user = User::factory()->create(['handle' => 'author_handle', 'name' => 'Author Name']);
+    $post = Post::factory()->create();
+    $comment = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
+    $forumPost = ForumPost::factory()->create(['creator_id' => $user->id]);
+
+    $commentAuthor = (new CommentPosted($comment))->broadcastWith()['author'];
+    $replyAuthor = (new ForumReplyPosted($forumPost))->broadcastWith()['author'];
+
+    // Н15 пост-ревью 2026-11-23: каналы `post.{ulid}` и `forum.topic.{ulid}` публичные,
+    // внутренний `user.id` в них не отдаётся (ADR-0021 п. 8) — только публичный `handle`.
+    expect($commentAuthor)->toBe(['handle' => 'author_handle', 'name' => 'Author Name'])
+        ->and($replyAuthor)->toBe(['handle' => 'author_handle', 'name' => 'Author Name']);
+});
+
 test('events of the public post channel are not broadcast for private posts', function () {
     $private = Post::factory()->private()->create();
     $unlisted = Post::factory()->unlisted()->create();

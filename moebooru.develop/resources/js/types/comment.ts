@@ -1,6 +1,11 @@
 /**
  * Комментарий для Inertia-страниц (props `Posts/Show`; форма — `CommentResource`,
  * docs/props-contract.md 10.3).
+ *
+ * `author.id` — внутренний id, он есть только у props (`CommentResource`).
+ * В live-событиях публичного канала (`CommentPosted`) автор приходит как
+ * `{handle, name}` без внутреннего id (Н15 пост-ревью 2026-11-23, ADR-0021 п. 8),
+ * поэтому `id` здесь необязателен, а `handle` — публичный идентификатор (ADR-0023).
  */
 export type CommentItem = {
     ulid: string;
@@ -11,5 +16,9 @@ export type CommentItem = {
     is_spam: boolean;
     created_at: string | null;
     /** Краткая подпись автора (в API дублируется relationship `user`). */
-    author?: { id: number | null; name: string | null };
+    author?: {
+        id?: number | null;
+        name: string | null;
+        handle?: string | null;
+    };
 };

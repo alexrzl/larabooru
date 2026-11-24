@@ -263,6 +263,8 @@ interface Props {
 >
 > **`CommentResource.author` (уточнение 2026-11-19).** Для Inertia-страниц ресурс отдаёт краткую подпись автора `author: {id, name}` — как `post_id` дублирует relationship `post`; в API полные данные автора по-прежнему через `?include=user`.
 >
+> **Автор в live-событиях (уточнение 2026-11-25, Н15 ревью 2026-11-23).** События публичных каналов `CommentPosted` и `ForumReplyPosted` отдают автора как `{handle, name}` без внутреннего `id` (ADR-0021 п. 8, 10): `posts/Show.svelte` и `forum/Show.svelte` добавляют такие элементы в локальный список, поэтому `CommentItem.author` в `types/comment.ts` допускает отсутствие `id` и наличие `handle`. Форма `CommentResource` для Inertia-props не менялась.
+>
 > **`post_ulid` в `CommentResource`/`NoteResource` (уточнение 2026-11-24).** Ссылки на пост со страниц модерации (`Comments/Index`, `Notes/Index`) строятся по `post_ulid`: числовой `post_id` маршрут `/posts/{post:ulid}` не принимает (вело на 404). Атрибут отдаётся, только когда связь `post` загружена; в API полные данные — через `?include=post`.
 #### `Tags/Show`, `Tags/Edit`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
 

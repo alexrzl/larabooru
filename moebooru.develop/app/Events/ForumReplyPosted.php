@@ -14,7 +14,11 @@ use Illuminate\Queue\SerializesModels;
  * Ответ в теме форума (TZ_DEVELOPER.md 6, ADR-0021) — публичный канал
  * `forum.topic.{topicUlid}`.
  *
- * Payload: `{topic_ulid, forum_post_ulid, parent_ulid, author: {id, name}, body, created_at}`.
+ * Payload: `{topic_ulid, forum_post_ulid, parent_ulid, author: {handle, name}, body, created_at}`.
+ *
+ * Н15 пост-ревью 2026-11-23: канал `forum.topic.{ulid}` публичный, поэтому
+ * внутренний `author.id` в payload не отдаётся (ADR-0021 п. 8). Публичный
+ * идентификатор автора — `handle` (ADR-0023).
  */
 final class ForumReplyPosted implements ShouldBroadcast
 {
@@ -47,7 +51,7 @@ final class ForumReplyPosted implements ShouldBroadcast
             'forum_post_ulid' => $this->forumPost->ulid,
             'parent_ulid' => $this->forumPost->parent?->ulid,
             'author' => [
-                'id' => $this->forumPost->creator?->id,
+                'handle' => $this->forumPost->creator?->handle,
                 'name' => $this->forumPost->creator?->name,
             ],
             'body' => $this->forumPost->body,
