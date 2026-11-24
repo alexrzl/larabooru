@@ -94,10 +94,10 @@ services:
                 condition: service_healthy
         healthcheck:
             test: ["CMD-SHELL", "php artisan horizon:status | grep -q running"]
-            interval: 30s
-            timeout: 10s
+            interval: 60s
+            timeout: 30s
             retries: 3
-            start_period: 30s
+            start_period: 60s
 
     reverb:
         <<: *app-service

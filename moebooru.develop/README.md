@@ -38,6 +38,11 @@ docker compose exec app php artisan migrate --seed   # TestDataSeeder: 10 пол
 
 Для сборки prod-образа ассеты собираются заранее (`npm ci && npm run build`) — образ копирует `public/build`.
 
+Порты стека опубликованы **только на loopback** (`127.0.0.1`): nginx 8000, Vite 5173, Reverb 8080,
+Mailpit 8025/1025, Redis 6379 (с паролем `REDIS_PASSWORD`), БД — `${DB_PORT_HOST:-5433}`
+(поменяйте `DB_PORT_HOST` в `.env`, если порт занят локальным PostgreSQL). Контейнерные креды БД —
+`POSTGRES_USER`/`POSTGRES_PASSWORD` (не `DB_USERNAME`/`DB_PASSWORD` — те для запуска на хосте).
+
 Полезные команды:
 
 ```bash
