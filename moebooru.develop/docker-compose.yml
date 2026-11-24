@@ -108,7 +108,8 @@ services:
         working_dir: /var/www/html
         # umask 022: медиа-файлы должны быть читаемы php-fpm (www-data),
         # иначе horizon создаёт их с правами 600/700 и /media отдаёт 404/500.
-        command: sh -c "umask 022 && php artisan horizon"
+        # `-d memory_limit`: воркеру видео нужен запас над memory=1024 в config/horizon.php (С31).
+        command: sh -c "umask 022 && php -d memory_limit=1536M artisan horizon"
         volumes:
             - .:/var/www/html
         environment:

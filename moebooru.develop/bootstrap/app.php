@@ -34,6 +34,21 @@ return Application::configure(basePath: dirname(__DIR__))
         ['middleware' => ['web']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Доверяем прокси (С1 пост-ревью): приложение живёт за nginx, и без этого
+        // `$request->ip()` возвращал IP контейнера nginx — все гости делили один
+        // лимит 60/мин, а per-IP лимиты login (5/мин) и register/forgot (3/час)
+        // становились глобальными. nginx обязан пробрасывать X-Forwarded-For/-Proto
+        // (`docker/nginx/default.conf`), иначе доверие бесполезно. Приложение
+        // доступно только через nginx (внутренние порты не публикуются).
+        $middleware->trustProxies(at: '*');
+
+        // Валидация Host (С3): подмена Host отравляла абсолютные ссылки (сброс
+        // пароля, подтверждение e-mail). Разрешены APP_URL и локальные адреса стенда.
+        $middleware->trustHosts(at: [
+            'localhost',
+            '127.0.0.1',
+        ]);
+
         // Cookie темы не шифруются: их читает Blade-шаблон для первичной отрисовки
         // (`appearance` — день/ночь, `color_scheme` — палитра, ADR-0022).
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme']);

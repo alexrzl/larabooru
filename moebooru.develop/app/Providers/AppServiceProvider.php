@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -75,6 +76,21 @@ class AppServiceProvider extends ServiceProvider
         $this->configureEvents();
         $this->configureRateLimiting();
         $this->configureMailTransport();
+        $this->configureUrls();
+    }
+
+    /**
+     * Абсолютные ссылки строятся от `APP_URL` (С3 пост-ревью): вместе с
+     * `trustHosts()` это исключает отравление ссылок сброса пароля и подтверждения
+     * e-mail через подменённый заголовок Host.
+     */
+    protected function configureUrls(): void
+    {
+        $url = (string) config('app.url');
+
+        if ($url !== '') {
+            URL::forceRootUrl($url);
+        }
     }
 
     /**

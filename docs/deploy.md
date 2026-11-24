@@ -83,8 +83,11 @@ Entrypoint применит новые миграции и пересоберё�
 
 - `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`, `REVERB_SCHEME=https`, `VITE_REVERB_SCHEME=https`.
 - Reverb наружу не публикуется: WebSocket идёт через nginx (`location /app/` в `docker/nginx/default.conf`).
-- При внешнем TLS-терминаторе обязательно пробросить `X-Forwarded-Proto`/`X-Forwarded-For`
-  (батч 3.3 добавит `trustProxies` и `fastcgi_param` для PHP).
+- При внешнем TLS-терминаторе приложение уже доверяет прокси (`trustProxies(at: '*')` в `bootstrap/app.php`)
+  и получает клиентский IP из `X-Forwarded-For`, который nginx прокидывает в FastCGI (батч 3.3);
+  внешний прокси обязан передавать `X-Forwarded-For`/`X-Forwarded-Proto`, иначе лимиты и логи
+  будут считать все запросы одним клиентом. Заголовок `Host` валидируется (`trustHosts`), абсолютные
+  ссылки строятся от `APP_URL`.
 - **PostgreSQL:** встроенный в контур `postgres` TLS не отдаёт — `DB_SSLMODE=prefer` (значение по
   умолчанию). Если БД внешняя и managed с сертификатом — поставьте `DB_SSLMODE=require`
   (или `verify-full`) в `.env.production`; иначе миграции упадут с

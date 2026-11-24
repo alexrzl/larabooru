@@ -84,7 +84,8 @@ services:
 
     horizon:
         <<: *app-service
-        command: php artisan horizon
+        # `-d memory_limit`: запас над memory=1024 в config/horizon.php (С31 пост-ревью).
+        command: php -d memory_limit=1536M artisan horizon
         depends_on:
             app:
                 condition: service_started
