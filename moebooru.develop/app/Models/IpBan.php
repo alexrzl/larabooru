@@ -39,4 +39,27 @@ class IpBan extends Model
     {
         return $this->belongsTo(User::class, 'banned_by');
     }
+
+    /**
+     * Действует ли сейчас бан для адреса (С2 пост-ревью 2026-11-23).
+     *
+     * `expires_at = null` — бессрочный бан. Адрес нормализуется так же, как при
+     * создании бана (`BanIpAction`): `strtolower(trim())`, иначе IPv6-адреса
+     * в разном регистре не совпадут.
+     */
+    public static function activeFor(string $ip): bool
+    {
+        $address = strtolower(trim($ip));
+
+        if ($address === '') {
+            return false;
+        }
+
+        return self::query()
+            ->where('ip_addr', $address)
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+            })
+            ->exists();
+    }
 }

@@ -69,7 +69,7 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('posts/{post:ulid}/vote', [PostController::class, 'unvote'])->name('api.posts.unvote');
         Route::post('posts/{post:ulid}/favorite', [PostController::class, 'favorite'])->name('api.posts.favorite');
         Route::delete('posts/{post:ulid}/favorite', [PostController::class, 'unfavorite'])->name('api.posts.unfavorite');
-        Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->name('api.posts.flag');
+        Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->middleware('throttle:flag')->name('api.posts.flag');
         Route::patch('posts/{post:ulid}', [PostController::class, 'update'])->name('api.posts.update');
         Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])->name('api.posts.destroy');
     });
@@ -86,11 +86,11 @@ Route::prefix('v1')->group(function (): void {
 // Модерация тегов: только стафф (ability:admin), батч C Фазы 7.
 Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'not-banned', 'ability:admin', 'throttle:api-authenticated'])->group(function (): void {
-        Route::post('tag-aliases', [TagModerationController::class, 'storeAlias'])->middleware('throttle:api-authenticated')->name('api.tag-aliases.store');
+        Route::post('tag-aliases', [TagModerationController::class, 'storeAlias'])->middleware('throttle:tag-alias')->name('api.tag-aliases.store');
         Route::patch('tag-aliases/{alias}', [TagModerationController::class, 'updateAlias'])->middleware('throttle:api-authenticated')->name('api.tag-aliases.update');
         Route::post('tag-aliases/{alias}/approve', [TagModerationController::class, 'approveAlias'])->name('api.tag-aliases.approve');
         Route::delete('tag-aliases/{alias}', [TagModerationController::class, 'destroyAlias'])->name('api.tag-aliases.destroy');
-        Route::post('tag-implications', [TagModerationController::class, 'storeImplication'])->middleware('throttle:api-authenticated')->name('api.tag-implications.store');
+        Route::post('tag-implications', [TagModerationController::class, 'storeImplication'])->middleware('throttle:tag-implication')->name('api.tag-implications.store');
         Route::patch('tag-implications/{implication}', [TagModerationController::class, 'updateImplication'])->middleware('throttle:api-authenticated')->name('api.tag-implications.update');
         Route::post('tag-implications/{implication}/approve', [TagModerationController::class, 'approveImplication'])->name('api.tag-implications.approve');
         Route::delete('tag-implications/{implication}', [TagModerationController::class, 'destroyImplication'])->name('api.tag-implications.destroy');
@@ -111,7 +111,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('posts/{post:ulid}/notes', [NoteController::class, 'index'])->middleware('throttle:api')->name('api.notes.index');
     Route::get('notes/{note:ulid}/versions', [NoteController::class, 'versions'])->middleware('throttle:api')->name('api.notes.versions');
     Route::middleware(['auth:sanctum', 'not-banned', 'ability:notes.write', 'throttle:api-authenticated'])->group(function (): void {
-        Route::post('posts/{post:ulid}/notes', [NoteController::class, 'store'])->name('api.notes.store');
+        Route::post('posts/{post:ulid}/notes', [NoteController::class, 'store'])->middleware('throttle:note')->name('api.notes.store');
         Route::patch('notes/{note:ulid}', [NoteController::class, 'update'])->name('api.notes.update');
         Route::delete('notes/{note:ulid}', [NoteController::class, 'destroy'])->name('api.notes.destroy');
     });
@@ -180,7 +180,7 @@ Route::prefix('v1')->group(function (): void {
 // Форум: ответы в теме (батч C Фазы 7).
 Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', 'not-banned', 'ability:posts.write', 'throttle:api-authenticated'])->group(function (): void {
-        Route::post('forum_topics/{topic:ulid}/replies', [ForumReplyController::class, 'store'])->name('api.forum.replies.store');
+        Route::post('forum_topics/{topic:ulid}/replies', [ForumReplyController::class, 'store'])->middleware('throttle:forum-reply')->name('api.forum.replies.store');
     });
 });
 

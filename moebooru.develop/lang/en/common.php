@@ -32,6 +32,7 @@ return [
     'error' => 'Error',
     'success' => 'Done',
     'account_banned' => 'Your account has been banned.',
+    'ip_banned_notice' => 'Access from your IP address is blocked.',
     'email_not_verified' => 'Verify your e-mail address to sign in.',
     'tags' => 'Tags',
     'visibility' => 'Visibility',

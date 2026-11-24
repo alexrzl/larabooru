@@ -83,6 +83,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('posts.unvote');
 
     Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])
+        ->middleware('throttle:flag')
         ->whereUlid('post')
         ->name('posts.flag');
 
@@ -91,6 +92,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->name('comments.store');
 
     Route::post('posts/{post:ulid}/notes', [NoteController::class, 'store'])
+        ->middleware('throttle:note')
         ->whereUlid('post')
         ->name('notes.store');
 
@@ -110,12 +112,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // попал бы в slug тега).
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');
-    Route::post('tag-aliases', [TagAliasController::class, 'store'])->name('tag-aliases.store');
+    Route::post('tag-aliases', [TagAliasController::class, 'store'])->middleware('throttle:tag-alias')->name('tag-aliases.store');
     Route::patch('tag-aliases/{alias}/approve', [TagAliasController::class, 'approve'])->name('tag-aliases.approve');
     Route::delete('tag-aliases/{alias}', [TagAliasController::class, 'destroy'])->name('tag-aliases.destroy');
 
     Route::get('tags/implications', [TagImplicationController::class, 'index'])->name('tags.implications');
-    Route::post('tag-implications', [TagImplicationController::class, 'store'])->name('tag-implications.store');
+    Route::post('tag-implications', [TagImplicationController::class, 'store'])->middleware('throttle:tag-implication')->name('tag-implications.store');
     Route::patch('tag-implications/{implication}/approve', [TagImplicationController::class, 'approve'])->name('tag-implications.approve');
     Route::delete('tag-implications/{implication}', [TagImplicationController::class, 'destroy'])->name('tag-implications.destroy');
 });
@@ -159,7 +161,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('forum/{topic:ulid}/edit', [ForumTopicController::class, 'edit'])->name('forum.edit');
     Route::match(['put', 'patch'], 'forum/{topic:ulid}', [ForumTopicController::class, 'update'])->name('forum.update');
     Route::delete('forum/{topic:ulid}', [ForumTopicController::class, 'destroy'])->name('forum.destroy');
-    Route::post('forum/{topic:ulid}/replies', [ForumPostController::class, 'store'])->name('forum.replies.store');
+    Route::post('forum/{topic:ulid}/replies', [ForumPostController::class, 'store'])->middleware('throttle:forum-reply')->name('forum.replies.store');
     Route::delete('forum/{topic:ulid}/replies/{post:ulid}', [ForumPostController::class, 'destroy'])
         ->name('forum.replies.destroy');
 });
@@ -201,7 +203,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 Route::middleware(['auth', 'verified'])->group(function (): void {
     // Выбор получателя DMail (7.10). Статический путь — раньше будущего
     // `users/{user}` из админки (батч D3).
-    Route::get('users/search', UserSearchController::class)->name('users.search');
+    Route::get('users/search', UserSearchController::class)->middleware('throttle:users-search')->name('users.search');
 
     Route::get('profile', [ProfileController::class, 'show'])->name('account.show');
     Route::get('profile/edit', [ProfileController::class, 'edit'])->name('account.edit');
@@ -215,7 +217,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
     // Личные сообщения (TZ_AI.md 7.10): `dmails/create` — до `dmails/{thread:ulid}`.
     Route::get('dmails/create', [DmailController::class, 'create'])->name('dmails.create');
-    Route::post('dmails', [DmailController::class, 'store'])->name('dmails.store');
+    Route::post('dmails', [DmailController::class, 'store'])->middleware('throttle:dmail')->name('dmails.store');
     Route::get('dmails', [DmailController::class, 'index'])->name('dmails.index');
     Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('dmails.show');
 });

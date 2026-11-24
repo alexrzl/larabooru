@@ -33,6 +33,7 @@ return [
     'error' => 'Ошибка',
     'success' => 'Готово',
     'account_banned' => 'Ваш аккаунт заблокирован.',
+    'ip_banned_notice' => 'Доступ с вашего IP-адреса заблокирован.',
     'email_not_verified' => 'Подтвердите e-mail, чтобы войти.',
     'tags' => 'Теги',
     'visibility' => 'Видимость',

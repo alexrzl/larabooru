@@ -157,6 +157,32 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('comment', static fn (Request $request): Limit => Limit::perHour(20)
             ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
 
+        // Веб-интеракции, у которых лимитов не было (С5 пост-ревью 2026-11-23):
+        // без них спам забивает очередь модерации. Ключ — пользователь, гость — по IP.
+        // Пороги взяты по аналогии с ТЗ 9.2 (комментарии — 20/час).
+        RateLimiter::for('dmail', static fn (Request $request): Limit => Limit::perHour(60)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('note', static fn (Request $request): Limit => Limit::perHour(20)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('forum-reply', static fn (Request $request): Limit => Limit::perHour(20)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('tag-alias', static fn (Request $request): Limit => Limit::perHour(10)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('tag-implication', static fn (Request $request): Limit => Limit::perHour(10)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        RateLimiter::for('flag', static fn (Request $request): Limit => Limit::perHour(20)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
+        // Подбор получателя DMail: поиск по пользователям на каждый ввод, поэтому
+        // лимит минутный и щедрый, но не безграничный.
+        RateLimiter::for('users-search', static fn (Request $request): Limit => Limit::perMinute(120)
+            ->by('user:'.($request->user()?->getKey() ?? $request->ip())));
+
         // Медиа (Н2 пост-ревью): листинги тянут десятки файлов на страницу, поэтому
         // лимит щедрый — он против флуда, а не против просмотра. Ключ — пользователь
         // или IP; за nginx IP пока общий для всех гостей (С1, Волна 3).

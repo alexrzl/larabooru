@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Throwable;
@@ -14,6 +15,11 @@ use Throwable;
  * Проверяет PostgreSQL (SELECT 1), Redis (PING — только если реально используется),
  * свободное место под медиа и размер очереди по умолчанию.
  * Ответ: 200 {"status":"ok",...} либо 503 {"status":"fail",...}.
+ *
+ * С7 пост-ревью 2026-11-23: маршрут публичный, поэтому наружу отдаётся только
+ * `ok`/`fail` по каждой проверке. Тексты исключений, размер очереди и остаток
+ * диска — разведка инфраструктуры для анонимного гостя; они уходят в лог
+ * (`Log::warning`), а не в ответ.
  */
 class HealthController extends Controller
 {
@@ -31,10 +37,29 @@ class HealthController extends Controller
 
         $healthy = ! in_array(false, array_column($checks, 'ok'), true);
 
+        if (! $healthy) {
+            $this->logDetails($checks);
+        }
+
         return response()->json([
             'status' => $healthy ? 'ok' : 'fail',
-            'checks' => $checks,
+            'checks' => array_map(
+                static fn (array $check): array => ['ok' => $check['ok']],
+                $checks,
+            ),
         ], $healthy ? 200 : 503);
+    }
+
+    /**
+     * Детали упавших проверок — только в лог, никогда в ответ (С7).
+     *
+     * @param  array<string, array<string, mixed>>  $checks
+     */
+    private function logDetails(array $checks): void
+    {
+        $failed = array_filter($checks, static fn (array $check): bool => $check['ok'] === false);
+
+        Log::warning('health check failed', ['checks' => $failed]);
     }
 
     /**

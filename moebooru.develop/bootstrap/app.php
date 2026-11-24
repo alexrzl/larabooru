@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\EnsureApiAbility;
 use App\Http\Middleware\EnsureApiReadAccess;
+use App\Http\Middleware\EnsureIpIsNotBanned;
 use App\Http\Middleware\EnsureUserIsNotBanned;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -40,7 +41,19 @@ return Application::configure(basePath: dirname(__DIR__))
         // становились глобальными. nginx обязан пробрасывать X-Forwarded-For/-Proto
         // (`docker/nginx/default.conf`), иначе доверие бесполезно. Приложение
         // доступно только через nginx (внутренние порты не публикуются).
-        $middleware->trustProxies(at: '*');
+        //
+        // Доверяем НЕ `*`, а только приватным сетям Docker и loopback: при `*`
+        // Symfony берёт левое значение `X-Forwarded-For`, то есть присланное
+        // клиентом. Проверено запросом с поддельным заголовком — забаненный адрес
+        // проходил. `docker/nginx/default.conf` теперь перезаписывает заголовок
+        // (`$remote_addr`), это вторая линия защиты.
+        $middleware->trustProxies(at: [
+            '127.0.0.1',
+            '::1',
+            '10.0.0.0/8',
+            '172.16.0.0/12',
+            '192.168.0.0/16',
+        ]);
 
         // Валидация Host (С3): подмена Host отравляла абсолютные ссылки (сброс
         // пароля, подтверждение e-mail). Разрешены APP_URL и локальные адреса стенда.
@@ -54,17 +67,24 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme']);
 
         // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5);
+        // `ip-not-banned` — блокировка по `ip_bans` (С2 пост-ревью, middleware подключён
+        // к группам ниже, алиас оставлен для точечного применения на маршрутах);
         // role/permission/role_or_permission — spatie/laravel-permission (с Laravel 11
         // пакет не регистрирует их сам, это делается здесь).
         $middleware->alias([
             'not-banned' => EnsureUserIsNotBanned::class,
+            'ip-not-banned' => EnsureIpIsNotBanned::class,
             'ability' => EnsureApiAbility::class,
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'role_or_permission' => RoleOrPermissionMiddleware::class,
         ]);
 
-        $middleware->web(append: [
+        // С2 пост-ревью: IP-баны проверяются первыми в обеих группах — забаненный
+        // адрес отсекается до сессии, CSRF и работы с БД приложения.
+        $middleware->web(prepend: [
+            EnsureIpIsNotBanned::class,
+        ], append: [
             HandleAppearance::class,
             SetLocale::class,
             EnsureUserIsNotBanned::class,
@@ -77,7 +97,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API (Д3/С8/С10 пост-ревью): сначала разрешаем пользователя по токену, если он
         // есть (публичное чтение остаётся публичным), затем применяем флаг `api.public_read`.
-        $middleware->api(append: [
+        $middleware->api(prepend: [
+            EnsureIpIsNotBanned::class,
+        ], append: [
             ResolveOptionalApiUser::class,
             EnsureApiReadAccess::class,
         ]);
