@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Moderation\FlagPostAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
+use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StoreFlagRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
@@ -51,7 +52,7 @@ final class PostController extends Controller
 
     private const RELATED_LIMIT = 12;
 
-    public function index(Request $request, PostSearchService $search, RelatedTagsService $related): Response
+    public function index(SearchPostsRequest $request, PostSearchService $search, RelatedTagsService $related): Response
     {
         $filters = $this->filters($request);
         $tags = $this->tagList($filters['tags']);

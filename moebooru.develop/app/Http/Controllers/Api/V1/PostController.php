@@ -7,10 +7,12 @@ use App\Actions\Posts\CreatePostAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
+use App\Support\Postgres\StatementTimeout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -30,8 +32,12 @@ final class PostController extends Controller
 
     private const MAX_PER_PAGE = 100;
 
-    public function index(Request $request): JsonResponse
+    public function index(SearchPostsRequest $request): JsonResponse
     {
+        // С11 пост-ревью: потолки тегов и длины строки — в SearchPostsRequest,
+        // предел времени запроса — на соединении.
+        StatementTimeout::apply();
+
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
         $posts = Post::query()

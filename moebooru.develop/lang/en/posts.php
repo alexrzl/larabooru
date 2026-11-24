@@ -33,5 +33,6 @@ return [
     'file_size' => 'Size',
     'favorites_count' => 'Favorites',
     'job_progress_toast' => 'Processing (:type): :progress%',
+    'search_too_many_terms' => 'Too many search conditions: :max maximum.',
 
 ];

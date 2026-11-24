@@ -33,5 +33,6 @@ return [
     'file_size' => 'Размер',
     'favorites_count' => 'В избранном',
     'job_progress_toast' => 'Обработка (:type): :progress%',
+    'search_too_many_terms' => 'Слишком много условий поиска: максимум :max.',
 
 ];

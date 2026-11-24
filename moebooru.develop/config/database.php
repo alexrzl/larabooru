@@ -98,6 +98,9 @@ return [
             'search_path' => 'public',
             // sslmode: local — prefer, prod — require/verify-full (TZ_DEVELOPER.md 1.1, docs/dev-phase-01.md 1.3.3)
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Предел выполнения поискового запроса (С11 пост-ревью): применяется
+            // в App\Support\Postgres\StatementTimeout перед поиском, не глобально.
+            'statement_timeout' => (int) env('DB_STATEMENT_TIMEOUT_MS', 5000),
             // Пул соединений: у Laravel своего пула нет — в prod перед приложением ставится
             // PgBouncer (transaction pooling). При работе через PgBouncer PDO::ATTR_PERSISTENT
             // должен быть выключен, иначе соединения «залипают» на бэкендах.
