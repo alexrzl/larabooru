@@ -145,6 +145,7 @@ RUN apt-get purge -y \
         git \
         pkg-config \
         pkgconf \
+        pkgconf-bin \
         libmagickwand-dev \
         libfreetype6-dev \
         libjpeg62-turbo-dev \
