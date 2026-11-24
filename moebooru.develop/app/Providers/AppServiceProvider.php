@@ -83,14 +83,39 @@ class AppServiceProvider extends ServiceProvider
      * Абсолютные ссылки строятся от `APP_URL` (С3 пост-ревью): вместе с
      * `trustHosts()` это исключает отравление ссылок сброса пароля и подтверждения
      * e-mail через подменённый заголовок Host.
+     *
+     * Исключение — генерация TypeScript-маршрутов Wayfinder (`wayfinder:generate`):
+     * там абсолютный URL с `APP_URL` зашивается в JS-бандл на этапе сборки образа,
+     * и формы уходят на собранный хост (например, `localhost:8000`), а не на тот,
+     * где стенд реально открыт (порт/хост prod). Для генерации оставляем
+     * относительные пути — браузер подставит текущий origin. Runtime (web и
+     * очереди) по-прежнему получает `APP_URL`.
      */
     protected function configureUrls(): void
     {
+        if ($this->isWayfinderGeneration()) {
+            return;
+        }
+
         $url = (string) config('app.url');
 
         if ($url !== '') {
             URL::forceRootUrl($url);
         }
+    }
+
+    /**
+     * Идёт ли консольная генерация TypeScript-маршрутов Wayfinder.
+     */
+    protected function isWayfinderGeneration(): bool
+    {
+        if (! $this->app->runningInConsole()) {
+            return false;
+        }
+
+        $argv = $_SERVER['argv'] ?? [];
+
+        return is_array($argv) && in_array('wayfinder:generate', $argv, true);
     }
 
     /**
