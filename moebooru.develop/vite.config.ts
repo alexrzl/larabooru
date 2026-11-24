@@ -31,6 +31,14 @@ const isWsl = (() => {
     }
 })();
 
+/**
+ * Polling для отслеживания файлов: в WSL включается автоматически (см. выше),
+ * вручную — `VITE_USE_POLLING=true` (С37 пост-ревью: переменная была описана
+ * в README, но нигде не читалась). В Docker-сервисе `vite` она прокидывается
+ * через `docker-compose.yml`, при запуске на хосте — через окружение процесса.
+ */
+const usePolling = isWsl || process.env.VITE_USE_POLLING === 'true';
+
 if (isSvelteCheck) {
     process.env.LARAVEL_BYPASS_ENV_CHECK ??= '1';
 }
@@ -68,7 +76,7 @@ export default defineConfig({
         },
         watch: {
             // В WSL на /mnt/d без polling правки не доходят до dev-сервера.
-            usePolling: isWsl,
+            usePolling,
             interval: 300,
             ignored: [
                 '**/.agents/**',

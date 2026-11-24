@@ -25,6 +25,7 @@ Real-time | Laravel Reverb + Redis pub/sub (13 событий, каналы ра
 ```bash
 # из корня репозитория (стек и БД живут в WSL/WSL2)
 cd moebooru.develop
+cp .env.example .env                 # если файла .env ещё нет: без него APP_KEY останется пустым
 docker compose up -d                 # app, nginx (8000), postgres, redis, reverb, horizon, vite, mailpit
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate --seed   # TestDataSeeder: 10 пользователей, 50 постов, 20 тегов
@@ -32,10 +33,15 @@ docker compose exec app php artisan migrate --seed   # TestDataSeeder: 10 пол
 
 Приложение: <http://localhost:8000> · Mailpit (письма): <http://localhost:8025> · Vite: 5173 · Reverb: 8080.
 
+Письма по умолчанию уходят в `file` (`.eml` в `storage/app/mail`). Чтобы смотреть их в Mailpit,
+поставьте `MAIL_MAILER=mailpit` в `.env` и перезапустите сервис: `docker compose restart app`.
+
+Для сборки prod-образа ассеты собираются заранее (`npm ci && npm run build`) — образ копирует `public/build`.
+
 Полезные команды:
 
 ```bash
-docker compose exec app php artisan test          # тесты
+docker compose exec app php artisan test          # тесты (БД moebooru_develop_test, dev-данные не трогаются)
 docker compose exec app php artisan migrate:fresh --seed
 docker compose logs -f app
 make up | make down | make shell                 # если используете Makefile из корня
@@ -57,13 +63,14 @@ php artisan reverb:start
 
 ### Если проект лежит на диске Windows/WSL (`/mnt/d`)
 
-Файловые события не доходят до Vite — включите polling (уже поддержано):
+В WSL polling включается автоматически: `vite.config.ts` определяет окружение по `/proc/version`.
+Если dev-сервер работает в Docker, а проект — на Windows-диске, включите его вручную:
 
 ```
-VITE_USE_POLLING=true   # в .env
+VITE_USE_POLLING=true   # в .env — прокидывается в сервис vite через docker-compose.yml
 ```
 
-После правок в `resources/js` dev-сервер перезапустите: `npm run dev`.
+После правки `.env` перезапустите dev-сервер: `docker compose restart vite` (при запуске на хосте — `npm run dev`).
 
 ## Почта (три режима)
 

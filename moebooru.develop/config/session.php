@@ -169,7 +169,11 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
+    // Д6 пост-ревью: пустое `SESSION_SECURE_COOKIE=` (как было в `.env.example`)
+    // НЕ включает автоподстановку — env() вернёт '', и кука осталась бы без Secure
+    // даже в prod. Поэтому приводим значение через filter_var, а дефолт (prod)
+    // применяется только когда переменной нет вовсе.
+    'secure' => filter_var(env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'), FILTER_VALIDATE_BOOL),
 
     /*
     |--------------------------------------------------------------------------
