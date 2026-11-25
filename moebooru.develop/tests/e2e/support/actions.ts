@@ -1,4 +1,4 @@
-﻿import {
+import {
     expect,
     type APIRequestContext,
     type Locator,
@@ -201,6 +201,37 @@ export async function waitForPost(
 export async function openPost(page: Page, ulid: string): Promise<void> {
     await page.goto(`/posts/${ulid}`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-page="posts-show"]')).toBeVisible();
+}
+
+/**
+ * Ждёт, пока detail-эндпоинт поста удовлетворит условию (например, появятся
+ * кадры анимации: они генерируются отдельной задачей после превью).
+ */
+export async function waitForDetail<T>(
+    api: APIRequestContext,
+    ulid: string,
+    predicate: (data: T) => boolean,
+    timeoutMs = 120_000,
+): Promise<T> {
+    const started = Date.now();
+    let last: T | null = null;
+
+    while (Date.now() - started < timeoutMs) {
+        const response = await api.get(`/api/v1/posts/${ulid}`);
+
+        if (response.ok()) {
+            const body = (await response.json()) as { data?: T };
+            last = body.data ?? null;
+
+            if (last !== null && predicate(last)) {
+                return last;
+            }
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+
+    throw new Error(`detail поста ${ulid} не удовлетворил условию за ${timeoutMs} мс`);
 }
 
 export async function voteUp(page: Page): Promise<void> {
