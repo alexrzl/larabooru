@@ -27,11 +27,17 @@
         provider: string;
         url: string;
         domain: string;
+        integrity: string;
+        allowed_hosts: string[];
     };
 
     /**
      * Внешняя аналитика (Dev-ФАЗА 8.4): Plausible/Umami подключаются скриптом
      * только когда бэкенд прислал `analytics.enabled` (prod + конфиг).
+     *
+     * С15 пост-ревью 2026-11-23: адрес скрипта приходит из конфига оператора,
+     * поэтому хост сверяется с allowlist, а при заданном `integrity` скрипт
+     * подключается с SRI (`crossorigin`).
      */
     function injectExternalAnalytics(): void {
         const config = page.props.analytics as ExternalAnalytics | undefined;
@@ -44,10 +50,32 @@
             return;
         }
 
+        let parsed: URL;
+
+        try {
+            parsed = new URL(config.url);
+        } catch {
+            return;
+        }
+
+        const allowedHosts = config.allowed_hosts ?? [];
+
+        if (
+            allowedHosts.length > 0 &&
+            !allowedHosts.includes(parsed.host)
+        ) {
+            return;
+        }
+
         const base = config.url.replace(/\/$/, '');
         const script = document.createElement('script');
         script.defer = true;
         script.dataset.analyticsExternal = 'true';
+
+        if (config.integrity !== '') {
+            script.integrity = config.integrity;
+            script.crossOrigin = 'anonymous';
+        }
 
         if (config.provider === 'umami') {
             script.src = `${base}/script.js`;

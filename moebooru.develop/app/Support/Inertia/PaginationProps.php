@@ -40,7 +40,11 @@ final class PaginationProps
             'links' => array_values(array_map(
                 static fn (array $link): array => [
                     'url' => $link['url'],
-                    'label' => (string) $link['label'],
+                    // Н11 пост-ревью 2026-11-23: Laravel отдаёт метки с HTML-сущностями
+                    // (`&laquo; Previous`). Декодируем на сервере, чтобы фронт рендерил
+                    // их как обычный текст, а не через `{@html}` (единственный
+                    // неэкранированный сток на фронте).
+                    'label' => html_entity_decode((string) $link['label'], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
                     'active' => (bool) $link['active'],
                 ],
                 $paginator->linkCollection()->all(),

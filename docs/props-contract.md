@@ -11,7 +11,7 @@
 1. **Props — обычные `JsonResource`** (не JSON:API). Переиспользуются между Inertia и API v1.
 2. **`interface Props`** в каждой Svelte-странице — с типами из контракта.
 3. **Объект `can`** передаётся на каждой странице, где есть действия пользователя. Вычисляется через `Gate::allows()` на сервере — на клиенте только отображение.
-4. **Глобальные props** (`auth`, `flash`) — через `HandleInertiaRequests`, не дублируются в контроллерах.
+4. **Глобальные props** (`auth`, `flash`, `locale`, `translations`, `analytics`) — через `HandleInertiaRequests`, не дублируются в контроллерах.
 5. **Пагинация** — через стандартный `LengthAwarePaginator` или `CursorPaginator`; сериализуется в `data` / `meta` / `links`.
 6. **Изменение props в контроллере** — обязательное обновление `interface Props` и feature-теста `assertInertia`. Без этого PR не проходит ревью.
 
@@ -37,6 +37,14 @@ interface GlobalProps {
   };
   locale: string;
   translations: Record<string, string>;
+  analytics: {
+    enabled: boolean;         // config('analytics.external.enabled') && app()->isProduction()
+    provider: string;         // plausible | umami
+    url: string;              // адрес внешнего скрипта из конфига оператора
+    domain: string;           // домен сайта для провайдера (website id у Umami)
+    integrity: string;        // SRI-хэш скрипта (С15); '' — подключать без SRI
+    allowed_hosts: string[];  // allowlist хостов скрипта (С15); [] — хост не проверяется
+  };
 }
 ```
 

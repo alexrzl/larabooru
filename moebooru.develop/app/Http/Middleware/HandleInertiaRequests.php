@@ -58,6 +58,9 @@ class HandleInertiaRequests extends Middleware
                 'provider' => (string) config('analytics.external.provider'),
                 'url' => (string) config('analytics.external.url'),
                 'domain' => (string) config('analytics.external.domain'),
+                // С15 пост-ревью 2026-11-23: SRI и allowlist хостов для внешнего скрипта.
+                'integrity' => (string) config('analytics.external.integrity'),
+                'allowed_hosts' => (array) config('analytics.external.allowed_hosts'),
             ],
         ];
     }

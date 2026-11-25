@@ -95,7 +95,10 @@ export default defineConfig({
             'bootstrap/ssr/**',
             'tailwind.config.js',
             'resources/js/actions/**',
-            'resources/js/components/ui/*',
+            // Н12 пост-ревью 2026-11-23: `components/ui/*` больше не исключаем из
+            // линта — это наши компоненты, а не сгенерированный код (266 файлов,
+            // 0 предупреждений). Из форматирования они остаются исключены —
+            // массовый рефакторинг примитивов планом сознательно не делается (§7).
             'resources/js/routes/**',
             'resources/js/wayfinder/**',
         ],

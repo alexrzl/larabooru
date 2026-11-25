@@ -50,7 +50,10 @@
     const setOpen = (value: boolean) => {
         open.set(value);
         if (typeof document !== 'undefined') {
-            document.cookie = `${SIDEBAR_COOKIE_NAME}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+            // Н10 пост-ревью 2026-11-23: cookie писался без SameSite/Secure.
+            const secure =
+                window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = `${SIDEBAR_COOKIE_NAME}=${value}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${secure}`;
         }
     };
 

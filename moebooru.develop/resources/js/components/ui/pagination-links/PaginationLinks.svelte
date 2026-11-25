@@ -27,8 +27,9 @@
         {#each links as link, index (index)}
             {#if link.url === null}
                 <span class="text-muted-foreground px-2 py-1 text-sm">
-                    <!-- Метки Laravel содержат сущности (`&laquo; Previous`) — из lang-файла фреймворка. -->
-                    {@html link.label}
+                    <!-- Н11: метки уже декодированы на сервере (PaginationProps),
+                         поэтому рендерим текстом — без {@html}. -->
+                    {link.label}
                 </span>
             {:else}
                 <a
@@ -39,7 +40,7 @@
                         link.active && 'border-primary bg-accent/60 font-medium',
                     )}
                 >
-                    {@html link.label}
+                    {link.label}
                 </a>
             {/if}
         {/each}

@@ -35,7 +35,9 @@ test('track writes an event with hashed identifiers', function () {
         ->and($event->subject_type)->toBe('users')
         ->and($event->properties)->toBe(['foo' => 'bar'])
         ->and($event->ip_hash)->not->toBeNull()
-        ->and($event->ip_hash)->not->toContain('127.0.0.1');
+        ->and($event->ip_hash)->not->toContain('127.0.0.1')
+        // С15 пост-ревью 2026-11-23: HMAC с ключом приложения, а не sha256(ip|key).
+        ->and($event->ip_hash)->toBe(hash_hmac('sha256', '127.0.0.1', (string) config('app.key')));
 });
 
 test('tracking can be disabled by config', function () {

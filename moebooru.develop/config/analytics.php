@@ -31,6 +31,14 @@ return [
         'provider' => (string) env('ANALYTICS_EXTERNAL_PROVIDER', 'plausible'),
         'url' => (string) env('ANALYTICS_EXTERNAL_URL', ''),
         'domain' => (string) env('ANALYTICS_EXTERNAL_DOMAIN', ''),
+        // С15 пост-ревью 2026-11-23: внешний скрипт подключается из Inertia-prop,
+        // то есть его адрес приходит из конфига оператора. SRI (если задан) и
+        // allowlist хостов не дают подменить скрипт при компрометации конфига.
+        'integrity' => (string) env('ANALYTICS_EXTERNAL_INTEGRITY', ''),
+        'allowed_hosts' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('ANALYTICS_EXTERNAL_ALLOWED_HOSTS', '')),
+        ))),
     ],
 
     // Сколько точек отдавать дашборду по умолчанию (период «месяц»).

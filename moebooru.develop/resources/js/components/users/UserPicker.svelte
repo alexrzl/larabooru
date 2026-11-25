@@ -44,6 +44,18 @@
                     `/users/search?q=${encodeURIComponent(term)}`,
                     { headers: { Accept: 'application/json' } },
                 );
+
+                // Н14 пост-ревью 2026-11-23: без этой проверки 419/500 давали
+                // необработанный reject (`response.json()` на HTML-ошибке).
+                if (!response.ok) {
+                    if (!cancelled) {
+                        results = [];
+                        selfMatched = false;
+                    }
+
+                    return;
+                }
+
                 const payload = (await response.json()) as {
                     data?: Candidate[];
                     self_matched?: boolean;
@@ -52,6 +64,11 @@
                 if (!cancelled) {
                     results = payload.data ?? [];
                     selfMatched = payload.self_matched ?? false;
+                }
+            } catch {
+                if (!cancelled) {
+                    results = [];
+                    selfMatched = false;
                 }
             } finally {
                 if (!cancelled) {

@@ -20,6 +20,9 @@ test('external analytics config is shared but disabled outside production', func
         'analytics.external.provider' => 'plausible',
         'analytics.external.url' => 'https://plausible.example.com',
         'analytics.external.domain' => 'moebooru.example.com',
+        // С15 пост-ревью 2026-11-23: SRI и allowlist хостов доезжают до фронта.
+        'analytics.external.integrity' => 'sha384-abcdef',
+        'analytics.external.allowed_hosts' => ['plausible.example.com'],
     ]);
 
     $user = User::factory()->create();
@@ -28,9 +31,14 @@ test('external analytics config is shared but disabled outside production', func
         ->get('/dashboard')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->hasAll(['analytics.enabled', 'analytics.provider', 'analytics.url', 'analytics.domain'])
+            ->hasAll([
+                'analytics.enabled', 'analytics.provider', 'analytics.url',
+                'analytics.domain', 'analytics.integrity', 'analytics.allowed_hosts',
+            ])
             ->where('analytics.enabled', false)
             ->where('analytics.provider', 'plausible')
             ->where('analytics.url', 'https://plausible.example.com')
-            ->where('analytics.domain', 'moebooru.example.com'));
+            ->where('analytics.domain', 'moebooru.example.com')
+            ->where('analytics.integrity', 'sha384-abcdef')
+            ->where('analytics.allowed_hosts.0', 'plausible.example.com'));
 });

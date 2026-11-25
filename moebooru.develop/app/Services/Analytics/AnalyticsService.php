@@ -42,19 +42,28 @@ final class AnalyticsService
 
     /**
      * Хэш адреса с солью приложения: сам IP не хранится (ТЗ 8.1).
+     *
+     * С15 пост-ревью 2026-11-23: приведено к HMAC-схеме (как `sessionHash`),
+     * ключ приложения — секрет, а не просто конкатенация.
      */
     private function ipHash(): ?string
     {
         $ip = request()->ip();
 
-        return $ip === null ? null : hash('sha256', $ip.'|'.(string) config('app.key'));
+        return $ip === null ? null : hash_hmac('sha256', $ip, (string) config('app.key'));
     }
 
+    /**
+     * С15 пост-ревью 2026-11-23: раньше хэш сессии считался без соли
+     * (`sha256($id)`), то есть по украденному значению можно было перебором
+     * подтвердить конкретный идентификатор сессии. Теперь та же HMAC-схема,
+     * что и у IP: без `app.key` хэш не воспроизвести.
+     */
     private function sessionHash(): ?string
     {
         $id = request()->hasSession() ? request()->session()->getId() : null;
 
-        return $id === null ? null : substr(hash('sha256', $id), 0, 64);
+        return $id === null ? null : hash_hmac('sha256', $id, (string) config('app.key'));
     }
 
     private function userId(): ?int
