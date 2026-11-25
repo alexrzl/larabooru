@@ -40,10 +40,15 @@ return [
 
         // Медиа имиджборда: originals / previews / samples / frames (ADR-0005, TZ_DEVELOPER.md 1.4, 3.3).
         // Раздача — через эндпоинт GET /media/{path}, а не напрямую из public/.
+        //
+        // `permissions` обязательны: файлы пишет Horizon (root, umask 077), а отдаёт
+        // php-fpm под www-data — без них каталоги 0700/файлы 0600 давали 404 на
+        // `/media/*` (Dev-Фаза 11, тот же дефект, что в «хвостах» PROGRESS).
         'media' => [
             'driver' => 'local',
             'root' => storage_path('app/media'),
             'visibility' => 'private',
+            'permissions' => ['file' => 0o644, 'dir' => 0o755],
             'throw' => false,
             'report' => false,
         ],

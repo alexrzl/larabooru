@@ -38,6 +38,13 @@ x-app-environment: &app-environment
     BROADCAST_CONNECTION: reverb
     REVERB_HOST: reverb
     REVERB_PORT: 8080
+    # Креды приложения Reverb. В `.env` они есть, но без явной передачи в
+    # контейнеры сервер стартовал с пустыми app_id/key/secret и не принимал
+    # подключения, а приложение не могло подписать broadcasting-события
+    # (real-time молча не работал). Dev-Фаза 11.
+    REVERB_APP_ID: ${REVERB_APP_ID:-moebooru-local}
+    REVERB_APP_KEY: ${REVERB_APP_KEY:-moebooru-local-key}
+    REVERB_APP_SECRET: ${REVERB_APP_SECRET:-moebooru-local-secret}
     MAIL_MAILER: ${MAIL_MAILER:-log}
     # бинарники медиа внутри контейнера (в .env на хосте Windows-пути)
     FFMPEG_PATH: /usr/bin/ffmpeg
@@ -156,8 +163,11 @@ services:
             <<: *app-environment
             REVERB_HOST: 0.0.0.0
             # Горизонтальное масштабирование Reverb через Redis pub/sub (TZ_DEVELOPER.md 5.5).
-            REVERB_SCALING_ENABLED: 'true'
+            # В dev один узел — выключено: при включённом scaling handshake отвечал 500
+            # (Dev-Фаза 11, разбор real-time).
+            REVERB_SCALING_ENABLED: 'false'
             REVERB_SCALING_CHANNEL: reverb
+            REVERB_APP_RATE_LIMITING_ENABLED: 'false'
         logging: *default-logging
         healthcheck:
             test:
