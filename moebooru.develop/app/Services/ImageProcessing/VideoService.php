@@ -3,6 +3,7 @@
 namespace App\Services\ImageProcessing;
 
 use App\DTO\VideoData;
+use App\Exceptions\VideoLimitExceededException;
 use App\Services\ImageProcessing\Formats\WebmVp9Format;
 use ProtoneMedia\LaravelFFMpeg\FFMpeg\ImageFormat;
 use ProtoneMedia\LaravelFFMpeg\Support\FFMpeg;
@@ -22,12 +23,36 @@ final class VideoService
         $media = FFMpeg::fromDisk($this->disk)->open($path);
         $video = $media->getVideoStream();
 
-        return new VideoData(
-            duration: $media->getDurationInSeconds(),
+        $data = new VideoData(
+            duration: (int) $media->getDurationInSeconds(),
             width: $video?->get('width') !== null ? (int) $video->get('width') : null,
             height: $video?->get('height') !== null ? (int) $video->get('height') : null,
             bitrate: $video?->get('bit_rate') !== null ? (int) $video->get('bit_rate') : null,
         );
+
+        // С18 пост-ревью 2026-11-23: страховка на уровне сервиса — даже если
+        // валидация запроса обойдена (API, прямой dispatch), ffmpeg не запустится.
+        $this->assertWithinLimits($data);
+
+        return $data;
+    }
+
+    /**
+     * @throws VideoLimitExceededException
+     */
+    private function assertWithinLimits(VideoData $data): void
+    {
+        $maxDuration = (int) config('media.video.max_duration', 900);
+
+        if ($data->duration > $maxDuration) {
+            throw VideoLimitExceededException::tooLong($data->duration, $maxDuration);
+        }
+
+        $maxDimension = (int) config('media.video.max_dimension', 4096);
+
+        if (($data->width ?? 0) > $maxDimension || ($data->height ?? 0) > $maxDimension) {
+            throw VideoLimitExceededException::tooLarge($data->width, $data->height, $maxDimension);
+        }
     }
 
     /**

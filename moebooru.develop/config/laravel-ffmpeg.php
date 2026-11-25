@@ -12,7 +12,10 @@ return [
         'binaries' => env('FFPROBE_PATH', '/usr/bin/ffprobe'),
     ],
 
-    'timeout' => 3600,
+    // С18/С32 пост-ревью: транскод не должен жить дольше job и horizon-таймаута
+    // (`supervisor-video` = 1800), иначе Redis вернёт задачу в очередь (retry_after)
+    // и получится дубль обработки.
+    'timeout' => (int) env('FFMPEG_TIMEOUT', 1800),
 
     'log_channel' => env('LOG_CHANNEL', 'stack'),   // set to false to completely disable logging
 

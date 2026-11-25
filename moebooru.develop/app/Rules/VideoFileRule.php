@@ -2,6 +2,8 @@
 
 namespace App\Rules;
 
+use App\Exceptions\VideoLimitExceededException;
+use App\Support\Media\VideoProbe;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -9,9 +11,12 @@ use Illuminate\Http\UploadedFile;
 /**
  * Проверка видео по содержимому (TZ_DEVELOPER.md 3.1).
  *
- * Расширение — из `config/media.php`, MIME — по magic bytes. Глубокая проверка
- * (ffprobe) выполняется в `VideoService::process()` внутри job: битый файл
- * уронит задачу с понятной ошибкой, а не запрос пользователя.
+ * Расширение — из `config/media.php`, MIME — по magic bytes, метаданные —
+ * ffprobe (только заголовок, транскода нет).
+ *
+ * С18 пост-ревью 2026-11-23: раньше лимитов длительности и разрешения не было
+ * вообще, и 500-МБ файл занимал очередь `video` до трёх часов. Теперь такой
+ * файл отбивается 422 ещё в запросе, а не в очереди.
  */
 final class VideoFileRule implements ValidationRule
 {
@@ -36,6 +41,36 @@ final class VideoFileRule implements ValidationRule
 
         if (! in_array((string) $value->getMimeType(), self::MIMES, true)) {
             $fail('Файл не является видео.');
+
+            return;
+        }
+
+        // Без ffprobe (например, урезанное окружение) лимиты не проверить —
+        // не блокируем загрузку из-за отсутствия инструмента.
+        if (! VideoProbe::available()) {
+            return;
+        }
+
+        $data = VideoProbe::probe((string) $value->getRealPath());
+
+        if ($data === null) {
+            $fail('Файл повреждён или не является видео.');
+
+            return;
+        }
+
+        $maxDuration = (int) config('media.video.max_duration', 900);
+
+        if ($data->duration > $maxDuration) {
+            $fail(VideoLimitExceededException::tooLong($data->duration, $maxDuration)->getMessage());
+
+            return;
+        }
+
+        $maxDimension = (int) config('media.video.max_dimension', 4096);
+
+        if (($data->width ?? 0) > $maxDimension || ($data->height ?? 0) > $maxDimension) {
+            $fail(VideoLimitExceededException::tooLarge($data->width, $data->height, $maxDimension)->getMessage());
         }
     }
 }

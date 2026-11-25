@@ -56,6 +56,14 @@ return [
         'max' => (int) env('MEDIA_MAX_FRAMES', 60),
     ],
 
+    // Видео (С18 пост-ревью): лимиты проверяются ffprobe ДО транскода — и в
+    // валидации (422), и в очереди (падение задачи с понятным сообщением).
+    // 900 с и 4096 px согласованы с владельцем 2026-11-25 (решение по батчу 5.2).
+    'video' => [
+        'max_duration' => (int) env('MEDIA_MAX_VIDEO_DURATION', 900),
+        'max_dimension' => (int) env('MEDIA_MAX_VIDEO_DIMENSION', 4096),
+    ],
+
     // Расширение по определённому MIME (С23 пост-ревью): имя файла от клиента —
     // не источник истины. Используется `App\Support\Media\MediaType`.
     'mime_extensions' => [

@@ -1,6 +1,13 @@
 -- Инициализация dev-БД (TZ_DEVELOPER.md 1.4.4, docs/dev-phase-01.md 1.1.5).
--- Выполняется один раз при первом старте контейнера postgres
--- (/docker-entrypoint-initdb.d). Для локальной БД расширение создаётся вручную:
---   psql -U raziel -d moebooru_develop -c 'CREATE EXTENSION IF NOT EXISTS pg_trgm;'
-
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
+--
+-- С38 пост-ревью 2026-11-23: раньше `pg_trgm` создавалась И здесь, И в миграции
+-- поиска — два источника истины, которые могли разойтись (например, версия
+-- расширения или права). Теперь единственный источник — миграция
+-- `2026_11_15_120000_implement_search_vector_functions.php`
+-- (`CREATE EXTENSION IF NOT EXISTS pg_trgm`), она же создаёт GIN trgm-индекс.
+--
+-- Требование к prod: пользователь миграций должен иметь право `CREATE EXTENSION`
+-- (на managed-PostgreSQL расширение обычно включено администратором заранее).
+--
+-- Файл оставлен намеренно: каталог `/docker-entrypoint-initdb.d` смонтирован
+-- из `docker/postgres/init`, и пустой каталог без файлов выглядит как ошибка.

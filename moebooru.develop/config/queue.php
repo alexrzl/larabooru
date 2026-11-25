@@ -68,7 +68,10 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // С32 пост-ревью 2026-11-23: при 90 с Redis возвращал задачу в очередь,
+            // пока она ещё выполнялась (video-транскод до 1800 с) — дубли и гонки.
+            // Значение обязано быть больше самого долгого horizon-таймаута.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 1860),
             'block_for' => null,
             'after_commit' => false,
         ],
