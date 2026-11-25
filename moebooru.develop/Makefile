@@ -5,7 +5,7 @@
 
 DC = docker compose
 
-.PHONY: help up down restart build rebuild ps logs shell migrate fresh seed test pint stan npm-dev npm-build pg-extensions
+.PHONY: help up down restart build rebuild ps logs shell migrate fresh seed test pint stan tsc npm-dev npm-build pg-extensions
 
 help:
 	@echo "make up            — поднять окружение (docker compose up -d)"
@@ -20,6 +20,7 @@ help:
 	@echo "make test          — php artisan test"
 	@echo "make pint          — Pint (исправление стиля)"
 	@echo "make stan          — PHPStan"
+	@echo "make tsc           — TypeScript без эмита (tsc --noEmit)"
 	@echo "make npm-dev       — поднять сервис vite (dev-сервер уже запускается командой сервиса)"
 	@echo "make npm-build     — сборка фронтенда"
 	@echo "make pg-extensions — включить pg_trgm в текущей БД"
@@ -62,6 +63,9 @@ pint:
 
 stan:
 	$(DC) exec app vendor/bin/phpstan analyse
+
+tsc:
+	$(DC) exec vite npm run tsc
 
 npm-dev:
 	$(DC) up -d vite

@@ -45,3 +45,11 @@ yarn-error.log
 /opencode.jsonc
 
 /storage/app/mail
+
+# Dev-Фаза 11: локальные артефакты Playwright и файлы быстрого E2E-стенда
+# (override выключает Xdebug и валидацию mtime — только для прогона, не для коммита).
+/test-results
+/playwright-report
+/blob-report
+/docker-compose.override.yml
+/docker/php/conf.d/e2e-opcache.ini

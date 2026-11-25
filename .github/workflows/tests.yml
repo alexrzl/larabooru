@@ -111,6 +111,9 @@ jobs:
       - name: TypeScript check (svelte-check)
         run: npm run types:check
 
+      - name: TypeScript check (tsc --noEmit)
+        run: npm run tsc
+
       - name: Pint (code style)
         run: php vendor/bin/pint --test
 
