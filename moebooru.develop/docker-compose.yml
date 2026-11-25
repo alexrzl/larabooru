@@ -84,7 +84,7 @@ services:
                 condition: service_healthy
 
     nginx:
-        image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+        image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
         restart: unless-stopped
         ports:
             - '127.0.0.1:8000:80'
@@ -264,7 +264,7 @@ services:
     # а видны в браузере. Альтернатива файловой ловушке (`MAIL_MAILER=file`).
     # Доступ только с loopback; аутентификация не отключается (Д7).
     mailpit:
-        image: axllent/mailpit:v1.21@sha256:81370195cd4a0eab9604d17c2617a7525b0486f9365555253b6c5376c6350f1a
+        image: axllent/mailpit:v1.34@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
         restart: unless-stopped
         ports:
             - '127.0.0.1:1025:1025' # SMTP для приложения
