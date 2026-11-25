@@ -11,6 +11,7 @@ use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Artist;
 use App\Services\Search\PostSearchService;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Search\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ final class ArtistController extends Controller
 
     public function index(Request $request): Response
     {
-        $search = str_replace(['%', '_'], '', trim((string) $request->query('search', '')));
+        $search = SearchTerm::clean($request->query('search', ''));
 
         $artists = Artist::query()
             ->when($search !== '', fn (Builder $builder): Builder => $builder->where('name', 'ilike', $search.'%'))

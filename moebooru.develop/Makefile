@@ -20,7 +20,7 @@ help:
 	@echo "make test          — php artisan test"
 	@echo "make pint          — Pint (исправление стиля)"
 	@echo "make stan          — PHPStan"
-	@echo "make npm-dev       — Vite dev-сервер"
+	@echo "make npm-dev       — поднять сервис vite (dev-сервер уже запускается командой сервиса)"
 	@echo "make npm-build     — сборка фронтенда"
 	@echo "make pg-extensions — включить pg_trgm в текущей БД"
 
@@ -64,7 +64,7 @@ stan:
 	$(DC) exec app vendor/bin/phpstan analyse
 
 npm-dev:
-	$(DC) exec vite npm run dev -- --host 0.0.0.0
+	$(DC) up -d vite
 
 npm-build:
 	$(DC) exec vite npm run build

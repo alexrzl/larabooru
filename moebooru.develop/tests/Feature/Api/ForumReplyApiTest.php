@@ -28,10 +28,16 @@ test('a user can reply to a topic', function () {
     $this->withToken($token)
         ->postJson("/api/v1/forum_topics/{$topic->ulid}/replies", ['body' => 'great topic'])
         ->assertCreated()
-        ->assertJsonPath('data.body', 'great topic');
+        ->assertJsonPath('data.body', 'great topic')
+        // Н3 пост-ревью 2026-11-23: автор должен быть в ответе, а не null.
+        ->assertJsonPath('data.creator_name', $user->name);
+
+    $reply = ForumPost::query()->where('topic_id', $topic->id)->firstOrFail();
 
     expect(ForumPost::query()->where('topic_id', $topic->id)->count())->toBe(1)
-        ->and($topic->refresh()->response_count)->toBe(1);
+        ->and($topic->refresh()->response_count)->toBe(1)
+        // Н3: в `forum_posts` есть только `creator_id`; `user_id` молча терялся.
+        ->and($reply->creator_id)->toBe($user->id);
 });
 
 test('a locked topic rejects replies', function () {

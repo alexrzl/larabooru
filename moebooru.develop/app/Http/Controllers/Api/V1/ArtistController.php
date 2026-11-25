@@ -8,6 +8,7 @@ use App\Http\Resources\JsonApi\ArtistUrlResource;
 use App\Models\Artist;
 use App\Models\ArtistUrl;
 use App\Services\Artists\UrlNormalizerService;
+use App\Support\Search\SearchTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,9 @@ final class ArtistController extends Controller
     public function index(Request $request): JsonResponse
     {
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
-        $search = trim((string) $request->query('q', ''));
+        // Н1 пост-ревью 2026-11-23: `%`/`_` — wildcard'ы LIKE; без очистки `q=%`
+        // отдавал весь список (в вебе это делали, в API — нет).
+        $search = SearchTerm::clean($request->query('q', ''));
 
         $artists = Artist::query()
             ->when($search !== '', fn ($query) => $query->where('name', 'ilike', '%'.$search.'%'))

@@ -7,6 +7,7 @@ use App\Http\Resources\JsonApi\BanResource;
 use App\Models\ModerationAction;
 use App\Models\User;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Search\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ final class AdminUserController extends Controller
     {
         abort_unless($request->user()->can('users.view'), 403);
 
-        $search = str_replace(['%', '_'], '', trim((string) $request->query('search', '')));
+        $search = SearchTerm::clean($request->query('search', ''));
 
         $users = User::query()
             ->with(['roles', 'profile', 'bans'])

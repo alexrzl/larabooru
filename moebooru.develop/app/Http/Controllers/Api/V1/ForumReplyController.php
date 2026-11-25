@@ -30,9 +30,17 @@ final class ForumReplyController extends Controller
 
         $reply = ForumPost::query()->create([
             'topic_id' => $topic->getKey(),
-            'user_id' => $request->user()->getKey(),
+            // Н3 пост-ревью 2026-11-23: колонка называется `creator_id` (так же
+            // пишет веб-форма). Поля `user_id` в `forum_posts` нет, и
+            // mass-assignment молча его отбрасывал — автор ответа терялся
+            // (`creator_id = null`, в ответе `creator_name = null`).
+            'creator_id' => $request->user()?->getKey(),
             'body' => (string) $data['body'],
         ]);
+
+        // `creator_name` в ForumPostResource берётся из загруженной связи;
+        // пользователь уже в памяти — второй запрос не нужен.
+        $reply->setRelation('creator', $request->user());
 
         $topic->increment('response_count');
 
