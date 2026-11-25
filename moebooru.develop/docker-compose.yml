@@ -68,7 +68,11 @@ services:
         extra_hosts:
             - 'host.docker.internal:host-gateway'
         healthcheck:
-            test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+            test:
+                [
+                    'CMD-SHELL',
+                    'php -r ''exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);''',
+                ]
             interval: 15s
             timeout: 5s
             retries: 5
@@ -89,7 +93,11 @@ services:
             - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
         logging: *default-logging
         healthcheck:
-            test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/up || exit 1"]
+            test:
+                [
+                    'CMD-SHELL',
+                    'wget -q -O /dev/null http://127.0.0.1/up || exit 1',
+                ]
             interval: 30s
             timeout: 5s
             retries: 3
@@ -118,7 +126,7 @@ services:
         healthcheck:
             # `horizon:status` поднимает приложение целиком: на bind-mount Windows это
             # дольше 10 с, поэтому таймаут и период увеличены.
-            test: ["CMD-SHELL", "php artisan horizon:status | grep -q running"]
+            test: ['CMD-SHELL', 'php artisan horizon:status | grep -q running']
             interval: 60s
             timeout: 30s
             retries: 3
@@ -152,7 +160,11 @@ services:
             REVERB_SCALING_CHANNEL: reverb
         logging: *default-logging
         healthcheck:
-            test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 8080) ? 0 : 1);'"]
+            test:
+                [
+                    'CMD-SHELL',
+                    'php -r ''exit(@fsockopen("127.0.0.1", 8080) ? 0 : 1);''',
+                ]
             interval: 30s
             timeout: 5s
             retries: 3
@@ -210,7 +222,11 @@ services:
             - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
         logging: *default-logging
         healthcheck:
-            test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-moebooru} -d ${DB_DATABASE:-moebooru_develop}']
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -U ${POSTGRES_USER:-moebooru} -d ${DB_DATABASE:-moebooru_develop}',
+                ]
             interval: 10s
             timeout: 5s
             retries: 5
@@ -219,7 +235,14 @@ services:
         image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
         restart: unless-stopped
         # Пароль обязателен (Д7): в Redis лежат сессии, кэш, очередь и состояние Horizon.
-        command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:-moebooru-local-redis}']
+        command:
+            [
+                'redis-server',
+                '--appendonly',
+                'yes',
+                '--requirepass',
+                '${REDIS_PASSWORD:-moebooru-local-redis}',
+            ]
         environment:
             REDIS_PASSWORD: ${REDIS_PASSWORD:-moebooru-local-redis}
         ports:
@@ -228,7 +251,11 @@ services:
             - redis-data:/data
         logging: *default-logging
         healthcheck:
-            test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+            test:
+                [
+                    'CMD-SHELL',
+                    'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG',
+                ]
             interval: 10s
             timeout: 5s
             retries: 5

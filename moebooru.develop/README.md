@@ -5,14 +5,14 @@
 
 ## Стек
 
-| Слой | Технологии |
-|---|---|
-Backend | Laravel 13, PHP 8.3+ (проверено на 8.4), PostgreSQL 16 (`text[]`, `jsonb`, `tsvector`, GIN/BRIN), Redis 7 |
-Frontend | Svelte 5 (runes) + Inertia 3 + Tailwind 4 + shadcn-svelte (bits-ui), Vite, Wayfinder-роуты |
-Real-time | Laravel Reverb + Redis pub/sub (13 событий, каналы раздела 6 ТЗ) |
-Медиа | spatie/laravel-medialibrary, Intervention Image (Imagick), FFmpeg/ffprobe |
-Очереди | Redis + Horizon |
-Прочее | Sanctum (API v1), spatie/laravel-permission (RBAC), Fortify (auth), Pest, PHPStan level 7, Pint |
+| Слой      | Технологии                                                                                                |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Backend   | Laravel 13, PHP 8.3+ (проверено на 8.4), PostgreSQL 16 (`text[]`, `jsonb`, `tsvector`, GIN/BRIN), Redis 7 |
+| Frontend  | Svelte 5 (runes) + Inertia 3 + Tailwind 4 + shadcn-svelte (bits-ui), Vite, Wayfinder-роуты                |
+| Real-time | Laravel Reverb + Redis pub/sub (13 событий, каналы раздела 6 ТЗ)                                          |
+| Медиа     | spatie/laravel-medialibrary, Intervention Image (Imagick), FFmpeg/ffprobe                                 |
+| Очереди   | Redis + Horizon                                                                                           |
+| Прочее    | Sanctum (API v1), spatie/laravel-permission (RBAC), Fortify (auth), Pest, PHPStan level 7, Pint           |
 
 ## Требования
 
@@ -79,11 +79,11 @@ VITE_USE_POLLING=true   # в .env — прокидывается в сервис
 
 ## Почта (три режима)
 
-| Режим | Настройка | Куда попадают письма |
-|---|---|---|
-`file` (по умолчанию) | `MAIL_MAILER=file`, `MAIL_FILE_PATH=storage/app/mail` | `.eml` файлы по датам, открываются почтовым клиентом |
-`mailpit` | `MAIL_MAILER=mailpit` (сервис из `docker compose`) | веб-интерфейс <http://localhost:8025> |
-`smtp` | `MAIL_MAILER=smtp` + `MAIL_HOST/PORT/USERNAME/PASSWORD` | реальная отправка (staging/prod, SPF/DKIM) |
+| Режим                 | Настройка                                               | Куда попадают письма                                 |
+| --------------------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| `file` (по умолчанию) | `MAIL_MAILER=file`, `MAIL_FILE_PATH=storage/app/mail`   | `.eml` файлы по датам, открываются почтовым клиентом |
+| `mailpit`             | `MAIL_MAILER=mailpit` (сервис из `docker compose`)      | веб-интерфейс <http://localhost:8025>                |
+| `smtp`                | `MAIL_MAILER=smtp` + `MAIL_HOST/PORT/USERNAME/PASSWORD` | реальная отправка (staging/prod, SPF/DKIM)           |
 
 ## API v1
 
