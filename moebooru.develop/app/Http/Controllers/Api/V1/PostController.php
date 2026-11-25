@@ -13,6 +13,7 @@ use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
 use App\Support\Postgres\StatementTimeout;
+use App\Support\Postgres\TextArray;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -40,11 +41,16 @@ final class PostController extends Controller
 
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
+        // Фильтр по тегам: `?tags=tag1 tag2` — пересечение с `tags_array`.
+        // PDO не умеет биндить массив в `?::text[]` (получался литерал «Array»,
+        // и фильтр молча отдавал пустой список) — передаём литерал PostgreSQL.
+        $tags = $this->tagsArray((string) $request->query('tags', ''));
+
         $posts = Post::query()
             ->where('status', Post::STATUS_ACTIVE)
             ->where('visibility', Post::VISIBILITY_PUBLIC)
             ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
-            ->when($request->query('tags') !== null, fn ($query) => $query->whereRaw('tags_array && ?::text[]', [$this->tagsArray((string) $request->query('tags'))]))
+            ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
             ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id')
             ->cursorPaginate($perPage, ['*'], 'cursor');
 
@@ -179,6 +185,6 @@ final class PostController extends Controller
             )),
         )));
 
-        return $names === [] ? [''] : $names;
+        return $names;
     }
 }

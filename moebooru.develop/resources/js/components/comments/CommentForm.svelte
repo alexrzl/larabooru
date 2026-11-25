@@ -6,10 +6,11 @@
     import { t } from '@/stores/locale';
 
     let {
-        postId,
+        postUlid,
         disabled = false,
     }: {
-        postId: number;
+        /** ULID поста: маршрут `/posts/{post:ulid}/comments` (не числовой id). */
+        postUlid: string;
         disabled?: boolean;
     } = $props();
 
@@ -19,7 +20,7 @@
     function submit(event: SubmitEvent): void {
         event.preventDefault();
 
-        form.post(`/posts/${postId}/comments`, {
+        form.post(`/posts/${postUlid}/comments`, {
             preserveScroll: true,
             onSuccess: () => form.reset('body'),
         });

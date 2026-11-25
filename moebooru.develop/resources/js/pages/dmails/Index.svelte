@@ -1,11 +1,14 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { useAuth } from '@/composables/useAuth';
+    import { useEcho } from '@/composables/useEcho';
     import { dmailCount } from '@/stores/notifications';
     import { t } from '@/stores/locale';
+    import { channels } from '@/types/events';
 
     type ThreadRow = {
         ulid: string;
@@ -37,6 +40,18 @@
     // Держим глобальный счётчик в актуальном состоянии (бейдж в навигации — батч D).
     // `untrack` — синхронизируем стор с текущим значением props, а не подписываемся.
     dmailCount.set(untrack(() => unreadTotal));
+
+    // Real-time «Входящие» (Dev-Фаза 11): `DmailReceived` вещается в приватный
+    // `user.{id}` (ADR-0021), но страница его не слушала — новое письмо
+    // появлялось только после перезагрузки. Обновляем только props списка.
+    const { user } = useAuth();
+    const currentUserId = untrack(() => user()?.id);
+
+    if (currentUserId !== undefined) {
+        useEcho('private', channels.user(currentUserId), 'DmailReceived', () => {
+            router.reload({ only: ['threads', 'unread', 'unreadTotal'] });
+        });
+    }
 
     const formatDate = (value: string | null): string =>
         value === null ? '' : new Date(value).toLocaleString();

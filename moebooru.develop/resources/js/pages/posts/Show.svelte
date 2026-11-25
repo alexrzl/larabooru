@@ -286,7 +286,7 @@
         <h2 class="text-base font-semibold">{$t('common.comments')}</h2>
         <CommentList comments={liveComments} />
         {#if can.comment}
-            <CommentForm postId={0} disabled={false} />
+            <CommentForm postUlid={post.ulid} disabled={false} />
         {/if}
     </section>
 

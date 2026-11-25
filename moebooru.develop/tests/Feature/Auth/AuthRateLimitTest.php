@@ -12,6 +12,13 @@ use Illuminate\Support\Facades\RateLimiter;
  */
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
+
+    // Значения лимитов берутся из config/security.php, а локальный `.env` может
+    // их поднять (для E2E). Тестам нужны боевые 3/час — пиним явно.
+    config([
+        'security.rate_limits.register_per_hour' => 3,
+        'security.rate_limits.password_email_per_hour' => 3,
+    ]);
 });
 test('registration is rate limited to three attempts per hour', function () {
     // Данные заведомо невалидные: проверяем именно лимитер, а не создание пользователя.

@@ -32,6 +32,37 @@ test('public list returns only active and public posts', function () {
         ->assertJsonStructure(['data', 'meta' => ['per_page', 'next_cursor']]);
 });
 
+test('the post list can be filtered by tags', function () {
+    // Регресс: массив биндился в `?::text[]` напрямую, и фильтр по тегам всегда
+    // отдавал пустой список (найдено E2E-прогоном, Dev-Фаза 11).
+    Post::factory()->create(['tags_array' => ['alpha'], 'tags_string' => 'alpha']);
+    Post::factory()->create(['tags_array' => ['beta'], 'tags_string' => 'beta']);
+    Post::factory()->create(['tags_array' => ['alpha', 'gamma'], 'tags_string' => 'alpha gamma']);
+
+    $this->getJson('/api/v1/posts?tags=alpha')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    // `tags_array && ?::text[]` — пересечение (any-of), как в веб-поиске.
+    $this->getJson('/api/v1/posts?tags=gamma')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.tags', ['alpha', 'gamma']);
+
+    $this->getJson('/api/v1/posts?tags=alpha+gamma')
+        ->assertOk()
+        ->assertJsonCount(2, 'data');
+
+    $this->getJson('/api/v1/posts?tags=missing')
+        ->assertOk()
+        ->assertJsonCount(0, 'data');
+
+    // Пустой параметр — фильтра нет (поведение «как раньше»).
+    $this->getJson('/api/v1/posts?tags=')
+        ->assertOk()
+        ->assertJsonCount(3, 'data');
+});
+
 test('post detail is returned and private posts are not', function () {
     $post = Post::factory()->create();
     $hidden = Post::factory()->create(['visibility' => Post::VISIBILITY_PRIVATE]);

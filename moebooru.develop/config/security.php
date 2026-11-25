@@ -34,6 +34,16 @@ return [
         ],
     ],
 
+    /*
+     * Лимиты парольных маршрутов Fortify (TZ_DEVELOPER.md 9.2). Вынесены в конфиг,
+     * чтобы локальные E2E-прогоны могли поднять их (Dev-Фаза 11), не меняя
+     * боевые 3/час: дефолты совпадают с прежними жёсткими значениями.
+     */
+    'rate_limits' => [
+        'register_per_hour' => (int) env('SECURITY_REGISTER_PER_HOUR', 3),
+        'password_email_per_hour' => (int) env('SECURITY_PASSWORD_EMAIL_PER_HOUR', 3),
+    ],
+
     'headers' => [
         'X-Frame-Options' => 'SAMEORIGIN',
         'X-Content-Type-Options' => 'nosniff',

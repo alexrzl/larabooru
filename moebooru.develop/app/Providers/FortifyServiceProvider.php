@@ -100,7 +100,14 @@ class FortifyServiceProvider extends ServiceProvider
         // У Fortify нет встроенных лимитеров для регистрации и запроса сброса пароля
         // (TZ_DEVELOPER.md 9.2: register — 3/час по IP; forgot — 3/час по IP).
         // Применяются middleware App\Http\Middleware\ThrottleAuthRoutes.
-        RateLimiter::for('register', fn (Request $request) => Limit::perHour(3)->by($request->ip()));
-        RateLimiter::for('password-email', fn (Request $request) => Limit::perHour(3)->by($request->ip()));
+        // Значения вынесены в config/security.php: E2E-прогонам нужно больше
+        // регистраций с одного IP, чем боевой лимит (dev-Фаза 11).
+        RateLimiter::for('register', fn (Request $request) => Limit::perHour(
+            (int) config('security.rate_limits.register_per_hour', 3),
+        )->by($request->ip()));
+
+        RateLimiter::for('password-email', fn (Request $request) => Limit::perHour(
+            (int) config('security.rate_limits.password_email_per_hour', 3),
+        )->by($request->ip()));
     }
 }
