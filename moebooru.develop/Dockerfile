@@ -162,8 +162,7 @@ RUN apt-get purge -y \
         libicu-dev \
         libpq-dev \
     && apt-get clean \
-    && rm -rf /var/lib/apt/lists/* \
-    && rm -f /usr/local/bin/composer
+    && rm -rf /var/lib/apt/lists/*
 
 COPY docker/php/conf.d/opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
 
@@ -179,11 +178,17 @@ COPY --from=assets /var/www/html/public/build ./public/build
 # `composer dump-autoload` при `--no-scripts`. `public-shared` — точка монтирования
 # общего тома, из которого nginx раздаёт статику (владелец — www-data, чтобы
 # entrypoint мог наполнять том под непривилегированным пользователем).
+#
+# Composer удаляем ТОЛЬКО после последнего использования: purge выше пытался
+# убрать /usr/local/bin/composer, а бинарник лежит в /usr/bin — в prod-образе
+# от 2026-11-25 он оставался. COMPOSER_HOME с кэшем тоже не нужен.
 RUN composer dump-autoload --no-dev --no-scripts --classmap-authoritative \
     && mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache \
     && php artisan package:discover --ansi \
     && mkdir -p public-shared \
-    && chown -R www-data:www-data public public-shared storage bootstrap/cache
+    && chown -R www-data:www-data public public-shared storage bootstrap/cache \
+    && rm -f /usr/bin/composer /usr/local/bin/composer \
+    && rm -rf /composer
 
 COPY docker/php/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
