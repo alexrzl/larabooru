@@ -33,6 +33,9 @@ final class S3MediaStorage implements MediaStorage
 
     public function url(string $path): string
     {
-        return $this->disk()->url($path);
+        // С20 пост-ревью 2026-11-23: обычный `url()` даёт постоянную ссылку,
+        // которая обходит проверку доступа `/media/{path}`. Диск приватный,
+        // поэтому отдаём подписанную ссылку с ограниченным сроком.
+        return $this->disk()->temporaryUrl($path, now()->addMinutes(60));
     }
 }

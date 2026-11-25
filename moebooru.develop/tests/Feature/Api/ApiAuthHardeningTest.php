@@ -1,10 +1,13 @@
 <?php
 
 use App\Actions\Moderation\BanUserAction;
+use App\Http\Middleware\EnsureApiAbility;
 use App\Models\Ban;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Д4, С4, С6 пост-ревью 2026-11-23: бан, подтверждение e-mail, второй фактор
@@ -152,4 +155,26 @@ test('api login is limited to five attempts per minute', function () {
         'email' => $user->email,
         'password' => 'wrong',
     ])->assertStatus(429);
+});
+
+/**
+ * Н7 пост-ревью 2026-11-23: латентный обход `ability:*` при включённом
+ * `statefulApi()`. Санктумовский `tokenCan()` без токена возвращает `true`,
+ * поэтому middleware обязан отказывать сам, а не полагаться на guard.
+ */
+test('ability middleware fails closed when the request has no access token', function () {
+    $user = apiHardenedUser();
+
+    $request = Request::create('/api/v1/posts', 'POST');
+    $request->setUserResolver(fn (): User => $user);
+
+    expect(fn () => (new EnsureApiAbility)->handle($request, fn () => response('ok'), 'posts.write'))
+        ->toThrow(HttpException::class, 'Token abilities are required');
+});
+
+test('sanctum stateful api is not enabled while abilities rely on tokens', function () {
+    // Если statefulApi() включат, этот тест упадёт: сначала нужно пересмотреть
+    // EnsureApiAbility и решить, как сессионные запросы получают abilities.
+    expect((string) file_get_contents(base_path('bootstrap/app.php')))
+        ->not->toContain('statefulApi');
 });

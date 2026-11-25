@@ -26,3 +26,13 @@ test('media disk and allowed extensions are configured', function () {
 test('media library ceiling does not cut files earlier than project limits', function () {
     expect(config('media-library.max_file_size'))->toBeGreaterThanOrEqual(500 * 1024 * 1024);
 });
+
+/**
+ * С20 пост-ревью 2026-11-23: S3-диск пока не подключён, но заготовка не должна
+ * давать публичных ссылок в обход `/media/{path}`. Проверяем, что объекты
+ * приватные и публичный `url` не задан (выдача — подписанной ссылкой).
+ */
+test('s3 media disk is private and has no public url', function () {
+    expect(config('filesystems.disks.s3.visibility'))->toBe('private')
+        ->and(config('filesystems.disks.s3.url'))->toBeNull();
+});

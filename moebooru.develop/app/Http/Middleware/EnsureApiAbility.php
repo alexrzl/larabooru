@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Laravel\Sanctum\Contracts\HasAbilities;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -30,6 +31,21 @@ final class EnsureApiAbility
 
         if ($user === null) {
             abort(401, 'Unauthenticated.');
+        }
+
+        // Н7 пост-ревью 2026-11-23: `tokenCan()` возвращает `true`, когда у запроса
+        // нет токена доступа (сессионная аутентификация) — при включённом
+        // `statefulApi()` сессионный пользователь прошёл бы любую `ability:*`.
+        // Пока stateful выключен, ветка недостижима; поэтому без токена — отказ,
+        // а не тихий обход (fail-closed на будущее).
+        //
+        // `@var` нужен потому, что докблок Sanctum объявляет свойство токена
+        // ненулевым, хотя фактически при сессионной аутентификации там null.
+        /** @var HasAbilities|null $token */
+        $token = $user->currentAccessToken();
+
+        if ($token === null) {
+            abort(403, 'Token abilities are required for this endpoint.');
         }
 
         foreach ($abilities as $ability) {
