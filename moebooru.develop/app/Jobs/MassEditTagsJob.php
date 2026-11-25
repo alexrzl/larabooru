@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Actions\Tags\MassEditTagsAction;
 use App\Models\JobTask;
 use App\Models\User;
+use App\Support\Errors\ErrorText;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -67,7 +68,9 @@ final class MassEditTagsJob implements ShouldQueue
     {
         JobTask::query()->whereKey($this->jobTaskId)->update([
             'status' => JobTask::STATUS_FAILED,
-            'error_message' => $exception->getMessage(),
+            // С22 пост-ревью 2026-11-23: без маскировки абсолютные пути сервера
+            // попадали в `job_tasks` и в админ-дашборд.
+            'error_message' => ErrorText::sanitize($exception->getMessage()),
         ]);
     }
 }

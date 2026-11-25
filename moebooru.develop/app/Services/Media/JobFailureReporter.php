@@ -6,6 +6,7 @@ use App\Events\JobFailed;
 use App\Models\JobTask;
 use App\Models\User;
 use App\Notifications\JobFailedNotification;
+use App\Support\Errors\ErrorText;
 use Illuminate\Support\Facades\Notification;
 use Throwable;
 
@@ -17,8 +18,9 @@ final class JobFailureReporter
 {
     public function report(?int $jobTaskId, string $jobName, ?Throwable $exception, ?string $queue = null): void
     {
-        $message = $exception?->getMessage() ?? 'Неизвестная ошибка';
-        $short = mb_substr($message, 0, 2000);
+        // С22 пост-ревью 2026-11-23: текст ошибки уходит стаффу (job_tasks,
+        // JobFailed, уведомление) — абсолютные пути сервера маскируются.
+        $short = ErrorText::sanitize($exception?->getMessage(), 2000);
 
         $task = $jobTaskId === null ? null : JobTask::query()->find($jobTaskId);
 

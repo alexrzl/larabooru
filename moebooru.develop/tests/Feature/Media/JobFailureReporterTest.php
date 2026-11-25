@@ -37,3 +37,22 @@ test('failure reporter works without a job task', function () {
 
     Notification::assertNothingSent();
 });
+
+/**
+ * С22 пост-ревью 2026-11-23: текст ошибки уходит в job_tasks и админам,
+ * поэтому абсолютные пути сервера в нём маскируются.
+ */
+test('failure reporter masks absolute paths in the stored message', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    Notification::fake();
+
+    $task = JobTask::factory()->create();
+
+    app(JobFailureReporter::class)->report(
+        $task->id,
+        'TestJob',
+        new RuntimeException('/var/www/html/storage/app/media/tmp/x.webp: broken'),
+    );
+
+    expect($task->refresh()->error_message)->toBe('…/x.webp: broken');
+});

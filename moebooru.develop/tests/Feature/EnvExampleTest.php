@@ -42,3 +42,27 @@ test('.env.example ships working local defaults', function () {
         ->and($parsed['REVERB_APP_KEY'] ?? '')->not->toBe('')
         ->and($parsed['REVERB_APP_SECRET'] ?? '')->not->toBe('');
 });
+
+/**
+ * Н23 пост-ревью 2026-11-23: переменная, которую читает наш конфиг, но которой
+ * нет в `.env.example`, — невидима оператору (поведение меняется только кодом).
+ * Проверяем только файлы проекта, дефолты фреймворка/вендоров сюда не входят.
+ */
+test('every env key of the project configs is documented in .env.example', function () {
+    $files = [
+        'analytics.php', 'api.php', 'appearance.php', 'media.php',
+        'moderation.php', 'performance.php', 'search.php', 'security.php',
+    ];
+
+    $keys = [];
+    foreach ($files as $file) {
+        $contents = (string) file_get_contents(config_path($file));
+        preg_match_all("/env\(\s*'([A-Z0-9_]+)'/", $contents, $matches);
+        $keys = [...$keys, ...$matches[1]];
+    }
+
+    $documented = array_keys(parsedEnvExample());
+    $missing = array_values(array_diff(array_unique($keys), $documented));
+
+    expect($missing)->toBe([]);
+});
