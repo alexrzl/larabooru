@@ -26,10 +26,21 @@ test('horizon dashboard is open to admins', function () {
 });
 
 test('reverb allows only configured origins and limits connections', function () {
-    config(['reverb.apps.apps.0.allowed_origins' => ['https://example.com']]);
+    $origins = config('reverb.apps.apps.0.allowed_origins');
 
-    expect(config('reverb.apps.apps.0.allowed_origins'))->toBe(['https://example.com'])
-        ->and(config('reverb.apps.apps.0.rate_limiting.enabled'))->toBeTrue()
+    // Reverb сравнивает `parse_url(Origin, PHP_URL_HOST)` через `Str::is()`,
+    // поэтому в allowlist должны быть ХОСТЫ. Полный URL не совпадал ни с одним
+    // origin, и сервер отклонял любое подключение (ошибка 4009, Dev-Фаза 11).
+    expect($origins)->toBeArray()
+        ->and($origins)->not->toContain('*')
+        ->and($origins)->toContain(parse_url((string) config('app.url'), PHP_URL_HOST));
+
+    foreach ($origins as $origin) {
+        expect((string) $origin)->not->toStartWith('http://')
+            ->and((string) $origin)->not->toStartWith('https://');
+    }
+
+    expect(config('reverb.apps.apps.0.rate_limiting.enabled'))->toBeTrue()
         ->and(config('reverb.apps.apps.0.max_connections'))->toBe(1000);
 });
 

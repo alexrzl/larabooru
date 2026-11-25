@@ -22,9 +22,10 @@ test('real-time: комментарий виден второму клиенту
 }) => {
     test.fixme(
         true,
-        'Reverb закрывает WS-соединение (клиент с верным ключом/портом получает close, ' +
-            'HTTP-handshake отвечает 500 без записей в логах). Подробности — docs/PROGRESS.md, ' +
-            'раздел «Dev-Фаза 11». Сценарий готов и включится после починки Reverb.',
+        'Realtime не доставляется: WS-соединение и подписка на `post.{ulid}` работают ' +
+            '(connection_established + subscription_succeeded, ошибка Origin 4009 исправлена), ' +
+            'broadcast в Reverb возвращает 2xx, но событие не доходит до подписчика. ' +
+            'Нужен разбор внутри Reverb — см. docs/PROGRESS.md, «Dev-Фаза 11».',
     );
 
     const tag = uniqueTag('e2e_rt');

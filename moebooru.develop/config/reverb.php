@@ -83,11 +83,25 @@ return [
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
                 // С12 пост-ревью 2026-11-23: `['*']` пропускал WebSocket с любого
-                // Origin. Список — через env, по умолчанию только APP_URL.
-                'allowed_origins' => array_values(array_filter(array_map(
-                    'trim',
-                    explode(',', (string) env('REVERB_ALLOWED_ORIGINS', (string) env('APP_URL', 'http://localhost'))),
-                ))),
+                // Origin. ВАЖНО (Dev-Фаза 11): Reverb сравнивает `parse_url($origin, PHP_URL_HOST)`
+                // с этими значениями через `Str::is()`, то есть здесь должны быть
+                // ХОСТЫ (`example.com`, `*.example.com`), а не полные URL. Полный
+                // `APP_URL` (`http://localhost:8000`) не совпадал ни с одним origin
+                // и Reverb отклонял ЛЮБОЕ подключение (ошибка pusher 4009).
+                'allowed_origins' => (static function (): array {
+                    $configured = array_values(array_filter(array_map(
+                        'trim',
+                        explode(',', (string) env('REVERB_ALLOWED_ORIGINS', '')),
+                    )));
+
+                    if ($configured !== []) {
+                        return $configured;
+                    }
+
+                    $host = parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST);
+
+                    return is_string($host) && $host !== '' ? [$host] : ['localhost'];
+                })(),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),
                 'max_connections' => env('REVERB_APP_MAX_CONNECTIONS', 1000),

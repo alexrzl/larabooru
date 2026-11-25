@@ -215,6 +215,9 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 **Закрыто из чек-листа:**
 - **`tsc --noEmit`** — 0 ошибок. Добавлен в проверки: `npm run tsc`, `make tsc`, шаг CI и `composer ci:check`.
 - **Покрытие backend — 91.3%** при пороге 80%: `XDEBUG_MODE=coverage php artisan test --coverage --min=80` — 663 passed, exit 0.
+- **Нагрузка k6** — оба сценария запущены (результаты ниже).
+- **OWASP ZAP baseline** — выполнен, 0 FAIL (детали ниже).
+- **E2E** — 5 сценариев зелёные, realtime остаётся открытым (WS/подписки работают, доставка событий — нет).
 
 **Каркас E2E (Playwright):** `@playwright/test` + Chromium, `playwright.config.ts`, хелперы `tests/e2e/support/actions.ts`, фикстуры (PNG/GIF/MP4), 7 сценариев по чек-листу. Итог прогона: **5 passed, 2 skipped, 0 failed** (1,5 мин):
 - ✅ `posts-flow` — регистрация → загрузка → голос (вторым пользователем) → комментарий;
@@ -223,10 +226,11 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 - ✅ `media` (GIF) — загрузка → кадры анимации в `post_frames` и в detail-ответе;
 - ✅ `media` (видео) — загрузка → постер `previews/...-preview.jpg` на `<video>`;
 - ⏭ `passkeys` — skipped по ADR-0012;
-- ⏭ `realtime` — `test.fixme`: **Reverb в dev-контуре закрывает WS-соединение** (клиент получает `close`, HTTP-handshake `/app/{key}` отвечает 500 без записей в логах). Клиент настроен верно (ключ `moebooru-local-key`, `ws://localhost:8080`), сервер получает креды; причина закрытия не найдена — открытый вопрос, сценарий включится после починки Reverb.
+- ⏭ `realtime` — `test.fixme`. **Что сделано:** найден и исправлен дефект `allowed_origins` — Reverb сравнивает `parse_url(Origin, PHP_URL_HOST)` через `Str::is()`, а туда с Волны 4 попадал полный `APP_URL` (`http://localhost:8000`), поэтому сервер отклонял **любое** подключение (pusher `4009 Origin not allowed`). Теперь в конфиге хосты (по умолчанию — host из `APP_URL`), это закреплено тестом `ExposureAndCorsTest`. **Результат:** WS-соединение устанавливается (`connection_established`), подписка на `post.{ulid}` подтверждается (`subscription_succeeded`). **Остаток:** события в подписчика не доходят — broadcast в Reverb возвращает 2xx (проверено и через очередь, и синхронно), но кадры событий клиенту не приходят. Нужен разбор внутри Reverb (HTTP API `/apps/{id}/events` → fan-out).
 
-**Нагрузка k6:** скрипты `tests/load/list-posts.js` (100 RPS, p95 < 500 мс) и `tests/load/ws-connections.js` (50 WS) готовы; запуск через образ `grafana/k6` в сети стека — **не выполнялся** (образ не тянули).
-**OWASP ZAP baseline** — **не выполнялся**.
+**Нагрузка k6 (выполнена):** `tests/load/list-posts.js` — на dev-стенде **100 RPS не выдерживаются**: `p95 = 56,6 с`, `60%` запросов с ошибкой (FPM на Windows-bind-mount, каждый запрос 36+ с, до 300 VU). Скрипт корректен, целевые 100 RPS требуют prod-контур/хостинг. `tests/load/ws-connections.js` — **50 WS-соединений установлены** (`ws_sessions: 50`, `ws_connecting avg 1.34 s`, 100 сообщений получено). Запуск: образ `grafana/k6` в сети `moeboorudevelop_default`.
+
+**OWASP ZAP baseline (выполнен):** `0 FAIL / 10 WARN / 58 PASS`. По результату добавлены security-заголовки статике в `docker/nginx/default.conf` (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` — их ставил только Laravel), после чего WARN 11 → 10, PASS 57 → 58. Остальные предупреждения — ожидаемые: `XSRF-TOKEN` без HttpOnly (читается JS — штатно), SRI для собственных бандлов не нужен, COEP не требуется, `script-src 'unsafe-inline'` только в local (Vite HMR), CSP/Permissions-Policy отсутствуют у 404-страницы nginx.
 
 **Приёмка (backend после правок фазы):** полный прогон — **664 passed (3312 assertions), 0 падений** (919 с); покрытие **91.3%** (`--min=80`); `tsc --noEmit` — 0; `svelte-check` — 0/0; `vp check` — 0 (53 файла формат, 276 линт); Pint — чисто по изменённым файлам.
 
@@ -241,7 +245,7 @@ PHPStan level 7 — **0 ошибок** после каждого батча; `pi
 
 **Среда прогона (почему E2E медленный):** стенд на Windows-bind-mount отдаёт страницу за 1–7 с (иногда 15+); для прогона использовались **локальные** `docker-compose.override.yml` (Xdebug off) и `docker/php/conf.d/e2e-opcache.ini` (`opcache.validate_timestamps=0`) — они в `.gitignore` и не коммитятся. В dev-образе `xdebug.mode=develop,debug,coverage` — на время E2E его стоит выключать.
 
-**Честные оговорки:** real-time не доведён (Reverb закрывает WS — инфраструктурный блокер, не тест); DMail проверен доставкой, а не событием в реальном времени; k6 и ZAP не запускались (нужен образ из сети); у видео проверяется наличие постера в DOM, а не его HTTP-доступность (см. п. 7). Пункты чек-листа отмечены в `docs/dev-phase-11.md`.
+**Честные оговорки:** real-time не доведён до доставки событий (WS и подписки работают, broadcast 2xx, но fan-out не доходит — открытый вопрос внутри Reverb); DMail проверен доставкой, а не событием в реальном времени; k6 в dev-контуре показывает предел стенда, а не приложения (100 RPS — цель для prod-контура); ZAP — baseline без аутентификации (гостевые страницы), 0 FAIL; у видео проверяется наличие постера в DOM, а не его HTTP-доступность (см. п. 7). Пункты чек-листа отмечены в `docs/dev-phase-11.md`.
 
 ## Пост-ревью 2026-11-25 (день): Волна 6.1 — ЗАКРЫТА (1/4 батча)
 
