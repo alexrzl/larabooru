@@ -31,7 +31,22 @@
   <policy domain="resource" name="height" value="16KP"/>
   <policy domain="resource" name="area" value="128MP"/>
   <policy domain="resource" name="disk" value="1GiB"/>
-  <policy domain="resource" name="time" value="120"/>
+  <!--
+    Лимит `time` здесь СОЗНАТЕЛЬНО не задан (исправлено 2026-11-25 после Волны 5).
+
+    ImageMagick считает ресурс `time` как накопленное время ЖИЗНИ ПРОЦЕССА, а не
+    время одной операции (проверено пробником: первая операция — 0.0 с, затем
+    130 с простоя, вторая мгновенная операция падает
+    `php: time limit exceeded @ fatal/cache.c/GetImagePixelCache`). В CLI это
+    работало как «лимит на команду», но PHP-процессы долгоживущие: FPM-воркер,
+    Horizon-воркер, `artisan test`, сидеры — после 120 с жизни процесса любая
+    работа с картинками завершала процесс фаталом. Именно это обрывало полный
+    прогон тестов (`TestDataSeederTest` с медиа) без итоговой строки.
+
+    Защита от тяжёлых операций остаётся: `memory`/`map`/`area`/`width`/`height`/
+    `disk` + таймауты приложения (PHP `max_execution_time`, `#[Timeout]` задач
+    Horizon, таймауты Laravel FFMpeg).
+  -->
 
   <!-- Опасные векторные/скриптовые форматы: не читаем и не пишем.
        MVG/MSL — «языки» ImageMagick, исполняющие команды; PS/PDF/EPS/XPS —
