@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policymap [
+  <!ELEMENT policymap (policy)*>
+  <!ATTLIST policymap xmlns CDATA #FIXED ''>
+  <!ELEMENT policy EMPTY>
+  <!ATTLIST policy xmlns CDATA #FIXED '' domain NMTOKEN #REQUIRED
+    name NMTOKEN #IMPLIED pattern CDATA #IMPLIED rights NMTOKEN #IMPLIED
+    stealth NMTOKEN #IMPLIED value CDATA #IMPLIED>
+]>
+<!--
+  Политика ImageMagick для контейнера (С16 пост-ревью 2026-11-23).
+
+  Зачем свой файл: Debian кладёт /etc/ImageMagick-6/policy.xml с ресурсными
+  лимитами (проверено в образе: memory 256MiB, map 512MiB, width/height 16KP,
+  area 128MP, disk 1GiB), но опасные кодеры и чтение через `@` в нём
+  ЗАКОММЕНТИРОВАНЫ. То есть «класс ImageTragick» по ресурсам закрыт, а по
+  форматам — нет: MVG/MSL/PS/PDF могут выполнять код или читать файлы.
+
+  Этот файл повторяет лимиты Debian (они разумны для 50-МБ картинок и 500-МБ
+  видео) и добавляет запреты. Значения согласованы с владельцем 2026-11-25
+  (решение №7 плана).
+
+  Путь /etc/ImageMagick-6/ соответствует ImageMagick 6 из Debian bookworm.
+  При переходе на ImageMagick 7 путь станет /etc/ImageMagick-7/policy.xml.
+-->
+<policymap>
+  <!-- Ресурсы: максимум на один экземпляр ImageMagick. -->
+  <policy domain="resource" name="memory" value="256MiB"/>
+  <policy domain="resource" name="map" value="512MiB"/>
+  <policy domain="resource" name="width" value="16KP"/>
+  <policy domain="resource" name="height" value="16KP"/>
+  <policy domain="resource" name="area" value="128MP"/>
+  <policy domain="resource" name="disk" value="1GiB"/>
+  <policy domain="resource" name="time" value="120"/>
+
+  <!-- Опасные векторные/скриптовые форматы: не читаем и не пишем.
+       MVG/MSL — «языки» ImageMagick, исполняющие команды; PS/PDF/EPS/XPS —
+       делегаты Ghostscript, через которые исторически уходили утечки файлов. -->
+  <policy domain="coder" rights="none" pattern="{MSL,MVG,PS,PS2,PS3,EPS,EPSF,EPSI,PDF,XPS,OXPS}"/>
+  <policy domain="coder" rights="none" pattern="{PLT,HPGL,EPHEMERAL}"/>
+
+  <!-- Сетевые и временные кодеры: приложение не открывает URL через Imagick. -->
+  <policy domain="coder" rights="none" pattern="{URL,HTTPS,HTTP,FTP,TMP}"/>
+
+  <!-- Чтение списка файлов через `@path` (indirect read) — классический вектор. -->
+  <policy domain="path" rights="none" pattern="@*"/>
+</policymap>

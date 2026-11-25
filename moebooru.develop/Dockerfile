@@ -66,6 +66,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Политика ImageMagick (С16 пост-ревью): Debian-файл оставляет опасные кодеры
+# (MVG/MSL/PS/PDF) разрешёнными — заменяем своим: те же ресурсные лимиты плюс
+# запрет векторных, сетевых и indirect-read форматов.
+COPY docker/php/imagemagick-policy.xml /etc/ImageMagick-6/policy.xml
+
 # Composer из официального образа (digest — С24 пост-ревью: плавающие теги
 # делали сборку невоспроизводимой)
 COPY --from=composer:2@sha256:cd3a90dc5624c59a2f9ddf80dad08569f06416db31de519024f249d63bca554b /usr/bin/composer /usr/bin/composer

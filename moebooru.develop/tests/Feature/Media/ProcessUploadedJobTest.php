@@ -32,6 +32,36 @@ function makePng(int $width = 640, int $height = 480): string
     return $path;
 }
 
+/**
+ * JPEG с настоящим EXIF-блоком (APP1, одна запись Orientation).
+ *
+ * Нужен, чтобы проверить Н9 пост-ревью: производные (preview/sample/кадры) не
+ * должны тащить метаданные, а оригинал — сохраняться как есть.
+ */
+function makeJpegWithExif(): string
+{
+    $path = sys_get_temp_dir().'/moebooru-exif-'.uniqid().'.jpg';
+    app(ImageManager::class)
+        ->createImage(320, 240)
+        ->fill('#88aa22')
+        ->encodeUsingFormat(Format::JPEG, quality: 90)
+        ->save($path);
+
+    $tiff = 'II'.pack('v', 42).pack('V', 8)          // TIFF-заголовок, IFD0 по смещению 8
+        .pack('v', 1)                                 // одна запись
+        .pack('v', 0x0112).pack('v', 3).pack('V', 1)  // Orientation, SHORT, count=1
+        .pack('v', 1).pack('v', 0)                    // значение 1, выравнивание
+        .pack('V', 0);                                // следующей IFD нет
+
+    $payload = "Exif\x00\x00".$tiff;
+    $app1 = "\xFF\xE1".pack('n', strlen($payload) + 2).$payload;
+
+    $jpeg = (string) file_get_contents($path);
+    file_put_contents($path, substr($jpeg, 0, 2).$app1.substr($jpeg, 2));
+
+    return $path;
+}
+
 test('image job fills post, writes artifacts and removes temp file', function () {
     $post = Post::factory()->pending()->create();
     $source = makePng();
@@ -58,6 +88,47 @@ test('image job fills post, writes artifacts and removes temp file', function ()
 
     // У PNG конверсии preview/sample тоже генерируются
     expect($post->files()->where('type', PostFile::TYPE_PREVIEW)->exists())->toBeTrue();
+
+    $post->clearMediaCollection('original');
+    $post->files()->delete();
+    $post->forceDelete();
+    @unlink($source);
+});
+
+test('derived images carry no exif while the original keeps it', function () {
+    $source = makeJpegWithExif();
+
+    $probe = new Imagick($source);
+
+    if (! array_key_exists('exif', $probe->getImageProfiles())) {
+        $probe->clear();
+        @unlink($source);
+        $this->markTestSkipped('Imagick не записал EXIF в тестовый JPEG.');
+    }
+
+    $probe->clear();
+
+    $post = Post::factory()->pending()->create();
+    $tempPath = 'tmp/exif-'.uniqid().'.jpg';
+    copyToMediaDisk($source, $tempPath);
+
+    ProcessUploadedPostJob::dispatch($post->id, $tempPath, []);
+
+    $post->refresh();
+    $media = $post->getMedia('original')->first();
+    expect($media)->not->toBeNull();
+
+    // Н9: производные очищены.
+    foreach (['preview', 'sample'] as $conversion) {
+        $derived = new Imagick($media->getPath($conversion));
+        expect(array_key_exists('exif', $derived->getImageProfiles()))->toBeFalse();
+        $derived->clear();
+    }
+
+    // Оригинал не трогаем — решение владельца 2026-11-25.
+    $original = new Imagick($media->getPath());
+    expect(array_key_exists('exif', $original->getImageProfiles()))->toBeTrue();
+    $original->clear();
 
     $post->clearMediaCollection('original');
     $post->files()->delete();

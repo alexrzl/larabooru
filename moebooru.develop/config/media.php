@@ -43,6 +43,17 @@ return [
         // Первая версия: один файл на пост (posts.md5 / file_ext / width / height / file_size).
         'per_post_files' => 1,
 
+        // С16 пост-ревью 2026-11-23: потолок стороны изображения. Должен совпадать
+        // с ресурсным лимитом `width`/`height` в `docker/php/imagemagick-policy.xml`
+        // (16KP): иначе валидация пропустит файл, который Imagick всё равно отвергнет
+        // уже в очереди.
+        'image_max_dimension' => (int) env('MEDIA_MAX_DIMENSION', 16384),
+
+    ],
+
+    // Кадры анимации (С17 пост-ревью): сколько кадров максимум вырезаем в `post_frames`.
+    'frames' => [
+        'max' => (int) env('MEDIA_MAX_FRAMES', 60),
     ],
 
     // Расширение по определённому MIME (С23 пост-ревью): имя файла от клиента —

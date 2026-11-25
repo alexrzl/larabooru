@@ -65,6 +65,30 @@ test('process detects animation and extracts frames as webp', function () {
         ->and(file_exists($this->tmp.'/2.webp'))->toBeTrue();
 });
 
+test('extract frames honours the configured maximum', function () {
+    $path = $this->tmp.'/anim.gif';
+    $gif = new Imagick;
+
+    foreach ([1, 2, 3] as $index) {
+        $frame = new Imagick;
+        $frame->newImage(32, 32, new ImagickPixel('rgb(0, 200, 0)'));
+        $frame->setImageDelay(10);
+        $gif->addImage($frame);
+    }
+
+    $gif->setImageFormat('gif');
+    $gif->writeImages($path, true);
+
+    config(['media.frames.max' => 2]);
+
+    $frames = $this->service->extractFrames($path, $this->tmp);
+
+    // С17 пост-ревью: число кадров ограничено `media.frames.max`, а не хардкодом.
+    expect($frames)->toHaveCount(2)
+        ->and(file_exists($this->tmp.'/0.webp'))->toBeTrue()
+        ->and(file_exists($this->tmp.'/2.webp'))->toBeFalse();
+});
+
 test('generateAnimatedSample writes a webp file', function () {
     $path = $this->tmp.'/anim.gif';
     $gif = new Imagick;

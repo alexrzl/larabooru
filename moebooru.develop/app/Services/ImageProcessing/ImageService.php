@@ -4,6 +4,7 @@ namespace App\Services\ImageProcessing;
 
 use App\DTO\ImageData;
 use Illuminate\Http\UploadedFile;
+use Imagick;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
 
@@ -40,32 +41,45 @@ final class ImageService
     /**
      * Кадры анимации (GIF/WebP) в WebP (TZ_DEVELOPER.md 1.4.3: `post_frames`).
      *
+     * С17 пост-ревью 2026-11-23: раньше на каждый кадр вызывался `decodePath()`,
+     * то есть файл декодировался заново до 60 раз — 60× CPU/память в очереди
+     * `images`. Теперь файл читается один раз (`Imagick`), кадры берутся из уже
+     * декодированной последовательности, число кадров ограничено конфигом.
+     *
      * @return list<string> абсолютные пути сохранённых кадров (0.webp, 1.webp, …)
      */
-    public function extractFrames(string $path, string $directory, int $maxFrames = 60): array
+    public function extractFrames(string $path, string $directory, ?int $maxFrames = null): array
     {
-        $image = $this->manager->decodePath($path);
-        $total = $image->count();
+        $maxFrames ??= (int) config('media.frames.max', 60);
+
+        $animation = new Imagick($path);
+        $total = $animation->getNumberImages();
 
         if ($total <= 1) {
+            $animation->clear();
+
             return [];
         }
 
+        $count = max(0, min($total, $maxFrames));
         $frames = [];
-        $count = min($total, $maxFrames);
 
-        // sliceAnimation() модифицирует изображение на месте, поэтому каждый кадр
-        // вырезается из свежего декодированного оригинала.
         for ($index = 0; $index < $count; $index++) {
+            $animation->setIteratorIndex($index);
+            $frame = $animation->getImage();
             $framePath = $directory.'/'.$index.'.webp';
 
-            $this->manager->decodePath($path)
-                ->sliceAnimation($index, 1)
-                ->encodeUsingFormat(Format::WEBP, quality: 80)
-                ->save($framePath);
+            $frame->setImageFormat('webp');
+            $frame->setImageCompressionQuality(80);
+            // Н9: кадр — производное, EXIF/GPS ему не нужны.
+            $frame->stripImage();
+            $frame->writeImage($framePath);
+            $frame->clear();
 
             $frames[] = $framePath;
         }
+
+        $animation->clear();
 
         return $frames;
     }

@@ -19,6 +19,7 @@ use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
+use Imagick;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Throwable;
 
@@ -77,6 +78,8 @@ final class ProcessUploadedPostJob implements ShouldQueue
             ->usingFileName($data->md5.'.'.$data->extension)
             ->toMediaCollection('original');
 
+        $this->stripConversions($media);
+
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height, $data->crc32);
         $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
         $this->writeFrames($post, $media, $images, $data->animated);
@@ -90,6 +93,35 @@ final class ProcessUploadedPostJob implements ShouldQueue
             'ProcessUploadedPostJob (post '.$this->postId.')',
             $exception,
         );
+    }
+
+    /**
+     * Н9 пост-ревью 2026-11-23: конверсии генерирует сам Media Library, он не
+     * знает про `strip` из `config/intervention-image.php`, а `IMAGE_DRIVER=imagick`
+     * сохраняет профили. Так как конверсии объявлены `nonQueued()` (см.
+     * `Post::registerMediaConversions`), к этому моменту файлы уже на диске —
+     * снимаем профили точечно и перезаписываем в том же формате. Оригинал
+     * (файл пользователя) не трогаем — решение владельца 2026-11-25.
+     */
+    private function stripConversions(Media $media): void
+    {
+        foreach ($media->getGeneratedConversions() as $conversion => $generated) {
+            if (! $generated) {
+                continue;
+            }
+
+            $path = $media->getPath((string) $conversion);
+
+            if (! is_file($path)) {
+                continue;
+            }
+
+            $image = new Imagick($path);
+            $image->setImageCompressionQuality(90);
+            $image->stripImage();
+            $image->writeImage($path);
+            $image->clear();
+        }
     }
 
     private function writeFrames(Post $post, Media $media, ImageService $images, bool $animated): void

@@ -52,6 +52,11 @@ return [
         'autoOrientation' => true,
         'decodeAnimation' => true,
         'backgroundColor' => 'ffffff',
-        'strip' => false,
+        // Н9 пост-ревью 2026-11-23: EXIF/GPS в производных — продуктовый риск
+        // приватности автора. Решение владельца 2026-11-25: чистим производные,
+        // оригиналы не трогаем. Здесь strip влияет на всё, что энкодит этот
+        // менеджер (кадры анимации, анимированный sample); конверсии Media
+        // Library чистятся точечно в ProcessUploadedPostJob.
+        'strip' => true,
     ],
 ];
