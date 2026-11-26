@@ -137,7 +137,7 @@
                 <input
                     id="note-x"
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     max="1"
                     bind:value={form.geometry.x}
@@ -150,7 +150,7 @@
                 <input
                     id="note-y"
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     max="1"
                     bind:value={form.geometry.y}
@@ -168,7 +168,7 @@
                 <input
                     id="note-w"
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     max="1"
                     bind:value={form.geometry.w}
@@ -181,7 +181,7 @@
                 <input
                     id="note-h"
                     type="number"
-                    step="0.01"
+                    step="any"
                     min="0"
                     max="1"
                     bind:value={form.geometry.h}
