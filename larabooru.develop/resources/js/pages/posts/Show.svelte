@@ -99,6 +99,13 @@
 
         const unsubscribe = [
             subscribeEcho('public', channels.post(ulid), 'CommentPosted', (payload) => {
+                // Комментарий может прийти дважды: событие по WS и тот же
+                // комментарий в props после редиректа формы (Inertia). Дубль
+                // ULID ломал `{#each … (comment.ulid)}` — `each_key_duplicate`.
+                if (liveComments.some((item) => item.ulid === payload.comment_ulid)) {
+                    return;
+                }
+
                 liveComments = [
                     ...liveComments,
                     {
