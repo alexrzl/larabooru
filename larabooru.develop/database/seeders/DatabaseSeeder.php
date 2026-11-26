@@ -30,12 +30,14 @@ class DatabaseSeeder extends Seeder
         // Локально удобно иметь админа; в остальных окружениях — обычный пользователь.
         $testUser->assignRole(app()->environment('local') ? 'admin' : 'user');
 
-        // Объёмные тестовые данные — только по явному флагу (dev):
-        // `SEED_TEST_DATA=true php artisan db:seed` (config/seeding.php).
+        // Демо-аккаунты (raziel, kain, moebius, vorador, janos, catherine; пароль
+        // `password`) документированы в README и нужны для входа на стенде, поэтому
+        // создаются всегда — сидер идемпотентен. Раньше они были под флагом
+        // `SEED_TEST_DATA`, и после `migrate:fresh --seed` вход «не работал».
+        $this->call(DemoUsersSeeder::class);
+
+        // Объёмные тестовые данные (50 постов, 20 тегов, 5 пулов) — только по флагу.
         if (config('seeding.test_data')) {
-            // Курируемые аккаунты — до объёмных данных: они документированы в README,
-            // и раньше создавались вручную, из-за чего `migrate:fresh --seed` их терял.
-            $this->call(DemoUsersSeeder::class);
             $this->call(TestDataSeeder::class);
         }
     }
