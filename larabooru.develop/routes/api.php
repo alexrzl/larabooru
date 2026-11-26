@@ -18,9 +18,9 @@ use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\RelatedTagsController;
 use App\Http\Controllers\Api\V1\TagAliasController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
-use App\Http\Controllers\Api\V1\TagResolveController;
 use App\Http\Controllers\Api\V1\TagController;
 use App\Http\Controllers\Api\V1\TagModerationController;
+use App\Http\Controllers\Api\V1\TagResolveController;
 use App\Http\Controllers\Api\V1\UserController;
 use Illuminate\Support\Facades\Route;
 

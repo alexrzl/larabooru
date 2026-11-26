@@ -11,6 +11,7 @@ use App\Services\ImageProcessing\ImageService;
 use App\Services\Media\JobFailureReporter;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Queue\Attributes\Backoff;
@@ -106,7 +107,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
      */
     private function writeAnimatedDerivatives(Post $post, string $md5, ImageService $images, string $sourcePath): void
     {
-        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        /** @var FilesystemAdapter $disk */
         $disk = Storage::disk($this->mediaDisk());
 
         $directory = 'previews/'.$md5;

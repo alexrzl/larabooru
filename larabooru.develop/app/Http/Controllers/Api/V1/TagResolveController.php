@@ -44,7 +44,7 @@ final class TagResolveController extends Controller
         $existing = Tag::query()->whereIn('name', $resolvedNames)->pluck('id', 'name');
 
         $ids = $existing->map(static fn (mixed $id): int => (int) $id)->values()->all();
-        $impliedIds = array_values(array_diff($resolver->applyImplications($ids), $ids));
+        $impliedIds = array_values(array_diff($resolver->applyImplications(array_values($ids)), $ids));
         $implied = Tag::query()->whereIn('id', $impliedIds)->orderBy('name')->pluck('name')->all();
 
         return response()->json([
