@@ -97,11 +97,16 @@ test('post edit page is available to the owner only', function () {
     $stranger = tap(User::factory()->create())->assignRole('user');
     $post = Post::factory()->withTags(['1girl'])->create(['user_id' => $owner->id]);
 
+    // Редактирование поста — модалка на странице поста (2026-11-26).
     $this->actingAs($owner)
         ->get("/posts/{$post->ulid}/edit")
+        ->assertRedirect("/posts/{$post->ulid}?modal=edit");
+
+    $this->actingAs($owner)
+        ->get("/posts/{$post->ulid}?modal=edit")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('posts/Edit')
+            ->component('posts/Show')
             ->hasAll(['post', 'can'])
             ->where('post.ulid', $post->ulid)
             ->where('can.edit', true));
@@ -129,11 +134,16 @@ test('favorites page lists favorited posts of the user', function () {
 test('posts create page keeps its contract props', function () {
     $user = tap(User::factory()->create())->assignRole('user');
 
+    // Форма загрузки — модалка на списке постов (2026-11-26).
     $this->actingAs($user)
         ->get('/posts/create')
+        ->assertRedirect('/posts?modal=create');
+
+    $this->actingAs($user)
+        ->get('/posts?modal=create')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('posts/Create')
+            ->component('posts/Index')
             ->hasAll(['limits', 'extensions'])
             ->where('limits.image', '50M')
             ->where('limits.video', '500M'));

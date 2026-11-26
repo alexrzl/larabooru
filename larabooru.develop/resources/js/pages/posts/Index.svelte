@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import { Form, Link, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { PostGrid } from '@/components/posts';
+    import PostUploadModal from '@/components/posts/PostUploadModal.svelte';
     import { TagInput, TagPill } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
     import type { TagSuggestion } from '@/types/tag';
@@ -32,9 +34,14 @@
         can: {
             create_post: boolean;
         };
+        limits: { image: string; video: string };
+        extensions: { image: string[]; video: string[] };
     }
 
-    let { posts, filters, relatedTags, can }: Props = $props();
+    let { posts, filters, relatedTags, can, limits, extensions }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 
     // Фильтры — локальное состояние, инициализируется из props (`untrack`: берём именно начальные значения).
     let tags = $state(untrack(() => filters.tags));
@@ -52,10 +59,8 @@
         </h1>
 
         {#if can.create_post}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/posts/create" {...buttonProps}>{$t('posts.upload_title')}</Link>
-                {/snippet}
+            <Button type="button" onclick={() => openModal('create')}>
+                {$t('posts.upload_title')}
             </Button>
         {/if}
     </header>
@@ -137,3 +142,7 @@
 
     <PaginationLinks links={posts.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <PostUploadModal {limits} {extensions} />
+{/if}

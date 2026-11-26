@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { Link, router, useForm } from '@inertiajs/svelte';
+    import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import { CommentForm, CommentList, type CommentItem } from '@/components/comments';
     import { NoteEditor, NoteOverlay } from '@/components/notes';
     import { PostGrid, VoteWidget } from '@/components/posts';
+    import { openModal, readModal } from '@/lib/modals';
     import { TagPill } from '@/components/tags';
+    import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import { Button } from '@/components/ui/button';
     import {
         Dialog,
@@ -77,6 +79,9 @@
     }
 
     let { post, comments, notes, relatedPosts, tagHistory, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 
     // Локальное состояние для real-time (события приходят по каналу `post.{ulid}`).
     // `untrack` — берём именно начальное значение props, дальше состояние живёт само.
@@ -150,12 +155,8 @@
 
         <div class="flex flex-wrap items-center gap-2">
             {#if can.edit}
-                <Button variant="outline" size="sm" asChild>
-                    {#snippet children(buttonProps)}
-                        <Link href={`/posts/${post.ulid}/edit`} {...buttonProps}>
-                            {$t('common.edit')}
-                        </Link>
-                    {/snippet}
+                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                    {$t('common.edit')}
                 </Button>
             {/if}
 
@@ -311,3 +312,7 @@
         </section>
     {/if}
 </div>
+
+{#if modal.name === 'edit'}
+    <PostEditModal {post} can={{ edit: can.edit, delete: can.delete }} />
+{/if}

@@ -64,6 +64,14 @@ final class PostController extends Controller
             'filters' => $filters,
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
+            'limits' => [
+                'image' => (string) config('media.limits.image_size', '50M'),
+                'video' => (string) config('media.limits.video_size', '500M'),
+            ],
+            'extensions' => [
+                'image' => (array) config('media.allowed.image_extensions', []),
+                'video' => (array) config('media.allowed.video_extensions', []),
+            ],
         ]);
     }
 
@@ -83,29 +91,18 @@ final class PostController extends Controller
         ]);
     }
 
-    public function create(): Response
+    /**
+     * Форма загрузки — модалка на списке (согласовано 2026-11-26).
+     */
+    public function create(): RedirectResponse
     {
-        return Inertia::render('posts/Create', [
-            'limits' => [
-                'image' => (string) config('media.limits.image_size', '50M'),
-                'video' => (string) config('media.limits.video_size', '500M'),
-            ],
-            'extensions' => [
-                'image' => (array) config('media.allowed.image_extensions', []),
-                'video' => (array) config('media.allowed.video_extensions', []),
-            ],
-        ]);
+        return redirect()->route('posts.index', ['modal' => 'create']);
     }
 
     #[Authorize('update', 'post')]
-    public function edit(Post $post): Response
+    public function edit(Post $post): RedirectResponse
     {
-        $post->load(['user', 'files']);
-
-        return Inertia::render('posts/Edit', [
-            'post' => (new PostDetailResource($post))->resolve(),
-            'can' => $this->abilities($post),
-        ]);
+        return redirect()->route('posts.show', ['post' => $post->ulid, 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'post')]

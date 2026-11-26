@@ -6,7 +6,9 @@ import { login } from './support/actions';
  * Сквозная проверка на художниках: создание со списка и редактирование
  * со страницы художника; остальные формы используют тот же `EntityModal`.
  */
-test('художник: создание и редактирование в модальном окне', async ({ page }) => {
+test('художник: создание и редактирование в модальном окне', async ({
+    page,
+}) => {
     await login(page, 'test@example.com', 'password');
 
     const name = `e2e_artist_${Date.now()}`;
@@ -22,7 +24,9 @@ test('художник: создание и редактирование в мо
     await dialog.getByRole('button', { name: 'Создать' }).click();
 
     // После сохранения — страница художника без query.
-    await expect(page).toHaveURL(/\/artists\/[0-9A-Z]{26}$/, { timeout: 60_000 });
+    await expect(page).toHaveURL(/\/artists\/[0-9A-Z]{26}$/, {
+        timeout: 60_000,
+    });
     await expect(page.getByRole('heading', { name })).toBeVisible();
     await expect(page.getByText('example.com/e2e')).toBeVisible();
 
@@ -37,6 +41,10 @@ test('художник: создание и редактирование в мо
     await page.locator('#artist-name').fill(`${name}_upd`);
     await editDialog.getByRole('button', { name: 'Сохранить' }).click();
 
-    await expect(page).toHaveURL(/\/artists\/[0-9A-Z]{26}$/, { timeout: 60_000 });
-    await expect(page.getByRole('heading', { name: `${name}_upd` })).toBeVisible();
+    await expect(page).toHaveURL(/\/artists\/[0-9A-Z]{26}$/, {
+        timeout: 60_000,
+    });
+    await expect(
+        page.getByRole('heading', { name: `${name}_upd` }),
+    ).toBeVisible();
 });

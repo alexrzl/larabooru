@@ -222,7 +222,11 @@ interface AdminSettingsIndexProps {
 
 > Полный список страниц и их props — в `docs/props-contract.md`. Для страниц, не покрытых контрактом на Фазе 0, props определяются по образцу `*Resource` (Фаза 5 AI-ТЗ) и фиксируются в контракте по мере готовности.
 
-#### `Posts/Create`
+#### ~~`Posts/Create`~~ (модалка с 2026-11-26)
+
+> **Модалки (2026-11-26).** `GET /posts/create` редиректит на `/posts?modal=create`;
+> форма загрузки — `PostUploadModal` на `Posts/Index`, использует уже существующие
+> props `limits` и `extensions` (добавлены в `Posts/Index`).
 
 ```typescript
 interface Props {
@@ -237,7 +241,10 @@ interface Props {
 }
 ```
 
-#### `Posts/Edit` (добавлена AI-Фазой 7.3, 2026-11-19)
+#### ~~`Posts/Edit`~~ (модалка с 2026-11-26)
+
+> `GET /posts/{ulid}/edit` редиректит на `/posts/{ulid}?modal=edit`; форма
+> редактирования — `PostEditModal` на `Posts/Show` (props `post` и `can` уже есть).
 
 ```typescript
 interface Props {

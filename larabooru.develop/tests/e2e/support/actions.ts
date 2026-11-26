@@ -135,17 +135,25 @@ export async function uploadPost(
     const upload = uniqueCopy(filePath);
 
     try {
-        await page.goto('/posts/create', { waitUntil: 'domcontentloaded' });
+        await page.goto('/posts?modal=create', {
+            waitUntil: 'domcontentloaded',
+        });
         await page.locator('input[type=file]').setInputFiles(upload.path);
 
         // TagInput РєРѕРјРјРёС‚РёС‚ С‚РµРі РїРѕ Enter (РЅРµ РїРѕ РІРІРѕРґСѓ): Р±РµР· СЌС‚РѕРіРѕ РїРѕСЃС‚ СѓР№РґС‘С‚ Р±РµР· С‚РµРіРѕРІ.
-        const tags = page.locator('#tags');
+        const tags = page.locator('#post-tags');
         await tags.fill(tag);
         await tags.press('Enter');
 
         // РџРѕСЃР»Рµ Р·Р°РіСЂСѓР·РєРё РєРѕРЅС‚СЂРѕР»Р»РµСЂ СѓРІРѕРґРёС‚ РЅР° `home` вЂ” Р¶РґС‘Рј СѓС…РѕРґ СЃРѕ СЃС‚СЂР°РЅРёС†С‹ Р·Р°РіСЂСѓР·РєРё.
-        await clickUntil(page.locator('form button[type=submit]'), () =>
-            expect(page).not.toHaveURL(/\/posts\/create/, { timeout: 25_000 }),
+        await clickUntil(
+            page
+                .getByRole('dialog')
+                .getByRole('button', { name: /Загрузить пост/ }),
+            () =>
+                expect(page).not.toHaveURL(/\?modal=create/, {
+                    timeout: 25_000,
+                }),
         );
     } finally {
         rmSync(upload.dir, { recursive: true, force: true });

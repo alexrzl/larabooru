@@ -29,11 +29,16 @@ test('upload page renders limits and extensions', function () {
     $user = User::factory()->create();
     $user->assignRole('user');
 
+    // Форма загрузки — модалка на списке постов (2026-11-26).
     $this->actingAs($user)
         ->get(route('posts.create'))
+        ->assertRedirect('/posts?modal=create');
+
+    $this->actingAs($user)
+        ->get('/posts?modal=create')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('posts/Create')
+            ->component('posts/Index')
             ->has('limits.image')
             ->has('limits.video')
             ->has('extensions.image')
