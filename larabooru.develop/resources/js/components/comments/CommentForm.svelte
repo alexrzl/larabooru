@@ -1,5 +1,6 @@
 <script lang="ts">
     import { useForm } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Textarea } from '@/components/ui/textarea';
@@ -29,7 +30,9 @@
 
         form.post(`/posts/${postUlid}/comments`, {
             preserveScroll: true,
+            onStart: () => toast.info($t('common.sending')),
             onSuccess: () => {
+                toast.success($t('common.comment_sent_hint'));
                 form.reset('body', 'parent_ulid');
                 onCancelReply?.();
             },
@@ -62,7 +65,7 @@
     <InputError message={form.errors.parent_ulid} />
     <div>
         <Button type="submit" size="sm" loading={form.processing} disabled={disabled || form.body === ''}>
-            {$t('common.comment_add')}
+            {form.processing ? $t('common.sending') : $t('common.comment_add')}
         </Button>
     </div>
 </form>

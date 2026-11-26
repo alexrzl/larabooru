@@ -1,5 +1,6 @@
 <script lang="ts">
     import { useForm } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import { FormField } from '@/components/forms';
     import { Input } from '@/components/ui/input';
@@ -16,7 +17,11 @@
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
-        form.post('/dmails', { preserveScroll: true });
+        form.post('/dmails', {
+            preserveScroll: true,
+            onStart: () => toast.info($t('common.sending')),
+            onSuccess: () => toast.success($t('common.message_sent_hint')),
+        });
     }
 </script>
 

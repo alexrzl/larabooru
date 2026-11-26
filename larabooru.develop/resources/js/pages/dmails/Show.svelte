@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page, router, useForm } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
@@ -52,7 +53,11 @@
 
         form.post('/dmails', {
             preserveScroll: true,
-            onSuccess: () => form.reset('body'),
+            onStart: () => toast.info($t('common.sending')),
+            onSuccess: () => {
+                toast.success($t('common.message_sent_hint'));
+                form.reset('body');
+            },
         });
     }
 
