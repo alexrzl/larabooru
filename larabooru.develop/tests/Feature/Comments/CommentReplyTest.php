@@ -3,14 +3,27 @@
 use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
 
 /**
  * Ответы на комментарии: связь с родителем, один уровень вложенности,
  * уведомление автору (БД) и личное сообщение (DMail).
  */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
+
+function replyTestUser(): User
+{
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    return $user;
+}
+
 test('reply stores parent and notifies the parent author', function () {
-    $author = User::factory()->create();
-    $replier = User::factory()->create();
+    $author = replyTestUser();
+    $replier = replyTestUser();
     $post = Post::factory()->create(['user_id' => $author->id]);
 
     $parent = Comment::factory()->create([
@@ -35,8 +48,8 @@ test('reply stores parent and notifies the parent author', function () {
 });
 
 test('reply to a reply is attached to the root comment', function () {
-    $author = User::factory()->create();
-    $replier = User::factory()->create();
+    $author = replyTestUser();
+    $replier = replyTestUser();
     $post = Post::factory()->create(['user_id' => $author->id]);
 
     $root = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $author->id]);
@@ -59,7 +72,7 @@ test('reply to a reply is attached to the root comment', function () {
 });
 
 test('reply to a comment from another post is rejected', function () {
-    $user = User::factory()->create();
+    $user = replyTestUser();
     $post = Post::factory()->create();
     $otherPost = Post::factory()->create();
     $foreign = Comment::factory()->create(['post_id' => $otherPost->id]);
@@ -75,7 +88,7 @@ test('reply to a comment from another post is rejected', function () {
 });
 
 test('self reply does not notify and does not create a dmail', function () {
-    $user = User::factory()->create();
+    $user = replyTestUser();
     $post = Post::factory()->create(['user_id' => $user->id]);
     $parent = Comment::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
 
