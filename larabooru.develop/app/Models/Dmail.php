@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Личное сообщение (TZ_AI.md 2.8, TZ_DEVELOPER.md 4.5).
  * Append-only: только `created_at`; `has_seen` — прочитано получателем.
  */
-#[Fillable(['thread_id', 'from_id', 'to_id', 'body', 'has_seen'])]
+#[Fillable(['thread_id', 'from_id', 'to_id', 'body', 'has_seen', 'edited_at'])]
 class Dmail extends Model
 {
     /** @use HasFactory<DmailFactory> */

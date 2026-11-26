@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Комментарий к посту (TZ_AI.md 2.5). Append-only: только `created_at`.
  * `search_vector` — `tsvector`, не кастится (триггер, Фаза 4).
  */
-#[Fillable(['post_id', 'parent_id', 'user_id', 'body', 'ip_addr', 'is_spam'])]
+#[Fillable(['post_id', 'parent_id', 'user_id', 'body', 'ip_addr', 'is_spam', 'edited_at'])]
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
