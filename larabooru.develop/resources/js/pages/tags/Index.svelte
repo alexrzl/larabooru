@@ -3,7 +3,7 @@
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import TagModal from '@/components/tags/TagModal.svelte';
-    import TagColorsPanel from '@/components/tags/TagColorsPanel.svelte';
+    import TagColorsDialog from '@/components/tags/TagColorsDialog.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -67,6 +67,9 @@
 
         {#if can.manage_tags}
             <div class="flex flex-wrap gap-2">
+                {#if can.manage_colors}
+                    <TagColorsDialog {categories} colors={tagColors} />
+                {/if}
                 <Button variant="outline" size="sm" asChild>
                     {#snippet children(buttonProps)}
                         <Link href="/tags/aliases" {...buttonProps}>{$t('tags.tag_aliases')}</Link>
@@ -184,9 +187,6 @@
 
     <PaginationLinks links={tags.links} />
 
-    {#if can.manage_colors}
-        <TagColorsPanel {categories} colors={tagColors} />
-    {/if}
 </div>
 
 {#if editing}
