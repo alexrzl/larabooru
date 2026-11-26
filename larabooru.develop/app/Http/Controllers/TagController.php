@@ -106,7 +106,23 @@ final class TagController extends Controller
     {
         $action->execute($request->user(), $tag, $request->validated());
 
-        return redirect()->route('tags.show', $tag)->with('success', __('common.saved'));
+        // Со списка тегов пользователь должен остаться в списке: модалка там
+        // открывается на месте, а не через `/tags/{slug}/edit`. Со страницы тега
+        // (`?modal=edit`) возвращаемся на неё же, без параметров модалки.
+        $previous = url()->previous();
+        $path = (string) parse_url($previous, PHP_URL_PATH);
+        $query = (string) parse_url($previous, PHP_URL_QUERY);
+        parse_str($query, $params);
+        unset($params['modal'], $params['id']);
+
+        $target = $path === '/tags'
+            ? $path.($params !== [] ? '?'.http_build_query($params) : '')
+            : null;
+
+        return ($target !== null
+            ? redirect()->to($target)
+            : redirect()->route('tags.show', $tag))
+            ->with('success', __('common.saved'));
     }
 
     /**

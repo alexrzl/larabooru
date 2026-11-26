@@ -4,6 +4,8 @@
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import InputError from '@/components/InputError.svelte';
     import { UserAvatar } from '@/components/users';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
@@ -31,16 +33,24 @@
         user,
         roles,
         canUpdateRole = false,
+        canBan = false,
         onclose,
     }: {
         user: AdminUser;
         roles: string[];
         canUpdateRole?: boolean;
+        canBan?: boolean;
         onclose: () => void;
     } = $props();
 
     // svelte-ignore state_referenced_locally
     const roleForm = useForm({ role: untrack(() => user.roles[0] ?? 'user') });
+    // svelte-ignore state_referenced_locally
+    const banForm = useForm({ user_id: untrack(() => user.id), reason: '', expires_at: '' });
+
+    function ban(): void {
+        banForm.post('/admin/bans', { preserveScroll: true });
+    }
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -64,8 +74,8 @@
     title={user.name}
     subtitle={`@${user.handle}`}
     size="md"
-    processing={roleForm.processing}
-    dirty={canUpdateRole && roleForm.isDirty}
+    processing={roleForm.processing || banForm.processing}
+    dirty={canUpdateRole && (roleForm.isDirty || banForm.isDirty)}
     submitLabel={canUpdateRole ? $t('users.change_role') : $t('common.close')}
     formId="user-modal-form"
 >
@@ -121,6 +131,41 @@
                     </Select>
                 </div>
                 <InputError message={roleForm.errors.role} />
+            </section>
+        {/if}
+
+        {#if canBan && !user.is_banned}
+            <section class="grid gap-2 rounded-lg border p-3">
+                <span class="text-sm font-semibold">{$t('admin.ban_user')}</span>
+                <div class="grid gap-1">
+                    <label class="text-xs" for="user-modal-ban-reason">{$t('common.reason')}</label>
+                    <Input
+                        id="user-modal-ban-reason"
+                        bind:value={banForm.reason}
+                        disabled={banForm.processing}
+                    />
+                    <InputError message={banForm.errors.reason} />
+                </div>
+                <div class="grid gap-1">
+                    <label class="text-xs" for="user-modal-ban-expires">{$t('admin.expires_at')}</label>
+                    <input
+                        id="user-modal-ban-expires"
+                        type="datetime-local"
+                        bind:value={banForm.expires_at}
+                        disabled={banForm.processing}
+                        class="border-input h-9 w-fit rounded-md border bg-transparent px-3 text-sm"
+                    />
+                    <InputError message={banForm.errors.expires_at} />
+                </div>
+                <Button
+                    type="button"
+                    variant="destructive"
+                    class="w-fit"
+                    loading={banForm.processing}
+                    onclick={ban}
+                >
+                    {$t('admin.ban_user')}
+                </Button>
             </section>
         {/if}
     </form>

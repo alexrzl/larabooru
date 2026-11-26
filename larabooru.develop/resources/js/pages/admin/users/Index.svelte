@@ -141,6 +141,7 @@
         user={viewing}
         {roles}
         canUpdateRole={can.update_role}
+        canBan={can.ban}
         onclose={() => (viewing = null)}
     />
 {/if}

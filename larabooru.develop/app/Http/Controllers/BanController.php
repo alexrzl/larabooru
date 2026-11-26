@@ -64,7 +64,22 @@ final class BanController extends Controller
             isset($data['expires_at']) ? Carbon::parse((string) $data['expires_at']) : null,
         );
 
-        return redirect()->route('admin.bans.index')->with('success', __('common.user_banned'));
+        // Куда вернуть: со страницы банов — в список банов, из модалки
+        // пользователя (`/admin/users`) — обратно в список, без `?modal`.
+        $previous = url()->previous();
+        $path = (string) parse_url($previous, PHP_URL_PATH);
+
+        if ($path === '' || str_starts_with($path, '/admin/bans')) {
+            return redirect()->route('admin.bans.index')->with('success', __('common.user_banned'));
+        }
+
+        $query = (string) parse_url($previous, PHP_URL_QUERY);
+        parse_str($query, $params);
+        unset($params['modal'], $params['id']);
+
+        return redirect()
+            ->to($path.($params !== [] ? '?'.http_build_query($params) : ''))
+            ->with('success', __('common.user_banned'));
     }
 
     public function destroy(Request $request, Ban $ban): RedirectResponse
