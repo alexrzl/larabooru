@@ -81,13 +81,13 @@ final class ProcessUploadedPostJob implements ShouldQueue
         $this->stripConversions($media);
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height, $data->crc32);
-        $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
 
-        // Анимированные источники: конверсии Media Library дают наоборот —
-        // превью анимированное (десятки кадров, мегабайты), sample статичный.
-        // Пересобираем: превью — первый кадр 400×400, sample — анимация с лимитами.
         if ($data->animated) {
+            // У анимированных постов конверсий Media Library нет вообще
+            // (см. `Post::registerMediaConversions`) — производные пишем сами.
             $this->writeAnimatedDerivatives($post, $data->md5, $images, $absolutePath);
+        } else {
+            $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
         }
 
         $this->writeFrames($post, $media, $images, $data->animated);
