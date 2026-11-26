@@ -65,6 +65,10 @@ jobs:
       DB_PASSWORD: secret
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
+      # Сервис redis в CI запускается без пароля, а `.env.example` задаёт
+      # REDIS_PASSWORD для локального стека. Пустое значение отключает AUTH
+      # (PhpRedisConnector: `! empty($config['password'])`).
+      REDIS_PASSWORD: ''
 
     steps:
       - name: Checkout code

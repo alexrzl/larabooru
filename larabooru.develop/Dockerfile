@@ -63,6 +63,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-enable redis \
     && cd / \
     && rm -rf /tmp/imagick /tmp/redis /tmp/imagick.tar.gz /tmp/redis.tar.gz \
+    && apt-get -y upgrade \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
