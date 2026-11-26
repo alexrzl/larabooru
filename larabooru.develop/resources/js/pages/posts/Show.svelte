@@ -90,6 +90,8 @@
     let favorited = $state(untrack(() => post.is_favorited));
     /** Редактор заметок скрыт за кнопкой: по умолчанию панель не занимает место. */
     let notesOpen = $state(false);
+    /** Ответ на комментарий: ULID родителя и подпись автора для плашки над формой. */
+    let replyTo = $state<{ ulid: string; authorName: string } | null>(null);
 
     const video = $derived(isVideoPost(post));
     const media = $derived(post.files.sample ?? post.files.original ?? post.preview_url);
@@ -113,6 +115,7 @@
                         post_id: 0,
                         post_ulid: payload.post_ulid,
                         body: payload.body,
+                        parent_ulid: payload.parent_ulid ?? null,
                         is_spam: false,
                         created_at: payload.created_at,
                         author: payload.author,
@@ -310,9 +313,18 @@
 
     <section class="grid gap-3">
         <h2 class="text-base font-semibold">{$t('common.comments')}</h2>
-        <CommentList comments={liveComments} />
+        <CommentList
+            comments={liveComments}
+            onReply={(comment) =>
+                (replyTo = { ulid: comment.ulid, authorName: comment.author?.name ?? '' })}
+        />
         {#if can.comment}
-            <CommentForm postUlid={post.ulid} disabled={false} />
+            <CommentForm
+                postUlid={post.ulid}
+                disabled={false}
+                {replyTo}
+                onCancelReply={() => (replyTo = null)}
+            />
         {/if}
     </section>
 

@@ -13,6 +13,8 @@ export type CommentItem = {
     /** ULID поста для ссылки `/posts/{ulid}` (числовой `post_id` маршрут не принимает). */
     post_ulid: string | null;
     body: string;
+    /** ULID родителя для ответов (один уровень вложенности) или `null`. */
+    parent_ulid?: string | null;
     is_spam: boolean;
     created_at: string | null;
     /** Краткая подпись автора (в API дублируется relationship `user`). */

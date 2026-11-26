@@ -13,6 +13,8 @@
 export type CommentPostedPayload = {
     post_ulid: string;
     comment_ulid: string;
+    /** ULID родителя для ответов (один уровень вложенности) или `null`. */
+    parent_ulid?: string | null;
     /** Публичный идентификатор автора: `handle` (ADR-0023), внутренний `id` не отдаётся. */
     author: { handle: string | null; name: string | null };
     body: string;
