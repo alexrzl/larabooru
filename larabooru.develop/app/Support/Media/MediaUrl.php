@@ -25,17 +25,17 @@ final class MediaUrl
 
     public static function original(Post $post): ?string
     {
-        return self::forPath(self::pathOf($post, PostFile::TYPE_ORIGINAL));
+        return self::versionedUrl($post, PostFile::TYPE_ORIGINAL);
     }
 
     public static function preview(Post $post): ?string
     {
-        return self::forPath(self::pathOf($post, PostFile::TYPE_PREVIEW));
+        return self::versionedUrl($post, PostFile::TYPE_PREVIEW);
     }
 
     public static function sample(Post $post): ?string
     {
-        return self::forPath(self::pathOf($post, PostFile::TYPE_SAMPLE));
+        return self::versionedUrl($post, PostFile::TYPE_SAMPLE);
     }
 
     /**
@@ -74,7 +74,13 @@ final class MediaUrl
         ];
     }
 
-    private static function pathOf(Post $post, string $type): ?string
+    /**
+     * URL с версией файла: `/media/{path}` отдаётся как `immutable` на год,
+     * поэтому после перегенерации производных (изменился размер файла) ссылка
+     * обязана измениться — иначе браузер показывает старый кэш (например,
+     * статичный sample вместо анимированного).
+     */
+    private static function versionedUrl(Post $post, string $type): ?string
     {
         $files = $post->relationLoaded('files')
             ? $post->files
@@ -82,6 +88,12 @@ final class MediaUrl
 
         $file = $files->firstWhere('type', $type);
 
-        return $file instanceof PostFile ? $file->path : null;
+        if (! $file instanceof PostFile || $file->path === null || $file->path === '') {
+            return null;
+        }
+
+        $url = self::forPath($file->path);
+
+        return $url !== null && $file->size !== null ? $url.'?v='.$file->size : $url;
     }
 }
