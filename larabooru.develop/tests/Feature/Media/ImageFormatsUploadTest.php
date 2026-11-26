@@ -53,7 +53,7 @@ test('jpeg, png and webp uploads are accepted and processed', function () {
 
         $this->actingAs($user)
             ->post(route('posts.store'), ['file' => $file])
-            ->assertRedirect(route('home'));
+            ->assertRedirectContains('/posts/');
 
         $processed++;
     }

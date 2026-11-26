@@ -58,7 +58,7 @@ test('user uploads an image and the post is processed', function () {
         'visibility' => 'public',
     ]);
 
-    $response->assertRedirect(route('home'));
+    $response->assertRedirectContains('/posts/');
 
     $post = Post::query()->where('user_id', $user->id)->first();
 
@@ -75,7 +75,7 @@ test('duplicate upload is rejected by md5', function () {
     $user->assignRole('user');
 
     $first = $this->actingAs($user)->post(route('posts.store'), ['file' => uploadedPng()]);
-    $first->assertRedirect(route('home'));
+    $first->assertRedirectContains('/posts/');
 
     $post = Post::query()->firstOrFail();
     $original = Storage::disk((string) config('media.disk', 'media'))->get($post->files()->value('path'));

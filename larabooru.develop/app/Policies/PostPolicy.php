@@ -26,6 +26,12 @@ class PostPolicy
             return false;
         }
 
+        // Автор видит свой пост в любом статусе: сразу после загрузки он
+        // `pending`, и без этого правила редирект на пост давал 403.
+        if ($user !== null && (int) $post->user_id === (int) $user->getKey()) {
+            return true;
+        }
+
         return $post->status === Post::STATUS_ACTIVE || $this->isStaff($user);
     }
 

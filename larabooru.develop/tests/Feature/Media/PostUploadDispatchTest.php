@@ -31,7 +31,7 @@ test('image upload dispatches the image job', function () {
 
     $this->actingAs($this->user)
         ->post(route('posts.store'), ['file' => $file])
-        ->assertRedirect(route('home'));
+        ->assertRedirectContains('/posts/');
 
     Bus::assertDispatched(ProcessUploadedPostJob::class);
     Bus::assertNotDispatched(ProcessUploadedVideoJob::class);
@@ -57,7 +57,7 @@ test('video upload dispatches the video job', function () {
 
     $this->actingAs($this->user)
         ->post(route('posts.store'), ['file' => $file])
-        ->assertRedirect(route('home'));
+        ->assertRedirectContains('/posts/');
 
     Bus::assertDispatched(ProcessUploadedVideoJob::class);
     Bus::assertNotDispatched(ProcessUploadedPostJob::class);
@@ -83,7 +83,7 @@ test('video is processed end-to-end by the video job', function () {
 
     $this->actingAs($this->user)
         ->post(route('posts.store'), ['file' => $file])
-        ->assertRedirect(route('home'));
+        ->assertRedirectContains('/posts/');
 
     $post = Post::query()->where('file_ext', 'mp4')->firstOrFail();
 

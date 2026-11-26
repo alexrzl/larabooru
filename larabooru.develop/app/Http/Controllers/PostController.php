@@ -191,7 +191,7 @@ final class PostController extends Controller
         }
 
         return redirect()
-            ->route('home')
+            ->route('posts.show', ['post' => $post->ulid])
             ->with('success', __('common.upload_queued'));
     }
 
