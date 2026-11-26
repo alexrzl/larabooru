@@ -15,4 +15,6 @@ export type NavItem = {
     href: NonNullable<LinkComponentBaseProps['href']>;
     icon?: NavIcon;
     isActive?: boolean;
+    /** Счётчик-бейдж справа (например, непрочитанные DMail). 0 — не показываем. */
+    badge?: number;
 };

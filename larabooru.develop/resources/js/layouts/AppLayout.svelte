@@ -5,7 +5,7 @@
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import { useAuth } from '@/composables/useAuth';
     import { subscribeEcho } from '@/composables/useEcho';
-    import { pushDmail } from '@/stores/notifications';
+    import { dmailCount, pushDmail } from '@/stores/notifications';
     import { channels } from '@/types/events';
     import type { BreadcrumbItem } from '@/types';
 
@@ -111,6 +111,15 @@
             'DmailReceived',
             pushDmail,
         );
+    });
+
+    /**
+     * Стартовое значение счётчика — из shared-prop `dmails.unread`: без этого
+     * бейдж у «Личных сообщений» появлялся только после live-события и
+     * пропадал при перезагрузке страницы.
+     */
+    $effect(() => {
+        dmailCount.set(Number(page.props.dmails?.unread ?? 0));
     });
 </script>
 

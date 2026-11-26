@@ -50,6 +50,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'notifications' => fn (): array => $this->notifications($request),
+            'dmails' => fn (): array => ['unread' => $this->unreadDmails($request)],
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
@@ -92,6 +93,23 @@ class HandleInertiaRequests extends Middleware
                 ])
                 ->all(),
         ];
+    }
+
+    /**
+     * Непрочитанные личные сообщения — бейдж у пункта «Личные сообщения».
+     */
+    protected function unreadDmails(Request $request): int
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return 0;
+        }
+
+        return \App\Models\Dmail::query()
+            ->where('to_id', $user->getKey())
+            ->where('has_seen', false)
+            ->count();
     }
 
     /**

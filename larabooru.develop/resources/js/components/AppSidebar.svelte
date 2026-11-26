@@ -36,6 +36,7 @@
     import { toUrl } from '@/lib/utils';
     import { dashboard } from '@/routes';
     import { t } from '@/stores/locale';
+    import { dmailCount } from '@/stores/notifications';
     import type { NavItem } from '@/types';
 
     let {
@@ -57,7 +58,7 @@
             { title: $t('common.artists'), href: '/artists', icon: Palette },
             { title: $t('common.forum'), href: '/forum', icon: MessagesSquare },
             { title: $t('common.pools'), href: '/pools', icon: Layers },
-            { title: $t('common.dmails'), href: '/dmails', icon: Mail },
+            { title: $t('common.dmails'), href: '/dmails', icon: Mail, badge: $dmailCount },
             { title: $t('common.profile'), href: '/profile', icon: UserRound },
         ];
 

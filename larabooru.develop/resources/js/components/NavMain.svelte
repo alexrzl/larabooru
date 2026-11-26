@@ -40,6 +40,14 @@
                                 <item.icon class="size-4 shrink-0" />
                             {/if}
                             <span>{item.title}</span>
+                            {#if item.badge !== undefined && item.badge > 0}
+                                <span
+                                    class="bg-primary text-primary-foreground ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
+                                    data-test="nav-badge"
+                                >
+                                    {item.badge}
+                                </span>
+                            {/if}
                         </Link>
                     {/snippet}
                 </SidebarMenuButton>
