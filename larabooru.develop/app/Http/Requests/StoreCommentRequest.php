@@ -30,6 +30,9 @@ final class StoreCommentRequest extends FormRequest
                 Rule::exists('posts', 'id'),
             ],
             'body' => ['required', 'string', 'min:1', 'max:5000'],
+            // Ответ на комментарий: ULID родителя. Принадлежность тому же посту
+            // проверяет StoreCommentAction (422 через ValidationException).
+            'parent_ulid' => ['nullable', 'string', 'size:26'],
         ];
     }
 }

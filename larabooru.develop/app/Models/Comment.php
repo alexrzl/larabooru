@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * Комментарий к посту (TZ_AI.md 2.5). Append-only: только `created_at`.
  * `search_vector` — `tsvector`, не кастится (триггер, Фаза 4).
  */
-#[Fillable(['post_id', 'user_id', 'body', 'ip_addr', 'is_spam'])]
+#[Fillable(['post_id', 'parent_id', 'user_id', 'body', 'ip_addr', 'is_spam'])]
 class Comment extends Model
 {
     /** @use HasFactory<CommentFactory> */
@@ -44,6 +44,18 @@ class Comment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Comment, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    /** @return HasMany<Comment, $this> */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id');
     }
 
     /** @return HasMany<CommentFragment, $this> */

@@ -46,11 +46,12 @@ final class CommentPosted implements ShouldBroadcast
      */
     public function broadcastWith(): array
     {
-        $this->comment->loadMissing(['post', 'user']);
+        $this->comment->loadMissing(['post', 'user', 'parent']);
 
         return [
             'post_ulid' => $this->comment->post->ulid,
             'comment_ulid' => $this->comment->ulid,
+            'parent_ulid' => $this->comment->parent?->ulid,
             'author' => [
                 'handle' => $this->comment->user?->handle,
                 'name' => $this->comment->user?->name,

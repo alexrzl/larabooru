@@ -35,6 +35,8 @@ final class CommentResource extends JsonApiResource
             // `post_id` — числовой ключ, маршрут `/posts/{post:ulid}` его не принимает.
             'post_ulid' => $comment->relationLoaded('post') ? $comment->post?->ulid : null,
             'body' => $comment->body,
+            // Ответ на комментарий (один уровень вложенности): ULID родителя.
+            'parent_ulid' => $comment->relationLoaded('parent') ? $comment->parent?->ulid : null,
             'is_spam' => (bool) $comment->is_spam,
             // Краткая подпись автора для Inertia-страницы (props `Posts/Show`).
             // В API это дублирует relationship `user` (`?include=user`) — как `post_id`

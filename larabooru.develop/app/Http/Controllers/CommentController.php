@@ -44,7 +44,13 @@ final class CommentController extends Controller
     #[Authorize('create', Comment::class)]
     public function store(StoreCommentRequest $request, Post $post, StoreCommentAction $action): RedirectResponse
     {
-        $action->execute($request->user(), (int) $post->getKey(), (string) $request->validated()['body']);
+        $action->execute(
+            $request->user(),
+            (int) $post->getKey(),
+            (string) $request->validated()['body'],
+            null,
+            isset($request->validated()['parent_ulid']) ? (string) $request->validated()['parent_ulid'] : null,
+        );
 
         return back()->with('success', __('common.comment_added'));
     }

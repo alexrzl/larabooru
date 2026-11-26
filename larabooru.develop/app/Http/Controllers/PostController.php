@@ -83,7 +83,7 @@ final class PostController extends Controller
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
-            'comments' => CommentResource::collection($post->comments()->with('user')->oldest()->get())->resolve(),
+            'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
             'tagHistory' => PostTagHistoryResource::collection($post->tagHistories)->resolve(),
