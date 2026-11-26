@@ -57,7 +57,10 @@ final class TagController extends Controller
             'tags' => PaginationProps::wrap($query->paginate(self::PER_PAGE)->withQueryString(), TagResource::class),
             'categories' => $this->categories(),
             'filters' => $filters,
-            'can' => ['manage_tags' => (bool) $request->user()?->can('create', Tag::class)],
+            'can' => [
+                'manage_tags' => (bool) $request->user()?->can('create', Tag::class),
+                'manage_colors' => (bool) $request->user()?->hasRole('admin'),
+            ],
         ]);
     }
 

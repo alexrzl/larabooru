@@ -8,6 +8,8 @@ return [
     'tags_remove' => 'Удалить тег :name',
     'tags_suggestions' => 'Подсказки тегов',
     'tags_copy' => 'Скопировать список тегов',
+    'colors_title' => 'Цвета групп тегов',
+    'colors_hint' => 'Цвет применяется ко всем тегам группы. Можно выбрать палитрой или ввести HEX/RGB.',
     'tags_copied' => 'Список тегов скопирован',
     'resolution_aliases' => 'Алиасы',
     'resolution_added' => 'Будет добавлено',

@@ -3,6 +3,7 @@
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
     import TagModal from '@/components/tags/TagModal.svelte';
+    import TagColorsPanel from '@/components/tags/TagColorsPanel.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -37,10 +38,11 @@
             category: string | null;
             sort: 'name' | 'post_count';
         };
-        can: { manage_tags: boolean };
+        can: { manage_tags: boolean; manage_colors?: boolean };
+        tagColors?: Record<string, string>;
     }
 
-    let { tags, categories, filters, can }: Props = $props();
+    let { tags, categories, filters, can, tagColors = {} }: Props = $props();
 
     let search = $state(untrack(() => filters.search));
     let category = $state(untrack(() => filters.category ?? 'any'));
@@ -181,6 +183,10 @@
     {/if}
 
     <PaginationLinks links={tags.links} />
+
+    {#if can.manage_colors}
+        <TagColorsPanel {categories} colors={tagColors} />
+    {/if}
 </div>
 
 {#if editing}

@@ -1,0 +1,108 @@
+<script lang="ts">
+    import { router } from '@inertiajs/svelte';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import { t } from '@/stores/locale';
+
+    /**
+     * Цвета групп тегов (только админ): палитра + HEX/RGB.
+     *
+     * Цвет применяется к бейджам всех тегов категории (`TagPill`), а не к
+     * отдельному тегу. HEX и RGB синхронизированы: можно вводить `#RRGGBB`
+     * или `R,G,B`.
+     */
+    let {
+        categories,
+        colors,
+    }: {
+        categories: { value: string; label: string }[];
+        colors: Record<string, string>;
+    } = $props();
+
+    // svelte-ignore state_referenced_locally
+    let values = $state<Record<string, string>>({ ...colors });
+
+    function toHex(input: string): string | null {
+        const value = input.trim();
+        const hex = value.match(/^#?([0-9a-f]{6})$/i);
+
+        if (hex) {
+            return `#${hex[1]}`.toUpperCase();
+        }
+
+        const rgb = value.match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})$/);
+
+        if (!rgb) {
+            return null;
+        }
+
+        const [r, g, b] = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+
+        if ([r, g, b].some((channel) => channel > 255)) {
+            return null;
+        }
+
+        return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, '0')).join('')}`.toUpperCase();
+    }
+
+    function rgbOf(hex: string): string {
+        const value = hex.replace('#', '');
+        const [r, g, b] = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) || 0);
+
+        return `${r}, ${g}, ${b}`;
+    }
+
+    function applyText(category: string, input: string): void {
+        const hex = toHex(input);
+
+        if (hex !== null) {
+            values[category] = hex;
+        }
+    }
+
+    function save(): void {
+        router.patch(
+            '/tags/colors',
+            { colors: values },
+            { preserveScroll: true, preserveState: true },
+        );
+    }
+</script>
+
+<section class="grid gap-3 rounded-lg border p-3" data-slot="tag-colors">
+    <h2 class="text-sm font-semibold">{$t('tags.colors_title')}</h2>
+    <p class="text-muted-foreground text-xs">{$t('tags.colors_hint')}</p>
+
+    {#each categories as category (category.value)}
+        {@const hex = values[category.value] ?? '#888888'}
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="w-40 text-sm">{category.label}</span>
+
+            <input
+                type="color"
+                class="h-9 w-12 cursor-pointer rounded-md border bg-transparent"
+                value={hex}
+                oninput={(event) => (values[category.value] = (event.currentTarget as HTMLInputElement).value.toUpperCase())}
+                aria-label={category.label}
+            />
+
+            <Input
+                class="w-32 font-mono"
+                value={hex}
+                oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
+                placeholder="#RRGGBB"
+            />
+
+            <Input
+                class="w-36 font-mono"
+                value={rgbOf(hex)}
+                oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
+                placeholder="R, G, B"
+            />
+        </div>
+    {/each}
+
+    <div>
+        <Button size="sm" onclick={save}>{$t('common.save')}</Button>
+    </div>
+</section>

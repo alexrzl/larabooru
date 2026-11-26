@@ -8,6 +8,8 @@ return [
     'tags_remove' => 'Remove tag :name',
     'tags_suggestions' => 'Tag suggestions',
     'tags_copy' => 'Copy tag list',
+    'colors_title' => 'Tag group colors',
+    'colors_hint' => 'The color applies to every tag of the group. Pick it or type HEX/RGB.',
     'tags_copied' => 'Tag list copied',
     'resolution_aliases' => 'Aliases',
     'resolution_added' => 'Will be added',

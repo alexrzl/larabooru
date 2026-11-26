@@ -51,6 +51,10 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'notifications' => fn (): array => $this->notifications($request),
             'dmails' => fn (): array => ['unread' => $this->unreadDmails($request)],
+            // Цвета групп тегов: категория => HEX, для бейджей TagPill.
+            'tagColors' => fn (): array => \App\Models\TagCategoryColor::query()
+                ->pluck('color', 'category')
+                ->all(),
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod

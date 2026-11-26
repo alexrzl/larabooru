@@ -24,6 +24,7 @@ use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
 use App\Http\Controllers\TagController;
+use App\Http\Controllers\TagCategoryColorController;
 use App\Http\Controllers\TagImplicationController;
 use App\Http\Controllers\UserSearchController;
 use Illuminate\Support\Facades\Route;
@@ -118,8 +119,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Теги: статические разделы управления — до `tags/{tag:slug}` (иначе «aliases»
 // попал бы в slug тега).
 Route::middleware(['auth', 'verified'])->group(function (): void {
-    Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');
-    Route::post('tag-aliases', [TagAliasController::class, 'store'])->middleware('throttle:tag-alias')->name('tag-aliases.store');
+    Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');    Route::post('tag-aliases', [TagAliasController::class, 'store'])->middleware('throttle:tag-alias')->name('tag-aliases.store');
     Route::patch('tag-aliases/{alias}/approve', [TagAliasController::class, 'approve'])->name('tag-aliases.approve');
     Route::delete('tag-aliases/{alias}', [TagAliasController::class, 'destroy'])->name('tag-aliases.destroy');
 
@@ -130,6 +130,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 });
 
 Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+
+// Цвета групп тегов — только администратор (проверка роли в контроллере).
+Route::patch('tags/colors', [TagCategoryColorController::class, 'update'])
+    ->middleware(['auth', 'verified'])
+    ->name('tags.colors.update');
 
 Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('tags.show');
 
