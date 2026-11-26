@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Jobs\AggregateDailyAnalyticsJob;
 use App\Models\Artist;
 use App\Models\ArtistUrl;
 use App\Models\Comment;
@@ -28,8 +29,10 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\Process\Process;
 
 /**
  * Демо-«рыба» стенда: связный набор данных для проверки учёток и контента.
@@ -134,6 +137,13 @@ class DemoContentSeeder extends Seeder
 
         $allPosts = collect($postsByAuthor)->flatten(1)->values();
 
+        // Видео-пост: реальный MP4 из фикстур E2E + кадр-превью и WebM-сэмпл (ffmpeg).
+        $video = $this->createVideoPost($users->get('vorador@example.com'));
+
+        if ($video !== null) {
+            $allPosts->push($video);
+        }
+
         $this->createParentAndChild($allPosts);
         $this->seedComments($allPosts, $users);
         $this->seedVotesAndFavorites($allPosts, $users);
@@ -142,6 +152,9 @@ class DemoContentSeeder extends Seeder
         $this->seedDmails($users);
         $this->seedNotes($allPosts, $users);
         $this->seedTagRelations($users);
+        $this->seedAvatars($users);
+        $this->seedFlagsAndModeration($allPosts, $users);
+        $this->seedAdminExtras($users);
         $this->refreshCounters($allPosts);
 
         $this->command?->info(sprintf(
@@ -652,6 +665,315 @@ class DemoContentSeeder extends Seeder
                 'score' => (int) PostVote::query()->where('post_id', $post->id)->sum('score'),
                 'favorites_count' => Favorite::query()->where('post_id', $post->id)->count(),
             ])->save();
+        }
+    }
+
+    /**
+     * Видео-пост: реальная фикстура E2E копируется в `originals`, кадр-превью
+     * и WebM-сэмпл генерируются штатным `ffmpeg` (как в очереди обработки).
+     */
+    private function createVideoPost(?User $author): ?Post
+    {
+        $fixture = base_path('tests/e2e/fixtures/clip.mp4');
+
+        if ($author === null || ! is_file($fixture)) {
+            return null;
+        }
+
+        $md5 = md5('demo-video-'.$author->handle);
+        $moment = Carbon::now()->subDays(4);
+        $tags = ['vorador', 'video', 'mecha'];
+
+        /** @var Post $post */
+        $post = $this->make(Post::class, [
+            'user_id' => $author->id,
+            'source' => self::SOURCE_HOST.'video/1',
+            'md5' => $md5,
+            'file_ext' => 'webm',
+            'file_size' => (int) filesize($fixture),
+            'width' => 1280,
+            'height' => 720,
+            'rating' => Post::RATING_SAFE,
+            'status' => Post::STATUS_ACTIVE,
+            'visibility' => Post::VISIBILITY_PUBLIC,
+            'parent_id' => null,
+            'has_children' => false,
+            'score' => 0,
+            'favorites_count' => 0,
+            'is_warehoused' => false,
+            'tags_array' => $tags,
+            'tags_string' => implode(' ', $tags),
+            'created_at' => $moment,
+            'updated_at' => $moment,
+        ]);
+
+        $disk = Storage::disk((string) config('media.disk', 'media'));
+        $original = sprintf('originals/%s/%s/%s.webm', $moment->format('Y'), $moment->format('m'), $md5);
+        $preview = "previews/{$md5}/{$md5}-preview.jpg";
+        $sample = "samples/{$md5}/{$md5}-sample.webm";
+
+        foreach ([$original, $preview, $sample] as $path) {
+            @mkdir(dirname($disk->path($path)), 0755, true);
+        }
+
+        $ffmpeg = (string) config('laravel-ffmpeg.ffmpeg.binaries', '/usr/bin/ffmpeg');
+        $absoluteOriginal = $disk->path($original);
+
+        // Оригинал — WebM: раздача `/media/*` проверена для этого типа (mp4-поток
+        // в текущем стенде зависал; демо не должно зависеть от этого дефекта).
+        $this->runProcess([
+            $ffmpeg, '-y', '-i', $fixture, '-an', '-c:v', 'libvpx-vp9', '-crf', '42', '-b:v', '0',
+            $absoluteOriginal,
+        ]);
+        $this->runProcess([
+            $ffmpeg, '-y', '-ss', '0.5', '-i', $absoluteOriginal, '-vframes', '1',
+            '-vf', 'scale=1280:-2', $disk->path($preview),
+        ]);
+        $this->runProcess([
+            $ffmpeg, '-y', '-i', $absoluteOriginal, '-an', '-vf', 'scale=-2:480',
+            '-c:v', 'libvpx-vp9', '-crf', '42', '-b:v', '0', $disk->path($sample),
+        ]);
+
+        $post->forceFill([
+            'file_ext' => 'webm',
+            'file_size' => is_file($absoluteOriginal) ? (int) filesize($absoluteOriginal) : 0,
+        ])->save();
+
+        $files = [
+            [PostFile::TYPE_ORIGINAL, $original, 1280, 720],
+            [PostFile::TYPE_PREVIEW, $preview, 1280, 720],
+            [PostFile::TYPE_SAMPLE, $sample, 480, 270],
+        ];
+
+        foreach ($files as [$type, $path, $width, $height]) {
+            $absolute = $disk->path($path);
+
+            if (! is_file($absolute)) {
+                continue;
+            }
+
+            $this->make(PostFile::class, [
+                'post_id' => $post->id,
+                'type' => $type,
+                'disk' => 'media',
+                'path' => $path,
+                'width' => $width,
+                'height' => $height,
+                'size' => (int) (filesize($absolute) ?: 0),
+                'crc32' => (int) sprintf('%u', crc32($path)),
+                'metadata' => null,
+                'created_at' => $moment,
+            ]);
+        }
+
+        return $post;
+    }
+
+    /**
+     * @param  list<string>  $command
+     */
+    private function runProcess(array $command): void
+    {
+        $process = new Process($command);
+        $process->setTimeout(180);
+        $process->run();
+    }
+
+    /**
+     * Аватары героев: 256×256 PNG с инициалом на цветном фоне.
+     *
+     * @param  Collection<string, User>  $users
+     */
+    private function seedAvatars($users): void
+    {
+        $disk = Storage::disk((string) config('media.disk', 'media'));
+
+        foreach ($users as $user) {
+            $profile = UserProfile::query()->firstOrCreate(['user_id' => $user->id]);
+
+            if ($profile->avatar_path !== null) {
+                continue;
+            }
+
+            $size = 256;
+            $seed = crc32($user->handle);
+            $image = imagecreatetruecolor($size, $size);
+            $background = imagecolorallocate(
+                $image,
+                30 + $seed % 120,
+                40 + intdiv($seed, 8) % 120,
+                60 + intdiv($seed, 64) % 120,
+            );
+            imagefilledrectangle($image, 0, 0, $size, $size, $background);
+
+            $white = imagecolorallocate($image, 250, 250, 250);
+            $initial = mb_strtoupper(mb_substr((string) $user->name, 0, 1));
+            imagestring($image, 5, 120, 118, $initial, $white);
+
+            $path = "avatars/{$user->id}.png";
+            $absolute = $disk->path($path);
+            @mkdir(dirname($absolute), 0755, true);
+            imagepng($image, $absolute);
+            imagedestroy($image);
+
+            $profile->forceFill(['avatar_path' => $path])->save();
+        }
+    }
+
+    /**
+     * Жалобы на посты (одна в очереди, одна разобранная) и спам-комментарий.
+     *
+     * @param  Collection<int, Post>  $posts
+     * @param  Collection<string, User>  $users
+     */
+    private function seedFlagsAndModeration($posts, $users): void
+    {
+        if (DB::table('flagged_post_details')->count() === 0 && $posts->isNotEmpty()) {
+            $reporter = $users->get('kain@example.com');
+            $moderator = $users->get('raziel@example.com');
+
+            $pending = $posts->get(2) ?? $posts->first();
+            $resolved = $posts->get(3) ?? $posts->last();
+
+            DB::table('flagged_post_details')->insert([
+                [
+                    'post_id' => $pending->id,
+                    'user_id' => $reporter?->id,
+                    'reason' => 'Демо-жалоба: подозрение на дубликат.',
+                    'is_resolved' => false,
+                    'resolved_by' => null,
+                    'resolved_at' => null,
+                    'created_at' => Carbon::now()->subDays(2),
+                ],
+                [
+                    'post_id' => $resolved->id,
+                    'user_id' => $reporter?->id,
+                    'reason' => 'Демо-жалоба: неверный рейтинг.',
+                    'is_resolved' => true,
+                    'resolved_by' => $moderator?->id,
+                    'resolved_at' => Carbon::now()->subDay(),
+                    'created_at' => Carbon::now()->subDays(3),
+                ],
+            ]);
+        }
+
+        if (Comment::query()->where('is_spam', true)->count() === 0) {
+            Comment::query()->first()?->forceFill(['is_spam' => true])->save();
+        }
+    }
+
+    /**
+     * Админ-раздел: бан и IP-бан, действие модерации, задачи очереди,
+     * события аналитики, репутация и IP-логи.
+     *
+     * @param  Collection<string, User>  $users
+     */
+    private function seedAdminExtras($users): void
+    {
+        /** @var User $troll */
+        $troll = $this->firstOrMake(User::class, ['email' => 'troll@example.com'], [
+            'name' => 'Troll',
+            'handle' => 'troll',
+            'password' => Hash::make('password'),
+            'email_verified_at' => Carbon::now(),
+        ]);
+        $troll->syncRoles(['user']);
+
+        $admin = $users->get('raziel@example.com');
+        $regular = $users->get('catherine@example.com');
+
+        if (DB::table('bans')->count() === 0) {
+            DB::table('bans')->insert([
+                'user_id' => $troll->id,
+                'reason' => 'Демо-бан: спам в комментариях.',
+                'expires_at' => null,
+                'banned_by' => $admin?->id,
+                'created_at' => Carbon::now()->subDays(2),
+            ]);
+        }
+
+        if (DB::table('ip_bans')->count() === 0) {
+            DB::table('ip_bans')->insert([
+                'ip_addr' => '203.0.113.66',
+                'reason' => 'Демо IP-бан: накрутка голосов.',
+                'expires_at' => null,
+                'banned_by' => $admin?->id,
+                'created_at' => Carbon::now()->subDay(),
+            ]);
+        }
+
+        if (DB::table('moderation_actions')->count() === 0) {
+            DB::table('moderation_actions')->insert([
+                'actor_id' => $admin?->id,
+                'action' => 'ban_user',
+                'subject_type' => 'user',
+                'subject_id' => $troll->id,
+                'reason' => 'Спам в комментариях',
+                'metadata' => json_encode(['demo' => true, 'days' => 7], JSON_THROW_ON_ERROR),
+                'created_at' => Carbon::now()->subDays(2),
+            ]);
+        }
+
+        if (DB::table('job_tasks')->count() === 0) {
+            $jobs = [
+                ['type' => 'image', 'status' => 'completed', 'progress' => 100, 'error_message' => null],
+                ['type' => 'video', 'status' => 'failed', 'progress' => 40, 'error_message' => 'ffmpeg: демо-ошибка обработки'],
+                ['type' => 'image', 'status' => 'running', 'progress' => 60, 'error_message' => null],
+            ];
+
+            foreach ($jobs as $index => $job) {
+                DB::table('job_tasks')->insert([
+                    'ulid' => (string) Str::ulid(),
+                    'user_id' => $regular?->id,
+                    'type' => $job['type'],
+                    'status' => $job['status'],
+                    'progress' => $job['progress'],
+                    'data' => json_encode(['demo' => true], JSON_THROW_ON_ERROR),
+                    'error_message' => $job['error_message'],
+                    'created_at' => Carbon::now()->subHours(6 - $index),
+                    'updated_at' => Carbon::now()->subHours(5 - $index),
+                ]);
+            }
+        }
+
+        if (DB::table('analytics_events')->count() === 0) {
+            // Типы событий — как у слушателей (AggregateDailyAnalyticsJob считает по ним).
+            $types = ['posts.viewed', 'searches.count', 'users.registered', 'comments.posted', 'posts.uploaded'];
+
+            for ($i = 0; $i < 48; $i++) {
+                DB::table('analytics_events')->insert([
+                    'event_type' => $types[$i % count($types)],
+                    'user_id' => $users->values()[$i % $users->count()]->id,
+                    'session_hash' => hash('sha256', 'demo-session-'.$i),
+                    'subject_type' => 'post',
+                    'subject_id' => 1 + ($i % 24),
+                    'properties' => json_encode(['demo' => true, 'index' => $i], JSON_THROW_ON_ERROR),
+                    'ip_hash' => hash('sha256', 'demo-ip-'.$i),
+                    'created_at' => Carbon::now()->subDays($i % 14)->subMinutes($i * 7),
+                ]);
+            }
+
+            // Пересобираем дневные агрегаты за две недели (джоб идемпотентен).
+            for ($day = 0; $day < 14; $day++) {
+                (new AggregateDailyAnalyticsJob(Carbon::now()->subDays($day)->toDateString()))->handle();
+            }
+        }
+
+        if (DB::table('user_records')->count() === 0) {
+            DB::table('user_records')->insert([
+                ['user_id' => $regular?->id, 'reported_by' => $admin?->id, 'is_positive' => true, 'body' => 'Помогает с тегами и находит источники.', 'created_at' => Carbon::now()->subDays(9)],
+                ['user_id' => $troll->id, 'reported_by' => $admin?->id, 'is_positive' => false, 'body' => 'Спам в комментариях.', 'created_at' => Carbon::now()->subDays(2)],
+            ]);
+        }
+
+        if (DB::table('ip_logs')->count() === 0) {
+            for ($i = 0; $i < 5; $i++) {
+                DB::table('ip_logs')->insert([
+                    'user_id' => $users->values()[$i % $users->count()]->id,
+                    'ip_addr' => '127.0.0.1',
+                    'created_at' => Carbon::now()->subHours($i + 1),
+                ]);
+            }
         }
     }
 }
