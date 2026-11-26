@@ -171,6 +171,7 @@ return [
     'handle' => 'Handle',
     'handle_hint' => 'Latin letters, digits, _ . - ; 3–32 characters. Used for search and mentions',
     'roles' => 'Roles',
+    'registered_at' => 'Registered',
     'subscriptions_hint' => 'Saved tag searches',
     'dmails' => 'Direct messages',
     'subject' => 'Subject',

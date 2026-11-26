@@ -2,6 +2,7 @@
     import { Form, Link } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import UserModal from '@/components/admin/UserModal.svelte';
     import { UserAvatar } from '@/components/users';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { t } from '@/stores/locale';
@@ -12,6 +13,7 @@
         handle: string;
         email: string;
         avatar: string | null;
+        bio: string | null;
         roles: string[];
         is_banned: boolean;
         banned_until: string | null;
@@ -31,12 +33,16 @@
             links: { url: string | null; label: string; active: boolean }[];
         };
         filters: { search: string };
+        roles: string[];
         can: { ban: boolean; update_role: boolean };
     }
 
-    let { users, filters, can }: Props = $props();
+    let { users, filters, roles, can }: Props = $props();
 
     let search = $state(untrack(() => filters.search));
+
+    /** Пользователь, открытый в модальном окне («Подробнее»). */
+    let viewing = $state<AdminUser | null>(null);
 </script>
 
 <AppHead title={$t('common.admin_users')} />
@@ -111,12 +117,14 @@
                                 {/if}
                             </td>
                             <td class="p-2 text-right">
-                                <Link
-                                    href={`/admin/users/${user.id}`}
+                                <button
+                                    type="button"
                                     class="text-xs underline-offset-2 hover:underline"
+                                    data-test="user-details"
+                                    onclick={() => (viewing = user)}
                                 >
                                     {$t('common.more')}
-                                </Link>
+                                </button>
                             </td>
                         </tr>
                     {/each}
@@ -127,3 +135,12 @@
 
     <PaginationLinks links={users.links} />
 </div>
+
+{#if viewing}
+    <UserModal
+        user={viewing}
+        {roles}
+        canUpdateRole={can.update_role}
+        onclose={() => (viewing = null)}
+    />
+{/if}

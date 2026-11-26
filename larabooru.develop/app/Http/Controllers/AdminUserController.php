@@ -47,6 +47,7 @@ final class AdminUserController extends Controller
         return Inertia::render('admin/users/Index', [
             'users' => PaginationProps::wrap($users, AdminUserResource::class),
             'filters' => ['search' => $search],
+            'roles' => ['user', 'moderator', 'admin'],
             'can' => [
                 'ban' => (bool) $request->user()->can('users.ban'),
                 'update_role' => (bool) $request->user()->can('users.role.update'),
