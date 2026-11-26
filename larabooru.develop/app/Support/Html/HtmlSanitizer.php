@@ -2,9 +2,12 @@
 
 namespace App\Support\Html;
 
+use DOMComment;
 use DOMDocument;
+use DOMDocumentType;
 use DOMElement;
 use DOMNode;
+use DOMProcessingInstruction;
 
 /**
  * Санитизация HTML с whitelist (TZ_DEVELOPER.md 9.1).
@@ -61,7 +64,14 @@ final class HtmlSanitizer
 
         foreach ($document->childNodes as $child) {
             // Пропускаем служебную инструкцию `<?xml encoding="UTF-8">`.
-            if ($child instanceof \DOMProcessingInstruction || $child instanceof \DOMDocumentType) {
+            // libxml на части версий превращает её в комментарий
+            // `<!--?xml encoding="UTF-8"-->`, и префикс утекал в очищенный HTML
+            // (ловилось в CI на PHP 8.4.x, локально не воспроизводилось).
+            if ($child instanceof DOMProcessingInstruction || $child instanceof DOMDocumentType) {
+                continue;
+            }
+
+            if ($child instanceof DOMComment && str_contains((string) $child->nodeValue, '?xml')) {
                 continue;
             }
 
