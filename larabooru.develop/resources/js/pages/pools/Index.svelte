@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import PoolModal from '@/components/pools/PoolModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
 
     type PoolRow = {
@@ -30,6 +32,9 @@
     }
 
     let { pools, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 </script>
 
 <AppHead title={$t('common.pools')} />
@@ -42,10 +47,8 @@
         </h1>
 
         {#if can.create}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/pools/create" {...buttonProps}>{$t('pools.pool_new')}</Link>
-                {/snippet}
+            <Button type="button" onclick={() => openModal('create')}>
+                {$t('pools.pool_new')}
             </Button>
         {/if}
     </header>
@@ -85,3 +88,7 @@
 
     <PaginationLinks links={pools.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <PoolModal mode="create" />
+{/if}

@@ -1,0 +1,45 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Размеры модалок</title>
+<link rel="stylesheet" href="styles.css"></head><body style="padding:28px;background:#fafafa">
+<h1 style="font-size:20px;margin-bottom:4px">Модальные формы — размеры</h1>
+<p class="muted" style="margin-bottom:22px">Один компонент «Dialog» + четыре размера. Ширина ограничена, высота — не больше 90vh, тело скроллится.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:20px;align-items:start">
+  
+  <div>
+    <div style="font-weight:650;font-size:13px;margin-bottom:2px">S — 480px</div>
+    <div class="hint" style="margin-bottom:10px">Подтверждения, 1–2 поля: создание пула, бан, IP-бан</div>
+    <div style="border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden;max-width:min(100%, 480px)">
+      <div class="m-head"><div><div class="m-title">Заголовок формы</div><div class="m-sub">Короткое пояснение</div></div><span class="x">✕</span></div>
+      <div class="m-body">
+        <div class="field"><span class="label">Поле</span><div class="input"></div></div>
+        <div class="field"><span class="label">Ещё поле</span><div class="input"></div></div>
+      </div>
+      <div class="m-foot"><span class="btn">Отмена</span><span class="btn primary">Сохранить</span></div>
+    </div>
+  </div>
+  <div>
+    <div style="font-weight:650;font-size:13px;margin-bottom:2px">M — 560px</div>
+    <div class="hint" style="margin-bottom:10px">Большинство форм: художник, тег, DMail, тема форума</div>
+    <div style="border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden;max-width:min(100%, 560px)">
+      <div class="m-head"><div><div class="m-title">Заголовок формы</div><div class="m-sub">Короткое пояснение</div></div><span class="x">✕</span></div>
+      <div class="m-body">
+        <div class="field"><span class="label">Поле</span><div class="input"></div></div>
+        <div class="field"><span class="label">Ещё поле</span><div class="input"></div></div>
+      </div>
+      <div class="m-foot"><span class="btn">Отмена</span><span class="btn primary">Сохранить</span></div>
+    </div>
+  </div>
+  <div>
+    <div style="font-weight:650;font-size:13px;margin-bottom:2px">L/XL — 720/900px</div>
+    <div class="hint" style="margin-bottom:10px">Посты: загрузка и редактирование, две колонки или табы</div>
+    <div style="border:1px solid var(--border);border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.08);overflow:hidden;max-width:min(100%, 900px)">
+      <div class="m-head"><div><div class="m-title">Заголовок формы</div><div class="m-sub">Короткое пояснение</div></div><span class="x">✕</span></div>
+      <div class="m-body">
+        <div class="field"><span class="label">Поле</span><div class="input"></div></div>
+        <div class="field"><span class="label">Ещё поле</span><div class="input"></div></div>
+      </div>
+      <div class="m-foot"><span class="btn">Отмена</span><span class="btn primary">Сохранить</span></div>
+    </div>
+  </div>
+</div>
+<div class="note" style="margin-top:24px;max-width:760px"><b>Правило:</b> форма не «прыгает» при появлении ошибок — место под текст ошибки резервируется, кнопка сохранения показывает спиннер и блокируется.</div>
+</body></html>

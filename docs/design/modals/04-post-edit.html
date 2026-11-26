@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Посты</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">L</span> Larabooru</div>
+    <div class="nav-item "><span class="nav-dot"></span>Панель управления</div><div class="nav-item active"><span class="nav-dot"></span>Посты</div><div class="nav-item "><span class="nav-dot"></span>Теги</div><div class="nav-item "><span class="nav-dot"></span>Художники</div><div class="nav-item "><span class="nav-dot"></span>Форум</div><div class="nav-item "><span class="nav-dot"></span>Пулы</div><div class="nav-item "><span class="nav-dot"></span>Личные сообщения</div><div class="nav-item "><span class="nav-dot"></span>Профиль</div><div class="nav-item "><span class="nav-dot"></span>Задачи очереди</div><div class="nav-item "><span class="nav-dot"></span>Админка</div>
+  </aside>
+  <main class="main">
+    <div class="crumbs">Larabooru / Посты</div>
+    <div class="head">
+      <div><h1>Посты</h1><div class="sub">Лента изображений и видео</div></div>
+      <div><span class="btn primary">Загрузить пост</span></div>
+    </div>
+    <div class="card" style="padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #01… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #02… <span class="badge green">questionable</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #03… <span class="badge amber">explicit</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #04… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #05… <span class="badge green">questionable</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #06… <span class="badge amber">explicit</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #07… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #08… <span class="badge green">questionable</span></div></div>
+</div>
+  </main>
+</div>
+<div class="overlay"><div class="modal xl">
+  <div class="m-head"><div style="display:flex;align-items:center;gap:10px"><div class="m-title">Пост 01M89V1Y…</div><span class="badge green">active</span><span class="badge blue">public</span></div><span class="x">✕</span></div>
+  <div class="tabs"><span class="tab on">Основное</span><span class="tab">Теги</span><span class="tab">Служебное</span></div>
+  <div class="m-body" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start">
+    <div class="stack">
+      <div class="field"><span class="label">Рейтинг</span>
+        <div class="radios"><span class="radio"><span class="dot on"></span> Safe</span><span class="radio"><span class="dot"></span> Questionable</span><span class="radio"><span class="dot"></span> Explicit</span></div>
+      </div>
+      <div class="field"><span class="label">Источник</span><div class="input">https://www.pixiv.net/artworks/123456</div></div>
+      <div class="field"><span class="label">Родительский пост</span><div class="input" style="color:#a1a1aa">Не указан</div></div>
+      <div class="field"><span class="label">Видимость</span><div class="select">Публичный</div></div>
+    </div>
+    <div class="stack">
+      <div class="field"><span class="label">Теги</span>
+        <div class="tags"><span class="tag"><b>1girl</b><span class="rm">✕</span></span><span class="tag"><b>autumn</b><span class="rm">✕</span></span><span class="tag"><b>scenery</b><span class="rm">✕</span></span><span class="hint">добавить…</span></div>
+        <span class="hint">Алиасы и импликации применятся автоматически</span>
+      </div>
+      <div class="note"><span>ⓘ</span><span>Удаление поста — отдельное подтверждение. Здесь только правка полей.</span></div>
+      <div class="field"><span class="label">Заметки</span><span class="hint">3 заметки на пост — управление на странице поста</span></div>
+    </div>
+  </div>
+  <div class="m-foot"><div class="left"><span class="btn sm ghost" style="color:var(--danger)">Удалить пост</span></div><span class="btn">Отмена</span><span class="btn primary">Сохранить</span></div>
+</div></div>
+</body></html>

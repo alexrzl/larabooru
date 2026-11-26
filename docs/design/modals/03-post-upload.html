@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Посты</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">L</span> Larabooru</div>
+    <div class="nav-item "><span class="nav-dot"></span>Панель управления</div><div class="nav-item active"><span class="nav-dot"></span>Посты</div><div class="nav-item "><span class="nav-dot"></span>Теги</div><div class="nav-item "><span class="nav-dot"></span>Художники</div><div class="nav-item "><span class="nav-dot"></span>Форум</div><div class="nav-item "><span class="nav-dot"></span>Пулы</div><div class="nav-item "><span class="nav-dot"></span>Личные сообщения</div><div class="nav-item "><span class="nav-dot"></span>Профиль</div><div class="nav-item "><span class="nav-dot"></span>Задачи очереди</div><div class="nav-item "><span class="nav-dot"></span>Админка</div>
+  </aside>
+  <main class="main">
+    <div class="crumbs">Larabooru / Посты</div>
+    <div class="head">
+      <div><h1>Посты</h1><div class="sub">Лента изображений и видео</div></div>
+      <div><span class="btn primary">Загрузить пост</span></div>
+    </div>
+    <div class="card" style="padding:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #01… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #02… <span class="badge green">questionable</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #03… <span class="badge amber">explicit</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #04… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #05… <span class="badge green">questionable</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #06… <span class="badge amber">explicit</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #07… <span class="badge blue">safe</span></div></div><div style="border:1px solid var(--border);border-radius:10px;overflow:hidden">
+<div style="height:120px;background:linear-gradient(135deg,#e9e9ec,#d6d6db)"></div>
+<div style="padding:8px 10px;font-size:12px" class="muted">post #08… <span class="badge green">questionable</span></div></div>
+</div>
+  </main>
+</div>
+<div class="overlay"><div class="modal xl">
+  <div class="m-head"><div><div class="m-title">Загрузка поста</div><div class="m-sub">Файл обработается в очереди: превью, сэмпл, кадры</div></div><span class="x">✕</span></div>
+  <div class="m-body" style="display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:start">
+    <div class="stack">
+      <div class="drop"><div><div class="ico">⇪</div><div style="font-weight:600">Перетащите файл или нажмите</div><div class="hint" style="margin-top:4px">PNG, JPG, GIF, WEBP, AVIF, MP4, WEBM — до 500 МБ</div></div></div>
+      <div class="clip"><div class="thumb"></div><div class="stack" style="gap:2px;flex:1"><span style="font-size:12.5px;font-weight:550">autumn.png</span><span class="hint">1,8 МБ · 1920×1080</span></div><span class="btn sm ghost">Убрать</span></div>
+      <div class="note"><span>ⓘ</span><span>После загрузки можно закрыть окно — обработка продолжится, прогресс будет в «Задачах очереди».</span></div>
+    </div>
+    <div class="stack">
+      <div class="field"><span class="label">Теги <span style="color:var(--danger)">*</span></span>
+        <div class="tags"><span class="tag"><b>1girl</b><span class="rm">✕</span></span><span class="tag"><b>autumn</b><span class="rm">✕</span></span><span class="tag"><b>scenery</b><span class="rm">✕</span></span><span class="hint">добавить тег…</span></div>
+        <span class="hint">Enter — добавить, стрелки — подсказки</span>
+      </div>
+      <div class="field"><span class="label">Рейтинг</span>
+        <div class="radios"><span class="radio"><span class="dot on"></span> Safe</span><span class="radio"><span class="dot"></span> Questionable</span><span class="radio"><span class="dot"></span> Explicit</span></div>
+      </div>
+      <div class="row">
+        <div class="field"><span class="label">Источник</span><div class="input" style="color:#a1a1aa">https://…</div></div>
+        <div class="field"><span class="label">Родительский пост</span><div class="input" style="color:#a1a1aa">ULID</div></div>
+      </div>
+      <div class="field"><span class="label">Видимость</span><div class="select">Публичный</div></div>
+    </div>
+  </div>
+  <div class="m-foot">
+  
+  <div class="left">Файл уйдёт в очередь после сохранения</div>
+  <span class="btn">Отмена</span>
+  <span class="btn primary">Загрузить</span>
+</div>
+</div></div>
+</body></html>

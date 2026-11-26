@@ -73,9 +73,14 @@ final class PoolController extends Controller
         ]);
     }
 
-    public function create(): Response
+    /**
+     * Формы создания и редактирования — модальные (согласовано 2026-11-26).
+     * Старые страницы оставлены как редиректы: ссылки не ломаются, а окно
+     * открывается поверх списка/страницы пула через `?modal=create|edit`.
+     */
+    public function create(): RedirectResponse
     {
-        return Inertia::render('pools/Create');
+        return redirect()->route('pools.index', ['modal' => 'create']);
     }
 
     #[Authorize('create', Pool::class)]
@@ -94,17 +99,9 @@ final class PoolController extends Controller
     }
 
     #[Authorize('update', 'pool')]
-    public function edit(Pool $pool): Response
+    public function edit(Pool $pool): RedirectResponse
     {
-        $pool->load('creator');
-
-        return Inertia::render('pools/Edit', [
-            'pool' => (new PoolResource($pool))->resolve(),
-            'can' => [
-                'update' => (bool) request()->user()?->can('update', $pool),
-                'delete' => (bool) request()->user()?->can('delete', $pool),
-            ],
-        ]);
+        return redirect()->route('pools.show', ['pool' => $pool->ulid, 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'pool')]

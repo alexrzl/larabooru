@@ -103,6 +103,43 @@ test('a manager creates a pool', function () {
     expect(Pool::query()->where('name', 'My pool')->exists())->toBeTrue();
 });
 
+test('pool create and edit pages redirect into modal urls', function () {
+    $admin = tap(User::factory()->create())->assignRole('admin');
+    $pool = Pool::factory()->create(['user_id' => $admin->id, 'is_public' => false]);
+
+    $this->actingAs($admin)
+        ->get('/pools/create')
+        ->assertRedirect('/pools?modal=create');
+
+    $this->actingAs($admin)
+        ->get("/pools/{$pool->ulid}/edit")
+        ->assertRedirect("/pools/{$pool->ulid}?modal=edit");
+});
+
+test('pool modal urls keep the page props and the edit redirect is authorized', function () {
+    $owner = tap(User::factory()->create())->assignRole('admin');
+    $pool = Pool::factory()->create(['user_id' => $owner->id, 'is_public' => false]);
+
+    $this->actingAs(User::factory()->create())
+        ->get("/pools/{$pool->ulid}/edit")
+        ->assertForbidden();
+
+    $this->actingAs($owner)
+        ->get('/pools?modal=create')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pools/Index')
+            ->hasAll(['pools.data', 'pools.meta', 'pools.links', 'can']));
+
+    $this->actingAs($owner)
+        ->get("/pools/{$pool->ulid}?modal=edit")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('pools/Show')
+            ->where('can.update', true)
+            ->where('pool.name', $pool->name));
+});
+
 test('private pool is hidden from guests', function () {
     $pool = Pool::factory()->create(['is_public' => false]);
 

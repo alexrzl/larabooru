@@ -334,7 +334,12 @@ interface ArtistsEditProps {
 
 > Связь «художник → посты» в этой модели идёт через **тег с тем же именем** (категория `artist`): `artists` хранит реестр и ссылки, `posts` связаны с тегами. Форма правки меняет `name` и список `urls`; редактирование `alias_id`/`group_id` и слияние — отдельный шаг Фазы 6 (`MergeArtistsAction`).
 
-#### `Forum/Index`, `Forum/Create`, `Forum/Edit`, `Pools/Index`, `Pools/Create`, `Pools/Edit`, `Comments/Index`, `Notes/Index` (добавлены AI-Фазой 7.6–7.9, 2026-11-19)
+#### `Forum/Index`, `Forum/Create`, `Forum/Edit`, `Pools/Index`, `Comments/Index`, `Notes/Index` (добавлены AI-Фазой 7.6–7.9, 2026-11-19)
+
+> **Модальные формы (согласовано 2026-11-26).** `Pools/Create` и `Pools/Edit` больше не отдельные страницы:
+> `GET /pools/create` редиректит на `/pools?modal=create`, `GET /pools/{ulid}/edit` — на
+> `/pools/{ulid}?modal=edit`. Модалки используют props уже открытой страницы (`Pools/Index` / `Pools/Show`),
+> новых обязательных props нет; после сохранения сервер редиректит без `modal`, окно закрывается само.
 
 ```typescript
 interface ForumIndexProps {

@@ -86,6 +86,10 @@ return [
     'created_at' => 'Created',
     'saved' => 'Changes saved',
     'deleted' => 'Deleted',
+    'unsaved_changes' => 'You have unsaved changes',
+    'unsaved_changes_hint' => 'If you close this window now, your input will be lost.',
+    'discard_changes' => 'Close without saving',
+    'keep_editing' => 'Keep editing',
 
     // Tags and artists (AI phase 7.4, 7.5).
     'tag_category' => [

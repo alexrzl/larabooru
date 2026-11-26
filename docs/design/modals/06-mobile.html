@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Мобильная модалка</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body style="background:#f4f4f5;display:grid;place-items:center;min-height:100vh;padding:24px">
+<div style="text-align:center">
+  <div class="mobile">
+    <div style="position:absolute;inset:0;background:#fff">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:650">Пулы</span><span class="btn sm">＋</span>
+      </div>
+      <div style="padding:14px 16px" class="stack">
+        <div class="clip"><div class="stack" style="gap:2px"><span style="font-size:13px;font-weight:550">Осенняя коллекция</span><span class="hint">публичный пул</span></div><span class="hint">›</span></div><div class="clip"><div class="stack" style="gap:2px"><span style="font-size:13px;font-weight:550">Механизмы</span><span class="hint">публичный пул</span></div><span class="hint">›</span></div><div class="clip"><div class="stack" style="gap:2px"><span style="font-size:13px;font-weight:550">Архитектура</span><span class="hint">публичный пул</span></div><span class="hint">›</span></div><div class="clip"><div class="stack" style="gap:2px"><span style="font-size:13px;font-weight:550">Аниме-скриншоты</span><span class="hint">публичный пул</span></div><span class="hint">›</span></div>
+      </div>
+    </div>
+    <div class="overlay" style="background:rgba(9,9,11,.45)">
+      <div class="modal" style="max-width:none;width:100%;align-self:end">
+        <div class="grab"></div>
+        <div class="m-head"><div><div class="m-title">Новый пул</div><div class="m-sub">Полноэкранный лист на телефоне</div></div><span class="x">✕</span></div>
+        <div class="m-body">
+          <div class="field"><span class="label">Название <span style="color:var(--danger)">*</span></span><div class="input" style="color:#a1a1aa">Название пула</div></div>
+          <div class="field"><span class="label">Описание</span><div class="textarea" style="color:#a1a1aa">Необязательно</div></div>
+          <div class="check"><span class="box on"></span> Публичный</div>
+        </div>
+        <div class="m-foot" style="justify-content:stretch;gap:8px"><span class="btn" style="flex:1;justify-content:center">Отмена</span><span class="btn primary" style="flex:1;justify-content:center">Создать</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint" style="margin-top:12px">Экран <b>&lt; 640px</b>: окно прижимается к низу, кнопки на всю ширину</div>
+</div>
+</body></html>

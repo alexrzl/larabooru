@@ -1,10 +1,12 @@
 <script lang="ts">
-    import { Link, useForm } from '@inertiajs/svelte';
+    import { Link, useForm, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
+    import PoolModal from '@/components/pools/PoolModal.svelte';
     import { PostGrid } from '@/components/posts';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
 
@@ -30,6 +32,9 @@
     }
 
     let { pool, posts, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 
     const form = useForm({ post_id: '' });
 
@@ -59,12 +64,8 @@
         </div>
 
         {#if can.update}
-            <Button variant="outline" size="sm" asChild>
-                {#snippet children(buttonProps)}
-                    <Link href={`/pools/${pool.ulid}/edit`} {...buttonProps}>
-                        {$t('common.edit')}
-                    </Link>
-                {/snippet}
+            <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                {$t('common.edit')}
             </Button>
         {/if}
     </header>
@@ -94,3 +95,7 @@
         />
     </section>
 </div>
+
+{#if modal.name === 'edit'}
+    <PoolModal mode="edit" pool={pool} />
+{/if}
