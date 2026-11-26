@@ -80,6 +80,7 @@ return [
     'comment_add' => 'Отправить',
     'comment_added' => 'Комментарий добавлен',
     'notifications' => 'Уведомления',
+    'edited' => 'изменено',
     'notifications_empty' => 'Пока ничего нет',
     'notifications_read_all' => 'Прочитать все',
     'comment_reply' => 'Ответить',

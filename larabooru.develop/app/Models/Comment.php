@@ -31,6 +31,7 @@ class Comment extends Model
         return [
             'is_spam' => 'boolean',
             'created_at' => 'datetime',
+            'edited_at' => 'datetime',
         ];
     }
 

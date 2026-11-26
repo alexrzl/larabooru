@@ -29,6 +29,7 @@ final class DmailResource extends JsonApiResource
             'from_id' => $dmail->from_id,
             'to_id' => $dmail->to_id,
             'body' => $dmail->body,
+            'edited_at' => $dmail->edited_at?->toIso8601String(),
             'has_seen' => (bool) $dmail->has_seen,
             'from_name' => $dmail->relationLoaded('sender') ? $dmail->sender?->name : null,
             'created_at' => $dmail->created_at?->toIso8601String(),

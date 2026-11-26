@@ -16,6 +16,8 @@ export type CommentItem = {
     /** ULID родителя для ответов (один уровень вложенности) или `null`. */
     parent_ulid?: string | null;
     is_spam: boolean;
+    /** Когда комментарий правили (показываем «изменено»), иначе `null`. */
+    edited_at?: string | null;
     created_at: string | null;
     /** Краткая подпись автора (в API дублируется relationship `user`). */
     author?: {

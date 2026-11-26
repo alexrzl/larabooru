@@ -195,6 +195,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Модерация комментариев и заметок (TZ_AI.md 7.6, 7.9).
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('comments', [CommentController::class, 'index'])->name('comments.index');
+    Route::patch('comments/{comment:ulid}', [CommentController::class, 'update'])->name('comments.update');
     Route::patch('comments/{comment:ulid}/moderate', [CommentController::class, 'moderate'])->name('comments.moderate');
     Route::delete('comments/{comment:ulid}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
@@ -227,6 +228,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('dmails', [DmailController::class, 'store'])->middleware('throttle:dmail')->name('dmails.store');
     Route::get('dmails', [DmailController::class, 'index'])->name('dmails.index');
     Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('dmails.show');
+Route::patch('dmails/{dmail:ulid}', [DmailController::class, 'update'])->middleware('throttle:dmail')->name('dmails.update');
 });
 
 // Админка (TZ_AI.md 7.11): пользователи, баны, IP-баны. Доступ — права

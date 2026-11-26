@@ -6,11 +6,7 @@ use App\Models\Comment;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Обновление комментария (TZ_DEVELOPER.md 6.1; AI-Фаза 5.2).
- *
- * Правка доступна тому же кругу, что и удаление — автор или стафф: в матрице прав
- * (ADR-0018) есть только `comments.create` / `comments.delete` / `comments.moderate`,
- * отдельного `comments.update` нет, поэтому способность — `delete`.
+ * Правка своего комментария (автор — `CommentPolicy::update`).
  */
 final class UpdateCommentRequest extends FormRequest
 {
@@ -18,7 +14,8 @@ final class UpdateCommentRequest extends FormRequest
     {
         $comment = $this->route('comment');
 
-        return $comment instanceof Comment && ($this->user()?->can('delete', $comment) ?? false);
+        return $comment instanceof Comment
+            && ($this->user()?->can('update', $comment) ?? false);
     }
 
     /**

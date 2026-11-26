@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreDmailRequest;
+use App\Http\Requests\UpdateDmailRequest;
 use App\Http\Resources\JsonApi\DmailResource;
 use App\Http\Resources\JsonApi\DmailThreadResource;
 use App\Models\Dmail;
@@ -174,6 +175,19 @@ final class DmailController extends Controller
     /**
      * Собеседник для ответа в существующий тред: все участники минус текущий.
      */
+    /**
+     * Правка своего отправленного сообщения (только автор, только текст).
+     */
+    public function update(UpdateDmailRequest $request, Dmail $dmail): RedirectResponse
+    {
+        $dmail->update([
+            'body' => (string) $request->validated()['body'],
+            'edited_at' => now(),
+        ]);
+
+        return back()->with('success', __('common.saved'));
+    }
+
     private function otherParticipantId(DmailThread $thread, int $userId): int
     {
         $otherId = $thread->dmails()

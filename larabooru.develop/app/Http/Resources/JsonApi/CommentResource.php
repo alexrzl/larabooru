@@ -46,6 +46,7 @@ final class CommentResource extends JsonApiResource
                 'name' => $comment->user?->name,
             ],
             'ip_addr' => $this->when($isStaff, $comment->ip_addr),
+            'edited_at' => $comment->edited_at?->toIso8601String(),
             'created_at' => $comment->created_at?->toIso8601String(),
         ];
     }

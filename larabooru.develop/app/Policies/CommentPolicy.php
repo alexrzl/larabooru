@@ -24,6 +24,14 @@ class CommentPolicy
     }
 
     /**
+     * Редактировать может только автор и только свой комментарий.
+     */
+    public function update(User $user, Comment $comment): bool
+    {
+        return (int) $comment->user_id === (int) $user->getKey();
+    }
+
+    /**
      * Удалить может автор комментария или стафф (при наличии `comments.delete`).
      */
     public function delete(User $user, Comment $comment): bool

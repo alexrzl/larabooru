@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Comments\StoreCommentAction;
 use App\Http\Requests\StoreCommentRequest;
+use App\Http\Requests\UpdateCommentRequest;
 use App\Http\Resources\JsonApi\CommentResource;
 use App\Models\Comment;
 use App\Models\Post;
@@ -53,6 +54,17 @@ final class CommentController extends Controller
         );
 
         return back()->with('success', __('common.comment_added'));
+    }
+
+    #[Authorize('update', 'comment')]
+    public function update(UpdateCommentRequest $request, Comment $comment): RedirectResponse
+    {
+        $comment->update([
+            'body' => (string) $request->validated()['body'],
+            'edited_at' => now(),
+        ]);
+
+        return back()->with('success', __('common.saved'));
     }
 
     #[Authorize('moderate', 'comment')]

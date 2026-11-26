@@ -315,6 +315,11 @@
         <h2 class="text-base font-semibold">{$t('common.comments')}</h2>
         <CommentList
             comments={liveComments}
+            currentUserId={page.props.auth?.user?.id ?? null}
+            onEdited={(ulid, body) =>
+                (liveComments = liveComments.map((item) =>
+                    item.ulid === ulid ? { ...item, body, edited_at: new Date().toISOString() } : item,
+                ))}
             onReply={(comment) =>
                 (replyTo = { ulid: comment.ulid, authorName: comment.author?.name ?? '' })}
         />

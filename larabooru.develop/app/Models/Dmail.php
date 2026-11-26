@@ -30,6 +30,7 @@ class Dmail extends Model
         return [
             'has_seen' => 'boolean',
             'created_at' => 'datetime',
+            'edited_at' => 'datetime',
         ];
     }
 

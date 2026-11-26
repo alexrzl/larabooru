@@ -79,6 +79,7 @@ return [
     'comment_add' => 'Send',
     'comment_added' => 'Comment added',
     'notifications' => 'Notifications',
+    'edited' => 'edited',
     'notifications_empty' => 'Nothing here yet',
     'notifications_read_all' => 'Mark all read',
     'comment_reply' => 'Reply',
