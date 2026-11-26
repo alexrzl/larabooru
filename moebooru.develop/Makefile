@@ -56,7 +56,7 @@ fresh:
 	$(DC) exec app php artisan migrate:fresh --seed
 
 test:
-	$(DC) exec -e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test app php artisan test
+	$(DC) exec -e APP_ENV=testing -e DB_DATABASE=larabooru_develop_test app php artisan test
 
 pint:
 	$(DC) exec app vendor/bin/pint
@@ -74,4 +74,4 @@ npm-build:
 	$(DC) exec vite npm run build
 
 pg-extensions:
-	$(DC) exec postgres psql -U moebooru -d moebooru_develop -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+	$(DC) exec postgres psql -U larabooru -d larabooru_develop -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"

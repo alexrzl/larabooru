@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Mail;
  * почтовым клиентом (аналог заглушки OpenServer).
  */
 test('the file mailer writes an eml file instead of sending', function () {
-    $directory = sys_get_temp_dir().'/moebooru-mail-'.uniqid('', true);
+    $directory = sys_get_temp_dir().'/larabooru-mail-'.uniqid('', true);
 
     config(['mail.mailers.file.path' => $directory]);
 

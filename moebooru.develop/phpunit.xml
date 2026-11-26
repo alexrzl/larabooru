@@ -47,7 +47,7 @@
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
-        <env name="DB_DATABASE" value="moebooru_develop_test" force="true"/>
+        <env name="DB_DATABASE" value="larabooru_develop_test" force="true"/>
         <env name="DB_URL" value="" force="true"/>
         <env name="FORTIFY_EMAIL_VERIFICATION" value="true" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
@@ -64,7 +64,7 @@
         <server name="BROADCAST_CONNECTION" value="null"/>
         <server name="CACHE_STORE" value="array"/>
         <server name="DB_CONNECTION" value="pgsql"/>
-        <server name="DB_DATABASE" value="moebooru_develop_test"/>
+        <server name="DB_DATABASE" value="larabooru_develop_test"/>
         <server name="DB_URL" value=""/>
         <server name="FORTIFY_EMAIL_VERIFICATION" value="true"/>
         <server name="MAIL_MAILER" value="array"/>

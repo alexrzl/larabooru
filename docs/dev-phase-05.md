@@ -8,7 +8,7 @@
 ### ФАЗА 5. Real-time (Reverb ^1.11) 🔗
 
 #### 5.1. Broadcast-события (13 — эталон: раздел 6 ТЗ + ADR-0021) ✅ (2026-11-18)
-> Классы в `moebooru.develop/app/Events/`: `implements ShouldBroadcast`, `broadcastOn()` по таблице каналов, `broadcastWith()` строго по таблице payload'ов, короткое имя события через трейт `Concerns/BroadcastsAsShortName` (иначе Laravel отправляет FQCN — поймано живой проверкой). Правило приватности — трейт `Concerns/BroadcastsOnPostChannel`: у `private`-постов `broadcastOn()` пуст (ADR-0021).
+> Классы в `larabooru.develop/app/Events/`: `implements ShouldBroadcast`, `broadcastOn()` по таблице каналов, `broadcastWith()` строго по таблице payload'ов, короткое имя события через трейт `Concerns/BroadcastsAsShortName` (иначе Laravel отправляет FQCN — поймано живой проверкой). Правило приватности — трейт `Concerns/BroadcastsOnPostChannel`: у `private`-постов `broadcastOn()` пуст (ADR-0021).
 > **Продюсеры:** `PostObserver` → `PostStatusChanged`; `JobFailureReporter` → `JobFailed`; `PostVoteObserver` → `BroadcastPostScoreChangedJob` → `PostScoreChanged`. Остальные 9 событий ждут своих продюсеров: `CommentPosted`/`NoteUpdated`/`ForumReplyPosted`/`PostFlagged`/`CommentFlagged`/`DmailReceived`/`TagSubscriptionMatch`/`UserBanned` — Actions Фазы 6, `JobProgressUpdated` — прогресс задач (Фаза 6/10), `AnalyticsUpdated` — Фаза 8.
 
 - [x] `CommentPosted`, `NoteUpdated`, `PostStatusChanged`, `PostScoreChanged` — канал `post.{postUlid}`

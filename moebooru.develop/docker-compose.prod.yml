@@ -2,7 +2,7 @@
 # docker-compose.prod.yml — контур развёртывания (TZ_DEVELOPER.md ФАЗА 12, ADR-0015)
 #
 # ВАЖНО: у контура своё имя проекта (`name:` ниже). Без него Compose берёт имя
-# каталога (`moebooru.develop` → `moeboorudevelop`), совпадает с dev-контуром и
+# каталога (`larabooru.develop` → `laraboorudevelop`), совпадает с dev-контуром и
 # `up -d` пересоздаёт dev-контейнеры, а тома/БД смешиваются.
 #
 # Чем отличается от docker-compose.yml (dev) — подробности в docs/deploy.md:
@@ -22,11 +22,11 @@
 # postgres/redis), а `env_file:` передаёт те же значения контейнерам приложения.
 #
 # Деплой из GHCR (без локальной сборки):
-#   APP_IMAGE=ghcr.io/<owner>/moebooru@sha256:<digest> \
+#   APP_IMAGE=ghcr.io/<owner>/larabooru@sha256:<digest> \
 #     docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 # ==============================================================================
 
-name: moebooru-prod
+name: larabooru-prod
 
 x-app-environment: &app-environment
     APP_ENV: production
@@ -47,7 +47,7 @@ x-app-environment: &app-environment
     REVERB_PORT: 8080
 
 x-app-service: &app-service
-    image: ${APP_IMAGE:-moebooru-prod:local}
+    image: ${APP_IMAGE:-larabooru-prod:local}
     restart: unless-stopped
     env_file:
         - .env.production
@@ -153,8 +153,8 @@ services:
         image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
         restart: unless-stopped
         environment:
-            POSTGRES_DB: ${DB_DATABASE:-moebooru}
-            POSTGRES_USER: ${DB_USERNAME:-moebooru}
+            POSTGRES_DB: ${DB_DATABASE:-larabooru}
+            POSTGRES_USER: ${DB_USERNAME:-larabooru}
             # Без пароля не стартуем: значение берётся из .env.production (или окружения).
             POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD обязателен — см. .env.production.example}
         volumes:
@@ -164,7 +164,7 @@ services:
             test:
                 [
                     'CMD-SHELL',
-                    'pg_isready -U ${DB_USERNAME:-moebooru} -d ${DB_DATABASE:-moebooru}',
+                    'pg_isready -U ${DB_USERNAME:-larabooru} -d ${DB_DATABASE:-larabooru}',
                 ]
             interval: 10s
             timeout: 5s

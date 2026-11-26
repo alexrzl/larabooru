@@ -14,7 +14,7 @@ use Intervention\Image\ImageManager;
  */
 function uploadedPng(): UploadedFile
 {
-    $path = sys_get_temp_dir().'/moebooru-upload-'.uniqid().'.png';
+    $path = sys_get_temp_dir().'/larabooru-upload-'.uniqid().'.png';
     app(ImageManager::class)->createImage(320, 240)->fill('#ff8800')->encodeUsingFormat(Format::PNG)->save($path);
 
     return new UploadedFile($path, 'upload.png', 'image/png', null, true);
@@ -75,7 +75,7 @@ test('duplicate upload is rejected by md5', function () {
     $post = Post::query()->firstOrFail();
     $original = Storage::disk((string) config('media.disk', 'media'))->get($post->files()->value('path'));
 
-    $duplicatePath = sys_get_temp_dir().'/moebooru-dup-'.uniqid().'.png';
+    $duplicatePath = sys_get_temp_dir().'/larabooru-dup-'.uniqid().'.png';
     file_put_contents($duplicatePath, $original);
     $duplicate = new UploadedFile($duplicatePath, 'dup.png', 'image/png', null, true);
 

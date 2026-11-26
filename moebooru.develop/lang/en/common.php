@@ -178,6 +178,6 @@ return [
     'dmail_recipient_off' => 'This user has disabled direct messages',
     'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
 
-    'footer' => '© :year Moebooru',
+    'footer' => '© :year Larabooru',
 
 ];

@@ -115,7 +115,7 @@ export async function register(
  * (РїСЂРѕРІРµСЂРµРЅРѕ `identify` Рё `ffprobe`).
  */
 function uniqueCopy(filePath: string): { path: string; dir: string } {
-    const dir = mkdtempSync(join(tmpdir(), 'moebooru-e2e-'));
+    const dir = mkdtempSync(join(tmpdir(), 'larabooru-e2e-'));
     const target = join(
         dir,
         `upload-${randomBytes(6).toString('hex')}${extname(filePath)}`,

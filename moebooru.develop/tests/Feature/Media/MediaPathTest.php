@@ -39,7 +39,7 @@ test('post stores original and generates preview/sample conversions on media dis
     $md5 = str_repeat('c', 32);
     $post = Post::factory()->create(['md5' => $md5]);
 
-    $tmp = sys_get_temp_dir().'/moebooru-post-media-'.uniqid().'.png';
+    $tmp = sys_get_temp_dir().'/larabooru-post-media-'.uniqid().'.png';
     app(ImageManager::class)->createImage(800, 600)->fill('#00ff00')->encodeUsingFormat(Format::PNG)->save($tmp);
 
     $media = $post->addMedia($tmp)

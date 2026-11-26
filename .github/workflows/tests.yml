@@ -2,7 +2,7 @@ name: tests
 
 # CI живёт в КОРНЕ репозитория: GitHub Actions читает workflow только из
 # `.github/workflows` на верхнем уровне. Сам проект — во вложенной папке
-# `moebooru.develop`, поэтому все шаги выполняются с working-directory.
+# `larabooru.develop`, поэтому все шаги выполняются с working-directory.
 on:
   push:
     branches:
@@ -10,11 +10,11 @@ on:
     tags:
       - 'v*'
     paths:
-      - 'moebooru.develop/**'
+      - 'larabooru.develop/**'
       - '.github/workflows/tests.yml'
   pull_request:
     paths:
-      - 'moebooru.develop/**'
+      - 'larabooru.develop/**'
       - '.github/workflows/tests.yml'
 
 permissions:
@@ -22,7 +22,7 @@ permissions:
 
 defaults:
   run:
-    working-directory: moebooru.develop
+    working-directory: larabooru.develop
 
 jobs:
   tests:
@@ -35,13 +35,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: moebooru_develop
-          POSTGRES_USER: moebooru
+          POSTGRES_DB: larabooru_develop
+          POSTGRES_USER: larabooru
           POSTGRES_PASSWORD: secret
         ports:
           - 5432:5432
         options: >-
-          --health-cmd="pg_isready -U moebooru -d moebooru_develop"
+          --health-cmd="pg_isready -U larabooru -d larabooru_develop"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -60,8 +60,8 @@ jobs:
       DB_CONNECTION: pgsql
       DB_HOST: 127.0.0.1
       DB_PORT: 5432
-      DB_DATABASE: moebooru_develop_test
-      DB_USERNAME: moebooru
+      DB_DATABASE: larabooru_develop_test
+      DB_USERNAME: larabooru
       DB_PASSWORD: secret
       REDIS_HOST: 127.0.0.1
       REDIS_PORT: 6379
@@ -85,7 +85,7 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: moebooru.develop/package-lock.json
+          cache-dependency-path: larabooru.develop/package-lock.json
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -98,7 +98,7 @@ jobs:
       - name: Create test database
         env:
           PGPASSWORD: secret
-        run: createdb -h 127.0.0.1 -U moebooru moebooru_develop_test
+        run: createdb -h 127.0.0.1 -U larabooru larabooru_develop_test
 
       - name: Run migrations
         run: php artisan migrate --force
@@ -153,8 +153,8 @@ jobs:
       - name: Build and push (prod stage)
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
-          context: moebooru.develop
-          file: moebooru.develop/Dockerfile
+          context: larabooru.develop
+          file: larabooru.develop/Dockerfile
           target: prod
           push: true
           # С39 пост-ревью: только неизменяемый тег (мутабельный `${{ github.ref_name }}`

@@ -11,7 +11,7 @@ use Intervention\Image\ImageManager;
 beforeEach(function () {
     $this->manager = app(ImageManager::class);
     $this->service = app(ImageService::class);
-    $this->tmp = sys_get_temp_dir().'/moebooru-media-test-'.uniqid();
+    $this->tmp = sys_get_temp_dir().'/larabooru-media-test-'.uniqid();
     mkdir($this->tmp);
 });
 

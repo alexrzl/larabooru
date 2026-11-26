@@ -1,7 +1,7 @@
-# Ревью кода и аудит безопасности — проект `moebooru`
+# Ревью кода и аудит безопасности — проект `larabooru`
 
 **Дата:** 2026-11-23
-**Объект:** `moebooru.develop` (Laravel 13 + Svelte 5 + Inertia 3 + PostgreSQL 16 + Redis 7), репозиторий `moebooru`
+**Объект:** `larabooru.develop` (Laravel 13 + Svelte 5 + Inertia 3 + PostgreSQL 16 + Redis 7), репозиторий `larabooru`
 **Предмет:** ревью кода + проверка безопасности в рамках локальной проверки и развёртывания в Docker
 **Режим:** только чтение. Код проекта не изменялся; единственный созданный файл — этот отчёт.
 
@@ -35,7 +35,7 @@
 
 Отдельно: собственный `HtmlSanitizer` обходится тривиальным payload'ом (Д2, подтверждено запуском), а пустая переменная `SESSION_SECURE_COOKIE=` в `.env.example` отключает Secure-куки в prod вопреки комментарию в файле (Д6, подтверждено запуском).
 
-Живая проверка в Docker добавила девятую высокую находку: **`make test` / `docker compose exec app php artisan test` выполняет тесты с `APP_ENV=local` и в dev-базе `moebooru_develop`, а `RefreshDatabase` её очищает** (Д9) — 47 падений и потеря данных dev-БД воспроизведены и объяснены.
+Живая проверка в Docker добавила девятую высокую находку: **`make test` / `docker compose exec app php artisan test` выполняет тесты с `APP_ENV=local` и в dev-базе `larabooru_develop`, а `RefreshDatabase` её очищает** (Д9) — 47 падений и потеря данных dev-БД воспроизведены и объяснены.
 
 Топ-9 по приоритету: **Д1 → Д9 → Д3 → Д4 → Д5 → Д2 → Д6 → Д7 → Д8**.
 
@@ -137,7 +137,7 @@
   - `redis:7` → `6379:6379`, команда `redis-server --appendonly yes` — **без `requirepass`**; при этом в стеке в Redis лежат сессии (`SESSION_DRIVER: redis`), кэш, очередь и состояние Horizon.
   - `postgres:16` → `5433:5432`, `POSTGRES_PASSWORD: secret`; тот же пароль продублирован в четырёх сервисах и в CI (`.github/workflows/tests.yml:40,65`).
   - `mailpit` → `1025:1025`, `8025:8025` с `MP_SMTP_AUTH_ACCEPT_ANY: 1`, `MP_SMTP_AUTH_ALLOW_INSECURE: 1` — веб-UI писем без аутентификации.
-  - `reverb` → `8080:8080`, `REVERB_SERVER_HOST: 0.0.0.0`, ключи-заглушки `moebooru-local-key` / `moebooru-local-secret` (`.env:96-97`) — при переносе в staging/prod (комментарий прямо это предполагает) любой, кто знает публичный ключ, подпишет авторизацию приватных каналов.
+  - `reverb` → `8080:8080`, `REVERB_SERVER_HOST: 0.0.0.0`, ключи-заглушки `larabooru-local-key` / `larabooru-local-secret` (`.env:96-97`) — при переносе в staging/prod (комментарий прямо это предполагает) любой, кто знает публичный ключ, подпишет авторизацию приватных каналов.
   - `nginx` → `8000:80`, `vite` → `5173:5173` (Vite dev-сервер с доступом к файловой системе проекта).
 - **Измерено на живом стенде ✅:** `docker compose ps` показывает публикацию на всех интерфейсах (`0.0.0.0:5433->5432/tcp`, `0.0.0.0:6379->6379/tcp`, `0.0.0.0:8000->80/tcp`, `0.0.0.0:8080->8080/tcp`, `0.0.0.0:8025->8025/tcp`, `0.0.0.0:5173->5173/tcp`, `0.0.0.0:1025->1025/tcp`). При этом на **этом** Windows-хосте фактические слушатели оказались на loopback (`127.0.0.1:6379`, `127.0.0.1:8000`, `127.0.0.1:8025`, `::1:5433`, `::1:8080`) — особенность проброса портов Docker Desktop; исключение — Vite: `::` (все интерфейсы) на порту 5173. На целевом Linux-хосте (ADR-0015) публикация `0.0.0.0` действует в полную силу, поэтому риск сохраняется; на Windows-стенде реально открытым в сеть оказался только dev-сервер Vite.
 - **Проверено там же:** Redis отвечает без авторизации (`redis-cli ping` → `PONG`), Reverb слушает `0.0.0.0:8080` (`INFO Starting server on 0.0.0.0:8080`), Mailpit — `healthy`, `/horizon` отдаёт гостю `200` (см. С14).
@@ -155,8 +155,8 @@
 ### Д9. `make test` в Docker идёт с `APP_ENV=local` и пишет в dev-БД, очищая её
 **Серьёзность: Высокая** (потеря данных при разработке + локальная проверка ничего не значит) · ✅ (воспроизведено на живом стенде, механизм доказан экспериментом)
 
-- **Файлы:** `docker-compose.yml:31-32,34-43` (жёстко заданы `APP_ENV: local`, `DB_DATABASE: moebooru_develop`), `phpunit.xml:21-27` (`<env name="APP_ENV" value="testing"/>`, `<env name="DB_DATABASE" value="moebooru_develop_test"/>` **без** `force="true"`), `README.md:38`, `Makefile:57-58`.
-- **Суть:** PHPUnit по умолчанию **не перезаписывает** переменные окружения, которые уже заданы процессу (`getenv()` возвращает значение). Compose задаёт `APP_ENV` и `DB_*` контейнеру `app` → значения из `phpunit.xml` игнорируются. Итог: тесты выполняются в окружении `local` (CSRF-защита не отключается в тестах, `Password::defaults()`, `FORTIFY_EMAIL_VERIFICATION`, `APP_DEBUG` — «боевые»), а `RefreshDatabase` работает по базе `moebooru_develop` — то есть **по dev-базе**.
+- **Файлы:** `docker-compose.yml:31-32,34-43` (жёстко заданы `APP_ENV: local`, `DB_DATABASE: larabooru_develop`), `phpunit.xml:21-27` (`<env name="APP_ENV" value="testing"/>`, `<env name="DB_DATABASE" value="larabooru_develop_test"/>` **без** `force="true"`), `README.md:38`, `Makefile:57-58`.
+- **Суть:** PHPUnit по умолчанию **не перезаписывает** переменные окружения, которые уже заданы процессу (`getenv()` возвращает значение). Compose задаёт `APP_ENV` и `DB_*` контейнеру `app` → значения из `phpunit.xml` игнорируются. Итог: тесты выполняются в окружении `local` (CSRF-защита не отключается в тестах, `Password::defaults()`, `FORTIFY_EMAIL_VERIFICATION`, `APP_DEBUG` — «боевые»), а `RefreshDatabase` работает по базе `larabooru_develop` — то есть **по dev-базе**.
 - **Доказательство (живой прогон):**
   ```
   $ docker compose exec -T app php artisan test --filter='users can authenticate using the login screen'
@@ -168,12 +168,12 @@
   Контролируемый эксперимент с маркерами в таблице `migrations` обеих баз:
   | Конфигурация запуска | Что произошло |
   |---|---|
-  | без `-e` | маркер **dev-базы уничтожен**, маркер тестовой базы цел → использована `moebooru_develop` |
-  | `-e DB_DATABASE=moebooru_probe_no_db` | не тронута ни одна из двух баз: Laravel создал и использовал указанную «пробную» базу |
-  | `-e DB_DATABASE=moebooru_develop_test` | уничтожен маркер тестовой базы → использована `moebooru_develop_test` |
-  Полный прогон (остановлен на 35-й минуте) успел дать **19 упавших файлов / 47 упавших тестов**. После прогона в `moebooru_develop` было `users=0, roles=0, permissions=0, tags=0` (до прогона сидер создавал 1 пользователя, 3 роли, 41 право, 11 тегов).
+  | без `-e` | маркер **dev-базы уничтожен**, маркер тестовой базы цел → использована `larabooru_develop` |
+  | `-e DB_DATABASE=larabooru_probe_no_db` | не тронута ни одна из двух баз: Laravel создал и использовал указанную «пробную» базу |
+  | `-e DB_DATABASE=larabooru_develop_test` | уничтожен маркер тестовой базы → использована `larabooru_develop_test` |
+  Полный прогон (остановлен на 35-й минуте) успел дать **19 упавших файлов / 47 упавших тестов**. После прогона в `larabooru_develop` было `users=0, roles=0, permissions=0, tags=0` (до прогона сидер создавал 1 пользователя, 3 роли, 41 право, 11 тегов).
 - **Влияние:** (1) любая локальная проверка в Docker недостоверна: красные тесты там, где CI зелёный; (2) `make test` **уничтожает данные dev-базы** (включая аккаунты, посты, теги, настройки) без предупреждения; (3) сидер в таком окружении выдаёт тестовому пользователю роль `admin` (`DatabaseSeeder.php:31`, ветка `local`) вместо `user`; (4) расхождение окружений маскирует реальные дефекты и, наоборот, «прячет» те, что видны только в `testing`.
-- **Рекомендация:** пометить переменные в `phpunit.xml` как принудительные (`<env name="APP_ENV" value="testing" force="true"/>` и то же для `DB_CONNECTION/DB_DATABASE/DB_HOST`), **либо** не хардкодить `APP_ENV`/`DB_*` в `docker-compose.yml`, а брать их из `.env`; дополнительно в `make test` передавать `-e APP_ENV=testing -e DB_DATABASE=moebooru_develop_test`; отдельно защитить dev-базу (например, `RefreshDatabase` только при явно тестовом `DB_DATABASE`) и предупреждать в README.
+- **Рекомендация:** пометить переменные в `phpunit.xml` как принудительные (`<env name="APP_ENV" value="testing" force="true"/>` и то же для `DB_CONNECTION/DB_DATABASE/DB_HOST`), **либо** не хардкодить `APP_ENV`/`DB_*` в `docker-compose.yml`, а брать их из `.env`; дополнительно в `make test` передавать `-e APP_ENV=testing -e DB_DATABASE=larabooru_develop_test`; отдельно защитить dev-базу (например, `RefreshDatabase` только при явно тестовом `DB_DATABASE`) и предупреждать в README.
 - **Сопутствующее (DX):** один тест в этом стеке на Windows идёт ≈27–39 с (bind-mount I/O), полный прогон — десятки минут; для локальной работы разумнее `php artisan test --parallel` или запуск тестов в CI.
 
 ---
@@ -271,7 +271,7 @@
 
 ## 5. Проверено и в порядке
 
-1. **Секреты не в git** ✅: `.env` никогда не коммитился (`git log --all -- moebooru.develop/.env` пуст, `git ls-files` показывает только `.env.example`), оба `.gitignore` его покрывают; `*.pem`, `*.key`, `auth.json` отсутствуют.
+1. **Секреты не в git** ✅: `.env` никогда не коммитился (`git log --all -- larabooru.develop/.env` пуст, `git ls-files` показывает только `.env.example`), оба `.gitignore` его покрывают; `*.pem`, `*.key`, `auth.json` отсутствуют.
 2. **Секреты не пекутся в образ**: `.dockerignore:26-28` исключает `.env`/`.env.*`; prod-образ не содержит `.env`.
 3. **SQL-инъекций не найдено** ✅: все `whereRaw/orderByRaw/selectRaw/DB::select` используют bind-параметры (`PostSearchService.php:37-61`, `Tag.php:151-171`, `Api/V1/PostController.php:40`, `RelatedTagsService.php:34-50`, `CountersService.php:30-68`); `TsQuery::prefix` вырезает операторы tsquery; `TextArray::literal` экранирует `\` и `"`; динамических имён таблиц/колонок из ввода нет.
 4. **Массового присваивания нет**: у моделей явные `#[Fillable]`; контроллеры передают `validated()`/явные массивы; эскалация роли через профиль невозможна (`UserPolicy::updateRole` требует `users.role.update` и запрещает себя).
@@ -302,7 +302,7 @@
 Фиксирую отдельно, чтобы эти пункты не «всплывали» повторно:
 
 1. **«`javascript:` проходит правило `url` → XSS по клику в `post.source`/artist-ссылках»** — **опровергнуто** эмпирически: Laravel-правило `url` отклоняет `javascript:`, `javascript://host/%0aalert(1)`, `data:`, `file:` (прогон на этом проекте) — сохранённая XSS через `href` невозможна.
-2. **«Prod-образ падает из-за отсутствия `storage/logs` и `storage/framework/views`»** — **подтверждено, что каталогов в образе нет, но падения нет**: `docker run moebooru-prod ls storage` показал отсутствие `logs` и `framework/views` (это следствие `.dockerignore:16-23`), однако Blade сам создаёт каталог компиляции (`vendor/.../View/Compilers/Compiler.php:142-145`), а Monolog — каталог логов (`StreamHandler.php:149,264-281`). Остаточный риск — только при `read_only` rootfs/нехватке прав (Н22).
+2. **«Prod-образ падает из-за отсутствия `storage/logs` и `storage/framework/views`»** — **подтверждено, что каталогов в образе нет, но падения нет**: `docker run larabooru-prod ls storage` показал отсутствие `logs` и `framework/views` (это следствие `.dockerignore:16-23`), однако Blade сам создаёт каталог компиляции (`vendor/.../View/Compilers/Compiler.php:142-145`), а Monolog — каталог логов (`StreamHandler.php:149,264-281`). Остаточный риск — только при `read_only` rootfs/нехватке прав (Н22).
 3. **«В Dockerfile нет `$PHPIZE_DEPS` → сборка невозможна»** — **опровергнуто**: `docker build --target base` прошёл успешно (PHP 8.4.28, собраны `imagick`, `gd`, `intl`, `pdo_pgsql`, `zip`, `opcache`, `pcntl`, `posix`; в dev-стадии дополнительно `xdebug 3.5.3`), `prod`-стадия также собралась (`Laravel Framework 13.42.0`, `php artisan --version` работает под `www-data`).
 4. **«У части сервисов нет restart-политик / `depends_on` без condition»** — не подтверждается: `restart: unless-stopped` у всех восьми сервисов; без `condition` только `nginx` и `vite`.
 5. **«Обход каталогов в `/media` позволяет читать произвольные файлы»** — опровергнуто: выход за корень даёт `PathTraversalDetected` (проверено запуском), чтения вне `storage/app/media` нет. Осталась проблема обхода **проверки видимости** внутри корня (Д1) и 500 вместо 404 (Н2).
@@ -345,13 +345,13 @@
 Проверка в этом ревью выполнена этими командами (доступ к демону Docker выдавался отдельным одобрением):
 
 ```bash
-cd moebooru.develop
+cd larabooru.develop
 # 1) сборка базовой стадии и проверка расширений (закрывает вопрос с $PHPIZE_DEPS)
-docker build --target base -t moebooru-base .
-docker run --rm moebooru-base php -v && docker run --rm moebooru-base php -m
+docker build --target base -t larabooru-base .
+docker run --rm larabooru-base php -v && docker run --rm larabooru-base php -m
 # 2) prod-стадия (перед этим обязательно npm ci && npm run build)
-docker build --target prod -t moebooru-prod .
-docker run --rm moebooru-prod ls -la storage storage/framework storage/logs
+docker build --target prod -t larabooru-prod .
+docker run --rm larabooru-prod ls -la storage storage/framework storage/logs
 # 3) полный стек
 docker compose up -d && docker compose ps
 docker compose exec app php artisan about
@@ -383,14 +383,14 @@ pwsh: Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 5433,6379,
 | `docker compose build` (dev) | ✅ успех (дополнительно `xdebug 3.5.3`, Node 22); размер 1,42 ГБ |
 | `docker compose up -d` | ✅ 8 сервисов: `postgres`/`redis`/`mailpit` — `healthy`, `nginx`/`app`/`horizon`/`reverb`/`vite` — up; `horizon:status` → `INFO Horizon is running.`; reverb → `Starting server on 0.0.0.0:8080` |
 | `php artisan migrate --force --seed` | ✅ `Nothing to migrate` + сидеры (роли/права/категории тегов). `artisan about`: **Debug ENABLED**, Config/Events/Routes **NOT CACHED**, Session/Cache/Queue — redis, Mail — log, `public/storage NOT LINKED` |
-| HTTP (гость) | ✅ `/health` → 200 (тело раскрывает состояние БД/Redis/диска/очереди), `/up` → 200, `/` → 200; заголовки: CSP, `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; HSTS нет (не prod); cookie `moebooru-session` — `httponly; samesite=lax`, **без `Secure`** |
+| HTTP (гость) | ✅ `/health` → 200 (тело раскрывает состояние БД/Redis/диска/очереди), `/up` → 200, `/` → 200; заголовки: CSP, `X-Frame-Options: SAMEORIGIN`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; HSTS нет (не prod); cookie `larabooru-session` — `httponly; samesite=lax`, **без `Secure`** |
 | Media | ✅ `/media/avatars/catherine.png` → **200 + `Cache-Control: immutable, max-age=31536000, public`** при пустых `posts`/`post_files`/`post_frames` (Д1, вектор 3); `/media/nosuchfile.jpg` → 404; `/media/../.env`, `/media/..%2F.env`, `/media/.gitignore` → **403 (блокирует nginx)** |
 | API и Horizon | ✅ `/horizon` гостю → **200** (С14); `/api/v1/pools`, `/api/v1/posts`, `/api/v1/openapi.json` → 200; `/api/v1/auth/login` с неверным паролем → 422 |
 | `php -i` (образ) | ✅ `display_errors => STDOUT`, `allow_url_fopen => On`, `memory_limit = 1024M`, `post_max_size/upload_max_filesize = 512M`, `date.timezone = UTC`, `expose_php => Off`; в контейнере `horizon` — `memory_limit = 1024M`, `max_execution_time = 0` |
 | Тесты | ❌ 19 упавших файлов / **47 упавших тестов**; причина доказана A/B-прогоном и маркерным экспериментом — **Д9** |
 | Порты | ⚠️ см. Д7: Docker декларирует `0.0.0.0`, на этом Windows-хосте фактически loopback, кроме `vite` (`::` → все интерфейсы) |
 
-**Побочные артефакты и уборка:** контейнеры создали/дописали `storage/logs/laravel.log` (4,3 МБ) в рабочем дереве; прогон тестов очистил dev-БД — она **восстановлена** (`migrate --seed`: `users=1`, `roles=3`, `permissions=41`, `tags=11`, `posts=0`); служебная БД эксперимента (`moebooru_probe_no_db`) удалена, маркеры из `migrations` убраны. Стек **оставлен запущенным** (до проверки часть сервисов уже была поднята): остановить — `docker compose stop`, полностью убрать контейнеры (тома сохранятся) — `docker compose down`.
+**Побочные артефакты и уборка:** контейнеры создали/дописали `storage/logs/laravel.log` (4,3 МБ) в рабочем дереве; прогон тестов очистил dev-БД — она **восстановлена** (`migrate --seed`: `users=1`, `roles=3`, `permissions=41`, `tags=11`, `posts=0`); служебная БД эксперимента (`larabooru_probe_no_db`) удалена, маркеры из `migrations` убраны. Стек **оставлен запущенным** (до проверки часть сервисов уже была поднята): остановить — `docker compose stop`, полностью убрать контейнеры (тома сохранятся) — `docker compose down`.
 
 ### 8.2 Поправки, которые внесла живая проверка
 

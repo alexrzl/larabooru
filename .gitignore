@@ -1,6 +1,6 @@
 # ==============================================================================
-# .gitignore корневого репозитория «moebooru»
-# В репозитории: документы ТЗ (TZ_*.md, docs/, ADR) и проект в moebooru.develop/
+# .gitignore корневого репозитория «larabooru»
+# В репозитории: документы ТЗ (TZ_*.md, docs/, ADR) и проект в larabooru.develop/
 # Сам проект Laravel/Svelte имеет собственный .gitignore (создаётся starter kit).
 # ==============================================================================
 
@@ -23,8 +23,8 @@ composer.phar
 # сами каталоги (originals/previews/samples/frames) остаются в репозитории.
 
 # --- Сборка фронтенда ---------------------------------------------------------
-/moebooru.develop/public/build/
-/moebooru.develop/public/hot
+/larabooru.develop/public/build/
+/larabooru.develop/public/hot
 
 # --- Логи и кэши инструментов -------------------------------------------------
 *.log

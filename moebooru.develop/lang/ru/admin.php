@@ -18,7 +18,7 @@ return [
     'top_posts' => 'Топ-10 постов по score',
     'score' => 'Score',
 
-    'app_name' => 'Moebooru',
+    'app_name' => 'Larabooru',
     'delete_post' => 'Удалить пост',
     'confirm_delete_post' => 'Пост будет помечен удалённым и скрыт. Продолжить?',
     'not_banned' => 'Активен',

@@ -26,7 +26,7 @@ function copyToMediaDisk(string $source, string $relative): void
 
 function makePng(int $width = 640, int $height = 480): string
 {
-    $path = sys_get_temp_dir().'/moebooru-job-'.uniqid().'.png';
+    $path = sys_get_temp_dir().'/larabooru-job-'.uniqid().'.png';
     app(ImageManager::class)->createImage($width, $height)->fill('#3366ff')->encodeUsingFormat(Format::PNG)->save($path);
 
     return $path;
@@ -40,7 +40,7 @@ function makePng(int $width = 640, int $height = 480): string
  */
 function makeJpegWithExif(): string
 {
-    $path = sys_get_temp_dir().'/moebooru-exif-'.uniqid().'.jpg';
+    $path = sys_get_temp_dir().'/larabooru-exif-'.uniqid().'.jpg';
     app(ImageManager::class)
         ->createImage(320, 240)
         ->fill('#88aa22')
@@ -137,7 +137,7 @@ test('derived images carry no exif while the original keeps it', function () {
 });
 
 test('animated gif is split into post frames', function () {
-    $path = sys_get_temp_dir().'/moebooru-anim-'.uniqid().'.gif';
+    $path = sys_get_temp_dir().'/larabooru-anim-'.uniqid().'.gif';
     $gif = new Imagick;
 
     foreach ([1, 2, 3] as $index) {
@@ -176,7 +176,7 @@ test('video job writes original, preview and webm sample', function () {
         $this->markTestSkipped('FFmpeg не найден: '.$ffmpeg);
     }
 
-    $source = sys_get_temp_dir().'/moebooru-video-'.uniqid().'.mp4';
+    $source = sys_get_temp_dir().'/larabooru-video-'.uniqid().'.mp4';
     $command = sprintf(
         '%s -y -f lavfi -i testsrc=size=160x120:rate=10:duration=1 -pix_fmt yuv420p %s',
         escapeshellarg($ffmpeg),

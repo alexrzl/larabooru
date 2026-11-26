@@ -4,7 +4,7 @@
 Результат кладётся в `storage/app/media/avatars/<handle>.png`, откуда его читает
 `GET /media/...` (медиа-диск `media`, см. ADR-0005/ADR-0019).
 
-Использование (из `moebooru.develop`):
+Использование (из `larabooru.develop`):
     python database/seeders/generate-hero-avatars.py
 
 Аватарки — заглушки: настоящий арт можно положить файлами с теми же именами,

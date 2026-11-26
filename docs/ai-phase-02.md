@@ -101,6 +101,6 @@
 
 **Приёмка фазы 2:** `php artisan migrate:fresh` проходит без ошибок ✅ (**46 миграций**) · схема `posts` проверена запросами к `information_schema`/`pg_indexes`/`pg_constraint` (эквивалент `\d+ posts`: `tags_array text[]`, `search_vector tsvector`, GIN-индексы) ✅ · `\di`-эквивалент: все индексы перечислены ✅ · `php artisan test` — 54 passed · `pint --test` — 122 файла ✅.
 
-> Литеральная проверка `\d+ posts` в psql возможна в Docker-контейнере (`docker compose exec postgres psql -U moebooru -d moebooru_develop -c '\d+ posts'`); локально psql не установлен, поэтому использованы запросы к системным каталогам PostgreSQL.
+> Литеральная проверка `\d+ posts` в psql возможна в Docker-контейнере (`docker compose exec postgres psql -U larabooru -d larabooru_develop -c '\d+ posts'`); локально psql не установлен, поэтому использованы запросы к системным каталогам PostgreSQL.
 
 ---

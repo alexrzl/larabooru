@@ -25,13 +25,13 @@ x-app-environment: &app-environment
     DB_CONNECTION: pgsql
     DB_HOST: postgres
     DB_PORT: 5432
-    DB_DATABASE: ${DB_DATABASE:-moebooru_develop}
+    DB_DATABASE: ${DB_DATABASE:-larabooru_develop}
     # Креды контейнерной БД. НЕ берём из DB_USERNAME/DB_PASSWORD: в хостовом .env
-    # это пользователь локального PostgreSQL (raziel), а в контейнере — moebooru.
-    DB_USERNAME: ${POSTGRES_USER:-moebooru}
+    # это пользователь локального PostgreSQL (raziel), а в контейнере — larabooru.
+    DB_USERNAME: ${POSTGRES_USER:-larabooru}
     DB_PASSWORD: ${POSTGRES_PASSWORD:-secret}
     REDIS_HOST: redis
-    REDIS_PASSWORD: ${REDIS_PASSWORD:-moebooru-local-redis}
+    REDIS_PASSWORD: ${REDIS_PASSWORD:-larabooru-local-redis}
     SESSION_DRIVER: redis
     CACHE_STORE: redis
     QUEUE_CONNECTION: redis
@@ -42,9 +42,9 @@ x-app-environment: &app-environment
     # контейнеры сервер стартовал с пустыми app_id/key/secret и не принимал
     # подключения, а приложение не могло подписать broadcasting-события
     # (real-time молча не работал). Dev-Фаза 11.
-    REVERB_APP_ID: ${REVERB_APP_ID:-moebooru-local}
-    REVERB_APP_KEY: ${REVERB_APP_KEY:-moebooru-local-key}
-    REVERB_APP_SECRET: ${REVERB_APP_SECRET:-moebooru-local-secret}
+    REVERB_APP_ID: ${REVERB_APP_ID:-larabooru-local}
+    REVERB_APP_KEY: ${REVERB_APP_KEY:-larabooru-local-key}
+    REVERB_APP_SECRET: ${REVERB_APP_SECRET:-larabooru-local-secret}
     MAIL_MAILER: ${MAIL_MAILER:-log}
     # бинарники медиа внутри контейнера (в .env на хосте Windows-пути)
     FFMPEG_PATH: /usr/bin/ffmpeg
@@ -63,7 +63,7 @@ services:
             context: .
             dockerfile: Dockerfile
             target: dev
-        image: moebooru-app:dev
+        image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
         volumes:
@@ -118,7 +118,7 @@ services:
             context: .
             dockerfile: Dockerfile
             target: dev
-        image: moebooru-app:dev
+        image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
         # umask 022: медиа-файлы должны быть читаемы php-fpm (www-data),
@@ -149,7 +149,7 @@ services:
             context: .
             dockerfile: Dockerfile
             target: dev
-        image: moebooru-app:dev
+        image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
         command: php artisan reverb:start --host=0.0.0.0 --port=8080
@@ -190,7 +190,7 @@ services:
             context: .
             dockerfile: Dockerfile
             target: dev
-        image: moebooru-app:dev
+        image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
         # Vite dev-сервер запускается в том же dev-образе, что и app: vite-плагин
@@ -216,8 +216,8 @@ services:
         image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
         restart: unless-stopped
         environment:
-            POSTGRES_DB: ${DB_DATABASE:-moebooru_develop}
-            POSTGRES_USER: ${POSTGRES_USER:-moebooru}
+            POSTGRES_DB: ${DB_DATABASE:-larabooru_develop}
+            POSTGRES_USER: ${POSTGRES_USER:-larabooru}
             # Смена пароля у существующего тома требует ALTER USER: initdb выполняется
             # только при первом старте. Переменная POSTGRES_* — только для контейнера
             # (в хостовом .env DB_PASSWORD — пароль локального PostgreSQL).
@@ -235,7 +235,7 @@ services:
             test:
                 [
                     'CMD-SHELL',
-                    'pg_isready -U ${POSTGRES_USER:-moebooru} -d ${DB_DATABASE:-moebooru_develop}',
+                    'pg_isready -U ${POSTGRES_USER:-larabooru} -d ${DB_DATABASE:-larabooru_develop}',
                 ]
             interval: 10s
             timeout: 5s
@@ -251,10 +251,10 @@ services:
                 '--appendonly',
                 'yes',
                 '--requirepass',
-                '${REDIS_PASSWORD:-moebooru-local-redis}',
+                '${REDIS_PASSWORD:-larabooru-local-redis}',
             ]
         environment:
-            REDIS_PASSWORD: ${REDIS_PASSWORD:-moebooru-local-redis}
+            REDIS_PASSWORD: ${REDIS_PASSWORD:-larabooru-local-redis}
         ports:
             - '127.0.0.1:6379:6379'
         volumes:

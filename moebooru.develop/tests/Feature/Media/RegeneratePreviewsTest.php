@@ -16,7 +16,7 @@ use Intervention\Image\ImageManager;
  */
 function makeRegenerationPng(): string
 {
-    $path = sys_get_temp_dir().'/moebooru-regen-'.uniqid().'.png';
+    $path = sys_get_temp_dir().'/larabooru-regen-'.uniqid().'.png';
     app(ImageManager::class)->createImage(480, 320)->fill('#aa5500')->encodeUsingFormat(Format::PNG)->save($path);
 
     return $path;

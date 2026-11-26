@@ -1,7 +1,7 @@
 // Нагрузка: 100 RPS на список постов (Dev-Фаза 11).
 //
 // Запуск (в сети dev-стека, чтобы не гонять трафик через хост):
-//   docker run --rm -i --network moeboorudevelop_default \
+//   docker run --rm -i --network laraboorudevelop_default \
 //     -v "%cd%/tests/load:/scripts" grafana/k6 run -e BASE_URL=http://nginx /scripts/list-posts.js
 //
 // Порог: 100 RPS выдерживаются, p95 < 500 мс, ошибок < 1%.

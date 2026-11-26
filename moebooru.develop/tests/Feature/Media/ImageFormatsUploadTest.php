@@ -12,7 +12,7 @@ use Intervention\Image\ImageManager;
  */
 function uploadedImage(string $extension, Format $format): UploadedFile
 {
-    $path = sys_get_temp_dir().'/moebooru-format-'.uniqid().'.'.$extension;
+    $path = sys_get_temp_dir().'/larabooru-format-'.uniqid().'.'.$extension;
     app(ImageManager::class)->createImage(240, 160)->fill('#22aa66')->encodeUsingFormat($format)->save($path);
 
     $mime = match ($extension) {

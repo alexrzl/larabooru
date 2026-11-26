@@ -11,7 +11,7 @@ test('unix absolute paths are reduced to the file name', function () {
 });
 
 test('windows absolute paths with spaces are reduced to the file name', function () {
-    expect(ErrorText::sanitize('D:\Work folder\AI Projects\moebooru\storage\a.jpg error'))
+    expect(ErrorText::sanitize('D:\Work folder\AI Projects\larabooru\storage\a.jpg error'))
         ->toBe('…/a.jpg error');
 });
 

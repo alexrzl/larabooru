@@ -1,10 +1,10 @@
 version: 2
 
-# Зависимости проекта лежат во вложенной папке moebooru.develop,
+# Зависимости проекта лежат во вложенной папке larabooru.develop,
 # workflow — в корне репозитория.
 updates:
   - package-ecosystem: "composer"
-    directory: "/moebooru.develop"
+    directory: "/larabooru.develop"
     schedule:
       interval: "weekly"
     cooldown:
@@ -15,7 +15,7 @@ updates:
           - "*"
 
   - package-ecosystem: "npm"
-    directory: "/moebooru.develop"
+    directory: "/larabooru.develop"
     schedule:
       interval: "weekly"
     cooldown:
@@ -39,7 +39,7 @@ updates:
   # Образы контейнеров (Н17 пост-ревью): без этого плавающие теги
   # (php/postgres/redis/nginx/mailpit) не обновлялись автоматически.
   - package-ecosystem: "docker"
-    directory: "/moebooru.develop"
+    directory: "/larabooru.develop"
     schedule:
       interval: "weekly"
     cooldown:
@@ -50,7 +50,7 @@ updates:
           - "*"
 
   - package-ecosystem: "docker-compose"
-    directory: "/moebooru.develop"
+    directory: "/larabooru.develop"
     schedule:
       interval: "weekly"
     cooldown:

@@ -40,7 +40,7 @@ function uploadFixture(string $path, string $name, string $clientMime): Uploaded
 /** Валидный PNG 10×10 во временном файле. */
 function pngFixturePath(): string
 {
-    $path = sys_get_temp_dir().'/moebooru-upload-'.uniqid().'.png';
+    $path = sys_get_temp_dir().'/larabooru-upload-'.uniqid().'.png';
 
     $image = imagecreatetruecolor(10, 10);
     imagefill($image, 0, 0, imagecolorallocate($image, 34, 170, 102));

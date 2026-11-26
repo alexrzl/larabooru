@@ -44,7 +44,7 @@ test('video upload dispatches the video job', function () {
         $this->markTestSkipped('FFmpeg не найден: '.$ffmpeg);
     }
 
-    $source = sys_get_temp_dir().'/moebooru-dispatch-'.uniqid().'.mp4';
+    $source = sys_get_temp_dir().'/larabooru-dispatch-'.uniqid().'.mp4';
     exec(sprintf('%s -y -f lavfi -i testsrc=size=160x120:rate=10:duration=1 -pix_fmt yuv420p %s', escapeshellarg($ffmpeg), escapeshellarg($source)), $out, $code);
 
     if ($code !== 0 || ! is_file($source)) {
@@ -72,7 +72,7 @@ test('video is processed end-to-end by the video job', function () {
         $this->markTestSkipped('FFmpeg не найден.');
     }
 
-    $source = sys_get_temp_dir().'/moebooru-e2e-'.uniqid().'.mp4';
+    $source = sys_get_temp_dir().'/larabooru-e2e-'.uniqid().'.mp4';
     exec(sprintf('%s -y -f lavfi -i testsrc=size=160x120:rate=10:duration=1 -pix_fmt yuv420p %s', escapeshellarg($ffmpeg), escapeshellarg($source)), $out, $code);
 
     if ($code !== 0 || ! is_file($source)) {

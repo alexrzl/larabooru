@@ -22,7 +22,7 @@ function makeTestVideo(float $duration = 2.0): string
         test()->markTestSkipped('FFmpeg не найден: '.$binary);
     }
 
-    $path = sys_get_temp_dir().'/moebooru-limit-'.uniqid().'.mp4';
+    $path = sys_get_temp_dir().'/larabooru-limit-'.uniqid().'.mp4';
 
     $process = new Process([
         $binary,

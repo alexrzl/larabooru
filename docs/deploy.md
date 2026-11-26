@@ -37,7 +37,7 @@
    `--env-file` обязателен: из него Compose берёт пароли для сервисов `postgres`/`redis`.
    Без локальной сборки — образ из GHCR по digest:
    ```bash
-   APP_IMAGE=ghcr.io/<owner>/moebooru@sha256:<digest> \
+   APP_IMAGE=ghcr.io/<owner>/larabooru@sha256:<digest> \
      docker compose --env-file .env.production -f docker-compose.prod.yml up -d
    ```
 4. **Проверка:**

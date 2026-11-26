@@ -12,7 +12,7 @@ use Illuminate\Http\UploadedFile;
  */
 function mediaTypeFixture(string $content, string $name, string $clientMime): UploadedFile
 {
-    $path = sys_get_temp_dir().'/moebooru-mediatype-'.uniqid().'.'.pathinfo($name, PATHINFO_EXTENSION);
+    $path = sys_get_temp_dir().'/larabooru-mediatype-'.uniqid().'.'.pathinfo($name, PATHINFO_EXTENSION);
     file_put_contents($path, $content);
 
     return new UploadedFile($path, $name, $clientMime, null, true);

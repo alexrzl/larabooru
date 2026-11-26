@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ==============================================================================
-# Имиджборд Moebooru — Docker-образ (TZ_DEVELOPER.md 1.4.1, docs/dev-phase-01.md 1.1)
+# Имиджборд Larabooru — Docker-образ (TZ_DEVELOPER.md 1.4.1, docs/dev-phase-01.md 1.1)
 #
 # Стадии:
 #   base   — PHP 8.4-fpm + системные зависимости медиа-стека

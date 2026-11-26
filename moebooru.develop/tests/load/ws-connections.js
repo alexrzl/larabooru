@@ -1,9 +1,9 @@
 // Нагрузка: 50 одновременных WebSocket-подписок на Reverb (Dev-Фаза 11).
 //
 // Запуск (в сети dev-стека):
-//   docker run --rm -i --network moeboorudevelop_default \
+//   docker run --rm -i --network laraboorudevelop_default \
 //     -v "%cd%/tests/load:/scripts" grafana/k6 run \
-//     -e WS_URL=ws://reverb:8080 -e REVERB_KEY=moebooru-local-key /scripts/ws-connections.js
+//     -e WS_URL=ws://reverb:8080 -e REVERB_KEY=larabooru-local-key /scripts/ws-connections.js
 //
 // Каждая VU открывает соединение по протоколу Pusher (Reverb) и подписывается
 // на публичный канал; канал может быть любым — проверяется именно установка
@@ -12,7 +12,7 @@ import ws from 'k6/ws';
 import { check } from 'k6';
 
 const WS_URL = __ENV.WS_URL || 'ws://reverb:8080';
-const REVERB_KEY = __ENV.REVERB_KEY || 'moebooru-local-key';
+const REVERB_KEY = __ENV.REVERB_KEY || 'larabooru-local-key';
 const CHANNEL = __ENV.CHANNEL || 'post.load-test';
 const CONNECTIONS = Number(__ENV.CONNECTIONS || 50);
 const HOLD_SECONDS = Number(__ENV.HOLD_SECONDS || 10);

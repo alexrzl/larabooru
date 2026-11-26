@@ -18,7 +18,7 @@ return [
     'top_posts' => 'Top 10 posts by score',
     'score' => 'Score',
 
-    'app_name' => 'Moebooru',
+    'app_name' => 'Larabooru',
     'delete_post' => 'Delete post',
     'confirm_delete_post' => 'The post will be marked as deleted and hidden. Continue?',
     'not_banned' => 'Active',

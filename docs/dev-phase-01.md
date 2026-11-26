@@ -12,7 +12,7 @@
 - [x] `Dockerfile` multi-stage (dev с Xdebug, prod без) — стадии `base` (PHP 8.4-fpm + imagemagick/ffmpeg/libvips/exiftool + `imagick`/`exif`/`fileinfo`/`mbstring`/`gd`/`intl`/`pdo_pgsql`/`zip`/`opcache`), `dev` (+Xdebug), `assets` (сборка фронтенда), `prod` (OPcache, `--no-dev`)
 - [x] Volumes для `storage/app/media` (dev — bind, prod — volume) — в dev-bind: проект + `storage/app/media`; named volumes для postgres/redis. Prod-вариант (volume для медиа) — в `docker-compose.prod.yml` на Фазе 12
 - [x] `.dockerignore`, `Makefile` (`make up`, `make migrate`, `make test`) — есть; `make` 4.4.1 установлен в Windows, `make help` проверен
-- [x] Инициализационный SQL для dev: `CREATE EXTENSION IF NOT EXISTS pg_trgm;` — `docker/postgres/init/01-extensions.sql` (+ расширение создано в локальных БД `moebooru_develop` и `moebooru_develop_test`, pg_trgm 1.6)
+- [x] Инициализационный SQL для dev: `CREATE EXTENSION IF NOT EXISTS pg_trgm;` — `docker/postgres/init/01-extensions.sql` (+ расширение создано в локальных БД `larabooru_develop` и `larabooru_develop_test`, pg_trgm 1.6)
 - [x] **Установить системные медиа-зависимости** (см. 1.4.1): `imagemagick`, `ffmpeg`, `libvips`, `libimage-exiftool-perl`, PHP-расширения `imagick`, `exif`, `fileinfo`, `mbstring` — в Dockerfile и **локально в Windows**: ImageMagick 7.1.2-34 (winget), php_imagick 3.8.1 (DLL 8.4-ts-vs17-x64 + зависимости ImageMagick рядом с `php.exe`), FFmpeg 9.0.2, ExifTool 13.61; `exif` и `imagick` включены в `php.ini`
 - [x] **Установить Composer-пакеты медиа-стека** (см. 1.4.2): `intervention/image` 4.4.1, `intervention/image-laravel` 4.1.1, `pbmedia/laravel-ffmpeg` 8.9.0, `spatie/laravel-medialibrary` 11.23.13
 - [x] **Опубликовать и настроить** `config/intervention-image.php` (драйвер `Imagick`, `decodeAnimation: true`) — драйвер задаётся FQCN; `IMAGE_DRIVER` из `.env` маппится в класс (v4 не принимает строку)
@@ -22,9 +22,9 @@
 - [x] **Пройти чек-лист 1.4.6** — локально все пункты зелёные (расширения, версии, AVIF/HEIC, JPG/PNG/GIF/WebP/AVIF → WebP, mp4/webm через FFMpeg, анимации GIF/WebP с извлечением кадров) **и внутри контейнера**: PHP 8.4.27, расширения `imagick`/`exif`/`fileinfo`/`mbstring`/`redis`/`pcntl`/`posix`, ImageMagick 6.9.11-60 Q16 с AVIF/HEIC/WEBP (делегаты libavif/libheif), FFmpeg/ffprobe 5.1.9, ExifTool 12.57
 
 #### 1.2. CI/CD
-- [x] GitHub Actions (GitLab CI не используется): Pint, PHPStan level 6+ (**level 7**), Pest, TypeScript check (`svelte-check`), Vite build — workflow лежит в **корне репозитория** (`.github/workflows/tests.yml`: GitHub Actions читает только корневой `.github`, проект — во вложенной папке, поэтому все шаги с `working-directory: moebooru.develop`), сервисы `postgres:16` + `redis:7`, отдельная тестовая БД, порядок: Pint → PHPStan → Pest → svelte-check → build
+- [x] GitHub Actions (GitLab CI не используется): Pint, PHPStan level 6+ (**level 7**), Pest, TypeScript check (`svelte-check`), Vite build — workflow лежит в **корне репозитория** (`.github/workflows/tests.yml`: GitHub Actions читает только корневой `.github`, проект — во вложенной папке, поэтому все шаги с `working-directory: larabooru.develop`), сервисы `postgres:16` + `redis:7`, отдельная тестовая БД, порядок: Pint → PHPStan → Pest → svelte-check → build
 - [x] Покрытие (`--coverage --min=70`) — в CI-шаге Pest (`coverage: xdebug` в setup-php); первый прогон — **зелёный** (2026-11-13)
-- [x] Сборка Docker-образа и пуш в registry (master) — job `docker`: сборка стадии `prod` + push в **GHCR** (`ghcr.io/alexrzl/moebooru`) на push в `main` и по тегам `v*`; первый прогон — **зелёный**, образ запушен
+- [x] Сборка Docker-образа и пуш в registry (master) — job `docker`: сборка стадии `prod` + push в **GHCR** (`ghcr.io/alexrzl/larabooru`) на push в `main` и по тегам `v*`; первый прогон — **зелёный**, образ запушен
 - [x] Автодеплой на staging (по тегу/ветке) — **заготовка** (job закомментирован): хостинг ещё не выбран (ADR-0015), включим на Фазе 12
 
 #### 1.3. Конфигурация (Laravel 13: без Kernel, всё в `bootstrap/app.php`)
@@ -50,7 +50,7 @@
 
 - **PHP-расширения в образе:** кроме медиа-стека нужны `redis` (phpredis — иначе `Class "Redis" not found` при `CACHE_STORE=redis`, падают миграции) и `pcntl`/`posix` (без них Reverb падает на `SIGINT`, Horizon не работает).
 - **nginx + Docker:** статический `fastcgi_pass app:9000` ломается после `docker compose up --force-recreate app` (502). Используется `resolver 127.0.0.11` + переменная `$app_upstream`.
-- **Vite:** dev-сервер запускается в том же `moebooru-app:dev` образе (в стадию dev добавлен Node 22), потому что vite-плагин Wayfinder вызывает `php artisan wayfinder:generate` и требует полного PHP-окружения. `node_modules` — анонимный том, чтобы не затирать Windows-зависимости на хосте.
+- **Vite:** dev-сервер запускается в том же `larabooru-app:dev` образе (в стадию dev добавлен Node 22), потому что vite-плагин Wayfinder вызывает `php artisan wayfinder:generate` и требует полного PHP-окружения. `node_modules` — анонимный том, чтобы не затирать Windows-зависимости на хосте.
 - **Xdebug:** `zend_extension` подключается только файлом `docker-php-ext-xdebug.ini` (иначе «Cannot load Xdebug - it was already loaded»).
 - **ImageMagick в контейнере — 6.9.x** (Debian bookworm), но AVIF/HEIC/WEBP работают через делегаты libavif/libheif; на хосте Windows — ImageMagick 7.1.x.
 

@@ -1,4 +1,4 @@
-# moebooru — имиджборд (Laravel 13 + Svelte 5 + Inertia 3 + PostgreSQL 16)
+# larabooru — имиджборд (Laravel 13 + Svelte 5 + Inertia 3 + PostgreSQL 16)
 
 Рабочий проект комплекта ТЗ. Мастер-документы (`TZ_AI.md`, `TZ_DEVELOPER.md`, `docs/`) лежат
 уровнем выше — **источник истины**; здесь только код и инструкции по запуску.
@@ -24,7 +24,7 @@
 
 ```bash
 # из корня репозитория (стек и БД живут в WSL/WSL2)
-cd moebooru.develop
+cd larabooru.develop
 cp .env.example .env                 # если файла .env ещё нет: без него APP_KEY останется пустым
 docker compose up -d                 # app, nginx (8000), postgres, redis, reverb, horizon, vite, mailpit
 docker compose exec app php artisan key:generate
@@ -46,7 +46,7 @@ Mailpit 8025/1025, Redis 6379 (с паролем `REDIS_PASSWORD`), БД — `${
 Полезные команды:
 
 ```bash
-docker compose exec app php artisan test          # тесты (БД moebooru_develop_test, dev-данные не трогаются)
+docker compose exec app php artisan test          # тесты (БД larabooru_develop_test, dev-данные не трогаются)
 docker compose exec app php artisan migrate:fresh --seed
 docker compose logs -f app
 make up | make down | make shell                 # если используете Makefile из корня

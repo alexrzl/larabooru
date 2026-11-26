@@ -179,6 +179,6 @@ return [
     'dmail_recipient_off' => 'Получатель отключил приём личных сообщений',
     'avatar_upload_later' => 'Загрузка аватара появится на Фазе 6 (медиа)',
 
-    'footer' => '© :year Moebooru',
+    'footer' => '© :year Larabooru',
 
 ];

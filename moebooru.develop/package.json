@@ -1,6 +1,6 @@
 {
     "$schema": "https://www.schemastore.org/package.json",
-    "name": "moebooru",
+    "name": "larabooru",
     "private": true,
     "type": "module",
     "scripts": {

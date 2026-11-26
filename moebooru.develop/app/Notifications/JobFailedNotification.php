@@ -29,7 +29,7 @@ final class JobFailedNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
-            ->subject('Moebooru: задача завершилась с ошибкой')
+            ->subject('Larabooru: задача завершилась с ошибкой')
             ->line('Задача: '.$this->jobName)
             ->line('Ошибка: '.$this->error);
     }

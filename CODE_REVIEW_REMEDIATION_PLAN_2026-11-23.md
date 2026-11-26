@@ -1,4 +1,4 @@
-# Разбор замечаний ревью и план устранения — проект `moebooru`
+# Разбор замечаний ревью и план устранения — проект `larabooru`
 
 **Дата:** 2026-11-23 (вечер)
 **Основание:** [`CODE_REVIEW_2026-11-23.md`](CODE_REVIEW_2026-11-23.md) — 74 замечания (9 «Д», 40 «С», 25 «Н»)
@@ -31,7 +31,7 @@
 
 **Приёмка батча 6.4 (2026-11-25):** полный прогон в контейнере — **663 passed (3301 assertions)**, 0 падений (1291 с); PHPStan 0; `pint --test` — 567 файлов; фронтенд не менялся. Новые тесты: `ApiAuthHardeningTest` +2 (fail-closed без токена; `statefulApi()` не включён), `MediaConfigTest` +1 (приватный s3 без публичного `url`). Итог: **все волны 1–6 закрыты** (16 важных + 38 средних закрыты, 20 несрочных — закрыты или отложены с обоснованием).
 
-**Найдено при исполнении Волны 3 (не из ревью):** сборка падала из-за `.dockerignore`, исключавшего каталоги `storage/framework/views` и `storage/logs` целиком (`realpath()` → пустой `view.compiled` → «Please provide a valid cache path») — закрывает Н22; `pecl install imagick redis` без версии упал на «No releases available» → расширения переведены на пиннутые исходники GitHub; два контура в одном каталоге конфликтовали по имени Compose-проекта → у prod-контура `name: moebooru-prod`; `DB_SSLMODE=require` несовместим со встроенным postgres → значение настраиваемое; `pkgconf-bin` — отдельный пакет, из-за чего purge не снимал `pkgconf`.
+**Найдено при исполнении Волны 3 (не из ревью):** сборка падала из-за `.dockerignore`, исключавшего каталоги `storage/framework/views` и `storage/logs` целиком (`realpath()` → пустой `view.compiled` → «Please provide a valid cache path») — закрывает Н22; `pecl install imagick redis` без версии упал на «No releases available» → расширения переведены на пиннутые исходники GitHub; два контура в одном каталоге конфликтовали по имени Compose-проекта → у prod-контура `name: larabooru-prod`; `DB_SSLMODE=require` несовместим со встроенным postgres → значение настраиваемое; `pkgconf-bin` — отдельный пакет, из-за чего purge не снимал `pkgconf`.
 
  `force="true"` в `phpunit.xml` пишет значения только в `putenv()` и `$_ENV`, а Laravel читает **`$_SERVER` первым** (phpdotenv: `ServerConstAdapter` → `EnvConstAdapter` → `PutenvAdapter`). Окружение контейнера (`APP_ENV=local`, redis-драйверы) попадает именно в `$_SERVER`, поэтому одного `force` было недостаточно — значения продублированы блоком `<server>` (см. `docs/PROGRESS.md`, раздел «Пост-ревью 2026-11-24»).
 

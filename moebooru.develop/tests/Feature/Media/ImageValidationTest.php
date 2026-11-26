@@ -12,7 +12,7 @@ use Intervention\Image\ImageManager;
  * расширение, MIME и размеры из заголовка — дешёво и без «бомбы» в FPM.
  */
 beforeEach(function () {
-    $this->tmp = sys_get_temp_dir().'/moebooru-rule-test-'.uniqid();
+    $this->tmp = sys_get_temp_dir().'/larabooru-rule-test-'.uniqid();
     mkdir($this->tmp);
 });
 
