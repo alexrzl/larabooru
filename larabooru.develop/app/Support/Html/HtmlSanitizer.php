@@ -2,12 +2,9 @@
 
 namespace App\Support\Html;
 
-use DOMComment;
 use DOMDocument;
-use DOMDocumentType;
 use DOMElement;
 use DOMNode;
-use DOMProcessingInstruction;
 
 /**
  * Санитизация HTML с whitelist (TZ_DEVELOPER.md 9.1).
@@ -50,31 +47,30 @@ final class HtmlSanitizer
         $document = new DOMDocument;
         $previous = libxml_use_internal_errors(true);
 
+        // Разбираем фрагмент внутри явной обёртки. С `LIBXML_HTML_NOIMPLIED`
+        // ведущий текст перед первым тегом («текст <b>жирный</b>») на части
+        // версий libxml терялся при сериализации (ловилось в CI, локально
+        // воспроизводилось только на другом libxml).
         $document->loadHTML(
-            '<?xml encoding="UTF-8">'.$html,
-            LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD,
+            '<?xml encoding="UTF-8"><div id="larabooru-root">'.$html.'</div>',
+            LIBXML_HTML_NODEFDTD,
         );
 
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
 
-        $this->sanitize($document);
+        $root = $document->getElementById('larabooru-root');
+        $root ??= $document->getElementsByTagName('div')->item(0);
+
+        if ($root === null) {
+            return $html;
+        }
+
+        $this->sanitize($root);
 
         $result = '';
 
-        foreach ($document->childNodes as $child) {
-            // Пропускаем служебную инструкцию `<?xml encoding="UTF-8">`.
-            // libxml на части версий превращает её в комментарий
-            // `<!--?xml encoding="UTF-8"-->`, и префикс утекал в очищенный HTML
-            // (ловилось в CI на PHP 8.4.x, локально не воспроизводилось).
-            if ($child instanceof DOMProcessingInstruction || $child instanceof DOMDocumentType) {
-                continue;
-            }
-
-            if ($child instanceof DOMComment && str_contains((string) $child->nodeValue, '?xml')) {
-                continue;
-            }
-
+        foreach ($root->childNodes as $child) {
             $result .= (string) $document->saveHTML($child);
         }
 
