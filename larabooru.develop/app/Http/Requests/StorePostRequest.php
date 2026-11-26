@@ -47,7 +47,7 @@ final class StorePostRequest extends FormRequest
                 'mimes:'.implode(',', $extensions),
                 $isVideo ? app(VideoFileRule::class) : app(ImageFileRule::class),
             ],
-            'tags' => ['nullable', 'string', 'max:1000'],
+            'tags' => ['nullable', 'string', 'max:5000'],
             // posts.source — varchar(255) (TZ_DEVELOPER.md 4.2).
             'source' => ['nullable', 'url', 'max:255'],
             'rating' => ['nullable', Rule::in($this->ratings())],

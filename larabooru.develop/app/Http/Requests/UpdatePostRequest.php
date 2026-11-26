@@ -32,7 +32,7 @@ final class UpdatePostRequest extends FormRequest
             'rating' => ['sometimes', Rule::in([Post::RATING_SAFE, Post::RATING_QUESTIONABLE, Post::RATING_EXPLICIT])],
             'visibility' => ['sometimes', Rule::in([Post::VISIBILITY_PUBLIC, Post::VISIBILITY_UNLISTED, Post::VISIBILITY_PRIVATE])],
             'parent_id' => ['sometimes', 'nullable', 'integer', Rule::exists('posts', 'id')],
-            'tags' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'tags' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'is_warehoused' => ['sometimes', 'boolean'],
         ];
     }

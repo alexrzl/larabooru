@@ -15,7 +15,7 @@
         name,
         placeholder = '',
         limit = 10,
-        max = 20,
+        max = 200,
         debounce = 200,
         class: className = '',
     }: {
