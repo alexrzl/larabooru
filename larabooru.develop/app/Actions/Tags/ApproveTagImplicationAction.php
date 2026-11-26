@@ -4,6 +4,7 @@ namespace App\Actions\Tags;
 
 use App\Jobs\ApplyTagImplicationJob;
 use App\Models\ModerationAction;
+use App\Models\Tag;
 use App\Models\TagImplication;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +22,16 @@ final class ApproveTagImplicationAction
     {
         if (! $implication->is_pending) {
             throw ValidationException::withMessages(['implication' => __('common.implication_already_approved')]);
+        }
+
+        // Защита от изменений: защищённые теги не участвуют в авто-импликациях.
+        $protected = Tag::query()
+            ->whereIn('id', [$implication->predicate_id, $implication->consequent_id])
+            ->where('is_protected', true)
+            ->exists();
+
+        if ($protected) {
+            throw ValidationException::withMessages(['implication' => __('common.tag_protected')]);
         }
 
         $implication->update(['is_pending' => false]);

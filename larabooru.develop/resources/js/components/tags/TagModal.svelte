@@ -20,6 +20,7 @@
         slug: string;
         category: TagCategory;
         is_ambiguous: boolean;
+        is_protected?: boolean;
     };
 
     let {
@@ -39,6 +40,7 @@
             name: tag.name,
             category: tag.category,
             is_ambiguous: tag.is_ambiguous,
+            is_protected: tag.is_protected ?? false,
         })),
     );
 
@@ -96,6 +98,19 @@
         <label class="flex items-center gap-2 text-sm">
             <input type="checkbox" bind:checked={form.is_ambiguous} disabled={form.processing} />
             {$t('common.is_ambiguous')}
+        </label>
+
+        <label class="flex items-start gap-2 text-sm">
+            <input
+                type="checkbox"
+                class="mt-0.5"
+                bind:checked={form.is_protected}
+                disabled={form.processing}
+            />
+            <span>
+                {$t('tags.protected')}
+                <span class="text-muted-foreground block text-xs">{$t('tags.protected_hint')}</span>
+            </span>
         </label>
     </form>
 </EntityModal>

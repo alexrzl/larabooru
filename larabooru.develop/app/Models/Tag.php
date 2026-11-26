@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'name', 'slug', 'category', 'post_count', 'safe_post_count',
-    'cached_related', 'cached_related_expires_at', 'is_ambiguous', 'is_disabled',
+    'cached_related', 'cached_related_expires_at', 'is_ambiguous', 'is_disabled', 'is_protected',
 ])]
 class Tag extends Model
 {

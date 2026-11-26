@@ -22,6 +22,8 @@ return [
     'restore' => 'Restore',
     'delete_tag' => 'Delete tag',
     'disabled' => 'disabled',
+    'protected' => 'Protect from changes',
+    'protected_hint' => 'Blocks automatic tag changes (aliases and implications). Only admins and moderators can edit it manually.',
     'tags_copied' => 'Tag list copied',
     'resolution_aliases' => 'Aliases',
     'resolution_added' => 'Will be added',

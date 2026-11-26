@@ -56,6 +56,7 @@ final class UpdateTagRequest extends FormRequest
                 ]),
             ],
             'is_ambiguous' => ['sometimes', 'boolean'],
+            'is_protected' => ['sometimes', 'boolean'],
         ];
     }
 }

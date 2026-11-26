@@ -63,6 +63,7 @@ final class TagHistoryService
             'category' => $tag->category,
             'is_ambiguous' => (bool) $tag->is_ambiguous,
             'is_disabled' => (bool) $tag->is_disabled,
+            'is_protected' => (bool) $tag->is_protected,
         ];
 
         $attributes = [];
@@ -72,7 +73,7 @@ final class TagHistoryService
                 $name = (string) ($changes['name']['from'] ?? $tag->name);
                 $attributes['name'] = $name;
                 $attributes['slug'] = Tag::generateUniqueSlug($name);
-            } elseif (in_array($field, ['category', 'is_ambiguous', 'is_disabled'], true)) {
+            } elseif (in_array($field, ['category', 'is_ambiguous', 'is_disabled', 'is_protected'], true)) {
                 $attributes[$field] = $changes[$field]['from'];
             }
         }
@@ -97,6 +98,7 @@ final class TagHistoryService
                     'category' => $tag->category,
                     'is_ambiguous' => (bool) $tag->is_ambiguous,
                     'is_disabled' => (bool) $tag->is_disabled,
+                    'is_protected' => (bool) $tag->is_protected,
                 ],
             ],
         ]);

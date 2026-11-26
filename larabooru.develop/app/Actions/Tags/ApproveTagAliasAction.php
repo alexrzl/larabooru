@@ -4,6 +4,7 @@ namespace App\Actions\Tags;
 
 use App\Jobs\ApplyTagAliasJob;
 use App\Models\ModerationAction;
+use App\Models\Tag;
 use App\Models\TagAlias;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +24,13 @@ final class ApproveTagAliasAction
     {
         if (! $alias->is_pending) {
             throw ValidationException::withMessages(['alias' => __('common.alias_already_approved')]);
+        }
+
+        // Защита от изменений: теги с `is_protected` автоматически не сливаются.
+        $target = Tag::query()->whereKey($alias->alias_id)->first();
+
+        if ($target instanceof Tag && $target->is_protected) {
+            throw ValidationException::withMessages(['alias' => __('common.tag_protected')]);
         }
 
         $alias->update(['is_pending' => false]);

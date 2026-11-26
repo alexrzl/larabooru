@@ -115,6 +115,7 @@ return [
     ],
     'tag_manage' => 'Tag management',
     'tag_name_required' => 'Tag name cannot be empty.',
+    'tag_protected' => 'The tag is protected from automatic changes',
     'tag_name_taken' => 'A tag with this name already exists.',
     'tag_alias_cycle' => 'Alias cycle: a tag cannot point to itself through a chain.',
     'alias_already_approved' => 'This alias is already approved.',
