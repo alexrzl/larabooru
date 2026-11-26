@@ -34,6 +34,8 @@ return [
     'flag_reason' => 'Причина жалобы',
     'flag_send' => 'Отправить жалобу',
     'notes' => 'Заметки',
+    'add_notes' => 'Добавить заметки',
+    'manage_notes' => 'Управлять заметками',
     'tag_history' => 'История тегов',
     'file_size' => 'Размер',
     'favorites_count' => 'В избранном',

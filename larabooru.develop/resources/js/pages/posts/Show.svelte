@@ -88,6 +88,8 @@
     let liveComments = $state<CommentItem[]>(untrack(() => comments));
     let liveScore = $state(untrack(() => post.score));
     let favorited = $state(untrack(() => post.is_favorited));
+    /** Редактор заметок скрыт за кнопкой: по умолчанию панель не занимает место. */
+    let notesOpen = $state(false);
 
     const video = $derived(isVideoPost(post));
     const media = $derived(post.files.sample ?? post.files.original ?? post.preview_url);
@@ -211,6 +213,8 @@
                 src={media ?? undefined}
                 poster={post.files.preview ?? undefined}
                 controls
+                loop
+                playsinline
                 preload="metadata"
                 width={post.width ?? undefined}
                 height={post.height ?? undefined}
@@ -264,7 +268,21 @@
     {/if}
 
     <section class="grid gap-3">
-        <h2 class="text-base font-semibold">{$t('posts.notes')}</h2>
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold">{$t('posts.notes')}</h2>
+
+            {#if can.add_note}
+                <Button
+                    variant="outline"
+                    size="sm"
+                    data-test="notes-toggle"
+                    aria-expanded={notesOpen}
+                    onclick={() => (notesOpen = !notesOpen)}
+                >
+                    {$t(notes.length > 0 ? 'posts.manage_notes' : 'posts.add_notes')}
+                </Button>
+            {/if}
+        </div>
 
         {#if notes.length > 0}
             <ul class="grid gap-1 text-sm">
@@ -276,7 +294,7 @@
             </ul>
         {/if}
 
-        {#if can.add_note}
+        {#if can.add_note && notesOpen}
             <div class="rounded-lg border p-3">
                 <NoteEditor postUlid={post.ulid} imageUrl={media} />
             </div>

@@ -34,6 +34,8 @@ return [
     'flag_reason' => 'Reason',
     'flag_send' => 'Send report',
     'notes' => 'Notes',
+    'add_notes' => 'Add notes',
+    'manage_notes' => 'Manage notes',
     'tag_history' => 'Tag history',
     'file_size' => 'Size',
     'favorites_count' => 'Favorites',

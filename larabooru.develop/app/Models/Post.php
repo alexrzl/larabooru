@@ -239,7 +239,10 @@ class Post extends Model implements HasMedia
     }
 
     /**
-     * Конверсии (ADR-0019): превью 200×200 и сэмпл 1500×1500 в WebP.
+     * Конверсии (ADR-0019): превью 400×400 и сэмпл 1500×1500 в WebP.
+     *
+     * Превью было 200×200: в сетке карточка ~200 CSS-px, на HiDPI браузер
+     * растягивал его вдвое — отсюда «мыло». 400 px покрывает ячейку при DPR 2.
      *
      * `nonQueued()` — конверсии генерируются синхронно в ProcessUploadedPostJob,
      * чтобы строки `post_files` писались после появления файлов.
@@ -247,13 +250,15 @@ class Post extends Model implements HasMedia
     public function registerMediaConversions(?Media $media = null): void
     {
         $preview = $this->addMediaConversion('preview')->nonQueued();
-        $preview->width(200);
-        $preview->height(200);
+        $preview->width(400);
+        $preview->height(400);
         $preview->format('webp');
+        $preview->quality(90);
 
         $sample = $this->addMediaConversion('sample')->nonQueued();
         $sample->width(1500);
         $sample->height(1500);
         $sample->format('webp');
+        $sample->quality(85);
     }
 }

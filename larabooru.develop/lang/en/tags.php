@@ -7,6 +7,8 @@ return [
 
     'tags_remove' => 'Remove tag :name',
     'tags_suggestions' => 'Tag suggestions',
+    'tags_copy' => 'Copy tag list',
+    'tags_copied' => 'Tag list copied',
     'tags_empty' => 'No tags found',
     'tag_form_hint' => 'Renaming updates aliases and implications',
     'tag_rename_hint' => 'The name changes across all posts',

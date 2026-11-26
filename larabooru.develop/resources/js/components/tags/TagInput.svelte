@@ -1,5 +1,7 @@
 <script lang="ts">
     import { onDestroy } from 'svelte';
+    import Check from '@lucide/svelte/icons/check';
+    import Copy from '@lucide/svelte/icons/copy';
     import TagPill from './TagPill.svelte';
     import { cn } from '@/lib/utils';
     import { t } from '@/stores/locale';
@@ -34,14 +36,16 @@
     let open = $state(false);
     let loading = $state(false);
     let activeIndex = $state(-1);
+    let copied = $state(false);
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let copiedTimer: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
 
     const selected = $derived(value.split(/\s+/).filter((tag) => tag !== ''));
     const hasRoom = $derived(selected.length < max);
     const suggestionListId = $derived(id ? `${id}-suggestions` : undefined);
 
-    /** Приведение ввода к формату БД (ADR-0010): нижний регистр, пробелы → `_`. */
+    /** Приведение одного тега к формату БД (ADR-0010): нижний регистр, пробелы → `_`. */
     function normalize(raw: string): string {
         return raw
             .trim()
@@ -50,24 +54,112 @@
             .replace(/^[+-]/, '');
     }
 
-    function commit(raw: string): void {
-        const tag = normalize(raw);
+    /**
+     * Разбор строки в список тегов. Как в booru: пробел (и запятая) — разделители,
+     * подчёркивание остаётся частью имени. Ввод не «исправляем»: что прислали, то и теги.
+     */
+    function parseTokens(raw: string): string[] {
+        return raw
+            .split(/[\s,]+/)
+            .map(normalize)
+            .filter((tag) => tag !== '');
+    }
 
-        if (tag === '' || !hasRoom || selected.includes(tag)) {
-            query = '';
-            open = false;
-            return;
+    /** Добавляет теги пачкой. Возвращает то, что не влезло в лимит `max`. */
+    function addTags(tokens: string[]): string[] {
+        const next = [...selected];
+        const leftover: string[] = [];
+
+        for (const tag of tokens) {
+            if (next.includes(tag)) {
+                continue;
+            }
+
+            if (next.length >= max) {
+                leftover.push(tag);
+
+                continue;
+            }
+
+            next.push(tag);
         }
 
-        value = [...selected, tag].join(' ');
-        query = '';
+        if (next.length !== selected.length) {
+            value = next.join(' ');
+        }
+
+        return leftover;
+    }
+
+    function commit(raw: string): void {
+        const leftover = addTags(parseTokens(raw));
+
+        query = leftover.join(' ');
         suggestions = [];
         open = false;
         activeIndex = -1;
     }
 
+    /** Вставка списка: разбираем всё, что пришло из буфера обмена. */
+    function handlePaste(event: ClipboardEvent): void {
+        const text = event.clipboardData?.getData('text') ?? '';
+
+        if (!/[\s,]/.test(text.trim())) {
+            return; // одиночный тег — обычная вставка в поле
+        }
+
+        event.preventDefault();
+        commit(text);
+    }
+
+    /** Ввод: как только появился разделитель, предыдущие токены становятся тегами. */
+    function handleInput(event: Event): void {
+        const raw = (event.currentTarget as HTMLInputElement).value;
+
+        if (!/[\s,]/.test(raw)) {
+            query = raw;
+            schedule();
+
+            return;
+        }
+
+        const parts = raw.split(/[\s,]+/);
+        const tail = parts.pop() ?? '';
+        const leftover = addTags(parts.map(normalize).filter((tag) => tag !== ''));
+
+        query = [...leftover, tail].join(' ');
+        schedule();
+    }
+
     function drop(tag: string): void {
         value = selected.filter((item) => item !== tag).join(' ');
+    }
+
+    /** Копирует список в формате БД: через пробел, с подчёркиваниями. */
+    async function copyList(): Promise<void> {
+        const text = selected.join(' ');
+
+        try {
+            await navigator.clipboard.writeText(text);
+        } catch {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.setAttribute('readonly', '');
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            document.execCommand('copy');
+            area.remove();
+        }
+
+        copied = true;
+
+        if (copiedTimer !== undefined) {
+            clearTimeout(copiedTimer);
+        }
+
+        copiedTimer = setTimeout(() => (copied = false), 1500);
     }
 
     function schedule(): void {
@@ -170,6 +262,10 @@
             clearTimeout(timer);
         }
 
+        if (copiedTimer !== undefined) {
+            clearTimeout(copiedTimer);
+        }
+
         controller?.abort();
     });
 </script>
@@ -184,8 +280,9 @@
 
         <input
             {id}
-            bind:value={query}
-            oninput={schedule}
+            value={query}
+            oninput={handleInput}
+            onpaste={handlePaste}
             onkeydown={onKeydown}
             onfocus={() => {
                 if (suggestions.length > 0) open = true;
@@ -203,6 +300,23 @@
             disabled={!hasRoom}
             class="min-w-24 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed"
         />
+
+        {#if selected.length > 0}
+            <button
+                type="button"
+                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none"
+                aria-label={$t('tags.tags_copy')}
+                title={copied ? $t('tags.tags_copied') : $t('tags.tags_copy')}
+                data-test="tags-copy"
+                onclick={copyList}
+            >
+                {#if copied}
+                    <Check class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                {:else}
+                    <Copy class="size-3.5" />
+                {/if}
+            </button>
+        {/if}
 
         {#if loading}
             <Spinner class="text-muted-foreground size-3.5" />
