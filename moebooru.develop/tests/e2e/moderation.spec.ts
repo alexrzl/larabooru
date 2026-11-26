@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { login, openPost, register, uniqueTag, uploadPost, waitForPost } from './support/actions';
+import {
+    login,
+    openPost,
+    register,
+    uniqueTag,
+    uploadPost,
+    waitForPost,
+} from './support/actions';
 
 const fixture = (name: string): string =>
     fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
@@ -28,20 +35,29 @@ test('модерация: жалоба → разрешение', async ({ brows
         await openPost(userPage, post.ulid);
         await userPage.getByRole('button', { name: 'Пожаловаться' }).click();
         await userPage.locator('[role=dialog] textarea').fill(reason);
-        await userPage.getByRole('button', { name: 'Отправить жалобу' }).click();
+        await userPage
+            .getByRole('button', { name: 'Отправить жалобу' })
+            .click();
 
         // Админ видит жалобу в очереди и закрывает её без удаления поста.
         await login(adminPage, 'test@example.com', 'password');
-        await adminPage.goto('/admin/flagged', { waitUntil: 'domcontentloaded' });
-        await expect(adminPage.getByRole('heading', { name: 'Жалобы' })).toBeVisible();
+        await adminPage.goto('/admin/flagged', {
+            waitUntil: 'domcontentloaded',
+        });
+        await expect(
+            adminPage.getByRole('heading', { name: 'Жалобы' }),
+        ).toBeVisible();
 
         const row = adminPage.locator('tr', { hasText: reason });
         await expect(row).toBeVisible({ timeout: 30_000 });
         await row.getByRole('button', { name: 'Решить' }).click();
 
-        await expect(adminPage.locator('tr', { hasText: reason })).toHaveCount(0, {
-            timeout: 30_000,
-        });
+        await expect(adminPage.locator('tr', { hasText: reason })).toHaveCount(
+            0,
+            {
+                timeout: 30_000,
+            },
+        );
     } finally {
         await userContext.close();
         await adminContext.close();

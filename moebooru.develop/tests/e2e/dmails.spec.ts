@@ -21,7 +21,9 @@ test('DMail: отправка → получение', async ({ browser }) => {
         await register(sender);
 
         await recipient.goto('/dmails', { waitUntil: 'domcontentloaded' });
-        await expect(recipient.locator('[data-page="dmails-index"]')).toBeVisible();
+        await expect(
+            recipient.locator('[data-page="dmails-index"]'),
+        ).toBeVisible();
 
         const subject = `E2E тема ${Date.now()}`;
 
@@ -31,7 +33,9 @@ test('DMail: отправка → получение', async ({ browser }) => {
         await picker.locator('ul li button').first().click();
         await sender.fill('#dmail-subject', subject);
         await sender.fill('#dmail-body', 'Сообщение из E2E-теста');
-        await sender.locator('form[data-page="dmails-create"] button[type=submit]').click();
+        await sender
+            .locator('form[data-page="dmails-create"] button[type=submit]')
+            .click();
 
         // После отправки контроллер ведёт на страницу треда (`dmails.show`).
         await expect(sender).toHaveURL(/\/dmails\/[^/]+$/, { timeout: 30_000 });
@@ -52,7 +56,9 @@ test('DMail: отправка → получение', async ({ browser }) => {
             }
         }
 
-        await expect(recipient.getByText(subject)).toBeVisible({ timeout: 30_000 });
+        await expect(recipient.getByText(subject)).toBeVisible({
+            timeout: 30_000,
+        });
     } finally {
         await senderContext.close();
         await recipientContext.close();

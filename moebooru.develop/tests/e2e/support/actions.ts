@@ -231,7 +231,9 @@ export async function waitForDetail<T>(
         await new Promise((resolve) => setTimeout(resolve, 1_500));
     }
 
-    throw new Error(`detail поста ${ulid} не удовлетворил условию за ${timeoutMs} мс`);
+    throw new Error(
+        `detail поста ${ulid} не удовлетворил условию за ${timeoutMs} мс`,
+    );
 }
 
 export async function voteUp(page: Page): Promise<void> {

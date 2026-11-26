@@ -1,13 +1,24 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import { openPost, register, uniqueTag, uploadPost, waitForDetail, waitForPost } from './support/actions';
+import {
+    openPost,
+    register,
+    uniqueTag,
+    uploadPost,
+    waitForDetail,
+    waitForPost,
+} from './support/actions';
 
 const fixture = (name: string): string =>
     fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
 
 interface PostDetail {
     frames_count?: number;
-    files?: { frames?: string[]; preview?: string | null; sample?: string | null };
+    files?: {
+        frames?: string[];
+        preview?: string | null;
+        sample?: string | null;
+    };
 }
 
 /**
@@ -35,7 +46,10 @@ test('GIF: загрузка → кадры извлекаются', async ({ pag
     await expect(page.locator('img').first()).toBeVisible();
 });
 
-test('видео: загрузка → постер и воспроизведение', async ({ page, request }) => {
+test('видео: загрузка → постер и воспроизведение', async ({
+    page,
+    request,
+}) => {
     const tag = uniqueTag('e2e_video');
 
     await register(page);
