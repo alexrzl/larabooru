@@ -29,8 +29,18 @@ final class VotePostAction
             throw ValidationException::withMessages(['score' => __('common.vote_unavailable')]);
         }
 
-        if ($post->votes()->where('user_id', $user->getKey())->exists()) {
-            throw ValidationException::withMessages(['score' => __('common.vote_already')]);
+        $existing = $post->votes()->where('user_id', $user->getKey())->first();
+
+        if ($existing !== null) {
+            // Повторный голос в ту же сторону — ошибка, а смена «+» на «−»
+            // (и наоборот) разрешена: удаляем прежний голос и создаём новый.
+            // Удаление/создание модели (а не массовые запросы) нужны, чтобы
+            // отработал `PostVoteObserver` и `posts.score` пересчитался.
+            if ((int) $existing->score === $score) {
+                throw ValidationException::withMessages(['score' => __('common.vote_already')]);
+            }
+
+            $existing->delete();
         }
 
         try {
