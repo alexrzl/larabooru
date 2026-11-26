@@ -69,32 +69,41 @@
     }
 </script>
 
-<section class="grid gap-3 rounded-lg border p-3" data-slot="tag-colors">
-    <h2 class="text-sm font-semibold">{$t('tags.colors_title')}</h2>
-    <p class="text-muted-foreground text-xs">{$t('tags.colors_hint')}</p>
+<section class="grid gap-3" data-slot="tag-colors">
+    <div
+        class="text-muted-foreground grid grid-cols-[minmax(120px,1fr)_56px_130px_140px] items-center gap-3 text-xs"
+    >
+        <span>{$t('tags.colors_group')}</span>
+        <span>{$t('tags.colors_palette')}</span>
+        <span>HEX</span>
+        <span>RGB</span>
+    </div>
 
     {#each categories as category (category.value)}
         {@const hex = values[category.value] ?? '#888888'}
-        <div class="flex flex-wrap items-center gap-2">
-            <span class="w-40 text-sm">{category.label}</span>
+        <div
+            class="grid grid-cols-[minmax(120px,1fr)_56px_130px_140px] items-center gap-3"
+            data-slot="tag-color-row"
+        >
+            <span class="truncate text-sm">{category.label}</span>
 
             <input
                 type="color"
-                class="h-9 w-12 cursor-pointer rounded-md border bg-transparent"
+                class="border-input h-9 w-14 cursor-pointer rounded-md border bg-transparent p-0.5"
                 value={hex}
                 oninput={(event) => (values[category.value] = (event.currentTarget as HTMLInputElement).value.toUpperCase())}
                 aria-label={category.label}
             />
 
             <Input
-                class="w-32 font-mono"
+                class="font-mono"
                 value={hex}
                 oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
                 placeholder="#RRGGBB"
             />
 
             <Input
-                class="w-36 font-mono"
+                class="font-mono"
                 value={rgbOf(hex)}
                 oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
                 placeholder="R, G, B"
@@ -102,7 +111,7 @@
         </div>
     {/each}
 
-    <div>
+    <div class="pt-1">
         <Button size="sm" onclick={save}>{$t('common.save')}</Button>
     </div>
 </section>

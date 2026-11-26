@@ -10,6 +10,8 @@ return [
     'tags_copy' => 'Copy tag list',
     'colors_title' => 'Tag group colors',
     'colors_hint' => 'The color applies to every tag of the group. Pick it or type HEX/RGB.',
+    'colors_group' => 'Group',
+    'colors_palette' => 'Palette',
     'tags_copied' => 'Tag list copied',
     'resolution_aliases' => 'Aliases',
     'resolution_added' => 'Will be added',

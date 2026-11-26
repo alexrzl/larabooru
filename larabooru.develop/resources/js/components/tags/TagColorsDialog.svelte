@@ -32,7 +32,7 @@
         {/snippet}
     </DialogTrigger>
 
-    <DialogContent class="sm:max-w-[560px]">
+    <DialogContent class="sm:max-w-[720px]">
         <div class="grid gap-1">
             <DialogTitle>{$t('tags.colors_title')}</DialogTitle>
             <DialogDescription>{$t('tags.colors_hint')}</DialogDescription>
