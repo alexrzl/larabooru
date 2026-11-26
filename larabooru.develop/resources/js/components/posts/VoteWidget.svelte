@@ -25,11 +25,26 @@
     let pending = $state(false);
 
     // Внешние изменения (broadcast `PostScoreChanged`, перезагрузка props)
-    // применяем, только когда нет незавершённого оптимистичного действия.
+    // применяем, только когда props реально изменились. Раньше эффект зависел
+    // ещё и от `pending`: после onSuccess он срабатывал с ещё старыми props и
+    // затирал оптимистичный результат — счётчик «менялся только после F5».
+    let seenScore = untrack(() => score);
+    let seenVote = untrack(() => myVote);
+
     $effect(() => {
+        const nextScore = score;
+        const nextVote = myVote;
+
+        if (nextScore === seenScore && nextVote === seenVote) {
+            return;
+        }
+
+        seenScore = nextScore;
+        seenVote = nextVote;
+
         if (!pending) {
-            liveScore = score;
-            vote = myVote;
+            liveScore = nextScore;
+            vote = nextVote;
         }
     });
 
