@@ -13,6 +13,7 @@ use App\Models\TagAlias;
 use App\Models\TagImplication;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
+use App\Services\Tags\TagHistoryService;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -42,7 +43,12 @@ final class TagController extends Controller
             'sort' => (string) $request->query('sort', 'name'),
         ];
 
+        $canManage = (bool) $request->user()?->can('tags.manage');
+
         $query = Tag::query()
+            // Отключённые теги видит только модератор/админ — иначе они
+            // скрыты из списка (согласовано 2026-11-27).
+            ->when(! $canManage, fn (Builder $builder): Builder => $builder->where('is_disabled', false))
             ->when($filters['search'] !== '', fn (Builder $builder): Builder => $builder->search($filters['search'], $filters['category']))
             ->when(
                 $filters['search'] === '' && $filters['category'] !== null,
@@ -60,6 +66,7 @@ final class TagController extends Controller
             'can' => [
                 'manage_tags' => (bool) $request->user()?->can('create', Tag::class),
                 'manage_colors' => (bool) $request->user()?->hasRole('admin'),
+                'manage_history' => $canManage,
             ],
         ]);
     }
@@ -107,7 +114,39 @@ final class TagController extends Controller
     #[Authorize('update', 'tag')]
     public function update(UpdateTagRequest $request, Tag $tag, RenameTagAction $action): RedirectResponse
     {
+        $before = [
+            'name' => $tag->name,
+            'category' => $tag->category,
+            'is_ambiguous' => (bool) $tag->is_ambiguous,
+        ];
+
         $action->execute($request->user(), $tag, $request->validated());
+
+        $data = $request->validated();
+
+        // Категория и «неоднозначность» правятся здесь же; историю пишем одним
+        // дифом, переименование добавляется в него же.
+        $attributes = array_filter([
+            'category' => $data['category'] ?? null,
+            'is_ambiguous' => array_key_exists('is_ambiguous', $data) ? (bool) $data['is_ambiguous'] : null,
+        ], static fn (mixed $value): bool => $value !== null);
+
+        if ($attributes !== []) {
+            $tag->update($attributes);
+        }
+
+        $changes = app(TagHistoryService::class)->diff($before, [
+            'name' => $tag->name,
+            'category' => $tag->category,
+            'is_ambiguous' => (bool) $tag->is_ambiguous,
+        ]);
+
+        if ($changes !== []) {
+            app(TagHistoryService::class)->record($tag, $request->user(), 'update', $changes);
+        }
+
+        $tag->refresh();
+
 
         // Со списка тегов пользователь должен остаться в списке: модалка там
         // открывается на месте, а не через `/tags/{slug}/edit`. Со страницы тега

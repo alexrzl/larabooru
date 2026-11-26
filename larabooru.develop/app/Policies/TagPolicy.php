@@ -35,4 +35,12 @@ class TagPolicy
     {
         return $user->can('tags.manage');
     }
+
+    /**
+     * История тега, откат, отключение и мягкое удаление — модераторы и админы.
+     */
+    public function manageHistory(User $user, Tag $tag): bool
+    {
+        return $user->can('tags.manage');
+    }
 }

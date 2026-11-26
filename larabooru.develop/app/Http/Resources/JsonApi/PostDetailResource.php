@@ -82,8 +82,15 @@ final class PostDetailResource extends PostResource
 
         $tags = Tag::query()
             ->whereIn('name', $names)
+            // Отключённые теги не показываем на странице поста (согласовано 2026-11-27).
+            ->where('is_disabled', false)
             ->get(['name', 'category', 'post_count'])
             ->keyBy('name');
+
+        $names = array_values(array_filter(
+            $names,
+            static fn (string $name): bool => $tags->has($name),
+        ));
 
         return array_map(static function (string $name) use ($tags): array {
             $tag = $tags->get($name);

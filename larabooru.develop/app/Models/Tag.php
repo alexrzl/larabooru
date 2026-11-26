@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -28,12 +29,13 @@ use Illuminate\Support\Str;
  */
 #[Fillable([
     'name', 'slug', 'category', 'post_count', 'safe_post_count',
-    'cached_related', 'cached_related_expires_at', 'is_ambiguous',
+    'cached_related', 'cached_related_expires_at', 'is_ambiguous', 'is_disabled',
 ])]
 class Tag extends Model
 {
     /** @use HasFactory<TagFactory> */
     use HasFactory;
+    use SoftDeletes;
 
     public const CATEGORY_GENERAL = 'general';
 

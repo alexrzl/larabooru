@@ -35,6 +35,7 @@ final class TagResource extends JsonApiResource
             'post_count' => $tag->post_count,
             'safe_post_count' => $tag->safe_post_count,
             'is_ambiguous' => (bool) $tag->is_ambiguous,
+            'is_disabled' => (bool) $tag->is_disabled,
             'cached_related' => $this->when($this->wantsRelated($request), $tag->cached_related ?? []),
         ];
     }

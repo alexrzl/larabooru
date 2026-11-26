@@ -25,6 +25,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagCategoryColorController;
+use App\Http\Controllers\TagHistoryController;
 use App\Http\Controllers\TagImplicationController;
 use App\Http\Controllers\UserSearchController;
 use Illuminate\Support\Facades\Route;
@@ -141,6 +142,18 @@ Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('tags.show')
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('tags/{tag:slug}/edit', [TagController::class, 'edit'])->name('tags.edit');
     Route::match(['put', 'patch'], 'tags/{tag:slug}', [TagController::class, 'update'])->name('tags.update');
+
+    // История тега, откат, отключение и мягкое удаление — модератор/админ
+    // (проверка в `TagHistoryController` через `TagPolicy::manageHistory`).
+    Route::get('tags/{tag:slug}/history', [TagHistoryController::class, 'index'])->name('tags.history');
+    Route::post('tags/{tag:slug}/history/{history}/revert', [TagHistoryController::class, 'revert'])
+        ->name('tags.history.revert');
+    Route::patch('tags/{tag:slug}/disable', [TagHistoryController::class, 'disable'])->name('tags.disable');
+    Route::patch('tags/{tag:slug}/enable', [TagHistoryController::class, 'enable'])->name('tags.enable');
+    Route::delete('tags/{tag:slug}', [TagHistoryController::class, 'destroy'])->name('tags.destroy');
+    Route::post('tags/{tag:slug}/restore', [TagHistoryController::class, 'restore'])
+        ->withTrashed()
+        ->name('tags.restore');
 });
 
 // Художники (реестр + ссылки; посты — по одноимённому тегу категории artist).

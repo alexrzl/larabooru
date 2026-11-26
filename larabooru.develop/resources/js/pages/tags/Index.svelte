@@ -4,6 +4,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import TagModal from '@/components/tags/TagModal.svelte';
     import TagColorsDialog from '@/components/tags/TagColorsDialog.svelte';
+    import TagHistoryDialog from '@/components/tags/TagHistoryDialog.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -18,6 +19,7 @@
         post_count: number;
         safe_post_count: number;
         is_ambiguous: boolean;
+        is_disabled?: boolean;
     };
 
     /** Props — docs/props-contract.md, `Tags/Index` (10.3). */
@@ -38,7 +40,7 @@
             category: string | null;
             sort: 'name' | 'post_count';
         };
-        can: { manage_tags: boolean; manage_colors?: boolean };
+        can: { manage_tags: boolean; manage_colors?: boolean; manage_history?: boolean };
         tagColors?: Record<string, string>;
     }
 
@@ -155,6 +157,9 @@
                         <tr class="border-t">
                             <td class="p-2">
                                 <Link href={`/tags/${tag.slug}`} class="hover:underline">{tag.name}</Link>
+                                {#if tag.is_disabled}
+                                    <span class="text-muted-foreground text-xs">({$t('tags.disabled')})</span>
+                                {/if}
                                 {#if tag.is_ambiguous}
                                     <span class="text-muted-foreground text-xs">
                                         ({$t('common.is_ambiguous')})
@@ -168,14 +173,25 @@
                             <td class="text-muted-foreground p-2 text-right">{tag.safe_post_count}</td>
                             <td class="p-2 text-right">
                                 {#if can.manage_tags}
-                                    <button
-                                        type="button"
-                                        class="text-xs underline-offset-2 hover:underline"
-                                        data-test="tag-edit"
-                                        onclick={() => (editing = tag)}
-                                    >
-                                        {$t('common.edit')}
-                                    </button>
+                                    <span class="inline-flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            class="text-xs underline-offset-2 hover:underline"
+                                            data-test="tag-edit"
+                                            onclick={() => (editing = tag)}
+                                        >
+                                            {$t('common.edit')}
+                                        </button>
+                                        {#if can.manage_history}
+                                            <TagHistoryDialog
+                                                tag={{
+                                                    slug: tag.slug,
+                                                    name: tag.name,
+                                                    is_disabled: tag.is_disabled,
+                                                }}
+                                            />
+                                        {/if}
+                                    </span>
                                 {/if}
                             </td>
                         </tr>
