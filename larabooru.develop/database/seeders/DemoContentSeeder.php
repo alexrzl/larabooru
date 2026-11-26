@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\UserBlacklistedTag;
 use App\Models\UserProfile;
 use App\Models\UserSetting;
+use GdImage;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Symfony\Component\Process\Process;
 
 /**
@@ -53,6 +55,27 @@ use Symfony\Component\Process\Process;
 class DemoContentSeeder extends Seeder
 {
     private const SOURCE_HOST = 'https://demo.larabooru.local/';
+
+    /**
+     * Безопасный `imagecolorallocate`: каналы зажимаются в 0…255, а `false`
+     * (палитра переполнена) превращается в исключение — иначе в GD уходил `false`,
+     * и PHPStan уровня 7 корректно ругался на типы аргументов.
+     */
+    private function allocateColor(GdImage $image, int $red, int $green, int $blue): int
+    {
+        $color = imagecolorallocate(
+            $image,
+            max(0, min(255, $red)),
+            max(0, min(255, $green)),
+            max(0, min(255, $blue)),
+        );
+
+        if ($color === false) {
+            throw new RuntimeException('Не удалось выделить цвет в GD.');
+        }
+
+        return $color;
+    }
 
     /**
      * Авторы: кто владеет постами и заведён в реестре художников.
@@ -317,7 +340,7 @@ class DemoContentSeeder extends Seeder
 
             for ($y = 0; $y < $height; $y++) {
                 $ratio = $y / max(1, $height - 1);
-                $line = imagecolorallocate(
+                $line = $this->allocateColor(
                     $image,
                     (int) ($color[0] * (1 - $ratio) + 24 * $ratio),
                     (int) ($color[1] * (1 - $ratio) + 24 * $ratio),
@@ -326,7 +349,7 @@ class DemoContentSeeder extends Seeder
                 imageline($image, 0, $y, $width, $y, $line);
             }
 
-            $white = imagecolorallocate($image, 250, 250, 250);
+            $white = $this->allocateColor($image, 250, 250, 250);
             imagestring($image, 5, 24, 24, $caption, $white);
             imagestring($image, 3, 24, $height - 40, 'Larabooru demo', $white);
 
@@ -798,7 +821,7 @@ class DemoContentSeeder extends Seeder
             $size = 256;
             $seed = crc32($user->handle);
             $image = imagecreatetruecolor($size, $size);
-            $background = imagecolorallocate(
+            $background = $this->allocateColor(
                 $image,
                 30 + $seed % 120,
                 40 + intdiv($seed, 8) % 120,
@@ -806,7 +829,7 @@ class DemoContentSeeder extends Seeder
             );
             imagefilledrectangle($image, 0, 0, $size, $size, $background);
 
-            $white = imagecolorallocate($image, 250, 250, 250);
+            $white = $this->allocateColor($image, 250, 250, 250);
             $initial = mb_strtoupper(mb_substr((string) $user->name, 0, 1));
             imagestring($image, 5, 120, 118, $initial, $white);
 
