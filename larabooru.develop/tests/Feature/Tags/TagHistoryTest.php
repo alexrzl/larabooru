@@ -51,14 +51,14 @@ test('moderator can disable a tag and it disappears from the public list', funct
 
     expect($tag->fresh()->is_disabled)->toBeTrue();
 
-    $this->actingAs($moderator)
-        ->get('/tags')
-        ->assertOk();
+    // Модератор видит отключённый тег в списке (с пометкой), гость — нет.
+    $staffPage = $this->actingAs($moderator)->get('/tags?search=spammy_tag');
+    $staffPage->assertOk();
+    expect($staffPage->viewData('page')['props']['tags']['data'])->not->toBe([]);
 
-    // Гость отключённый тег не видит.
-    $this->get('/tags?search=spammy_tag')
-        ->assertOk()
-        ->assertDontSee('spammy_tag');
+    $guestPage = $this->get('/tags?search=spammy_tag');
+    $guestPage->assertOk();
+    expect($guestPage->viewData('page')['props']['tags']['data'])->toBe([]);
 });
 
 test('regular user cannot open tag history nor disable tags', function () {
