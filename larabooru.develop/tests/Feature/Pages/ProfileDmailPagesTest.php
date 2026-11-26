@@ -285,8 +285,7 @@ test('a dmail can be sent and starts a thread', function () {
 
     $this->actingAs($me)
         ->get('/dmails/create')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('dmails/Create'));
+        ->assertRedirect('/dmails?modal=create');
 
     $this->actingAs($me)
         ->post('/dmails', ['to_id' => $other->id, 'subject' => 'Hello', 'body' => 'First message'])

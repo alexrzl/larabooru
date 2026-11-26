@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, router, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import DmailModal from '@/components/dmails/DmailModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { useAuth } from '@/composables/useAuth';
     import { useEcho } from '@/composables/useEcho';
     import { dmailCount } from '@/stores/notifications';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import { channels } from '@/types/events';
 
@@ -36,6 +38,9 @@
     }
 
     let { threads, unread, unreadTotal, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 
     // Держим глобальный счётчик в актуальном состоянии (бейдж в навигации — батч D).
     // `untrack` — синхронизируем стор с текущим значением props, а не подписываемся.
@@ -67,10 +72,8 @@
         </h1>
 
         {#if can.create}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/dmails/create" {...buttonProps}>{$t('dmails.new_dmail')}</Link>
-                {/snippet}
+            <Button type="button" onclick={() => openModal('create')}>
+                {$t('dmails.new_dmail')}
             </Button>
         {/if}
     </header>
@@ -101,3 +104,7 @@
 
     <PaginationLinks links={threads.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <DmailModal />
+{/if}

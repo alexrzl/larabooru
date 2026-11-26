@@ -78,11 +78,16 @@ test('tag edit is available to tag managers only', function () {
 
     $this->actingAs($user)->get("/tags/{$tag->slug}/edit")->assertForbidden();
 
+    // Редактирование тега — модалка на странице тега (2026-11-26).
     $this->actingAs($admin)
         ->get("/tags/{$tag->slug}/edit")
+        ->assertRedirect("/tags/{$tag->slug}?modal=edit");
+
+    $this->actingAs($admin)
+        ->get("/tags/{$tag->slug}?modal=edit")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('tags/Edit')
+            ->component('tags/Show')
             ->hasAll(['tag', 'categories', 'can'])
             ->where('can.edit', true));
 });
@@ -162,11 +167,16 @@ test('artist edit requires artists.manage', function () {
 
     $this->actingAs($user)->get("/artists/{$artist->ulid}/edit")->assertForbidden();
 
+    // Форма редактирования — модалка на странице художника (2026-11-26).
     $this->actingAs($admin)
         ->get("/artists/{$artist->ulid}/edit")
+        ->assertRedirect("/artists/{$artist->ulid}?modal=edit");
+
+    $this->actingAs($admin)
+        ->get("/artists/{$artist->ulid}?modal=edit")
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('artists/Edit')
-            ->hasAll(['artist', 'urls', 'can'])
+            ->component('artists/Show')
+            ->hasAll(['artist', 'urls', 'posts', 'can'])
             ->where('can.edit', true));
 });

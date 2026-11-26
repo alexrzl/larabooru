@@ -75,9 +75,12 @@ final class DmailController extends Controller
     }
 
     #[Authorize('create', Dmail::class)]
-    public function create(): Response
+    /**
+     * Форма нового сообщения — модалка на «Входящих» (согласовано 2026-11-26).
+     */
+    public function create(): RedirectResponse
     {
-        return Inertia::render('dmails/Create');
+        return redirect()->route('dmails.index', ['modal' => 'create']);
     }
 
     public function show(Request $request, DmailThread $thread): Response

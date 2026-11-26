@@ -53,5 +53,7 @@ return [
     'video_limit' => 'Video limit',
     'dimension' => 'Dimension',
     'value' => 'Value',
+    'ban_form_hint' => 'The user cannot sign in or post',
+    'ip_ban_form_hint' => 'Access from this IP will be blocked',
 
 ];

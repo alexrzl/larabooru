@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { Link, router, useForm } from '@inertiajs/svelte';
+    import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ForumTopicModal from '@/components/forum/ForumTopicModal.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import {
@@ -15,6 +16,7 @@
     } from '@/components/ui/dialog';
     import { Textarea } from '@/components/ui/textarea';
     import { subscribeEcho } from '@/composables/useEcho';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import { channels } from '@/types/events';
 
@@ -50,6 +52,9 @@
     }
 
     let { topic, posts, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 
     // Real-time: новый ответ приходит по каналу `forum.topic.{ulid}`.
     let livePosts = $state<PostRow[]>(untrack(() => posts));
@@ -120,12 +125,8 @@
 
         <div class="flex flex-wrap gap-2">
             {#if can.update}
-                <Button variant="outline" size="sm" asChild>
-                    {#snippet children(buttonProps)}
-                        <Link href={`/forum/${topic.ulid}/edit`} {...buttonProps}>
-                            {$t('common.edit')}
-                        </Link>
-                    {/snippet}
+                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                    {$t('common.edit')}
                 </Button>
             {/if}
 
@@ -227,3 +228,7 @@
         <p class="text-muted-foreground text-sm">{$t('forum.forum_topic_locked')}</p>
     {/if}
 </div>
+
+{#if modal.name === 'edit'}
+    <ForumTopicModal mode="edit" {topic} moderate={can.moderate} />
+{/if}

@@ -67,16 +67,14 @@ final class ArtistController extends Controller
         ]);
     }
 
+    /**
+     * Формы создания и редактирования — модальные (согласовано 2026-11-26);
+     * старые страницы редиректят в `?modal=…`, ссылки не ломаются.
+     */
     #[Authorize('update', 'artist')]
-    public function edit(Artist $artist): Response
+    public function edit(Artist $artist): RedirectResponse
     {
-        $artist->load(['urls', 'alias', 'group']);
-
-        return Inertia::render('artists/Edit', [
-            'artist' => (new ArtistResource($artist))->resolve(),
-            'urls' => ArtistUrlResource::collection($artist->urls)->resolve(),
-            'can' => ['edit' => (bool) request()->user()?->can('update', $artist)],
-        ]);
+        return redirect()->route('artists.show', ['artist' => $artist->ulid, 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'artist')]
@@ -88,9 +86,9 @@ final class ArtistController extends Controller
     }
 
     #[Authorize('create', Artist::class)]
-    public function create(): Response
+    public function create(): RedirectResponse
     {
-        return Inertia::render('artists/Create');
+        return redirect()->route('artists.index', ['modal' => 'create']);
     }
 
     #[Authorize('create', Artist::class)]

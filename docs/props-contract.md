@@ -274,7 +274,10 @@ interface Props {
 > **Автор в live-событиях (уточнение 2026-11-25, Н15 ревью 2026-11-23).** События публичных каналов `CommentPosted` и `ForumReplyPosted` отдают автора как `{handle, name}` без внутреннего `id` (ADR-0021 п. 8, 10): `posts/Show.svelte` и `forum/Show.svelte` добавляют такие элементы в локальный список, поэтому `CommentItem.author` в `types/comment.ts` допускает отсутствие `id` и наличие `handle`. Форма `CommentResource` для Inertia-props не менялась.
 >
 > **`post_ulid` в `CommentResource`/`NoteResource` (уточнение 2026-11-24).** Ссылки на пост со страниц модерации (`Comments/Index`, `Notes/Index`) строятся по `post_ulid`: числовой `post_id` маршрут `/posts/{post:ulid}` не принимает (вело на 404). Атрибут отдаётся, только когда связь `post` загружена; в API полные данные — через `?include=post`.
-#### `Tags/Show`, `Tags/Edit`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
+#### `Tags/Show`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
+
+> **Модалки (2026-11-26).** `Tags/Edit` больше не страница: `GET /tags/{slug}/edit` редиректит на
+> `/tags/{slug}?modal=edit`. В `Tags/Show` добавлен prop `categories` (для селекта категории в модалке).
 
 ```typescript
 interface TagsShowProps {
@@ -309,7 +312,10 @@ interface TagsImplicationsProps {
 > `TagImplicationResource` + **`predicate_name` / `consequent_name`** (уточнение 2026-11-19, по образцу `alias_name`): в API полные данные — через relationships `predicate`/`consequent`.
 > Страницы алиасов/импликаций доступны любому авторизованному (предложить может каждый), `can.approve` — по праву `tags.alias.approve` / `tags.implication.approve`.
 
-#### `Artists/Index`, `Artists/Show`, `Artists/Edit` (добавлены AI-Фазой 7.5, 2026-11-19)
+#### `Artists/Index`, `Artists/Show` (добавлены AI-Фазой 7.5, 2026-11-19)
+
+> **Модалки (2026-11-26).** `GET /artists/create` → `/artists?modal=create`, `GET /artists/{ulid}/edit` →
+> `/artists/{ulid}?modal=edit`; `Artists/Show` уже содержит `artist`, `urls`, `can` — модалке больше ничего не нужно.
 
 ```typescript
 interface ArtistsIndexProps {
@@ -334,7 +340,12 @@ interface ArtistsEditProps {
 
 > Связь «художник → посты» в этой модели идёт через **тег с тем же именем** (категория `artist`): `artists` хранит реестр и ссылки, `posts` связаны с тегами. Форма правки меняет `name` и список `urls`; редактирование `alias_id`/`group_id` и слияние — отдельный шаг Фазы 6 (`MergeArtistsAction`).
 
-#### `Forum/Index`, `Forum/Create`, `Forum/Edit`, `Pools/Index`, `Comments/Index`, `Notes/Index` (добавлены AI-Фазой 7.6–7.9, 2026-11-19)
+#### `Forum/Index`, `Pools/Index`, `Comments/Index`, `Notes/Index` (добавлены AI-Фазой 7.6–7.9, 2026-11-19)
+
+> **Модалки (2026-11-26).** `GET /forum/create` → `/forum?modal=create`, `GET /forum/{ulid}/edit` →
+> `/forum/{ulid}?modal=edit`; форма ответа осталась встроенной на странице темы. Так же переведены
+> `GET /dmails/create` → `/dmails?modal=create`, `GET /admin/bans/create` → `/admin/bans?modal=create`,
+> `GET /admin/ip-bans/create` → `/admin/ip-bans?modal=create`.
 
 > **Модальные формы (согласовано 2026-11-26).** `Pools/Create` и `Pools/Edit` больше не отдельные страницы:
 > `GET /pools/create` редиректит на `/pools?modal=create`, `GET /pools/{ulid}/edit` — на

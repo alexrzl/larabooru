@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ForumTopicModal from '@/components/forum/ForumTopicModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
 
     type TopicRow = {
@@ -32,6 +34,9 @@
 
     let { topics, can }: Props = $props();
 
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
+
     const formatDate = (value: string | null): string =>
         value === null ? '' : new Date(value).toLocaleString();
 </script>
@@ -46,10 +51,8 @@
         </h1>
 
         {#if can.create}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/forum/create" {...buttonProps}>{$t('forum.forum_new_topic')}</Link>
-                {/snippet}
+            <Button type="button" onclick={() => openModal('create')}>
+                {$t('forum.forum_new_topic')}
             </Button>
         {/if}
     </header>
@@ -97,3 +100,7 @@
 
     <PaginationLinks links={topics.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <ForumTopicModal mode="create" />
+{/if}

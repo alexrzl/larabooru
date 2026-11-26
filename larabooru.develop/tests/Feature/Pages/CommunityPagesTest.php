@@ -35,14 +35,19 @@ test('a manager creates a topic and replies in it', function () {
 
     $this->actingAs($admin)
         ->get('/forum/create')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('forum/Create'));
+        ->assertRedirect('/forum?modal=create');
 
     $this->actingAs($admin)
         ->post('/forum', ['title' => 'New topic', 'body' => 'Opening message'])
         ->assertRedirect();
 
     $topic = ForumTopic::query()->firstOrFail();
+
+    // Редактирование темы — модалка на странице темы (2026-11-26).
+    $this->actingAs($admin)
+        ->get("/forum/{$topic->ulid}/edit")
+        ->assertRedirect("/forum/{$topic->ulid}?modal=edit");
+
     expect($topic->title)->toBe('New topic')
         ->and($topic->posts()->count())->toBe(1);
 

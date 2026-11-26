@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ArtistModal from '@/components/artists/ArtistModal.svelte';
     import { PostGrid } from '@/components/posts';
     import { Button } from '@/components/ui/button';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
 
@@ -30,6 +32,9 @@
     }
 
     let { artist, urls, posts, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 </script>
 
 <AppHead title={artist.name} />
@@ -49,12 +54,8 @@
         </div>
 
         {#if can.edit}
-            <Button variant="outline" size="sm" asChild>
-                {#snippet children(buttonProps)}
-                    <Link href={`/artists/${artist.ulid}/edit`} {...buttonProps}>
-                        {$t('common.edit')}
-                    </Link>
-                {/snippet}
+            <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                {$t('common.edit')}
             </Button>
         {/if}
     </header>
@@ -88,3 +89,7 @@
         />
     </section>
 </div>
+
+{#if modal.name === 'edit'}
+    <ArtistModal mode="edit" {artist} {urls} />
+{/if}

@@ -26,14 +26,18 @@ test('admin can create and delete an artist', function () {
 
     $this->actingAs($admin)
         ->get('/artists/create')
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('artists/Create'));
+        ->assertRedirect('/artists?modal=create');
 
     $this->actingAs($admin)
         ->post('/artists', ['name' => 'new_artist', 'urls' => ['https://example.com/a']])
         ->assertRedirect();
 
     $artist = Artist::query()->where('name', 'new_artist')->firstOrFail();
+
+    // Форма редактирования — модалка на странице художника (2026-11-26).
+    $this->actingAs($admin)
+        ->get("/artists/{$artist->ulid}/edit")
+        ->assertRedirect("/artists/{$artist->ulid}?modal=edit");
 
     expect(ArtistUrl::query()->where('artist_id', $artist->id)->count())->toBe(1);
 

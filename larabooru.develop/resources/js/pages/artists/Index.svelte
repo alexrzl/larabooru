@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import { Form, Link, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ArtistModal from '@/components/artists/ArtistModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
 
     type ArtistRow = {
@@ -32,6 +34,9 @@
 
     let { artists, filters, can }: Props = $props();
 
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
+
     let search = $state(untrack(() => filters.search));
 </script>
 
@@ -44,10 +49,8 @@
             <span class="text-muted-foreground text-sm font-normal">{artists.meta.total}</span>
         </h1>
         {#if can.create}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/artists/create" {...buttonProps}>{$t('common.create')}</Link>
-                {/snippet}
+            <Button type="button" onclick={() => openModal('create')}>
+                {$t('common.create')}
             </Button>
         {/if}
     </header>
@@ -106,3 +109,7 @@
 
     <PaginationLinks links={artists.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <ArtistModal mode="create" />
+{/if}

@@ -8,6 +8,8 @@ return [
     'tags_remove' => 'Remove tag :name',
     'tags_suggestions' => 'Tag suggestions',
     'tags_empty' => 'No tags found',
+    'tag_form_hint' => 'Renaming updates aliases and implications',
+    'tag_rename_hint' => 'The name changes across all posts',
     'tag_search_placeholder' => 'Tag name or prefix…',
     'tag_sort_name' => 'By name',
     'tag_sort_post_count' => 'By posts',

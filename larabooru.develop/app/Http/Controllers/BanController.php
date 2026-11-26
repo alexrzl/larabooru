@@ -43,11 +43,11 @@ final class BanController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('users.ban'), 403);
 
-        return Inertia::render('admin/bans/Create');
+        return redirect()->route('admin.bans.index', ['modal' => 'create']);
     }
 
     public function store(StoreBanRequest $request, BanUserAction $action): RedirectResponse

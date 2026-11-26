@@ -63,9 +63,13 @@ final class ForumTopicController extends Controller
         ]);
     }
 
-    public function create(): Response
+    /**
+     * Формы — модальные (согласовано 2026-11-26): старые страницы редиректят
+     * в ?modal=…, ссылки не ломаются.
+     */
+    public function create(): RedirectResponse
     {
-        return Inertia::render('forum/Create');
+        return redirect()->route('forum.index', ['modal' => 'create']);
     }
 
     #[Authorize('create', ForumTopic::class)]
@@ -94,17 +98,9 @@ final class ForumTopicController extends Controller
     }
 
     #[Authorize('update', 'topic')]
-    public function edit(ForumTopic $topic): Response
+    public function edit(ForumTopic $topic): RedirectResponse
     {
-        $topic->load('creator');
-
-        return Inertia::render('forum/Edit', [
-            'topic' => (new ForumTopicResource($topic))->resolve(),
-            'can' => [
-                'update' => (bool) request()->user()?->can('update', $topic),
-                'moderate' => (bool) request()->user()?->can('moderate', $topic),
-            ],
-        ]);
+        return redirect()->route('forum.show', ['topic' => $topic->ulid, 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'topic')]

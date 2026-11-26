@@ -1,9 +1,11 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { PostGrid } from '@/components/posts';
     import { TagPill } from '@/components/tags';
+    import TagModal from '@/components/tags/TagModal.svelte';
     import { Button } from '@/components/ui/button';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
     import type { TagCategory } from '@/types/tag';
@@ -42,10 +44,14 @@
         aliases: AliasRow[];
         implications: ImplicationRow[];
         relatedTags: TagRow[];
+        categories: { value: string; label: string }[];
         can: { edit: boolean; manage_tags: boolean };
     }
 
-    let { tag, posts, aliases, implications, relatedTags, can }: Props = $props();
+    let { tag, posts, aliases, implications, relatedTags, categories, can }: Props = $props();
+
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
 </script>
 
 <AppHead title={tag.name} />
@@ -70,12 +76,8 @@
             </Button>
 
             {#if can.edit}
-                <Button variant="outline" size="sm" asChild>
-                    {#snippet children(buttonProps)}
-                        <Link href={`/tags/${tag.slug}/edit`} {...buttonProps}>
-                            {$t('common.edit')}
-                        </Link>
-                    {/snippet}
+                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                    {$t('common.edit')}
                 </Button>
             {/if}
         </div>
@@ -140,3 +142,7 @@
         />
     </section>
 </div>
+
+{#if modal.name === 'edit'}
+    <TagModal {tag} {categories} />
+{/if}

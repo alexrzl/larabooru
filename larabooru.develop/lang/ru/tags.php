@@ -8,6 +8,8 @@ return [
     'tags_remove' => 'Удалить тег :name',
     'tags_suggestions' => 'Подсказки тегов',
     'tags_empty' => 'Тегов не найдено',
+    'tag_form_hint' => 'Переименование обновляет алиасы и импликации',
+    'tag_rename_hint' => 'Имя изменится во всех постах',
     'tag_search_placeholder' => 'Имя тега или начало…',
     'tag_sort_name' => 'По имени',
     'tag_sort_post_count' => 'По постам',

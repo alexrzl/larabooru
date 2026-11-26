@@ -41,11 +41,11 @@ final class IpBanController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): RedirectResponse
     {
         abort_unless($request->user()->can('users.ban'), 403);
 
-        return Inertia::render('admin/ip-bans/Create');
+        return redirect()->route('admin.ip-bans.index', ['modal' => 'create']);
     }
 
     public function store(StoreIpBanRequest $request, BanIpAction $action): RedirectResponse

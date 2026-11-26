@@ -1,8 +1,10 @@
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, router, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import IpBanModal from '@/components/admin/IpBanModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
+    import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
 
     type IpBanRow = {
@@ -32,6 +34,9 @@
 
     let { bans, can }: Props = $props();
 
+    const page = usePage();
+    const modal = $derived(readModal(page.url));
+
     function unban(id: number): void {
         router.delete(`/admin/ip-bans/${id}`, { preserveScroll: true });
     }
@@ -50,10 +55,8 @@
         </h1>
 
         {#if can.ban}
-            <Button asChild>
-                {#snippet children(buttonProps)}
-                    <Link href="/admin/ip-bans/create" {...buttonProps}>{$t('admin.ban_user')}</Link>
-                {/snippet}
+            <Button type="button" variant="destructive" onclick={() => openModal('create')}>
+                {$t('admin.ban_user')}
             </Button>
         {/if}
     </header>
@@ -105,3 +108,7 @@
 
     <PaginationLinks links={bans.links} />
 </div>
+
+{#if modal.name === 'create'}
+    <IpBanModal />
+{/if}

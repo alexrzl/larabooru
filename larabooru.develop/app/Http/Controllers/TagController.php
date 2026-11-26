@@ -72,6 +72,7 @@ final class TagController extends Controller
 
         return Inertia::render('tags/Show', [
             'tag' => (new TagResource($tag))->resolve(),
+            'categories' => $this->categories(),
             'posts' => PostResource::collection($posts)->resolve(),
             'aliases' => TagAliasResource::collection(
                 TagAlias::query()->where('alias_id', $tag->id)->with('alias')->get(),
@@ -92,13 +93,12 @@ final class TagController extends Controller
     }
 
     #[Authorize('update', 'tag')]
-    public function edit(Tag $tag): Response
+    /**
+     * Форма редактирования тега — модалка на странице тега (согласовано 2026-11-26).
+     */
+    public function edit(Tag $tag): RedirectResponse
     {
-        return Inertia::render('tags/Edit', [
-            'tag' => (new TagResource($tag))->resolve(),
-            'categories' => $this->categories(),
-            'can' => ['edit' => (bool) request()->user()?->can('update', $tag)],
-        ]);
+        return redirect()->route('tags.show', ['tag' => $tag->slug, 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'tag')]
