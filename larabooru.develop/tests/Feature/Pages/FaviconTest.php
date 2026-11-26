@@ -11,7 +11,10 @@ test('the page links the svg favicon and the file is a valid svg', function () {
     $svg = (string) file_get_contents(public_path('favicon.svg'));
 
     expect($svg)->toStartWith('<svg')
-        ->and($svg)->toContain('aria-label="Larabooru"');
+        ->and($svg)->toContain('aria-label="Larabooru"')
+        // Монолитная «L»: стойка + полка и оранжевая точка в верхнем правом углу.
+        ->and($svg)->toContain('#f97316')
+        ->and($svg)->toContain('<rect');
 
     $this->get('/login')
         ->assertOk()
