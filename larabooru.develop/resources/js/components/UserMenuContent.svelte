@@ -1,7 +1,13 @@
 <script lang="ts">
     import { Link, router } from '@inertiajs/svelte';
+    import Check from '@lucide/svelte/icons/check';
     import LogOut from '@lucide/svelte/icons/log-out';
+    import Monitor from '@lucide/svelte/icons/monitor';
+    import Moon from '@lucide/svelte/icons/moon';
+    import Palette from '@lucide/svelte/icons/palette';
     import Settings from '@lucide/svelte/icons/settings';
+    import Sun from '@lucide/svelte/icons/sun';
+    import type { Component, SvelteComponent } from 'svelte';
     import {
         DropdownMenuGroup,
         DropdownMenuItem,
@@ -9,16 +15,32 @@
         DropdownMenuSeparator,
     } from '@/components/ui/dropdown-menu';
     import UserInfo from '@/components/UserInfo.svelte';
+    import { themeState } from '@/lib/theme.svelte';
     import { toUrl } from '@/lib/utils';
+    import { edit as editAppearance } from '@/routes/appearance';
     import { logout } from '@/routes';
     import { edit } from '@/routes/profile';
-    import type { User } from '@/types';
+    import { t } from '@/stores/locale';
+    import type { Appearance, User } from '@/types';
 
     let {
         user,
     }: {
         user: User;
     } = $props();
+
+    const { appearance, updateAppearance } = themeState();
+
+    type IconComponent =
+        | Component<{ class?: string }>
+        | (new (...args: any[]) => SvelteComponent<{ class?: string }>);
+
+    /** Режимы день/ночь — те же значения, что и в `AppearanceTabs` (ADR-0022). */
+    const modes: { value: Appearance; Icon: IconComponent; labelKey: string }[] = [
+        { value: 'light', Icon: Sun, labelKey: 'common.appearance_light' },
+        { value: 'dark', Icon: Moon, labelKey: 'common.appearance_dark' },
+        { value: 'system', Icon: Monitor, labelKey: 'common.appearance_system' },
+    ];
 
     function handleLogout(propsOnClick?: () => void) {
         return () => {
@@ -45,6 +67,48 @@
             >
                 <Settings class="mr-2 h-4 w-4" />
                 Settings
+            </Link>
+        {/snippet}
+    </DropdownMenuItem>
+</DropdownMenuGroup>
+<DropdownMenuSeparator />
+<DropdownMenuGroup>
+    <DropdownMenuLabel class="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+        {$t('common.theme')}
+    </DropdownMenuLabel>
+    {#each modes as { value, Icon, labelKey } (value)}
+        <DropdownMenuItem asChild>
+            {#snippet children(props)}
+                <button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={appearance.value === value}
+                    data-test="theme-mode-{value}"
+                    class={props.class}
+                    onclick={() => {
+                        updateAppearance(value);
+                        props.onClick?.();
+                    }}
+                >
+                    <Icon class="mr-2 h-4 w-4" />
+                    {$t(labelKey)}
+                    {#if appearance.value === value}
+                        <Check class="ml-auto h-4 w-4" />
+                    {/if}
+                </button>
+            {/snippet}
+        </DropdownMenuItem>
+    {/each}
+    <DropdownMenuItem asChild>
+        {#snippet children(props)}
+            <Link
+                class={props.class}
+                href={toUrl(editAppearance())}
+                prefetch
+                onclick={props.onClick}
+            >
+                <Palette class="mr-2 h-4 w-4" />
+                {$t('common.theme_all_schemes')}
             </Link>
         {/snippet}
     </DropdownMenuItem>

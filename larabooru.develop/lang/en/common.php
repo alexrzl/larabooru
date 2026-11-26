@@ -61,6 +61,10 @@ return [
     'appearance_dark' => 'Night',
     'appearance_system' => 'System',
 
+    // Theme switcher in the user menu (available to any signed-in user).
+    'theme' => 'Theme',
+    'theme_all_schemes' => 'All schemes',
+
     // Post pages (AI phase 7.3, 7.6, 7.9).
     'posts' => 'Posts',
     'posts_empty' => 'No posts found',

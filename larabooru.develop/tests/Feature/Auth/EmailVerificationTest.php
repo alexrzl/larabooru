@@ -21,9 +21,17 @@ test('email verification screen can be rendered', function () {
 test('unverified users are redirected to the email verification prompt', function () {
     $user = User::factory()->unverified()->create();
 
-    $response = $this->actingAs($user)->get(route('appearance.edit'));
+    $response = $this->actingAs($user)->get(route('security.edit'));
 
     $response->assertRedirect(route('verification.notice'));
+});
+
+test('unverified users can still change the interface theme', function () {
+    $user = User::factory()->unverified()->create();
+
+    // Тема — не профиль и не безопасность: страница живёт в группе `auth`,
+    // чтобы её мог открыть любой залогиненный пользователь.
+    $this->actingAs($user)->get(route('appearance.edit'))->assertOk();
 });
 
 test('email can be verified', function () {

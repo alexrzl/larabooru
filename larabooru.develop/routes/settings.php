@@ -10,6 +10,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('settings/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // Тема интерфейса доступна любому залогиненному: это не профиль и не безопасность,
+    // поэтому требование `verified` здесь только мешало (стенд без подтверждения e-mail).
+    Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -22,8 +26,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::put('settings/password', [SecurityController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('user-password.update');
-
-    Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 });
 
 // Маршрут `.well-known/passkey-endpoints` удалён: Passkeys не включены на старте (ADR-0012).
