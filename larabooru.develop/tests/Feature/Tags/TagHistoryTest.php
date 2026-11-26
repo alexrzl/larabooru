@@ -56,6 +56,9 @@ test('moderator can disable a tag and it disappears from the public list', funct
     $staffPage->assertOk();
     expect($staffPage->viewData('page')['props']['tags']['data'])->not->toBe([]);
 
+    // Сбрасываем actingAs, иначе «гостем» остаётся модератор.
+    $this->app['auth']->forgetGuards();
+
     $guestPage = $this->get('/tags?search=spammy_tag');
     $guestPage->assertOk();
     expect($guestPage->viewData('page')['props']['tags']['data'])->toBe([]);
