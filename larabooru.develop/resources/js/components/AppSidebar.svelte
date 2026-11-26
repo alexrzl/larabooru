@@ -11,7 +11,6 @@
     import ListChecks from '@lucide/svelte/icons/list-checks';
     import Mail from '@lucide/svelte/icons/mail';
     import MessagesSquare from '@lucide/svelte/icons/messages-square';
-    import Palette from '@lucide/svelte/icons/palette';
     import Settings from '@lucide/svelte/icons/settings';
     import ShieldOff from '@lucide/svelte/icons/shield-off';
     import StickyNote from '@lucide/svelte/icons/sticky-note';
@@ -55,7 +54,6 @@
             { title: $t('common.dashboard'), href: '/dashboard', icon: LayoutGrid },
             { title: $t('common.posts'), href: '/posts', icon: ImageIcon },
             { title: $t('common.tags'), href: '/tags', icon: Tags },
-            { title: $t('common.artists'), href: '/artists', icon: Palette },
             { title: $t('common.forum'), href: '/forum', icon: MessagesSquare },
             { title: $t('common.pools'), href: '/pools', icon: Layers },
             { title: $t('common.dmails'), href: '/dmails', icon: Mail, badge: $dmailCount },
