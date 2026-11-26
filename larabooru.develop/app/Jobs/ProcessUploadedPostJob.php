@@ -85,7 +85,9 @@ final class ProcessUploadedPostJob implements ShouldQueue
         if ($data->animated) {
             // У анимированных постов конверсий Media Library нет вообще
             // (см. `Post::registerMediaConversions`) — производные пишем сами.
-            $this->writeAnimatedDerivatives($post, $data->md5, $images, $absolutePath);
+            // Источник — уже перемещённый в Media Library файл: `addMedia()`
+            // переносит его, временного пути после этого не существует.
+            $this->writeAnimatedDerivatives($post, $data->md5, $images, $media->getPath());
         } else {
             $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
         }
