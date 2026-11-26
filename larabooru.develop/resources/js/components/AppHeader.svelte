@@ -39,6 +39,7 @@
         TooltipTrigger,
     } from '@/components/ui/tooltip';
     import UserMenuContent from '@/components/UserMenuContent.svelte';
+    import NotificationBell from '@/components/NotificationBell.svelte';
     import { currentUrlState } from '@/lib/currentUrl.svelte';
     import { getInitials } from '@/lib/initials';
     import { toUrl } from '@/lib/utils';
@@ -227,6 +228,10 @@
                         {/each}
                     </div>
                 </div>
+
+                {#if auth.user}
+                    <NotificationBell />
+                {/if}
 
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>

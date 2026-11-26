@@ -61,6 +61,12 @@ export type CommentFlaggedPayload = {
     flagged_at: string;
 };
 
+/** Уведомление в интерфейсе (колокольчик): `UserNotificationCreated` в `private-user.{id}`. */
+export type UserNotificationPayload = {
+    notification_id: string;
+    unread_count: number;
+};
+
 export type DmailReceivedPayload = {
     dmail_ulid: string;
     thread_ulid: string;
@@ -112,6 +118,7 @@ export type BroadcastEventMap = {
     TagSubscriptionMatch: TagSubscriptionMatchPayload;
     UserBanned: UserBannedPayload;
     JobProgressUpdated: JobProgressUpdatedPayload;
+    UserNotificationCreated: UserNotificationPayload;
     AnalyticsUpdated: AnalyticsUpdatedPayload;
     JobFailed: JobFailedPayload;
 };

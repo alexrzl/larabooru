@@ -49,6 +49,7 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn (): ?string => $request->session()->get('info'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'notifications' => fn (): array => $this->notifications($request),
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
@@ -62,6 +63,34 @@ class HandleInertiaRequests extends Middleware
                 'integrity' => (string) config('analytics.external.integrity'),
                 'allowed_hosts' => (array) config('analytics.external.allowed_hosts'),
             ],
+        ];
+    }
+
+    /**
+     * Уведомления шапки: число непрочитанных и последние 10 (колокольчик).
+     *
+     * @return array{unread: int, items: list<array<string, mixed>>}
+     */
+    protected function notifications(Request $request): array
+    {
+        $user = $request->user();
+
+        if ($user === null) {
+            return ['unread' => 0, 'items' => []];
+        }
+
+        return [
+            'unread' => $user->unreadNotifications()->count(),
+            'items' => $user->notifications()
+                ->limit(10)
+                ->get()
+                ->map(static fn ($notification): array => [
+                    'id' => (string) $notification->id,
+                    'data' => $notification->data,
+                    'read_at' => $notification->read_at?->toIso8601String(),
+                    'created_at' => $notification->created_at?->toIso8601String(),
+                ])
+                ->all(),
         ];
     }
 

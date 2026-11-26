@@ -16,6 +16,7 @@ use App\Http\Controllers\ForumTopicController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\IpBanController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PoolController;
 use App\Http\Controllers\PoolPostController;
@@ -57,6 +58,12 @@ Route::get('posts/{post:ulid}', [PostController::class, 'show'])
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+
+    // Уведомления в интерфейсе: отметка «прочитано» (список — shared-prop).
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
+        ->name('notifications.read-all');
+    Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])
+        ->name('notifications.read');
 
     // Загрузка поста (TZ_DEVELOPER.md 3.4)
     Route::post('posts', [PostController::class, 'store'])->middleware('throttle:upload')->name('posts.store');
