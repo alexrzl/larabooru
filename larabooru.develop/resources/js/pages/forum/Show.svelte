@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
     import ForumTopicModal from '@/components/forum/ForumTopicModal.svelte';
     import InputError from '@/components/InputError.svelte';
@@ -65,6 +66,12 @@
         const ulid = topic.ulid;
 
         const stop = subscribeEcho('public', channels.forumTopic(ulid), 'ForumReplyPosted', (payload) => {
+            // Ответ может прийти дважды: событие по WS и тот же ответ в props
+            // после Inertia-редиректа формы. Дубль ULID ломал `{#each … (post.ulid)}`.
+            if (livePosts.some((item) => item.ulid === payload.forum_post_ulid)) {
+                return;
+            }
+
             livePosts = [
                 ...livePosts,
                 {
@@ -85,7 +92,11 @@
 
         form.post(`/forum/${topic.ulid}/replies`, {
             preserveScroll: true,
-            onSuccess: () => form.reset('body'),
+            onStart: () => toast.info($t('common.sending')),
+            onSuccess: () => {
+                toast.success($t('common.message_sent_hint'));
+                form.reset('body');
+            },
         });
     }
 
