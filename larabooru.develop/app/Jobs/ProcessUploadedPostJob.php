@@ -82,8 +82,42 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height, $data->crc32);
         $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
+
+        // Анимированные источники: конверсии Media Library дают наоборот —
+        // превью анимированное (десятки кадров, мегабайты), sample статичный.
+        // Пересобираем: превью — первый кадр 400×400, sample — анимация с лимитами.
+        if ($data->animated) {
+            $this->writeAnimatedDerivatives($post, $data->md5, $images, $absolutePath);
+        }
+
         $this->writeFrames($post, $media, $images, $data->animated);
         $disk->delete($this->tempPath);
+    }
+
+    /**
+     * Производные для анимированного источника (GIF/WebP): превью — первый кадр,
+     * sample — анимация с ограничением кадров и размера.
+     *
+     * Конверсии Media Library для анимированных постов не создаются (см.
+     * `Post::registerMediaConversions`), поэтому файлы пишем сами в тот же
+     * каталог `previews/{md5}/` и сразу заводим строки `post_files`.
+     */
+    private function writeAnimatedDerivatives(Post $post, string $md5, ImageService $images, string $sourcePath): void
+    {
+        /** @var \Illuminate\Filesystem\FilesystemAdapter $disk */
+        $disk = Storage::disk($this->mediaDisk());
+
+        $directory = 'previews/'.$md5;
+        $previewPath = $directory.'/'.$md5.'-preview.webp';
+        $samplePath = $directory.'/'.$md5.'-sample.webp';
+
+        $disk->makeDirectory($directory);
+
+        $images->generateStaticPreview($sourcePath, $disk->path($previewPath));
+        $images->generateAnimatedSample($sourcePath, $disk->path($samplePath));
+
+        $this->writeFileRow($post, PostFile::TYPE_PREVIEW, $previewPath);
+        $this->writeFileRow($post, PostFile::TYPE_SAMPLE, $samplePath);
     }
 
     public function failed(?Throwable $exception): void

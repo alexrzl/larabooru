@@ -15,9 +15,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Imagick;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
+use Throwable;
 
 /**
  * Пост — эталонная модель (TZ_DEVELOPER.md 4.2, docs/ai-phase-03.md).
@@ -249,6 +251,14 @@ class Post extends Model implements HasMedia
      */
     public function registerMediaConversions(?Media $media = null): void
     {
+        // Анимированные GIF/WebP: производные генерирует ImageService (статичное
+        // превью из первого кадра + анимированный sample с лимитами). Конверсии
+        // Media Library для анимаций делают наоборот (превью анимированное, 6 МБ,
+        // sample статичный), а сама конвертация 64 кадров на 2 ГБ RAM падает по OOM.
+        if ($media !== null && $this->isAnimatedMedia($media)) {
+            return;
+        }
+
         $preview = $this->addMediaConversion('preview')->nonQueued();
         $preview->width(400);
         $preview->height(400);
@@ -260,5 +270,30 @@ class Post extends Model implements HasMedia
         $sample->height(1500);
         $sample->format('webp');
         $sample->quality(85);
+    }
+
+    /**
+     * Анимированный ли источник (GIF/WebP с более чем одним кадром).
+     *
+     * Проверка идёт по файлу Media Library: отдельного признака в `posts` нет,
+     * а `frames_count` заполняется уже после конверсий.
+     */
+    private function isAnimatedMedia(Media $media): bool
+    {
+        $path = (string) $media->getPath();
+
+        if ($path === '' || ! is_file($path)) {
+            return false;
+        }
+
+        try {
+            $image = new Imagick($path);
+            $animated = $image->getNumberImages() > 1;
+            $image->clear();
+
+            return $animated;
+        } catch (Throwable) {
+            return false;
+        }
     }
 }
