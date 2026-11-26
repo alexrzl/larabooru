@@ -25,9 +25,12 @@
     let {
         tag,
         categories,
+        onclose = closeModal,
     }: {
         tag: Tag;
         categories: { value: string; label: string }[];
+        /** По умолчанию закрытие убирает `?modal` из URL; со списка — просто скрывает окно. */
+        onclose?: () => void;
     } = $props();
 
     // svelte-ignore state_referenced_locally
@@ -47,7 +50,7 @@
 
 <EntityModal
     open={true}
-    onclose={closeModal}
+    onclose={onclose}
     title={`${$t('common.edit')}: ${tag.name}`}
     subtitle={$t('tags.tag_form_hint')}
     size="md"

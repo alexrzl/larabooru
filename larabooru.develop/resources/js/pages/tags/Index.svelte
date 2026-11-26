@@ -2,6 +2,7 @@
     import { Form, Link } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import TagModal from '@/components/tags/TagModal.svelte';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -44,6 +45,9 @@
     let search = $state(untrack(() => filters.search));
     let category = $state(untrack(() => filters.category ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
+
+    /** Редактируемый тег: окно открывается на месте, без перехода на страницу тега. */
+    let editing = $state<TagRow | null>(null);
 
     const categoryLabel = $derived(
         categories.find((item) => item.value === category)?.label ?? category,
@@ -159,12 +163,14 @@
                             <td class="text-muted-foreground p-2 text-right">{tag.safe_post_count}</td>
                             <td class="p-2 text-right">
                                 {#if can.manage_tags}
-                                    <Link
-                                        href={`/tags/${tag.slug}/edit`}
+                                    <button
+                                        type="button"
                                         class="text-xs underline-offset-2 hover:underline"
+                                        data-test="tag-edit"
+                                        onclick={() => (editing = tag)}
                                     >
                                         {$t('common.edit')}
-                                    </Link>
+                                    </button>
                                 {/if}
                             </td>
                         </tr>
@@ -176,3 +182,7 @@
 
     <PaginationLinks links={tags.links} />
 </div>
+
+{#if editing}
+    <TagModal tag={editing} {categories} onclose={() => (editing = null)} />
+{/if}
