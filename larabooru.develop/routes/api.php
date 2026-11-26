@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\PostSearchController;
 use App\Http\Controllers\Api\V1\RelatedTagsController;
 use App\Http\Controllers\Api\V1\TagAliasController;
 use App\Http\Controllers\Api\V1\TagAutocompleteController;
+use App\Http\Controllers\Api\V1\TagResolveController;
 use App\Http\Controllers\Api\V1\TagController;
 use App\Http\Controllers\Api\V1\TagModerationController;
 use App\Http\Controllers\Api\V1\UserController;
@@ -49,6 +50,7 @@ Route::prefix('v1')->group(function (): void {
         ->group(function (): void {
             Route::post('posts/search', PostSearchController::class)->middleware('throttle:search')->name('api.posts.search');
             Route::get('tags/autocomplete', TagAutocompleteController::class)->name('api.tags.autocomplete');
+            Route::get('tags/resolve', TagResolveController::class)->name('api.tags.resolve');
         });
 
     // Публичное чтение: посты и теги.

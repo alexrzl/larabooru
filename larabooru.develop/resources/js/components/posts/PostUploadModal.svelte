@@ -3,7 +3,7 @@
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import { FormField } from '@/components/forms';
     import UploadZone from '@/components/posts/UploadZone.svelte';
-    import { TagInput } from '@/components/tags';
+    import { TagInput, TagResolutionHint } from '@/components/tags';
     import { Input } from '@/components/ui/input';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
     import { closeModal } from '@/lib/modals';
@@ -87,6 +87,7 @@
                     bind:value={form.tags}
                     placeholder={$t('posts.tags_placeholder')}
                 />
+                <TagResolutionHint tags={form.tags} />
             </FormField>
 
             <div class="grid gap-4 sm:grid-cols-2">

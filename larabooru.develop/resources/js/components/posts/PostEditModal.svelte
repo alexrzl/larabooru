@@ -4,7 +4,7 @@
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
     import { FormField } from '@/components/forms';
-    import { TagInput } from '@/components/tags';
+    import { TagInput, TagResolutionHint } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -158,6 +158,7 @@
                         bind:value={form.tags}
                         placeholder={$t('posts.tags_placeholder')}
                     />
+                    <TagResolutionHint tags={form.tags} />
                 </FormField>
             {/if}
         </form>
