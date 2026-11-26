@@ -71,7 +71,7 @@
 
 <section class="grid gap-3" data-slot="tag-colors">
     <div
-        class="text-muted-foreground grid grid-cols-[minmax(120px,1fr)_56px_130px_140px] items-center gap-3 text-xs"
+        class="text-muted-foreground hidden grid-cols-[minmax(120px,1fr)_56px_130px_140px] items-center gap-3 text-xs sm:grid"
     >
         <span>{$t('tags.colors_group')}</span>
         <span>{$t('tags.colors_palette')}</span>
@@ -81,29 +81,26 @@
 
     {#each categories as category (category.value)}
         {@const hex = values[category.value] ?? '#888888'}
-        <div
-            class="grid grid-cols-[minmax(120px,1fr)_56px_130px_140px] items-center gap-3"
-            data-slot="tag-color-row"
-        >
-            <span class="truncate text-sm">{category.label}</span>
+        <div class="flex flex-wrap items-center gap-2" data-slot="tag-color-row">
+            <span class="w-full truncate text-sm sm:w-40">{category.label}</span>
 
             <input
                 type="color"
-                class="border-input h-9 w-14 cursor-pointer rounded-md border bg-transparent p-0.5"
+                class="border-input h-9 w-14 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
                 value={hex}
                 oninput={(event) => (values[category.value] = (event.currentTarget as HTMLInputElement).value.toUpperCase())}
                 aria-label={category.label}
             />
 
             <Input
-                class="font-mono"
+                class="w-[110px] font-mono"
                 value={hex}
                 oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
                 placeholder="#RRGGBB"
             />
 
             <Input
-                class="font-mono"
+                class="w-[130px] font-mono"
                 value={rgbOf(hex)}
                 oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
                 placeholder="R, G, B"
