@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tagline' => 'Индекс изображений и видео',
+    'search_placeholder' => 'Теги через пробел: blue_sky 1girl',
+    'latest_posts' => 'Последние посты',
+    'hidden_posts' => 'Скрытые посты',
+    'tags_on_page' => 'Теги на странице',
+    'popular_tags' => 'Популярные теги',
+];

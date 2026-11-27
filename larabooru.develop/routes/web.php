@@ -16,6 +16,7 @@ use App\Http\Controllers\ForumTopicController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\IpBanController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NoteController;
 use App\Http\Controllers\PoolController;
@@ -36,7 +37,7 @@ Route::get('health', HealthController::class)->name('health');
 
 // Тестовая Inertia-страница на `/` (AI-Фаза 1, п. 1.1).
 // Позже `/` станет списком постов (AI-Фаза 7.3, `pages/posts/Index.svelte`).
-Route::inertia('/', 'Dashboard')->name('home');
+Route::get('/', [HomeController::class, 'index'])->name('home');
 
 // Раздача медиа (TZ_DEVELOPER.md 3.3, ADR-0019, ADR-0020):
 // public/unlisted — доступны всем, private — только автору и стаффу.
@@ -277,6 +278,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
 
     Route::get('settings', [AdminSettingsController::class, 'index'])->name('settings.index');
     Route::patch('settings', [AdminSettingsController::class, 'update'])->name('settings.update');
+    Route::patch('settings/platform', [AdminSettingsController::class, 'updatePlatform'])->name('settings.platform');
 });
 
 // Документация API: в prod — только админ (Scribe заменён генератором из маршрутов).

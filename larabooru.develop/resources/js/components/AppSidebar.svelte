@@ -21,6 +21,7 @@
     import AppLogo from '@/components/AppLogo.svelte';
     import NavFooter from '@/components/NavFooter.svelte';
     import NavMain from '@/components/NavMain.svelte';
+    import SidebarTags from '@/components/SidebarTags.svelte';
     import NavUser from '@/components/NavUser.svelte';
     import {
         Sidebar,
@@ -132,6 +133,7 @@
 
     <SidebarContent>
         <NavMain items={mainNavItems} />
+        <SidebarTags />
     </SidebarContent>
 
     <SidebarFooter>

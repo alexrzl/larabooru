@@ -151,40 +151,8 @@
                 <AppLogo />
             </Link>
 
-            <!-- Desktop Menu -->
-            <div class="hidden h-full lg:flex lg:flex-1">
-                <NavigationMenu class="ml-10 flex h-full items-stretch">
-                    <NavigationMenuList
-                        class="flex h-full items-stretch space-x-2"
-                    >
-                        {#each mainNavItems as item (toUrl(item.href))}
-                            <NavigationMenuItem
-                                class="relative flex h-full items-center"
-                            >
-                                <Link
-                                    class="{navigationMenuTriggerStyle()} {url.whenCurrentUrl(
-                                        item.href,
-                                        url.currentUrl,
-                                        activeItemStyles,
-                                        '',
-                                    ) ?? ''} h-9 cursor-pointer px-4"
-                                    href={toUrl(item.href)}
-                                >
-                                    {#if item.icon}
-                                        <item.icon class="mr-2 h-4 w-4" />
-                                    {/if}
-                                    {item.title}
-                                </Link>
-                                {#if url.isCurrentUrl(item.href, url.currentUrl)}
-                                    <div
-                                        class="absolute bottom-0 left-0 h-0.5 w-full translate-y-px bg-black dark:bg-white"
-                                    ></div>
-                                {/if}
-                            </NavigationMenuItem>
-                        {/each}
-                    </NavigationMenuList>
-                </NavigationMenu>
-            </div>
+            <!-- Горизонтальное меню убрано: навигация живёт в левом сайдбаре,
+                 а вертикальное место отдано тегам (согласовано 2026-11-27). -->
 
             <div class="ml-auto flex items-center space-x-2">
                 <div class="relative flex items-center space-x-1">

@@ -18,6 +18,7 @@ use App\Http\Resources\JsonApi\PostTagHistoryResource;
 use App\Http\Resources\JsonApi\TagResource;
 use App\Jobs\ProcessUploadedPostJob;
 use App\Jobs\ProcessUploadedVideoJob;
+use App\Models\AppSetting;
 use App\Models\Comment;
 use App\Models\Note;
 use App\Models\Post;
@@ -59,9 +60,12 @@ final class PostController extends Controller
 
         $query = $tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags);
 
+        $paginator = $this->paginate($this->sorted($query, $filters['sort']));
+
         return Inertia::render('posts/Index', [
-            'posts' => PaginationProps::wrap($this->paginate($this->sorted($query, $filters['sort'])), PostResource::class),
+            'posts' => PaginationProps::wrap($paginator, PostResource::class),
             'filters' => $filters,
+            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection())),
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
             'limits' => [
@@ -83,6 +87,7 @@ final class PostController extends Controller
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
+            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? [])),
             'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
@@ -215,6 +220,101 @@ final class PostController extends Controller
         $parsed = preg_split('/\s+/', trim(mb_strtolower($tags))) ?: [];
 
         return array_values(array_filter($parsed, static fn (string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * Теги постов страницы с частотой (для сайдбара) и «популярные за всё время».
+     *
+     * Порядок групп: copyright → character → artist → general → meta
+     * (согласовано 2026-11-27). Второй блок включается настройкой
+     * `sidebar_tags_popular` в админке.
+     *
+     * @param  list<string>  $names
+     * @return array{page: list<array{category: string, label: string, tags: list<array{name: string, slug: string, count: int}>}>, popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
+     */
+    private function sidebarTags(array $names): array
+    {
+        $counts = array_count_values($names);
+
+        $order = [
+            Tag::CATEGORY_COPYRIGHT,
+            Tag::CATEGORY_CHARACTER,
+            Tag::CATEGORY_ARTIST,
+            Tag::CATEGORY_GENERAL,
+            Tag::CATEGORY_META,
+        ];
+
+        $byCategory = [];
+
+        if ($counts !== []) {
+            $tags = Tag::query()
+                ->whereIn('name', array_keys($counts))
+                ->where('is_disabled', false)
+                ->get(['name', 'slug', 'category']);
+
+            foreach ($tags as $tag) {
+                $byCategory[(string) $tag->category][] = [
+                    'name' => (string) $tag->name,
+                    'slug' => (string) $tag->slug,
+                    'count' => (int) ($counts[(string) $tag->name] ?? 0),
+                ];
+            }
+        }
+
+        $groups = [];
+
+        foreach ($order as $category) {
+            $group = $byCategory[$category] ?? [];
+
+            if ($group === []) {
+                continue;
+            }
+
+            usort($group, static fn (array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
+
+            $groups[] = [
+                'category' => $category,
+                'label' => (string) __('common.tag_category.'.$category),
+                'tags' => $group,
+            ];
+        }
+
+        $showPopular = AppSetting::bool('sidebar_tags_popular', false);
+        $popular = [];
+
+        if ($showPopular) {
+            $popular = Tag::query()
+                ->where('is_disabled', false)
+                ->orderByDesc('post_count')
+                ->orderBy('name')
+                ->limit(30)
+                ->get(['name', 'slug', 'post_count'])
+                ->map(static fn (Tag $tag): array => [
+                    'name' => (string) $tag->name,
+                    'slug' => (string) $tag->slug,
+                    'count' => (int) $tag->post_count,
+                ])
+                ->all();
+        }
+
+        return ['page' => $groups, 'popular' => $popular, 'show_popular' => $showPopular];
+    }
+
+    /**
+     * @param  Collection<int, Post>  $posts
+     * @return list<string>
+     */
+    private function collectTags(Collection $posts): array
+    {
+        $names = [];
+
+        foreach ($posts as $post) {
+            foreach (($post->tags_array ?? []) as $name) {
+                $names[] = (string) $name;
+            }
+        }
+
+        return $names;
     }
 
     /**

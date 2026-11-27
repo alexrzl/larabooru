@@ -28,10 +28,11 @@
             queue: string;
             broadcast: string;
         };
+        platform_settings: { home_mode: string; sidebar_tags_popular: boolean };
         can: { update: boolean };
     }
 
-    let { settings, platform, can }: Props = $props();
+    let { settings, platform, platform_settings, can }: Props = $props();
 
     const form = useForm(
         untrack(() => ({
@@ -43,6 +44,17 @@
             comment_filter: settings.comment_filter ?? '',
         })),
     );
+
+    // svelte-ignore state_referenced_locally
+    const platformForm = useForm({
+        home_mode: platform_settings.home_mode,
+        sidebar_tags_popular: platform_settings.sidebar_tags_popular,
+    });
+
+    function submitPlatform(event: SubmitEvent): void {
+        event.preventDefault();
+        platformForm.patch('/admin/settings/platform', { preserveScroll: true });
+    }
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -118,6 +130,43 @@
 
         <div>
             <Button type="submit" loading={form.processing} disabled={!can.update}>
+                {$t('common.save')}
+            </Button>
+        </div>
+    </form>
+
+    <form class="grid max-w-2xl gap-3" onsubmit={submitPlatform}>
+        <h2 class="font-semibold">{$t('admin.platform_settings')}</h2>
+
+        <div class="grid gap-1">
+            <label class="text-sm" for="home-mode">{$t('admin.home_mode')}</label>
+            <Select bind:value={platformForm.home_mode} disabled={!can.update}>
+                <SelectTrigger id="home-mode" class="w-full">
+                    {platformForm.home_mode === 'counter'
+                        ? $t('admin.home_mode_counter')
+                        : $t('admin.home_mode_latest')}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="latest">{$t('admin.home_mode_latest')}</SelectItem>
+                    <SelectItem value="counter">{$t('admin.home_mode_counter')}</SelectItem>
+                </SelectContent>
+            </Select>
+            <p class="text-muted-foreground text-xs">{$t('admin.home_mode_hint')}</p>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm">
+            <input
+                type="checkbox"
+                bind:checked={platformForm.sidebar_tags_popular}
+                disabled={!can.update}
+            />
+            {$t('admin.sidebar_tags_popular')}
+        </label>
+
+        <InputError message={platformForm.errors.home_mode} />
+
+        <div>
+            <Button type="submit" loading={platformForm.processing} disabled={!can.update}>
                 {$t('common.save')}
             </Button>
         </div>

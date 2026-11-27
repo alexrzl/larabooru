@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdatePlatformSettingsRequest;
 use App\Http\Requests\UpdateUserSettingsRequest;
+use App\Models\AppSetting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,8 +42,20 @@ final class AdminSettingsController extends Controller
                 'queue' => (string) config('queue.default'),
                 'broadcast' => (string) config('broadcasting.default'),
             ],
+            'platform_settings' => [
+                'home_mode' => AppSetting::get('home_mode', 'latest') ?? 'latest',
+                'sidebar_tags_popular' => AppSetting::bool('sidebar_tags_popular', false),
+            ],
             'can' => ['update' => true],
         ]);
+    }
+
+    public function updatePlatform(UpdatePlatformSettingsRequest $request): RedirectResponse
+    {
+        AppSetting::set('home_mode', (string) $request->validated()['home_mode']);
+        AppSetting::set('sidebar_tags_popular', $request->boolean('sidebar_tags_popular') ? '1' : '0');
+
+        return back()->with('success', __('common.saved'));
     }
 
     public function update(UpdateUserSettingsRequest $request): RedirectResponse

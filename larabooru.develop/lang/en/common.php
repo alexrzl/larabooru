@@ -21,6 +21,8 @@ return [
     'edit' => 'Edit',
     'delete' => 'Delete',
     'search' => 'Search',
+    'users' => 'Users',
+    'hidden_posts' => 'Hidden posts',
     'actions' => 'Actions',
     'back' => 'Back',
     'close' => 'Close',

@@ -1,0 +1,12 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'tagline' => 'An image and video index',
+    'search_placeholder' => 'Tags separated by spaces: blue_sky 1girl',
+    'latest_posts' => 'Latest posts',
+    'hidden_posts' => 'Hidden posts',
+    'tags_on_page' => 'Tags on this page',
+    'popular_tags' => 'Popular tags',
+];
