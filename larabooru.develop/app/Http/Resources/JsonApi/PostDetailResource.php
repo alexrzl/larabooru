@@ -82,6 +82,8 @@ final class PostDetailResource extends PostResource
 
         $tags = Tag::query()
             ->whereIn('name', $names)
+            // withCount — живой счётчик постов, не полагаемся на кэш post_count (2026-11-27).
+            ->withCount('posts')
             ->get(['name', 'category', 'post_count', 'is_disabled'])
             ->keyBy('name');
 
@@ -103,7 +105,9 @@ final class PostDetailResource extends PostResource
             return [
                 'name' => $name,
                 'category' => $tag instanceof Tag ? $tag->category : Tag::CATEGORY_GENERAL,
-                'post_count' => $tag instanceof Tag ? (int) $tag->post_count : 0,
+                'post_count' => $tag instanceof Tag
+                    ? (int) ($tag->posts_count ?? $tag->post_count)
+                    : 0,
             ];
         }, $names);
     }

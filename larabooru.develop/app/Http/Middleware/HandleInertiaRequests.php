@@ -82,7 +82,8 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sidebarTagsGlobal(Request $request): array
     {
-        if (! AppSetting::bool('sidebar_tags_popular', false)) {
+        // На странице поста блок «Популярные теги» скрыт (согласовано 2026-11-27).
+        if ($request->routeIs('posts.show') || ! AppSetting::bool('sidebar_tags_popular', false)) {
             return ['popular' => [], 'show_popular' => false];
         }
 

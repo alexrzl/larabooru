@@ -90,7 +90,8 @@ final class PostController extends Controller
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
-            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? [])),
+            // На странице поста показываем статистику по всем постам (не по текущему).
+            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true),
             'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
@@ -312,7 +313,7 @@ final class PostController extends Controller
      * @param  list<string>  $names
      * @return array{page: list<array{category: string, label: string, tags: list<array{name: string, slug: string, count: int}>}>, popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
      */
-    private function sidebarTags(array $names, array $selectedTags = [], array $filters = []): array
+    private function sidebarTags(array $names, array $selectedTags = [], array $filters = [], bool $globalCounts = false): array
     {
         $counts = array_count_values($names);
 
@@ -330,7 +331,9 @@ final class PostController extends Controller
             $tags = Tag::query()
                 ->whereIn('name', array_keys($counts))
                 ->where('is_disabled', false)
-                ->get(['name', 'slug', 'category']);
+                // Для страницы поста — живой счётчик по всем постам.
+                ->when($globalCounts, static fn (Builder $builder): Builder => $builder->withCount('posts'))
+                ->get(['name', 'slug', 'category', 'post_count']);
 
             foreach ($tags as $tag) {
                 $name = (string) $tag->name;
@@ -338,7 +341,10 @@ final class PostController extends Controller
                 $byCategory[(string) $tag->category][] = [
                     'name' => $name,
                     'slug' => (string) $tag->slug,
-                    'count' => (int) ($counts[$name] ?? 0),
+                    // $globalCounts — статистика по всем постам (страница поста), иначе частота на странице.
+                    'count' => $globalCounts
+                        ? (int) ($tag->posts_count ?? $tag->post_count)
+                        : (int) ($counts[$name] ?? 0),
                     ...$this->tagLink($name, $selectedTags, $filters),
                 ];
             }
