@@ -167,11 +167,11 @@ final class PostController extends Controller
         return [
             'prev' => $prev === null ? null : [
                 'ulid' => (string) $prev->ulid,
-                'url' => '/posts/'.$prev->ulid.$suffix,
+                'url' => '/posts/'.$prev->getKey().$suffix,
             ],
             'next' => $next === null ? null : [
                 'ulid' => (string) $next->ulid,
-                'url' => '/posts/'.$next->ulid.$suffix,
+                'url' => '/posts/'.$next->getKey().$suffix,
             ],
         ];
     }

@@ -55,6 +55,12 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
 Route::get('posts', [PostController::class, 'index'])->middleware('throttle:search')->name('posts.index');
 
+// Канонический адрес поста — числовой id (совпадает с «Id:» в блоке информации).
+Route::get('posts/{post}', [PostController::class, 'show'])
+    ->whereNumber('post')
+    ->name('posts.show.id');
+
+// Старые ссылки по ULID продолжают работать (API и внешние ссылки).
 Route::get('posts/{post:ulid}', [PostController::class, 'show'])
     ->whereUlid('post')
     ->name('posts.show');

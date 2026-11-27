@@ -7,6 +7,8 @@
 export type PostRating = 'safe' | 'questionable' | 'explicit';
 
 export type PostCardData = {
+    /** Числовой id — канонический адрес поста (`/posts/{id}`). */
+    id: number;
     ulid: string;
     preview_url: string | null;
     sample_url: string | null;

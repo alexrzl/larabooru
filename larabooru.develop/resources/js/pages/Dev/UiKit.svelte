@@ -76,6 +76,7 @@
         )}`;
 
     const post = (overrides: Partial<PostCardData>): PostCardData => ({
+        id: 1,
         ulid: '01HZZZZZZZZZZZZZZZZZZZZZZZ',
         preview_url: placeholder('preview'),
         sample_url: placeholder('sample'),

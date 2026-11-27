@@ -88,7 +88,7 @@
 
         const query = params.toString();
 
-        return query === '' ? `/posts/${card.ulid}` : `/posts/${card.ulid}?${query}`;
+        return query === '' ? `/posts/${card.id}` : `/posts/${card.id}?${query}`;
     }
     const quickHref = (period: 'week' | 'month' | null): string => {
         const params = new URLSearchParams();

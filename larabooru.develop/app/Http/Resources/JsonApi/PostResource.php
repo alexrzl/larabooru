@@ -30,6 +30,8 @@ class PostResource extends JsonApiResource
         $post = $this->resource;
 
         return [
+            // Числовой id — канонический адрес поста (`/posts/{id}`).
+            'id' => (int) $post->getKey(),
             'ulid' => $post->ulid,
             'preview_url' => MediaUrl::preview($post),
             'sample_url' => MediaUrl::sample($post),
