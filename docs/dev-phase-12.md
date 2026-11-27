@@ -36,3 +36,20 @@
 «staging идентичен prod» — после решения по хостингу (ADR-0015).
 
 ---
+
+## Стенд на VPS без Docker (2026-11-27 → 2026-11-28)
+
+Отдельный контур для проверки правок владельцем: `http://lb.antipin.net` (IP `195.208.94.21`),
+код — `/var/www/larabooru`, БД `larabooru`, пользователь `www-data`, PHP-FPM 8.5.
+
+- [x] VPS Ubuntu 26.04 (1 vCPU / 2 ГБ / 20 ГБ): PHP 8.5 + imagick/intl/pgsql/redis, PostgreSQL 16 (PGDG), Redis 8, nginx 1.28, ImageMagick 7, ffmpeg
+- [x] Supervisor: Horizon (очереди) + Reverb (WebSocket), cron `schedule:run`
+- [x] Nginx: PHP-FPM, `client_max_body_size 520M`, `location ^~ /media/` на Laravel, WebSocket-proxy `/app/` → Reverb (CSP `connect-src 'self'` не пускает внешний порт)
+- [x] Health-check: `/up` (Laravel) и `/health` (JSON без деталей); smoke-проверка в деплой-скрипте
+- [x] Домен `lb.antipin.net`: `server_name` в nginx, `APP_URL`, `VITE_REVERB_HOST/PORT/SCHEME`, `REVERB_ALLOWED_ORIGINS`, пересборка ассетов
+- [x] Приватный репозиторий + read-only deploy key (`/root/.ssh/larabooru_deploy`), деплой: `git reset --hard` → `npm ci && npm run build` → `composer install --no-dev` → `artisan optimize` → тесты до отключения dev-зависимостей → smoke
+- [ ] SSL (Let's Encrypt) — в [`TODO.md`](../TODO.md), высокий приоритет
+- [ ] Бэкапы PostgreSQL и медиа — вне задачи стенда
+- [ ] Sentry и алерты — вне задачи стенда
+
+---
