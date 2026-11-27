@@ -63,6 +63,11 @@ final class PostController extends Controller
         // Быстрые фильтры главной: свежее / лучшее за неделю / за месяц.
         $query = $this->byPeriod($query, $filters['period']);
 
+        // Фильтр по рейтингу (safe/questionable/explicit) — раньше не применялся.
+        if ($filters['rating'] !== null) {
+            $query->where('rating', $filters['rating']);
+        }
+
         $paginator = $this->paginate($this->sorted($query, $filters['sort']));
 
         return Inertia::render('posts/Index', [
@@ -324,7 +329,9 @@ final class PostController extends Controller
 
         return [
             'tags' => (string) $request->query('tags', ''),
-            'rating' => $request->query('rating'),
+            'rating' => in_array($request->query('rating'), ['safe', 'questionable', 'explicit'], true)
+                ? (string) $request->query('rating')
+                : null,
             'sort' => $sort,
             'period' => $period,
         ];

@@ -161,16 +161,18 @@
 
 <div class="flex flex-col gap-4" data-page="posts-index">
     <header class="flex flex-wrap items-center justify-between gap-2">
-        <h1 class="text-lg font-semibold">
-            {$t('common.posts')}
-            <span class="text-muted-foreground text-sm font-normal">{posts.meta.total}</span>
-        </h1>
+        <div class="flex flex-wrap items-center gap-3">
+            <h1 class="text-lg font-semibold">
+                {$t('common.posts')}
+                <span class="text-muted-foreground text-sm font-normal">{posts.meta.total}</span>
+            </h1>
 
-        {#if can.create_post}
-            <Button type="button" onclick={() => openModal('create')}>
-                {$t('posts.upload_title')}
-            </Button>
-        {/if}
+            {#if can.create_post}
+                <Button type="button" onclick={() => openModal('create')}>
+                    {$t('posts.upload_title')}
+                </Button>
+            {/if}
+        </div>
     <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27). -->
     <div class="flex flex-wrap gap-2" data-slot="posts-quick-filters">
         <Button
