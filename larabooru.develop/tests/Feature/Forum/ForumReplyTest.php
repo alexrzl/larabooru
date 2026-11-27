@@ -13,7 +13,7 @@ beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
 });
 
-function forumUser(): User
+function forumReplyUser(): User
 {
     $user = User::factory()->create();
     $user->assignRole('user');
@@ -21,7 +21,7 @@ function forumUser(): User
     return $user;
 }
 
-function forumTopicWithPost(User $author): array
+function forumReplyTopicWithPost(User $author): array
 {
     $topic = ForumTopic::factory()->create(['creator_id' => $author->id]);
     $post = ForumPost::query()->create([
@@ -34,9 +34,9 @@ function forumTopicWithPost(User $author): array
 }
 
 test('reply is attached to the parent and notifies its author', function () {
-    $author = forumUser();
-    $replier = forumUser();
-    [$topic, $parent] = forumTopicWithPost($author);
+    $author = forumReplyUser();
+    $replier = forumReplyUser();
+    [$topic, $parent] = forumReplyTopicWithPost($author);
 
     $this->actingAs($replier)
         ->post("/forum/{$topic->ulid}/replies", [
@@ -60,9 +60,9 @@ test('reply is attached to the parent and notifies its author', function () {
 });
 
 test('reply to a reply is attached to the root message', function () {
-    $author = forumUser();
-    $replier = forumUser();
-    [$topic, $root] = forumTopicWithPost($author);
+    $author = forumReplyUser();
+    $replier = forumReplyUser();
+    [$topic, $root] = forumReplyTopicWithPost($author);
 
     $first = ForumPost::query()->create([
         'topic_id' => $topic->getKey(),
@@ -84,11 +84,11 @@ test('reply to a reply is attached to the root message', function () {
 });
 
 test('parent from another topic is ignored', function () {
-    $author = forumUser();
-    [$topic] = forumTopicWithPost($author);
-    [$otherTopic, $foreignParent] = forumTopicWithPost($author);
+    $author = forumReplyUser();
+    [$topic] = forumReplyTopicWithPost($author);
+    [$otherTopic, $foreignParent] = forumReplyTopicWithPost($author);
 
-    $this->actingAs(forumUser())
+    $this->actingAs(forumReplyUser())
         ->post("/forum/{$topic->ulid}/replies", [
             'body' => 'ответ с чужим родителем',
             'parent_ulid' => $foreignParent->ulid,
@@ -102,8 +102,8 @@ test('parent from another topic is ignored', function () {
 });
 
 test('self reply does not notify and does not create a dmail', function () {
-    $author = forumUser();
-    [$topic, $parent] = forumTopicWithPost($author);
+    $author = forumReplyUser();
+    [$topic, $parent] = forumReplyTopicWithPost($author);
 
     $this->actingAs($author)
         ->post("/forum/{$topic->ulid}/replies", [
