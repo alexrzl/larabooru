@@ -112,6 +112,19 @@ test('post props contain author and tag-aware search label', function () {
     expect($props['searchLabel'])->toContain('safe');
 });
 
+test('neighbor links keep the search query', function () {
+    infoPost('safe');
+    $middle = infoPost('safe');
+    infoPost('safe');
+
+    $props = $this->get("/posts/{$middle->ulid}?tags=1girl&sort=newest")->viewData('page')['props'];
+
+    foreach ([$props['neighbors']['prev'], $props['neighbors']['next']] as $neighbor) {
+        expect($neighbor)->not->toBeNull();
+        expect($neighbor['url'])->toContain('tags=1girl');
+    }
+});
+
 test('post page keeps sidebar tag statistics global', function () {
     $tag = Tag::query()->create(['name' => 'info_tag', 'slug' => 'info-tag', 'category' => Tag::CATEGORY_GENERAL, 'post_count' => 5]);
     $post = infoPost();

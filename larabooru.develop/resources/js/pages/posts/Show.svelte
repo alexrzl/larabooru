@@ -97,8 +97,8 @@
         };
         /** Переходы «предыдущий/следующий» в рамках текущего поиска. */
         neighbors?: {
-            prev: { ulid: string } | null;
-            next: { ulid: string } | null;
+            prev: { ulid: string; url: string } | null;
+            next: { ulid: string; url: string } | null;
         };
         /** Подпись текущего поиска, например «Поиск: safe». */
         searchLabel?: string;
@@ -291,7 +291,7 @@
         data-slot="post-neighbors"
     >
         {#if neighbors.prev}
-            <Link href={`/posts/${neighbors.prev.ulid}`} data-test="post-prev">
+            <Link href={neighbors.prev.url} data-test="post-prev">
                 ‹ {$t('posts.previous')}
             </Link>
         {:else}
@@ -301,7 +301,7 @@
         <span class="text-muted-foreground text-xs">{searchLabel}</span>
 
         {#if neighbors.next}
-            <Link href={`/posts/${neighbors.next.ulid}`} data-test="post-next">
+            <Link href={neighbors.next.url} data-test="post-next">
                 {$t('posts.next')} ›
             </Link>
         {:else}

@@ -145,9 +145,19 @@ final class PostController extends Controller
             ->orderByDesc('id')
             ->first(['ulid']);
 
+        // Ссылки несут текущий поиск, иначе при листании контекст теряется.
+        $query = $request->getQueryString();
+        $suffix = $query === null || $query === '' ? '' : '?'.$query;
+
         return [
-            'prev' => $prev === null ? null : ['ulid' => (string) $prev->ulid],
-            'next' => $next === null ? null : ['ulid' => (string) $next->ulid],
+            'prev' => $prev === null ? null : [
+                'ulid' => (string) $prev->ulid,
+                'url' => '/posts/'.$prev->ulid.$suffix,
+            ],
+            'next' => $next === null ? null : [
+                'ulid' => (string) $next->ulid,
+                'url' => '/posts/'.$next->ulid.$suffix,
+            ],
         ];
     }
 
