@@ -312,7 +312,7 @@
     <section class="grid gap-2" data-slot="post-info">
         <div class="flex flex-wrap items-center gap-2">
             <UserAvatar name={post.user?.name ?? '?'} src={post.user?.avatar_url ?? null} size="sm" />
-            <span class="text-sm font-medium">{post.user?.name ?? '—'}</span>
+            <span class="text-sm font-medium">{post.user?.name ?? $t('common.anonymous')}</span>
             {#if post.user?.handle}
                 <span class="text-muted-foreground text-sm">@{post.user.handle}</span>
             {/if}
@@ -327,7 +327,7 @@
             <div class="flex gap-2">
                 <dt class="text-muted-foreground min-w-28">{$t('common.author')}:</dt>
                 <dd>
-                    {post.user?.name ?? '—'}
+                    {post.user?.name ?? $t('common.anonymous')}
                     {#if post.user?.handle}<span class="text-muted-foreground"> (@{post.user.handle})</span>{/if},
                     {relativeTime(post.created_at, locale)}
                 </dd>
@@ -356,6 +356,48 @@
                 <dt class="text-muted-foreground min-w-28">{$t('posts.likes')}:</dt>
                 <dd>{post.score}</dd>
             </div>
+
+            {#if post.tags.length > 0}
+                <div class="flex gap-2" data-slot="post-tags-info">
+                    <dt class="text-muted-foreground min-w-28">{$t('common.tags')}:</dt>
+                    <dd class="flex flex-wrap items-center gap-1">
+                        {#each post.tags.slice(0, 4) as tag (tag.name)}
+                            <a class="text-primary hover:underline" href={`/posts?tags=${tag.name}`}>
+                                {tag.name.replace(/_/g, ' ')}
+                            </a>
+                        {/each}
+
+                        {#if post.tags.length > 4}
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    {#snippet children(triggerProps)}
+                                        <button
+                                            type="button"
+                                            class="text-muted-foreground text-xs underline-offset-2 hover:underline"
+                                            data-test="post-tags-all"
+                                            {...triggerProps}
+                                        >
+                                            {$t('posts.all_tags', { count: post.tags.length })}
+                                        </button>
+                                    {/snippet}
+                                </DialogTrigger>
+                                <DialogContent class="sm:max-w-[520px]">
+                                    <DialogTitle>{$t('common.tags')}</DialogTitle>
+                                    <div class="flex flex-wrap gap-1">
+                                        {#each post.tags as tag (tag.name)}
+                                            <TagPill
+                                                name={tag.name}
+                                                category={tag.category}
+                                                href={`/posts?tags=${tag.name}`}
+                                            />
+                                        {/each}
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+                        {/if}
+                    </dd>
+                </div>
+            {/if}
         </dl>
     </section>
 

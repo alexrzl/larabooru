@@ -164,6 +164,7 @@ return [
     'more' => 'More',
 
     'author' => 'Author',
+    'anonymous' => 'Anonymous',
 
     // Admin (AI phase 7.11).
     'admin' => 'Admin',

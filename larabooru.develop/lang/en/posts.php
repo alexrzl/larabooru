@@ -29,6 +29,7 @@ return [
     'next' => 'Next',
     'download_full' => 'Download larger version',
     'download_png' => 'Download PNG',
+    'all_tags' => 'all (:count)',
     'best_week' => 'Best of the week',
     'best_month' => 'Best of the month',
     'sort_newest' => 'Newest',

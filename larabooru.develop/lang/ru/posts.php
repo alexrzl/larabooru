@@ -29,6 +29,7 @@ return [
     'next' => 'Следующий',
     'download_full' => 'Скачать увеличенную версию',
     'download_png' => 'Скачать PNG',
+    'all_tags' => 'все (:count)',
     'best_week' => 'Лучшее за неделю',
     'best_month' => 'Лучшее за месяц',
     'sort_newest' => 'Новые',
