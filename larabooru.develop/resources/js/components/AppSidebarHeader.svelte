@@ -163,7 +163,24 @@
             <NotificationBell />
         {/if}
 
-        <DropdownMenu>
+        {#if !auth.user}
+            <!-- Гость: вход и регистрация вместо меню аккаунта (2026-11-27). -->
+            <Button variant="ghost" size="sm" asChild>
+                {#snippet children(props)}
+                    <Link href="/login" {...props} data-test="header-login">
+                        {$t('auth.log_in')}
+                    </Link>
+                {/snippet}
+            </Button>
+            <Button size="sm" asChild>
+                {#snippet children(props)}
+                    <Link href="/register" {...props} data-test="header-register">
+                        {$t('auth.sign_up')}
+                    </Link>
+                {/snippet}
+            </Button>
+        {:else}
+            <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 {#snippet children(props)}
                     <Button
@@ -204,6 +221,7 @@
                     <UserMenuContent user={auth.user} />
                 {/if}
             </DropdownMenuContent>
-        </DropdownMenu>
+            </DropdownMenu>
+        {/if}
     </div>
 </header>
