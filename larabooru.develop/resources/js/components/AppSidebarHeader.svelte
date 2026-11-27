@@ -47,7 +47,7 @@
     const activeItemStyles = 'bg-accent text-accent-foreground';
 
     const contentNav: NavItem[] = $derived([
-        { title: $t('common.dashboard'), href: '/dashboard', icon: LayoutGrid },
+        { title: $t('common.home'), href: '/', icon: LayoutGrid },
         { title: $t('common.posts'), href: '/posts', icon: ImageIcon },
         { title: $t('common.tags'), href: '/tags', icon: Tags },
         { title: $t('common.forum'), href: '/forum', icon: MessagesSquare },

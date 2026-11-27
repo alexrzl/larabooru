@@ -14,6 +14,7 @@ return [
 
     'welcome' => 'Welcome',
 
+    'home' => 'Home',
     'dashboard' => 'Dashboard',
     'save' => 'Save',
     'cancel' => 'Cancel',

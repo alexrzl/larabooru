@@ -60,6 +60,9 @@ final class PostController extends Controller
 
         $query = $tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags);
 
+        // Быстрые фильтры главной: свежее / лучшее за неделю / за месяц.
+        $query = $this->byPeriod($query, $filters['period']);
+
         $paginator = $this->paginate($this->sorted($query, $filters['sort']));
 
         return Inertia::render('posts/Index', [
@@ -201,15 +204,33 @@ final class PostController extends Controller
     }
 
     /**
-     * @return array{tags: string, rating: string|null, sort: string}
+     * @return array{tags: string, rating: string|null, sort: string, period: string|null}
      */
     private function filters(Request $request): array
     {
+        $period = (string) $request->query('period', '');
+
         return [
             'tags' => (string) $request->query('tags', ''),
             'rating' => $request->query('rating'),
             'sort' => (string) $request->query('sort', 'newest'),
+            'period' => in_array($period, ['week', 'month'], true) ? $period : null,
         ];
+    }
+
+    /**
+     * Ограничение по дате для «Лучшее за неделю/месяц».
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    private function byPeriod(Builder $query, ?string $period): Builder
+    {
+        return match ($period) {
+            'week' => $query->where('created_at', '>=', now()->subDays(7)),
+            'month' => $query->where('created_at', '>=', now()->subDays(30)),
+            default => $query,
+        };
     }
 
     /**

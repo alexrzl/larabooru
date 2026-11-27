@@ -29,6 +29,7 @@
             tags: string;
             rating: string | null;
             sort: 'newest' | 'score' | 'favorites';
+        period?: 'week' | 'month' | null;
         };
         relatedTags: TagSuggestion[];
         can: {
@@ -45,6 +46,31 @@
 
     // Фильтры — локальное состояние, инициализируется из props (`untrack`: берём именно начальные значения).
     let tags = $state(untrack(() => filters.tags));
+
+    /** Быстрый фильтр: «свежее» без периода, «лучшее» — по score с периодом. */
+    const quickHref = (period: 'week' | 'month' | null): string => {
+        const params = new URLSearchParams();
+
+        if (filters.tags !== '') {
+            params.set('tags', filters.tags);
+        }
+
+        if (filters.rating) {
+            params.set('rating', filters.rating);
+        }
+
+        if (period === null) {
+            params.set('sort', 'newest');
+        } else {
+            params.set('sort', 'score');
+            params.set('period', period);
+        }
+
+        const query = params.toString();
+
+        return query === '' ? '/posts' : `/posts?${query}`;
+    };
+
     let rating = $state(untrack(() => filters.rating ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
 </script>
@@ -63,6 +89,36 @@
                 {$t('posts.upload_title')}
             </Button>
         {/if}
+    <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27). -->
+    <div class="flex flex-wrap gap-2" data-slot="posts-quick-filters">
+        <Button
+            variant={filters.period === null ? 'default' : 'outline'}
+            size="sm"
+            asChild
+        >
+            {#snippet children(props)}
+                <a href={quickHref(null)} {...props}>{$t('posts.fresh')}</a>
+            {/snippet}
+        </Button>
+        <Button
+            variant={filters.period === 'week' ? 'default' : 'outline'}
+            size="sm"
+            asChild
+        >
+            {#snippet children(props)}
+                <a href={quickHref('week')} {...props}>{$t('posts.best_week')}</a>
+            {/snippet}
+        </Button>
+        <Button
+            variant={filters.period === 'month' ? 'default' : 'outline'}
+            size="sm"
+            asChild
+        >
+            {#snippet children(props)}
+                <a href={quickHref('month')} {...props}>{$t('posts.best_month')}</a>
+            {/snippet}
+        </Button>
+    </div>
     </header>
 
     <!-- Фильтры — GET-форма: значения попадают в query-строку (props `filters`). -->
