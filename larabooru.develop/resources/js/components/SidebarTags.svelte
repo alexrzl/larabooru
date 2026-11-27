@@ -4,23 +4,32 @@
     import { t } from '@/stores/locale';
 
     /**
-     * Теги в сайдбаре (согласовано 2026-11-27).
+     * Теги в сайдбаре (согласовано 2026-11-27, доработка 2026-11-27 вечер):
      *
-     * Первый блок — теги постов текущей страницы (props `sidebarTags`,
-     * приходят только со страниц постов), сгруппированные по категориям
-     * copyright → character → artist → general → meta и отсортированные
-     * по частоте. Второй блок «популярные за всё время» — общий для всех
-     * страниц (`sidebarTagsGlobal`), включается в админке.
+     * - клик по названию — отбор **только по этому тегу** (остальные сбрасываются);
+     * - «+» — добавить тег к текущему набору;
+     * - «−» — исключить тег из отбора (отрицательный `-tag`), повторный клик возвращает.
+     *
+     * Первый блок — теги постов текущей страницы (`sidebarTags`), второй —
+     * «популярные за всё время» (`sidebarTagsGlobal`, включается настройкой).
      */
     type SidebarTag = {
         name: string;
         slug: string;
         count: number;
         category?: string;
-        /** Ссылка «добавить/убрать тег» — собирается на сервере. */
+        /** Ссылка «только этот тег» (сервер). */
+        only_href?: string;
+        /** Ссылка «добавить тег» (сервер). */
+        include_href?: string;
+        /** Ссылка «исключить тег» (сервер). */
+        exclude_href?: string;
+        /** Совместимость: переключение тега. */
         href?: string;
-        /** Тег уже в текущем отборе. */
+        /** Тег уже в отборе. */
         selected?: boolean;
+        /** Тег исключён из отбора (`-tag`). */
+        excluded?: boolean;
     };
     type Group = { category: string; label: string; tags: SidebarTag[] };
 
@@ -57,8 +66,14 @@
             .map((tag) => tag.trim())
             .filter((tag) => tag !== '');
 
+    const positives = (tags: string[]): string[] =>
+        tags.filter((tag) => !tag.startsWith('-')).map((tag) => tag.replace(/^\+/, ''));
+
+    const negatives = (tags: string[]): string[] =>
+        tags.filter((tag) => tag.startsWith('-')).map((tag) => tag.slice(1));
+
     // svelte-ignore state_referenced_locally
-    let selectedNow = $state<string[]>(
+    let currentTags = $state<string[]>(
         splitTags((page.props.filters as { tags?: string } | undefined)?.tags),
     );
 
@@ -66,19 +81,21 @@
         const next = splitTags((page.props.filters as { tags?: string } | undefined)?.tags);
 
         untrack(() => {
-            selectedNow = next;
+            currentTags = next;
         });
     });
 
-    /** Клик по тегу: добавить/убрать отбор и перейти на `/posts` с остальными фильтрами. */
-    function toggleTag(name: string): void {
+    const selectedNow = $derived(positives(currentTags));
+    const excludedNow = $derived(negatives(currentTags));
 
-        const current = selectedNow;
-        const next = current.includes(name)
-            ? current.filter((tag) => tag !== name)
-            : [...current, name];
+    /** Переход на `/posts` с новым набором тегов и сохранением остальных фильтров. */
+    function apply(nextPositive: string[], nextNegative: string[]): void {
+        const tags = [
+            ...nextPositive,
+            ...nextNegative.map((tag) => `-${tag}`),
+        ];
 
-        selectedNow = next;
+        currentTags = tags;
 
         const filters = (page.props.filters ?? {}) as {
             rating?: string | null;
@@ -88,8 +105,8 @@
 
         const params: Record<string, string> = {};
 
-        if (next.length > 0) {
-            params.tags = next.join(' ');
+        if (tags.length > 0) {
+            params.tags = tags.join(' ');
         }
 
         if (filters.rating) {
@@ -106,7 +123,86 @@
 
         router.get('/posts', params, { preserveState: true, preserveScroll: true });
     }
+
+    /** Клик по названию: отбор только по этому тегу. */
+    function onlyTag(name: string): void {
+        apply([name], []);
+    }
+
+    /** «+»: добавить тег к текущему набору. */
+    function addTag(name: string): void {
+        apply(
+            [...selectedNow.filter((tag) => tag !== name), name],
+            excludedNow.filter((tag) => tag !== name),
+        );
+    }
+
+    /** «−»: исключить тег; если уже исключён — вернуть в набор. */
+    function excludeTag(name: string): void {
+        if (excludedNow.includes(name)) {
+            apply(selectedNow, excludedNow.filter((tag) => tag !== name));
+
+            return;
+        }
+
+        apply(
+            selectedNow.filter((tag) => tag !== name),
+            [...excludedNow.filter((tag) => tag !== name), name],
+        );
+    }
 </script>
+
+{#snippet tagRow(tag: SidebarTag, category?: string)}
+    {@const isSelected = selectedNow.includes(tag.name)}
+    {@const isExcluded = excludedNow.includes(tag.name)}
+    <div
+        class="flex items-center gap-1 rounded px-1 py-0.5 text-sm {isSelected
+            ? 'bg-accent text-foreground font-medium'
+            : isExcluded
+              ? 'bg-destructive/10 text-destructive'
+              : 'hover:bg-accent'}"
+        data-slot="sidebar-tag"
+    >
+        <button
+            type="button"
+            class="text-muted-foreground hover:text-foreground w-4 shrink-0 text-center leading-none"
+            aria-label={$t('tags.add_to_filter', { name: tag.name.replace(/_/g, ' ') })}
+            title={$t('tags.add_to_filter', { name: tag.name.replace(/_/g, ' ') })}
+            data-test="sidebar-tag-add"
+            onclick={() => addTag(tag.name)}
+        >
+            +
+        </button>
+
+        <button
+            type="button"
+            class="text-muted-foreground hover:text-destructive w-4 shrink-0 text-center leading-none"
+            aria-label={$t('tags.exclude_from_filter', { name: tag.name.replace(/_/g, ' ') })}
+            title={$t('tags.exclude_from_filter', { name: tag.name.replace(/_/g, ' ') })}
+            data-test="sidebar-tag-exclude"
+            onclick={() => excludeTag(tag.name)}
+        >
+            −
+        </button>
+
+        <button
+            type="button"
+            class="min-w-0 flex-1 truncate text-left {isExcluded ? 'line-through' : ''}"
+            style={colorOf(category) ? `color: ${colorOf(category)}` : undefined}
+            aria-current={isSelected ? 'true' : undefined}
+            aria-label={$t('tags.only_this', { name: tag.name.replace(/_/g, ' ') })}
+            data-test="sidebar-tag-name"
+            onclick={() => onlyTag(tag.name)}
+        >
+            {#if isSelected}
+                <span class="mr-1">✓</span>
+            {/if}
+            {tag.name.replace(/_/g, ' ')}
+        </button>
+
+        <span class="text-muted-foreground shrink-0 text-xs">{tag.count}</span>
+    </div>
+{/snippet}
 
 {#if hasPageTags || hasPopular}
     <div class="grid gap-4 px-2 py-2" data-slot="sidebar-tags">
@@ -123,32 +219,7 @@
                         </span>
 
                         {#each group.tags as tag (tag.name)}
-                            {@const isSelected = selectedNow.includes(tag.name)}
-                            <a
-                                href={tag.href ?? '/posts'}
-                                onclick={(event: MouseEvent) => {
-                                    event.preventDefault();
-                                    toggleTag(tag.name);
-                                }}
-                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {isSelected
-                                    ? 'bg-accent text-foreground font-medium'
-                                    : 'hover:bg-accent'}"
-                                aria-current={isSelected ? 'true' : undefined}
-                                data-test="sidebar-tag"
-                            >
-                                <span
-                                    class="truncate"
-                                    style={colorOf(group.category)
-                                        ? `color: ${colorOf(group.category)}`
-                                        : undefined}
-                                >
-                                    {#if isSelected}
-                                        <span class="mr-1">✓</span>
-                                    {/if}
-                                    {tag.name.replace(/_/g, ' ')}
-                                </span>
-                                <span class="text-muted-foreground text-xs">{tag.count}</span>
-                            </a>
+                            {@render tagRow(tag, group.category)}
                         {/each}
                     </div>
                 {/each}
@@ -162,32 +233,7 @@
                 </h3>
 
                 {#each globalTags.popular as tag (tag.name)}
-                    {@const isSelected = selectedNow.includes(tag.name)}
-                    <a
-                        href={tag.href ?? '/posts'}
-                        onclick={(event: MouseEvent) => {
-                            event.preventDefault();
-                            toggleTag(tag.name);
-                        }}
-                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {isSelected
-                            ? 'bg-accent text-foreground font-medium'
-                            : 'hover:bg-accent'}"
-                        aria-current={isSelected ? 'true' : undefined}
-                        data-test="sidebar-tag"
-                    >
-                        <span
-                            class="truncate"
-                            style={colorOf(tag.category)
-                                ? `color: ${colorOf(tag.category)}`
-                                : undefined}
-                        >
-                            {#if isSelected}
-                                <span class="mr-1">✓</span>
-                            {/if}
-                            {tag.name.replace(/_/g, ' ')}
-                        </span>
-                        <span class="text-muted-foreground text-xs">{tag.count}</span>
-                    </a>
+                    {@render tagRow(tag, tag.category)}
                 {/each}
             </section>
         {/if}

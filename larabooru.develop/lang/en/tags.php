@@ -6,6 +6,9 @@
 return [
 
     'tags_remove' => 'Remove tag :name',
+    'add_to_filter' => 'Add :name to filter',
+    'exclude_from_filter' => 'Exclude :name from filter',
+    'only_this' => 'Filter by :name only',
     'tags_suggestions' => 'Tag suggestions',
     'tags_copy' => 'Copy tag list',
     'colors_title' => 'Tag group colors',

@@ -40,6 +40,42 @@ test('sidebar tag link keeps current selection and appends a tag', function () {
     expect(urldecode($beta['href']))->toContain('tags=alpha beta');
 });
 
+test('tag carries only, include and exclude links', function () {
+    $props = $this->get('/posts?tags=alpha')->viewData('page')['props'];
+
+    $beta = collect($props['sidebarTags']['page'])
+        ->flatMap(fn (array $group): array => $group['tags'])
+        ->firstWhere('name', 'beta');
+
+    expect(urldecode($beta['only_href']))->toBe('/posts?tags=beta');
+    expect(urldecode($beta['include_href']))->toBe('/posts?tags=alpha beta');
+    expect(urldecode($beta['exclude_href']))->toBe('/posts?tags=alpha -beta');
+    expect($beta['excluded'])->toBeFalse();
+});
+
+test('excluded tag is flagged and its exclude link brings it back', function () {
+    $props = $this->get('/posts?tags=alpha -beta')->viewData('page')['props'];
+
+    $tags = collect($props['sidebarTags']['page'])->flatMap(fn (array $group): array => $group['tags']);
+    $beta = $tags->firstWhere('name', 'beta');
+
+    expect($beta['excluded'])->toBeTrue();
+    expect($beta['selected'])->toBeFalse();
+    expect(urldecode($beta['exclude_href']))->toBe('/posts?tags=alpha');
+});
+
+test('negative tag removes matching posts from the list', function () {
+    $this->get('/posts?tags=alpha -beta')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->has('posts.data', 0)
+            ->where('filters.tags', 'alpha -beta'));
+
+    $this->get('/posts?tags=alpha')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('posts.data', 1));
+});
+
 test('popular block also carries href and selected', function () {
     \App\Models\AppSetting::set('sidebar_tags_popular', '1');
 

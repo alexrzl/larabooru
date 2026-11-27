@@ -371,44 +371,93 @@ final class PostController extends Controller
 
 
     /**
-     * Ссылка «добавить/убрать тег» с сохранением остальных фильтров.
+     * Ссылки тега в сайдбаре: «только этот тег», «добавить», «исключить».
      *
-     * Собирается на сервере: клиент не всегда видит свежие props сайдбара,
+     * Собираются на сервере: клиент не всегда видит свежие props сайдбара,
      * и склейка отбора на клиенте теряла предыдущие теги.
+     *
+     * Отрицательные теги приходят в отборе как `-tag` (см. `PostSearchService::parseTags`).
      *
      * @param  list<string>  $selected
      * @param  array{rating?: string|null, sort?: string, period?: string|null}  $filters
-     * @return array{href: string, selected: bool}
+     * @return array{href: string, only_href: string, include_href: string, exclude_href: string, selected: bool, excluded: bool}
      */
     private function tagLink(string $name, array $selected, array $filters): array
     {
-        $isSelected = in_array($name, $selected, true);
+        $normalize = static function (string $value): string {
+            return str_replace(' ', '_', ltrim(trim(mb_strtolower($value)), '+'));
+        };
 
-        $next = $isSelected
-            ? array_values(array_filter($selected, static fn (string $value): bool => $value !== $name))
-            : [...$selected, $name];
+        $positive = [];
+        $negative = [];
 
-        $params = [];
+        foreach ($selected as $raw) {
+            $value = $normalize((string) $raw);
 
-        if ($next !== []) {
-            $params['tags'] = implode(' ', $next);
+            if ($value === '') {
+                continue;
+            }
+
+            if (str_starts_with($value, '-')) {
+                $negative[] = ltrim($value, '-');
+            } elseif (! in_array($value, $positive, true)) {
+                $positive[] = $value;
+            }
         }
 
-        if (! empty($filters['rating'])) {
-            $params['rating'] = (string) $filters['rating'];
-        }
+        $positive = array_values(array_unique($positive));
+        $negative = array_values(array_unique($negative));
 
-        if (! empty($filters['sort']) && $filters['sort'] !== 'newest') {
-            $params['sort'] = (string) $filters['sort'];
-        }
+        $isSelected = in_array($name, $positive, true);
+        $isExcluded = in_array($name, $negative, true);
 
-        if (! empty($filters['period'])) {
-            $params['period'] = (string) $filters['period'];
-        }
+        $url = function (array $positives, array $negatives) use ($filters): string {
+            $tags = [
+                ...$positives,
+                ...array_map(static fn (string $tag): string => '-'.$tag, $negatives),
+            ];
+
+            $params = [];
+
+            if ($tags !== []) {
+                $params['tags'] = implode(' ', $tags);
+            }
+
+            if (! empty($filters['rating'])) {
+                $params['rating'] = (string) $filters['rating'];
+            }
+
+            if (! empty($filters['sort']) && $filters['sort'] !== 'newest') {
+                $params['sort'] = (string) $filters['sort'];
+            }
+
+            if (! empty($filters['period'])) {
+                $params['period'] = (string) $filters['period'];
+            }
+
+            return '/posts'.($params === [] ? '' : '?'.http_build_query($params));
+        };
+
+        $without = static fn (array $values): array => array_values(array_filter(
+            $values,
+            static fn (string $value): bool => $value !== $name,
+        ));
 
         return [
-            'href' => '/posts'.($params === [] ? '' : '?'.http_build_query($params)),
+            // Клик по названию — только этот тег (остальные теги сбрасываются).
+            'only_href' => $url([$name], []),
+            // «+» — добавить к текущему набору (и убрать из исключённых).
+            'include_href' => $url([...$without($positive), $name], $without($negative)),
+            // «−» — исключить; повторный клик возвращает тег в набор.
+            'exclude_href' => $isExcluded
+                ? $url($positive, $without($negative))
+                : $url($without($positive), [...$without($negative), $name]),
+            // Совместимость с прежним поведением «переключить».
+            'href' => $isSelected
+                ? $url($without($positive), $negative)
+                : $url([...$positive, $name], $without($negative)),
             'selected' => $isSelected,
+            'excluded' => $isExcluded,
         ];
     }
     /**
