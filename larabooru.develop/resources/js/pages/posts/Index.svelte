@@ -80,7 +80,7 @@
     let sort = $state(untrack(() => filters.sort));
 
     /** Применяем отбор автоматически, когда меняется набор тегов (добавили/убрали чип). */
-    (() => {
+    $effect(() => {
         const next = tags;
         const applied = filters.tags;
 
