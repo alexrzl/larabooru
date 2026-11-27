@@ -214,30 +214,30 @@
         </div>
     </header>
 
-    <!-- Медиа: для видео — `<video>` с постером-кадром, для изображений — `<img>` + оверлей заметок. -->
-    <div class="relative mx-auto max-w-4xl overflow-hidden rounded-lg border bg-muted">
+    <!-- Медиа: для видео — `<video>` в рамке 16:9 (единый стандарт размера),
+         для изображений — `<img>` с ограничением по высоте; всё вписано
+         через `object-contain`, без «прыгающей» вёрстки. -->
+    <div class="relative mx-auto max-w-4xl overflow-hidden rounded-lg border bg-black">
         {#if video}
-            <!-- svelte-ignore a11y_media_has_caption -->
-            <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
-            <video
-                src={media ?? undefined}
-                poster={post.files.preview ?? undefined}
-                controls
-                loop
-                playsinline
-                preload="metadata"
-                width={post.width ?? undefined}
-                height={post.height ?? undefined}
-                class="h-auto w-full"
-                data-slot="post-video"
-            ></video>
+            <div class="flex aspect-video max-h-[75vh] w-full items-center justify-center bg-black">
+                <!-- svelte-ignore a11y_media_has_caption -->
+                <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
+                <video
+                    src={media ?? undefined}
+                    poster={post.files.preview ?? post.files.frames?.[0] ?? undefined}
+                    controls
+                    loop
+                    playsinline
+                    preload="metadata"
+                    class="h-full w-full object-contain"
+                    data-slot="post-video"
+                ></video>
+            </div>
         {:else if media !== null}
             <img
                 src={media}
                 alt=""
-                width={post.width ?? undefined}
-                height={post.height ?? undefined}
-                class="h-auto w-full"
+                class="mx-auto block max-h-[80vh] w-auto max-w-full object-contain"
                 data-slot="post-image"
             />
         {/if}
