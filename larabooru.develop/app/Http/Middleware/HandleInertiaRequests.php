@@ -58,7 +58,7 @@ class HandleInertiaRequests extends Middleware
                 ->pluck('color', 'category')
                 ->all(),
             // Сайдбар: глобальный блок «популярные теги» (виден на любой странице).
-            'sidebarTagsGlobal' => fn (): array => $this->sidebarTagsGlobal(),
+            'sidebarTagsGlobal' => fn (): array => $this->sidebarTagsGlobal($request),
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
@@ -80,7 +80,7 @@ class HandleInertiaRequests extends Middleware
      *
      * @return array{popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
      */
-    protected function sidebarTagsGlobal(): array
+    protected function sidebarTagsGlobal(Request $request): array
     {
         if (! AppSetting::bool('sidebar_tags_popular', false)) {
             return ['popular' => [], 'show_popular' => false];
@@ -92,11 +92,12 @@ class HandleInertiaRequests extends Middleware
             ->orderBy('name')
             ->limit(30)
             ->get(['name', 'slug', 'category', 'post_count'])
-            ->map(static fn (Tag $tag): array => [
+            ->map(fn (Tag $tag): array => [
                 'name' => (string) $tag->name,
                 'slug' => (string) $tag->slug,
                 'category' => (string) $tag->category,
                 'count' => (int) $tag->post_count,
+                ...$this->tagLink($request, (string) $tag->name),
             ])
             ->all();
 
@@ -131,6 +132,47 @@ class HandleInertiaRequests extends Middleware
         ];
     }
 
+
+    /**
+     * Ссылка «добавить/убрать тег» для блока популярных тегов.
+     *
+     * Собирается на сервере, чтобы клик по второму тегу не терял первый.
+     *
+     * @return array{href: string, selected: bool}
+     */
+    protected function tagLink(Request $request, string $name): array
+    {
+        $current = (string) $request->query('tags', '');
+        $selected = array_values(array_filter(
+            preg_split('/\s+/', trim(mb_strtolower($current))) ?: [],
+            static fn (string $value): bool => $value !== '',
+        ));
+
+        $isSelected = in_array(mb_strtolower($name), $selected, true);
+
+        $next = $isSelected
+            ? array_values(array_filter($selected, static fn (string $value): bool => $value !== mb_strtolower($name)))
+            : [...$selected, mb_strtolower($name)];
+
+        $params = [];
+
+        if ($next !== []) {
+            $params['tags'] = implode(' ', $next);
+        }
+
+        foreach (['rating', 'sort', 'period'] as $key) {
+            $value = $request->query($key);
+
+            if (is_string($value) && $value !== '' && ! ($key === 'sort' && $value === 'newest')) {
+                $params[$key] = $value;
+            }
+        }
+
+        return [
+            'href' => '/posts'.($params === [] ? '' : '?'.http_build_query($params)),
+            'selected' => $isSelected,
+        ];
+    }
     /**
      * Непрочитанные личные сообщения — бейдж у пункта «Личные сообщения».
      */
