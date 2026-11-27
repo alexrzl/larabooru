@@ -1,11 +1,13 @@
 <?php
 
+use App\Events\PostStatusChanged;
 use App\Jobs\ProcessUploadedPostJob;
 use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Format;
 use Intervention\Image\ImageManager;
@@ -76,6 +78,31 @@ test('processing restores public visibility', function () {
 
     expect($post->status)->toBe(Post::STATUS_ACTIVE)
         ->and($post->visibility)->toBe(Post::VISIBILITY_PUBLIC);
+
+    $post->clearMediaCollection('original');
+    $post->files()->delete();
+    $post->forceDelete();
+});
+
+test('status event fires only after files are written', function () {
+    $filesAtEvent = null;
+
+    Event::listen(PostStatusChanged::class, function (PostStatusChanged $event) use (&$filesAtEvent): void {
+        $filesAtEvent = $event->post->files()->count();
+    });
+
+    $post = Post::factory()->pending()->create(['visibility' => Post::VISIBILITY_UNLISTED]);
+
+    $disk = Storage::disk((string) config('media.disk', 'media'));
+    $tempPath = 'tmp/order-'.uniqid().'.png';
+    $disk->makeDirectory('tmp');
+    $disk->put($tempPath, (string) file_get_contents(uploadPng('public')->getRealPath()));
+
+    ProcessUploadedPostJob::dispatch($post->id, $tempPath, [], null, Post::VISIBILITY_PUBLIC);
+
+    // Иначе UI получает PostStatusChanged с пустым `files` и картинка не появляется.
+    expect($filesAtEvent)->not->toBeNull()
+        ->and($filesAtEvent)->toBeGreaterThan(0);
 
     $post->clearMediaCollection('original');
     $post->files()->delete();

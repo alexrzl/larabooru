@@ -80,8 +80,6 @@ final class ProcessUploadedPostJob implements ShouldQueue
             'file_size' => $data->size,
             'width' => $data->width,
             'height' => $data->height,
-            'status' => Post::STATUS_ACTIVE,
-            ...$this->restoredVisibility($post),
         ]);
 
         // Теги — только через единую точку (`aliases`, `implications`, порядок
@@ -119,6 +117,14 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $this->writeFrames($post, $media, $images, $data->animated);
         $disk->delete($this->tempPath);
+
+        // Статус меняем последним: `PostStatusChanged` уходит в UI только когда
+        // файлы уже записаны, иначе страница перезагружала props с пустым `files`
+        // и картинка не появлялась без ручного F5 (баг 2026-11-28).
+        $post->update([
+            'status' => Post::STATUS_ACTIVE,
+            ...$this->restoredVisibility($post),
+        ]);
     }
 
 

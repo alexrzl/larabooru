@@ -79,8 +79,6 @@ final class ProcessUploadedVideoJob implements ShouldQueue
             'file_size' => (int) $disk->size($this->tempPath),
             'width' => $data->width ?? 0,
             'height' => $data->height ?? 0,
-            'status' => Post::STATUS_ACTIVE,
-            ...$this->restoredVisibility($post),
         ]);
 
         // Теги — только через единую точку (`UpdatePostTagsAction`).
@@ -106,6 +104,12 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         $this->writeFileRow($post, PostFile::TYPE_SAMPLE, $samplePath);
 
         $disk->delete($this->tempPath);
+
+        // Статус — последним, чтобы `PostStatusChanged` приходил в UI уже с файлами.
+        $post->update([
+            'status' => Post::STATUS_ACTIVE,
+            ...$this->restoredVisibility($post),
+        ]);
     }
 
     public function failed(?Throwable $exception): void
