@@ -35,6 +35,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -87,9 +88,15 @@ final class PostController extends Controller
         ]);
     }
 
-    #[Authorize('view', 'post')]
-    public function show(Post $post, Request $request, PostSearchService $search): Response
+    public function show(string $post, Request $request, PostSearchService $search): Response
     {
+        // Маршрут принимает и числовой id, и ULID (старые ссылки).
+        $post = ctype_digit($post)
+            ? Post::query()->findOrFail((int) $post)
+            : Post::query()->where('ulid', $post)->firstOrFail();
+
+        Gate::authorize('view', $post);
+
         // user.profile нужен для аватара автора в блоке информации.
         $post->load(['user.profile', 'files', 'tagHistories.user']);
 

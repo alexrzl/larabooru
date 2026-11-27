@@ -55,14 +55,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
 Route::get('posts', [PostController::class, 'index'])->middleware('throttle:search')->name('posts.index');
 
-// Канонический адрес поста — числовой id (совпадает с «Id:» в блоке информации).
+// Один адрес поста: числовой id (как в блоке «Id») или ULID для старых ссылок.
+// Две отдельные регистрации `posts/{post}` конфликтуют: Laravel сравнивает
+// маршруты без учёта поля привязки, и одна перекрывает другую.
 Route::get('posts/{post}', [PostController::class, 'show'])
-    ->whereNumber('post')
-    ->name('posts.show.id');
-
-// Старые ссылки по ULID продолжают работать (API и внешние ссылки).
-Route::get('posts/{post:ulid}', [PostController::class, 'show'])
-    ->whereUlid('post')
+    ->where('post', '[0-9]+|[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')
     ->name('posts.show');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
