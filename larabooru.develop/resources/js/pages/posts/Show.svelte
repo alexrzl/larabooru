@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import { CommentForm, CommentList, type CommentItem } from '@/components/comments';
@@ -146,6 +147,17 @@
         favorited = !favorited;
     }
 
+    /** Назад по истории; если истории нет (открыли по прямой ссылке) — в список постов. */
+    function goBack(): void {
+        if (window.history.length > 1) {
+            window.history.back();
+
+            return;
+        }
+
+        router.visit('/posts');
+    }
+
     function sendFlag(): void {
         flagForm.post(`/posts/${post.ulid}/flag`, {
             preserveScroll: true,
@@ -166,6 +178,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="sm" type="button" onclick={goBack} data-test="post-back">
+                <ArrowLeft class="mr-1 size-4" />
+                {$t('common.back')}
+            </Button>
+
             {#if can.edit}
                 <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
                     {$t('common.edit')}
