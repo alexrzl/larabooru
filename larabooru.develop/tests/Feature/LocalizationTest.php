@@ -7,7 +7,8 @@ test('root page is served in Russian', function () {
 
     $response->assertOk();
     $response->assertInertia(fn (Assert $page) => $page
-        ->component('Dashboard')
+        // / в режиме по умолчанию отдаёт список постов (главная переключается в админке).
+        ->component('posts/Index')
         ->where('locale', 'ru'),
     );
 
