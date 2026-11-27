@@ -104,11 +104,17 @@ test('post page keeps sidebar tag statistics global', function () {
     $tag = Tag::query()->create(['name' => 'info_tag', 'slug' => 'info-tag', 'category' => Tag::CATEGORY_GENERAL, 'post_count' => 5]);
     $post = infoPost();
     $post->tags()->attach($tag->getKey());
-    // Сайдбар строит список из `tags_array` — держим его в актуальном виде.
+
+    // Ещё два поста с тем же тегом: статистика должна показывать 3, а не 1.
+    foreach ([1, 2] as $ignored) {
+        $other = infoPost();
+        $other->tags()->attach($tag->getKey());
+    }
+
     $post->update(['tags_array' => ['info_tag'], 'tags_string' => 'info_tag']);
 
     $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
     $tags = collect($props['sidebarTags']['page'])->flatMap(fn (array $group): array => $group['tags']);
 
-    expect($tags->firstWhere('name', 'info_tag')['count'])->toBe(5);
+    expect($tags->firstWhere('name', 'info_tag')['count'])->toBe(3);
 });
