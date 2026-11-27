@@ -31,7 +31,8 @@ final class StoreForumPostRequest extends FormRequest
                 'integer',
                 Rule::exists('forum_topics', 'id'),
             ],
-            'parent_id' => ['nullable', 'integer', Rule::exists('forum_posts', 'id')],
+            // Ответ на сообщение: публичный ULID (внутренние id наружу не отдаём).
+            'parent_ulid' => ['nullable', 'string', 'size:26'],
             'body' => ['required', 'string', 'min:1', 'max:20000'],
         ];
     }

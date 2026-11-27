@@ -89,6 +89,8 @@ return [
     'comment_reply_to' => 'ответ на комментарий',
     'comment_reply_cancel' => 'Отменить ответ',
     'comment_parent_invalid' => 'Нельзя ответить на комментарий другого поста',
+    'forum_reply_dmail_subject' => 'Вам ответили в теме форума',
+    'forum_reply_dmail_body' => 'На ваше сообщение ответили: «:excerpt»'."\n".'Открыть тему: :url',
     'comment_reply_dmail_subject' => 'Вам ответили на комментарий',
     'comment_reply_dmail_body' => 'На ваш комментарий ответили: «:excerpt»'."\n".'Открыть пост: :url',
     'vote_own_post' => 'Нельзя голосовать за свой пост.',

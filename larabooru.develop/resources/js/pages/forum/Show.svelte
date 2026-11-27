@@ -34,6 +34,8 @@
     type PostRow = {
         ulid: string;
         parent_id: number | null;
+        /** Родитель для вложенного рендера: ответы — один уровень. */
+        parent_ulid?: string | null;
         body: string;
         creator_name: string | null;
         created_at: string | null;
@@ -60,7 +62,10 @@
     // Real-time: новый ответ приходит по каналу `forum.topic.{ulid}`.
     let livePosts = $state<PostRow[]>(untrack(() => posts));
 
-    const form = useForm({ body: '' });
+    const form = useForm({ body: '', parent_ulid: '' });
+
+    /** Ответ на сообщение: ULID родителя и подпись автора для плашки. */
+    let replyTo = $state<{ ulid: string; authorName: string } | null>(null);
 
     $effect(() => {
         const ulid = topic.ulid;
@@ -77,6 +82,7 @@
                 {
                     ulid: payload.forum_post_ulid,
                     parent_id: null,
+                    parent_ulid: payload.parent_ulid ?? null,
                     body: payload.body,
                     creator_name: payload.author.name,
                     created_at: payload.created_at,
@@ -87,15 +93,23 @@
         return stop;
     });
 
+    /** Корни и ответы: один уровень вложенности, как у комментариев. */
+    const roots = $derived(livePosts.filter((post) => !post.parent_ulid));
+    const repliesOf = (root: PostRow): PostRow[] =>
+        livePosts.filter((post) => post.parent_ulid === root.ulid);
+
     function submit(event: SubmitEvent): void {
         event.preventDefault();
+
+        form.parent_ulid = replyTo?.ulid ?? '';
 
         form.post(`/forum/${topic.ulid}/replies`, {
             preserveScroll: true,
             onStart: () => toast.info($t('common.sending')),
             onSuccess: () => {
                 toast.success($t('common.message_sent_hint'));
-                form.reset('body');
+                form.reset('body', 'parent_ulid');
+                replyTo = null;
             },
         });
     }
@@ -180,12 +194,26 @@
     {#if livePosts.length === 0}
         <p class="text-muted-foreground text-sm">{$t('common.empty')}</p>
     {:else}
-        <ul class="grid gap-3" data-slot="forum-posts">
-            {#each livePosts as post (post.ulid)}
-                <li class="rounded-lg border p-3">
+        {#snippet postItem(post: PostRow, nested: boolean)}
+            <div class="rounded-lg border p-3 {nested ? 'bg-muted/40' : ''}">
                     <div class="text-muted-foreground flex items-center gap-2 text-xs">
                         <span class="text-foreground text-sm font-medium">{post.creator_name ?? '—'}</span>
                         <span>{formatDate(post.created_at)}</span>
+
+                        {#if can.reply}
+                            <button
+                                type="button"
+                                class="hover:text-foreground ml-auto text-xs underline-offset-2 hover:underline"
+                                data-test="forum-reply"
+                                onclick={() =>
+                                    (replyTo = {
+                                        ulid: post.ulid,
+                                        authorName: post.creator_name ?? '',
+                                    })}
+                            >
+                                {$t('common.comment_reply')}
+                            </button>
+                        {/if}
 
                         {#if can.moderate}
                             <Dialog>
@@ -220,6 +248,21 @@
                         {/if}
                     </div>
                     <p class="mt-2 text-sm whitespace-pre-line">{post.body}</p>
+            </div>
+        {/snippet}
+
+        <ul class="grid gap-3" data-slot="forum-posts">
+            {#each roots as post (post.ulid)}
+                <li>
+                    {@render postItem(post, false)}
+
+                    {#if repliesOf(post).length > 0}
+                        <ul class="mt-2 grid gap-2 border-l pl-3" data-slot="forum-replies">
+                            {#each repliesOf(post) as reply (reply.ulid)}
+                                <li>{@render postItem(reply, true)}</li>
+                            {/each}
+                        </ul>
+                    {/if}
                 </li>
             {/each}
         </ul>
@@ -227,6 +270,25 @@
 
     {#if can.reply}
         <form class="grid gap-2 rounded-lg border p-3" onsubmit={submit}>
+            {#if replyTo}
+                <div
+                    class="bg-muted/40 text-muted-foreground flex items-center justify-between gap-2 rounded-md px-2 py-1 text-xs"
+                    data-slot="forum-reply-banner"
+                >
+                    <span>
+                        {$t('common.comment_reply_to')}:
+                        <span class="text-foreground">{replyTo.authorName}</span>
+                    </span>
+                    <button
+                        type="button"
+                        class="hover:text-foreground underline-offset-2 hover:underline"
+                        onclick={() => (replyTo = null)}
+                    >
+                        {$t('common.comment_reply_cancel')}
+                    </button>
+                </div>
+            {/if}
+
             <Textarea bind:value={form.body} rows={3} placeholder={$t('forum.forum_reply')} />
             <InputError message={form.errors.body} />
             <div>

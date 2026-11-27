@@ -27,6 +27,10 @@ final class ForumPostResource extends JsonApiResource
             'ulid' => $post->ulid,
             'topic_id' => $post->topic_id,
             'parent_id' => $post->parent_id,
+            // Публичная ссылка на родителя для вложенного рендера (ответы — один уровень).
+            'parent_ulid' => $post->parent_id === null
+                ? null
+                : ForumPost::query()->whereKey($post->parent_id)->value('ulid'),
             'body' => $post->body,
             'creator_name' => $post->relationLoaded('creator') ? $post->creator?->name : null,
             'created_at' => $post->created_at?->toIso8601String(),

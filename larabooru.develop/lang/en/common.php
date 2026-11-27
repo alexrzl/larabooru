@@ -88,6 +88,8 @@ return [
     'comment_reply_to' => 'reply to comment',
     'comment_reply_cancel' => 'Cancel reply',
     'comment_parent_invalid' => 'Cannot reply to a comment from another post',
+    'forum_reply_dmail_subject' => 'Someone replied to you on the forum',
+    'forum_reply_dmail_body' => 'There is a reply to your post: ":excerpt"'."\n".'Open the topic: :url',
     'comment_reply_dmail_subject' => 'Someone replied to your comment',
     'comment_reply_dmail_body' => 'There is a reply to your comment: ":excerpt"'."\n".'Open the post: :url',
     'vote_own_post' => 'You cannot vote for your own post.',
