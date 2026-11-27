@@ -2,6 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\AppSetting;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -55,6 +57,8 @@ class HandleInertiaRequests extends Middleware
             'tagColors' => fn (): array => \App\Models\TagCategoryColor::query()
                 ->pluck('color', 'category')
                 ->all(),
+            // Сайдбар: глобальный блок «популярные теги» (виден на любой странице).
+            'sidebarTagsGlobal' => fn (): array => $this->sidebarTagsGlobal(),
             'locale' => app()->getLocale(),
             'translations' => fn (): array => $this->translations(app()->getLocale()),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
@@ -69,6 +73,33 @@ class HandleInertiaRequests extends Middleware
                 'allowed_hosts' => (array) config('analytics.external.allowed_hosts'),
             ],
         ];
+    }
+
+    /**
+     * Блок «популярные теги» для сайдбара: включается настройкой `sidebar_tags_popular`.
+     *
+     * @return array{popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
+     */
+    protected function sidebarTagsGlobal(): array
+    {
+        if (! AppSetting::bool('sidebar_tags_popular', false)) {
+            return ['popular' => [], 'show_popular' => false];
+        }
+
+        $popular = Tag::query()
+            ->where('is_disabled', false)
+            ->orderByDesc('post_count')
+            ->orderBy('name')
+            ->limit(30)
+            ->get(['name', 'slug', 'post_count'])
+            ->map(static fn (Tag $tag): array => [
+                'name' => (string) $tag->name,
+                'slug' => (string) $tag->slug,
+                'count' => (int) $tag->post_count,
+            ])
+            ->all();
+
+        return ['popular' => $popular, 'show_popular' => true];
     }
 
     /**
