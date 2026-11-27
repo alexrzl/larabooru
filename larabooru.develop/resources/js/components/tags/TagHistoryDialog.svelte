@@ -45,6 +45,7 @@
             category: 'категория',
             is_ambiguous: 'неоднозначный',
             is_disabled: 'отключён',
+            is_protected: 'защита',
             deleted_at: 'удаление',
             revert_of: 'откат',
             state: 'состояние',

@@ -1,6 +1,8 @@
 <script lang="ts">
     import { Dialog as DialogPrimitive } from 'bits-ui';
+    import XIcon from '@lucide/svelte/icons/x';
     import { cn } from '@/lib/utils';
+    import { t } from '@/stores/locale';
     import type { Snippet } from 'svelte';
 
     let { class: className = '', children }: { class?: string; children?: Snippet } = $props();
@@ -17,6 +19,16 @@
             className,
         )}
     >
+        <!-- Кнопка закрытия есть у всех диалогов: иначе на тач-экранах
+             единственным способом закрыть окно остаётся клик по подложке. -->
+        <DialogPrimitive.Close
+            class="ring-offset-background focus:ring-ring absolute top-3 right-3 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none"
+            aria-label={$t('common.close')}
+            data-test="dialog-close"
+        >
+            <XIcon class="size-4" />
+        </DialogPrimitive.Close>
+
         {@render children?.()}
     </DialogPrimitive.Content>
 </DialogPrimitive.Portal>
