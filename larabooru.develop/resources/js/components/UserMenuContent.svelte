@@ -1,12 +1,14 @@
 <script lang="ts">
-    import { Link, router } from '@inertiajs/svelte';
+    import { Link, page, router } from '@inertiajs/svelte';
     import Check from '@lucide/svelte/icons/check';
     import LogOut from '@lucide/svelte/icons/log-out';
+    import Mail from '@lucide/svelte/icons/mail';
     import Monitor from '@lucide/svelte/icons/monitor';
     import Moon from '@lucide/svelte/icons/moon';
     import Palette from '@lucide/svelte/icons/palette';
     import Settings from '@lucide/svelte/icons/settings';
     import Sun from '@lucide/svelte/icons/sun';
+    import UserRound from '@lucide/svelte/icons/user-round';
     import type { Component, SvelteComponent } from 'svelte';
     import {
         DropdownMenuGroup,
@@ -30,6 +32,11 @@
     } = $props();
 
     const { appearance, updateAppearance } = themeState();
+
+    /** Непрочитанные ЛС — бейдж в меню аккаунта (shared-prop `dmails`). */
+    const unreadDmails = $derived(
+        Number((page.props.dmails as { unread?: number } | undefined)?.unread ?? 0),
+    );
 
     type IconComponent =
         | Component<{ class?: string }>
@@ -59,6 +66,29 @@
 <DropdownMenuGroup>
     <DropdownMenuItem asChild>
         {#snippet children(props)}
+            <Link class={props.class} href="/profile" prefetch onclick={props.onClick}>
+                <UserRound class="mr-2 h-4 w-4" />
+                {$t('common.profile')}
+            </Link>
+        {/snippet}
+    </DropdownMenuItem>
+    <DropdownMenuItem asChild>
+        {#snippet children(props)}
+            <Link class={props.class} href="/dmails" prefetch onclick={props.onClick}>
+                <Mail class="mr-2 h-4 w-4" />
+                {$t('common.dmails')}
+                {#if unreadDmails > 0}
+                    <span
+                        class="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-[10px] font-semibold"
+                    >
+                        {unreadDmails}
+                    </span>
+                {/if}
+            </Link>
+        {/snippet}
+    </DropdownMenuItem>
+    <DropdownMenuItem asChild>
+        {#snippet children(props)}
             <Link
                 class={props.class}
                 href={toUrl(edit())}
@@ -66,7 +96,7 @@
                 onclick={props.onClick}
             >
                 <Settings class="mr-2 h-4 w-4" />
-                Settings
+                {$t('common.settings')}
             </Link>
         {/snippet}
     </DropdownMenuItem>
@@ -124,7 +154,7 @@
             data-test="logout-button"
         >
             <LogOut class="mr-2 h-4 w-4" />
-            Log out
+            {$t('common.logout')}
         </Link>
     {/snippet}
 </DropdownMenuItem>

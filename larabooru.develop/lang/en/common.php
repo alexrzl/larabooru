@@ -178,6 +178,9 @@ return [
     'analytics' => 'Analytics',
     'jobs' => 'Queue jobs',
     'settings' => 'Settings',
+    'logout' => 'Log out',
+    'account' => 'Account',
+    'moderation' => 'Moderation',
 
     // Profile and DMail (AI phase 7.2, 7.10).
     'profile' => 'Profile',

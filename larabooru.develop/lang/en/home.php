@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 return [
     'tagline' => 'An image and video index',
+    'search_placeholder_short' => 'Search tags…',
     'search_placeholder' => 'Tags separated by spaces: blue_sky 1girl',
     'latest_posts' => 'Latest posts',
     'hidden_posts' => 'Hidden posts',
