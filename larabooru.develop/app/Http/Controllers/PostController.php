@@ -85,7 +85,8 @@ final class PostController extends Controller
     #[Authorize('view', 'post')]
     public function show(Post $post, Request $request, PostSearchService $search): Response
     {
-        $post->load(['user', 'files', 'tagHistories.user']);
+        // user.profile нужен для аватара автора в блоке информации.
+        $post->load(['user.profile', 'files', 'tagHistories.user']);
 
         $neighbors = $this->neighbors($post, $request, $search);
 

@@ -100,6 +100,18 @@ test('search label is empty without filters', function () {
     expect($props['searchLabel'])->toBe('');
 });
 
+test('post props contain author and tag-aware search label', function () {
+    $post = infoPost();
+    $post->update(['tags_array' => ['1girl'], 'tags_string' => '1girl']);
+
+    $props = $this->get("/posts/{$post->ulid}?tags=1girl&rating=safe")->viewData('page')['props'];
+
+    expect($props['post']['user'])->not->toBeNull();
+    expect($props['post']['user']['name'])->not->toBe('');
+    expect($props['searchLabel'])->toContain('1girl');
+    expect($props['searchLabel'])->toContain('safe');
+});
+
 test('post page keeps sidebar tag statistics global', function () {
     $tag = Tag::query()->create(['name' => 'info_tag', 'slug' => 'info-tag', 'category' => Tag::CATEGORY_GENERAL, 'post_count' => 5]);
     $post = infoPost();

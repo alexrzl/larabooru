@@ -40,6 +40,9 @@ final class PostDetailResource extends PostResource
             'is_warehoused' => (bool) $post->is_warehoused,
             'status' => $post->status,
             'visibility' => $post->visibility,
+            // Автор для блока информации: resolve() не отдаёт связи, поэтому
+            // кладём публичный срез явно (2026-11-27).
+            'user' => $this->author($post),
             'files' => MediaUrl::files($post),
             'downloads' => $this->downloads($post),
             'tags' => $this->tagsWithCategories($post),
@@ -69,6 +72,27 @@ final class PostDetailResource extends PostResource
         }
 
         return (int) ($post->votes()->where('user_id', $user->getKey())->value('score') ?? 0);
+    }
+
+    /**
+     * Публичный срез автора: имя, handle и аватар.
+     *
+     * @return array{id: int, name: string, handle: ?string, avatar_url: ?string}|null
+     */
+    private function author(Post $post): ?array
+    {
+        $user = $post->user;
+
+        if ($user === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $user->getKey(),
+            'name' => (string) $user->name,
+            'handle' => $user->handle,
+            'avatar_url' => MediaUrl::forPath($user->profile?->avatar_path),
+        ];
     }
 
     /**
