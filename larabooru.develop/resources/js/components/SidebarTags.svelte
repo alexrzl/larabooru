@@ -11,7 +11,16 @@
      * по частоте. Второй блок «популярные за всё время» — общий для всех
      * страниц (`sidebarTagsGlobal`), включается в админке.
      */
-    type SidebarTag = { name: string; slug: string; count: number; category?: string };
+    type SidebarTag = {
+        name: string;
+        slug: string;
+        count: number;
+        category?: string;
+        /** Ссылка «добавить/убрать тег» — собирается на сервере. */
+        href?: string;
+        /** Тег уже в текущем отборе. */
+        selected?: boolean;
+    };
     type Group = { category: string; label: string; tags: SidebarTag[] };
 
     type PageTags = { page: Group[] };
@@ -35,51 +44,6 @@
 
     const hasPageTags = $derived(pageTags.page.length > 0);
     const hasPopular = $derived(globalTags.show_popular && globalTags.popular.length > 0);
-
-    /** Текущий отбор: теги из `filters.tags` (пробелы — разделитель). */
-    type Filters = { tags?: string; rating?: string | null; sort?: string; period?: string | null };
-
-    const filters = $derived((page.props.filters as Filters | undefined) ?? {});
-    const selected = $derived(
-        new Set(
-            (filters.tags ?? '')
-                .split(/\s+/)
-                .map((value) => value.trim())
-                .filter((value) => value !== ''),
-        ),
-    );
-
-    /**
-     * Клик по тегу добавляет его к текущему отбору, повторный клик — убирает.
-     * Остальные фильтры (рейтинг, сортировка, период) сохраняются.
-     */
-    function tagHref(name: string): string {
-        const next = selected.has(name)
-            ? [...selected].filter((value) => value !== name)
-            : [...selected, name];
-
-        const params = new URLSearchParams();
-
-        if (next.length > 0) {
-            params.set('tags', next.join(' '));
-        }
-
-        if (filters.rating) {
-            params.set('rating', filters.rating);
-        }
-
-        if (filters.sort && filters.sort !== 'newest') {
-            params.set('sort', filters.sort);
-        }
-
-        if (filters.period) {
-            params.set('period', filters.period);
-        }
-
-        const query = params.toString();
-
-        return query === '' ? '/posts' : `/posts?${query}`;
-    }
 </script>
 
 {#if hasPageTags || hasPopular}
@@ -98,13 +62,11 @@
 
                         {#each group.tags as tag (tag.name)}
                             <Link
-                                href={tagHref(tag.name)}
-                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {selected.has(
-                                    tag.name,
-                                )
+                                href={tag.href ?? '/posts'}
+                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {tag.selected
                                     ? 'bg-accent text-foreground font-medium'
                                     : 'hover:bg-accent'}"
-                                aria-pressed={selected.has(tag.name)}
+                                aria-pressed={tag.selected ?? false}
                                 data-test="sidebar-tag"
                             >
                                 <span
@@ -113,7 +75,7 @@
                                         ? `color: ${colorOf(group.category)}`
                                         : undefined}
                                 >
-                                    {#if selected.has(tag.name)}
+                                    {#if tag.selected}
                                         <span class="mr-1">✓</span>
                                     {/if}
                                     {tag.name.replace(/_/g, ' ')}
@@ -134,13 +96,11 @@
 
                 {#each globalTags.popular as tag (tag.name)}
                     <Link
-                        href={tagHref(tag.name)}
-                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {selected.has(
-                            tag.name,
-                        )
+                        href={tag.href ?? '/posts'}
+                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {tag.selected
                             ? 'bg-accent text-foreground font-medium'
                             : 'hover:bg-accent'}"
-                        aria-pressed={selected.has(tag.name)}
+                        aria-pressed={tag.selected ?? false}
                         data-test="sidebar-tag"
                     >
                         <span
@@ -149,7 +109,7 @@
                                 ? `color: ${colorOf(tag.category)}`
                                 : undefined}
                         >
-                            {#if selected.has(tag.name)}
+                            {#if tag.selected}
                                 <span class="mr-1">✓</span>
                             {/if}
                             {tag.name.replace(/_/g, ' ')}

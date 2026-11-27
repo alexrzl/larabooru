@@ -68,7 +68,7 @@ final class PostController extends Controller
         return Inertia::render('posts/Index', [
             'posts' => PaginationProps::wrap($paginator, PostResource::class),
             'filters' => $filters,
-            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection())),
+            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection()), $tags, $filters),
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
             'limits' => [
@@ -260,6 +260,48 @@ final class PostController extends Controller
         return array_values(array_filter($parsed, static fn (string $tag): bool => $tag !== ''));
     }
 
+
+    /**
+     * Ссылка «добавить/убрать тег» с сохранением остальных фильтров.
+     *
+     * Собирается на сервере: клиент не всегда видит свежие props сайдбара,
+     * и склейка отбора на клиенте теряла предыдущие теги.
+     *
+     * @param  list<string>  $selected
+     * @param  array{rating?: string|null, sort?: string, period?: string|null}  $filters
+     * @return array{href: string, selected: bool}
+     */
+    private function tagLink(string $name, array $selected, array $filters): array
+    {
+        $isSelected = in_array($name, $selected, true);
+
+        $next = $isSelected
+            ? array_values(array_filter($selected, static fn (string $value): bool => $value !== $name))
+            : [...$selected, $name];
+
+        $params = [];
+
+        if ($next !== []) {
+            $params['tags'] = implode(' ', $next);
+        }
+
+        if (! empty($filters['rating'])) {
+            $params['rating'] = (string) $filters['rating'];
+        }
+
+        if (! empty($filters['sort']) && $filters['sort'] !== 'newest') {
+            $params['sort'] = (string) $filters['sort'];
+        }
+
+        if (! empty($filters['period'])) {
+            $params['period'] = (string) $filters['period'];
+        }
+
+        return [
+            'href' => '/posts'.($params === [] ? '' : '?'.http_build_query($params)),
+            'selected' => $isSelected,
+        ];
+    }
     /**
      * Теги постов страницы с частотой (для сайдбара) и «популярные за всё время».
      *
@@ -270,7 +312,7 @@ final class PostController extends Controller
      * @param  list<string>  $names
      * @return array{page: list<array{category: string, label: string, tags: list<array{name: string, slug: string, count: int}>}>, popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
      */
-    private function sidebarTags(array $names): array
+    private function sidebarTags(array $names, array $selectedTags = [], array $filters = []): array
     {
         $counts = array_count_values($names);
 
@@ -291,10 +333,13 @@ final class PostController extends Controller
                 ->get(['name', 'slug', 'category']);
 
             foreach ($tags as $tag) {
+                $name = (string) $tag->name;
+
                 $byCategory[(string) $tag->category][] = [
-                    'name' => (string) $tag->name,
+                    'name' => $name,
                     'slug' => (string) $tag->slug,
-                    'count' => (int) ($counts[(string) $tag->name] ?? 0),
+                    'count' => (int) ($counts[$name] ?? 0),
+                    ...$this->tagLink($name, $selectedTags, $filters),
                 ];
             }
         }
@@ -327,10 +372,11 @@ final class PostController extends Controller
                 ->orderBy('name')
                 ->limit(30)
                 ->get(['name', 'slug', 'post_count'])
-                ->map(static fn (Tag $tag): array => [
+                ->map(fn (Tag $tag): array => [
                     'name' => (string) $tag->name,
                     'slug' => (string) $tag->slug,
                     'count' => (int) $tag->post_count,
+                    ...$this->tagLink((string) $tag->name, $selectedTags, $filters),
                 ])
                 ->all();
         }
