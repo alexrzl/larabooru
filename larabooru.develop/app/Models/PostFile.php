@@ -31,6 +31,9 @@ class PostFile extends Model
 
     public const TYPE_FRAME = 'frame';
 
+    /** JPG полного размера для PNG-оригиналов (скачивание «увеличенной версии»). */
+    public const TYPE_ORIGINAL_JPG = 'original_jpg';
+
     /**
      * @return array<string, string>
      */

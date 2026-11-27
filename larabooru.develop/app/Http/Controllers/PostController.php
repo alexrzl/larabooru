@@ -83,13 +83,18 @@ final class PostController extends Controller
     }
 
     #[Authorize('view', 'post')]
-    public function show(Post $post): Response
+    public function show(Post $post, Request $request, PostSearchService $search): Response
     {
         $post->load(['user', 'files', 'tagHistories.user']);
+
+        $neighbors = $this->neighbors($post, $request, $search);
 
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
+            // Переходы «предыдущий/следующий» в рамках текущего поиска (2026-11-27).
+            'neighbors' => $neighbors,
+            'searchLabel' => $this->searchLabel($request),
             // На странице поста показываем статистику по всем постам (не по текущему).
             'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true),
             'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
@@ -100,6 +105,69 @@ final class PostController extends Controller
         ]);
     }
 
+
+    /**
+     * Соседние посты в рамках текущего поиска (теги, рейтинг, сортировка).
+     *
+     * «Предыдущий» — выше по списку, «следующий» — ниже. Если фильтров нет,
+     * идём по всей ленте в порядке текущей сортировки.
+     *
+     * @return array{prev: array{ulid: string}|null, next: array{ulid: string}|null}
+     */
+    private function neighbors(Post $post, Request $request, PostSearchService $search): array
+    {
+        $tags = $this->tagList((string) $request->query('tags', ''));
+        $rating = $request->query('rating');
+        $sort = (string) $request->query('sort', 'newest');
+        $period = (string) $request->query('period', '');
+        $period = in_array($period, ['week', 'month'], true) ? $period : null;
+
+        $base = $tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags);
+        $base = $this->byPeriod($base, $period);
+
+        if (is_string($rating) && $rating !== '') {
+            $base->where('rating', $rating);
+        }
+
+        $column = $sort === 'score' ? 'score' : 'created_at';
+        $value = $sort === 'score' ? (int) $post->score : (string) $post->created_at;
+
+        $prev = (clone $base)
+            ->whereRaw("($column, id) > (?, ?)", [$value, $post->getKey()])
+            ->orderBy($column)
+            ->orderBy('id')
+            ->first(['ulid']);
+
+        $next = (clone $base)
+            ->whereRaw("($column, id) < (?, ?)", [$value, $post->getKey()])
+            ->orderByDesc($column)
+            ->orderByDesc('id')
+            ->first(['ulid']);
+
+        return [
+            'prev' => $prev === null ? null : ['ulid' => (string) $prev->ulid],
+            'next' => $next === null ? null : ['ulid' => (string) $next->ulid],
+        ];
+    }
+
+    /** Подпись текущего поиска для полосы переходов: «Поиск: safe» / «1girl solo». */
+    private function searchLabel(Request $request): string
+    {
+        $tags = trim((string) $request->query('tags', ''));
+        $rating = $request->query('rating');
+
+        $parts = [];
+
+        if ($tags !== '') {
+            $parts[] = $tags;
+        }
+
+        if (is_string($rating) && $rating !== '') {
+            $parts[] = $rating;
+        }
+
+        return $parts === [] ? '' : __('common.search').': '.implode(' · ', $parts);
+    }
     /**
      * Форма загрузки — модалка на списке (согласовано 2026-11-26).
      */

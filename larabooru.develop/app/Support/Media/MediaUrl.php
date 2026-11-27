@@ -39,6 +39,14 @@ final class MediaUrl
     }
 
     /**
+     * JPG полного размера (есть только у PNG-оригиналов).
+     */
+    public static function originalJpg(Post $post): ?string
+    {
+        return self::versionedUrl($post, PostFile::TYPE_ORIGINAL_JPG);
+    }
+
+    /**
      * Кадры анимации/видео (`post_frames.file_path`, порядок по `frame_index`).
      *
      * @return list<string>
@@ -70,6 +78,7 @@ final class MediaUrl
             'original' => self::original($post),
             'preview' => self::preview($post),
             'sample' => self::sample($post),
+            'original_jpg' => self::originalJpg($post),
             'frames' => self::frames($post),
         ];
     }

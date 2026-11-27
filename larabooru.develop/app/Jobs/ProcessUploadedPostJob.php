@@ -83,6 +83,12 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height, $data->crc32);
 
+        // PNG: дополнительно JPG полного размера — пункт «Скачать увеличенную
+        // версию» (согласовано 2026-11-27, фон белый).
+        if ($data->extension === 'png') {
+            $this->writeOriginalJpg($post, $images, (string) $media->getPathRelativeToRoot());
+        }
+
         if ($data->animated) {
             // У анимированных постов конверсий Media Library нет вообще
             // (см. `Post::registerMediaConversions`) — производные пишем сами.
@@ -97,6 +103,24 @@ final class ProcessUploadedPostJob implements ShouldQueue
         $disk->delete($this->tempPath);
     }
 
+
+    /**
+     * JPG полного размера рядом с PNG-оригиналом (`originals/{md5}/{md5}.jpg`).
+     */
+    private function writeOriginalJpg(Post $post, ImageService $images, string $originalRelativePath): void
+    {
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk($this->mediaDisk());
+
+        $directory = dirname($originalRelativePath);
+        $basename = pathinfo($originalRelativePath, PATHINFO_FILENAME);
+        $targetPath = $directory.'/'.$basename.'.jpg';
+
+        $disk->makeDirectory($directory);
+        $images->generateOriginalJpg($disk->path($originalRelativePath), $disk->path($targetPath));
+
+        $this->writeFileRow($post, PostFile::TYPE_ORIGINAL_JPG, $targetPath);
+    }
     /**
      * Производные для анимированного источника (GIF/WebP): превью — первый кадр,
      * sample — анимация с ограничением кадров и размера.

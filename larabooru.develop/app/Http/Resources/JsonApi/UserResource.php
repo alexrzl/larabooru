@@ -3,6 +3,7 @@
 namespace App\Http\Resources\JsonApi;
 
 use App\Models\User;
+use App\Support\Media\MediaUrl;
 use Illuminate\Http\Request;
 
 /**
@@ -28,7 +29,11 @@ final class UserResource extends JsonApiResource
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'handle' => $user->handle,
             'avatar' => $user->relationLoaded('profile') ? $user->profile?->avatar_path : null,
+            'avatar_url' => $user->relationLoaded('profile')
+                ? MediaUrl::forPath($user->profile?->avatar_path)
+                : null,
             'email' => $this->when($this->isSelfOrAdmin($request, $user), $user->email),
             'locale' => $user->locale,
             'created_at' => $user->created_at?->toIso8601String(),

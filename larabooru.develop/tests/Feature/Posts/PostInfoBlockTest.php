@@ -1,0 +1,112 @@
+<?php
+
+use App\Models\Post;
+use App\Models\PostFile;
+use App\Models\Tag;
+use App\Models\User;
+use Database\Seeders\RoleAndPermissionSeeder;
+
+/**
+ * Блок информации/опций на странице поста (2026-11-27): скачивание, переходы.
+ */
+beforeEach(function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+});
+
+function infoUser(): User
+{
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    return $user;
+}
+
+function infoPost(string $rating = 'safe', string $ext = 'png'): Post
+{
+    $post = Post::factory()->create([
+        'user_id' => infoUser()->id,
+        'rating' => $rating,
+        'file_ext' => $ext,
+        'file_size' => 1000,
+        'width' => 800,
+        'height' => 600,
+    ]);
+
+    PostFile::query()->create([
+        'post_id' => $post->getKey(),
+        'type' => PostFile::TYPE_ORIGINAL,
+        'disk' => 'media',
+        'path' => 'originals/'.$post->md5.'/'.$post->md5.'.'.$ext,
+        'width' => 800,
+        'height' => 600,
+        'size' => 1000,
+        'created_at' => now(),
+    ]);
+
+    return $post;
+}
+
+test('png post offers jpg larger version and png download', function () {
+    $post = infoPost('safe', 'png');
+
+    PostFile::query()->create([
+        'post_id' => $post->getKey(),
+        'type' => PostFile::TYPE_ORIGINAL_JPG,
+        'disk' => 'media',
+        'path' => 'originals/'.$post->md5.'/'.$post->md5.'.jpg',
+        'width' => 800,
+        'height' => 600,
+        'size' => 400,
+        'created_at' => now(),
+    ]);
+
+    $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
+    $downloads = $props['post']['downloads'];
+
+    expect($downloads['full']['format'])->toBe('jpg');
+    expect($downloads['full']['size'])->toBe(400);
+    expect($downloads['full']['url'])->toContain('.jpg');
+    expect($downloads['png']['url'])->toContain('.png');
+});
+
+test('non-png post has no png download', function () {
+    $post = infoPost('safe', 'jpg');
+
+    $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
+
+    expect($props['post']['downloads']['png'])->toBeNull();
+    expect($props['post']['downloads']['full']['format'])->toBe('jpg');
+});
+
+test('neighbors respect the current rating filter', function () {
+    $first = infoPost('safe');
+    $middle = infoPost('safe');
+    $explicit = infoPost('explicit');
+
+    $props = $this->get("/posts/{$middle->ulid}?rating=safe")->viewData('page')['props'];
+    $neighbors = $props['neighbors'];
+
+    // Соседи только из safe: explicit в навигацию не попадает.
+    expect(array_filter([$neighbors['prev']['ulid'] ?? null, $neighbors['next']['ulid'] ?? null]))
+        ->not->toContain($explicit->ulid);
+    expect($props['searchLabel'])->toContain('safe');
+});
+
+test('search label is empty without filters', function () {
+    $post = infoPost();
+
+    $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
+
+    expect($props['searchLabel'])->toBe('');
+});
+
+test('post page keeps sidebar tag statistics global', function () {
+    $tag = Tag::query()->create(['name' => 'info_tag', 'slug' => 'info-tag', 'category' => Tag::CATEGORY_GENERAL, 'post_count' => 5]);
+    $post = infoPost();
+    $post->tags()->attach($tag->getKey());
+
+    $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
+    $tags = collect($props['sidebarTags']['page'])->flatMap(fn (array $group): array => $group['tags']);
+
+    expect($tags->firstWhere('name', 'info_tag')['count'])->toBe(5);
+});

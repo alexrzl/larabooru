@@ -5,6 +5,7 @@ namespace App\Services\ImageProcessing;
 use App\DTO\ImageData;
 use Illuminate\Http\UploadedFile;
 use Imagick;
+use ImagickPixel;
 use Intervention\Image\ImageManager;
 
 /**
@@ -160,6 +161,30 @@ final class ImageService
         $frame->writeImage($targetPath);
         $frame->clear();
         $animation->clear();
+    }
+
+    /**
+     * JPG полного размера из PNG-оригинала (белая подложка вместо прозрачности).
+     *
+     * Нужен для пункта «Скачать увеличенную версию»: PNG остаётся оригиналом,
+     * а JPG тех же размеров весит меньше и не теряет прозрачность в чёрное.
+     */
+    public function generateOriginalJpg(string $sourcePath, string $targetPath, int $quality = 90): bool
+    {
+        $image = new Imagick($sourcePath);
+
+        if ($image->getImageAlphaChannel()) {
+            $image->setImageBackgroundColor(new ImagickPixel('white'));
+            $image = $image->flattenImages();
+        }
+
+        $image->setImageFormat('jpeg');
+        $image->setImageCompressionQuality($quality);
+        $image->stripImage();
+        $image->writeImage($targetPath);
+        $image->clear();
+
+        return true;
     }
 
     /**

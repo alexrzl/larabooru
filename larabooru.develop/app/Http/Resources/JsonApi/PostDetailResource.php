@@ -3,6 +3,7 @@
 namespace App\Http\Resources\JsonApi;
 
 use App\Models\Post;
+use App\Models\PostFile;
 use App\Models\Tag;
 use App\Support\Media\MediaUrl;
 use Illuminate\Http\Request;
@@ -40,6 +41,7 @@ final class PostDetailResource extends PostResource
             'status' => $post->status,
             'visibility' => $post->visibility,
             'files' => MediaUrl::files($post),
+            'downloads' => $this->downloads($post),
             'tags' => $this->tagsWithCategories($post),
             'created_at' => $post->created_at?->toIso8601String(),
         ]);
@@ -67,6 +69,39 @@ final class PostDetailResource extends PostResource
         }
 
         return (int) ($post->votes()->where('user_id', $user->getKey())->value('score') ?? 0);
+    }
+
+    /**
+     * Ссылки на скачивание для блока «Опции» (открываются в новом окне).
+     *
+     * `full` — увеличенная версия: JPG полного размера у PNG-оригиналов,
+     * иначе сам оригинал. `png` — только если оригинал PNG.
+     *
+     * @return array{full: array{url: string, size: int, format: string}|null, png: array{url: string, size: int}|null}
+     */
+    private function downloads(Post $post): array
+    {
+        $files = $post->relationLoaded('files') ? $post->files : $post->files()->get();
+        $original = $files->firstWhere('type', PostFile::TYPE_ORIGINAL);
+        $jpg = $files->firstWhere('type', PostFile::TYPE_ORIGINAL_JPG);
+
+        $fullUrl = $jpg instanceof PostFile ? MediaUrl::originalJpg($post) : MediaUrl::original($post);
+        $fullSize = $jpg instanceof PostFile
+            ? (int) $jpg->size
+            : (int) ($original->size ?? $post->file_size ?? 0);
+
+        $isPng = $post->file_ext === 'png';
+
+        return [
+            'full' => $fullUrl === null ? null : [
+                'url' => $fullUrl,
+                'size' => $fullSize,
+                'format' => $jpg instanceof PostFile ? 'jpg' : (string) $post->file_ext,
+            ],
+            'png' => $isPng && $original instanceof PostFile
+                ? ['url' => (string) MediaUrl::original($post), 'size' => (int) $original->size]
+                : null,
+        ];
     }
 
     /**

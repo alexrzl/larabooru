@@ -9,6 +9,8 @@
     import { PostGrid, VoteWidget } from '@/components/posts';
     import { openModal, readModal } from '@/lib/modals';
     import { TagPill } from '@/components/tags';
+    import { UserAvatar } from '@/components/users';
+    import { relativeTime } from '@/lib/relative-time';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import { Button } from '@/components/ui/button';
     import {
@@ -31,6 +33,7 @@
     /** Props — docs/props-contract.md, `Posts/Show` (10.3). */
     interface Props {
         post: {
+            id: number;
             ulid: string;
             preview_url: string | null;
             sample_url: string | null;
@@ -39,6 +42,10 @@
             rating: string;
             score: number;
             is_favorited: boolean;
+            downloads?: {
+                full: { url: string; size: number; format: string } | null;
+                png: { url: string; size: number } | null;
+            };
             my_vote: number;
             file_ext: string | null;
             source: string | null;
@@ -54,8 +61,16 @@
                 original: string | null;
                 preview: string | null;
                 sample: string | null;
+                original_jpg?: string | null;
                 frames: string[];
             };
+            /** Автор поста (UserResource). */
+            user: {
+                id: number;
+                name: string;
+                handle?: string | null;
+                avatar_url?: string | null;
+            } | null;
             tags: TagWithCategory[];
             created_at: string | null;
         };
@@ -65,7 +80,10 @@
         tagHistory: {
             tags_before: string[];
             tags_after: string[];
-            user: { id: number; name: string } | null;
+            user: {
+                id: number;
+                name: string;
+            } | null;
             created_at: string | null;
         }[];
         can: {
@@ -77,11 +95,46 @@
             comment: boolean;
             add_note: boolean;
         };
+        /** Переходы «предыдущий/следующий» в рамках текущего поиска. */
+        neighbors?: {
+            prev: { ulid: string } | null;
+            next: { ulid: string } | null;
+        };
+        /** Подпись текущего поиска, например «Поиск: safe». */
+        searchLabel?: string;
     }
 
-    let { post, comments, notes, relatedPosts, tagHistory, can }: Props = $props();
+    let {
+        post,
+        comments,
+        notes,
+        relatedPosts,
+        tagHistory,
+        can,
+        neighbors = { prev: null, next: null },
+        searchLabel = '',
+    }: Props = $props();
 
     const page = usePage();
+
+    /** Размер файла в человеческом виде: 524 КБ / 2.43 МБ. */
+    function formatBytes(bytes: number | null | undefined): string {
+        if (bytes === null || bytes === undefined || bytes <= 0) {
+            return '—';
+        }
+
+        if (bytes < 1024) {
+            return ` Б`;
+        }
+
+        if (bytes < 1024 * 1024) {
+            return ` КБ`;
+        }
+
+        return ` МБ`;
+    }
+
+    const locale = $derived(String(page.props.locale ?? 'ru'));
     const modal = $derived(readModal(page.url));
 
     // Локальное состояние для real-time (события приходят по каналу `post.{ulid}`).
@@ -183,50 +236,8 @@
                 {$t('common.back')}
             </Button>
 
-            {#if can.edit}
-                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
-                    {$t('common.edit')}
-                </Button>
-            {/if}
-
             {#if can.vote}
                 <VoteWidget postId={post.ulid} score={liveScore} myVote={post.my_vote ?? 0} />
-            {/if}
-
-            {#if can.favorite}
-                <Button variant="outline" size="sm" onclick={toggleFavorite}>
-                    {favorited ? $t('posts.unfavorite') : $t('posts.favorite')}
-                </Button>
-            {/if}
-
-            {#if can.flag}
-                <Dialog>
-                    <DialogTrigger asChild>
-                        {#snippet children(triggerProps)}
-                            <Button variant="outline" size="sm" {...triggerProps}>
-                                {$t('posts.flag')}
-                            </Button>
-                        {/snippet}
-                    </DialogTrigger>
-                    <DialogContent>
-                        <DialogTitle>{$t('posts.flag')}</DialogTitle>
-                        <DialogDescription>{$t('posts.flag_reason')}</DialogDescription>
-                        <Textarea bind:value={flagForm.reason} rows={3} />
-                        <InputError message={flagForm.errors.reason} />
-                        <div class="flex justify-end gap-2">
-                            <DialogClose asChild>
-                                {#snippet children(closeProps)}
-                                    <Button variant="outline" {...closeProps}>
-                                        {$t('common.cancel')}
-                                    </Button>
-                                {/snippet}
-                            </DialogClose>
-                            <Button loading={flagForm.processing} onclick={sendFlag}>
-                                {$t('posts.flag_send')}
-                            </Button>
-                        </div>
-                    </DialogContent>
-                </Dialog>
             {/if}
         </div>
     </header>
@@ -260,54 +271,175 @@
         <NoteOverlay notes={notes} />
     </div>
 
-    <dl class="grid gap-1 text-sm sm:grid-cols-2">
-        {#if post.source}
-            <div class="flex gap-2">
-                <dt class="text-muted-foreground">{$t('posts.source')}:</dt>
-                <dd>
-                    <a class="underline" href={post.source} rel="noreferrer noopener" target="_blank">
-                        {post.source}
-                    </a>
-                </dd>
-            </div>
-        {/if}
-        {#if post.file_size !== null}
-            <div class="flex gap-2">
-                <dt class="text-muted-foreground">{$t('posts.file_size')}:</dt>
-                <dd>{post.file_size}</dd>
-            </div>
-        {/if}
-    </dl>
-
-    {#if post.tags.length > 0}
-        <div class="flex flex-wrap gap-1" data-slot="post-tags">
-            {#each post.tags as tag (tag.name)}
-                <TagPill
-                    name={tag.name}
-                    category={tag.category}
-                    postCount={tag.post_count}
-                    href={`/posts?tags=${tag.name}`}
-                />
-            {/each}
+    {#if can.favorite}
+        <div class="flex">
+            <Button
+                variant="outline"
+                size="icon"
+                data-test="post-favorite"
+                aria-pressed={favorited}
+                aria-label={$t(favorited ? 'posts.unfavorite' : 'posts.favorite')}
+                onclick={toggleFavorite}
+            >
+                {favorited ? '♥' : '♡'}
+            </Button>
         </div>
     {/if}
 
-    <section class="grid gap-3">
-        <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-semibold">{$t('posts.notes')}</h2>
+    <nav
+        class="flex items-center justify-between gap-3 rounded-lg border px-4 py-2 text-sm"
+        data-slot="post-neighbors"
+    >
+        {#if neighbors.prev}
+            <Link href={`/posts/${neighbors.prev.ulid}`} data-test="post-prev">
+                ‹ {$t('posts.previous')}
+            </Link>
+        {:else}
+            <span class="text-muted-foreground opacity-50">‹ {$t('posts.previous')}</span>
+        {/if}
 
-            {#if can.add_note}
-                <Button
-                    variant="outline"
-                    size="sm"
-                    data-test="notes-toggle"
-                    aria-expanded={notesOpen}
-                    onclick={() => (notesOpen = !notesOpen)}
-                >
-                    {$t(notes.length > 0 ? 'posts.manage_notes' : 'posts.add_notes')}
-                </Button>
+        <span class="text-muted-foreground text-xs">{searchLabel}</span>
+
+        {#if neighbors.next}
+            <Link href={`/posts/${neighbors.next.ulid}`} data-test="post-next">
+                {$t('posts.next')} ›
+            </Link>
+        {:else}
+            <span class="text-muted-foreground opacity-50">{$t('posts.next')} ›</span>
+        {/if}
+    </nav>
+
+    <section class="grid gap-2" data-slot="post-info">
+        <div class="flex flex-wrap items-center gap-2">
+            <UserAvatar name={post.user?.name ?? '?'} src={post.user?.avatar_url ?? null} size="sm" />
+            <span class="text-sm font-medium">{post.user?.name ?? '—'}</span>
+            {#if post.user?.handle}
+                <span class="text-muted-foreground text-sm">@{post.user.handle}</span>
             {/if}
+            <span class="text-muted-foreground text-sm">· {relativeTime(post.created_at, locale)}</span>
         </div>
+
+        <dl class="grid gap-1 text-sm" data-slot="post-meta">
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground min-w-28">{$t('posts.id')}:</dt>
+                <dd>{post.id}</dd>
+            </div>
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground min-w-28">{$t('common.author')}:</dt>
+                <dd>
+                    {post.user?.name ?? '—'}
+                    {#if post.user?.handle}<span class="text-muted-foreground"> (@{post.user.handle})</span>{/if},
+                    {relativeTime(post.created_at, locale)}
+                </dd>
+            </div>
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground min-w-28">{$t('posts.size')}:</dt>
+                <dd>
+                    {post.width ?? '—'}×{post.height ?? '—'} · {formatBytes(post.file_size)}
+                </dd>
+            </div>
+            {#if post.source}
+                <div class="flex gap-2">
+                    <dt class="text-muted-foreground min-w-28">{$t('posts.source')}:</dt>
+                    <dd class="truncate">
+                        <a class="underline" href={post.source} rel="noreferrer noopener" target="_blank">
+                            {post.source}
+                        </a>
+                    </dd>
+                </div>
+            {/if}
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground min-w-28">{$t('posts.rating')}:</dt>
+                <dd>{post.rating}</dd>
+            </div>
+            <div class="flex gap-2">
+                <dt class="text-muted-foreground min-w-28">{$t('posts.likes')}:</dt>
+                <dd>{post.score}</dd>
+            </div>
+        </dl>
+    </section>
+
+    <section class="grid gap-1" data-slot="post-options">
+        <h2 class="text-base font-semibold">{$t('posts.options')}</h2>
+
+        {#if can.edit}
+            <button type="button" class="text-left text-sm text-primary hover:underline" onclick={() => openModal('edit')}>
+                {$t('common.edit')}
+            </button>
+        {/if}
+
+        {#if post.downloads?.full}
+            <a
+                class="text-sm text-primary hover:underline"
+                href={post.downloads.full.url}
+                target="_blank"
+                rel="noopener"
+                data-test="download-full"
+            >
+                {$t('posts.download_full')} ({formatBytes(post.downloads.full.size)} {post.downloads.full.format.toUpperCase()})
+            </a>
+        {/if}
+
+        {#if post.downloads?.png}
+            <a
+                class="text-sm text-primary hover:underline"
+                href={post.downloads.png.url}
+                target="_blank"
+                rel="noopener"
+                data-test="download-png"
+            >
+                {$t('posts.download_png')} ({formatBytes(post.downloads.png.size)})
+            </a>
+        {/if}
+
+        {#if can.flag}
+            <Dialog>
+                <DialogTrigger asChild>
+                    {#snippet children(triggerProps)}
+                        <button
+                            type="button"
+                            class="text-left text-sm text-destructive hover:underline"
+                            {...triggerProps}
+                        >
+                            {$t('posts.flag')}
+                        </button>
+                    {/snippet}
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogTitle>{$t('posts.flag')}</DialogTitle>
+                    <DialogDescription>{$t('posts.flag_reason')}</DialogDescription>
+                    <Textarea bind:value={flagForm.reason} rows={3} />
+                    <InputError message={flagForm.errors.reason} />
+                    <div class="flex justify-end gap-2">
+                        <DialogClose asChild>
+                            {#snippet children(closeProps)}
+                                <Button variant="outline" {...closeProps}>
+                                    {$t('common.cancel')}
+                                </Button>
+                            {/snippet}
+                        </DialogClose>
+                        <Button loading={flagForm.processing} onclick={sendFlag}>
+                            {$t('posts.flag_send')}
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        {/if}
+
+        {#if can.add_note}
+            <button
+                type="button"
+                class="text-left text-sm text-primary hover:underline"
+                data-test="notes-option"
+                onclick={() => (notesOpen = !notesOpen)}
+            >
+                {$t(notes.length > 0 ? 'posts.manage_notes' : 'posts.add_notes')}
+            </button>
+        {/if}
+    </section>
+
+    <section class="grid gap-3">
+        <h2 class="text-base font-semibold">{$t('posts.notes')}</h2>
 
         {#if notes.length > 0}
             <ul class="grid gap-1 text-sm">

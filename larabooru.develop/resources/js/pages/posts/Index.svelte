@@ -53,6 +53,34 @@
     }
 
     /** Быстрый фильтр: «свежее» без периода, «лучшее» — по score с периодом. */
+
+    /**
+     * Ссылка на пост с текущим поиском: страница поста показывает «Поиск: …»
+     * и листает соседние посты в рамках этого отбора (2026-11-27).
+     */
+    function postHref(card: PostCardData): string {
+        const params = new URLSearchParams();
+
+        if (filters.tags !== '') {
+            params.set('tags', filters.tags);
+        }
+
+        if (filters.rating) {
+            params.set('rating', filters.rating);
+        }
+
+        if (filters.sort !== 'newest') {
+            params.set('sort', filters.sort);
+        }
+
+        if (filters.period) {
+            params.set('period', filters.period);
+        }
+
+        const query = params.toString();
+
+        return query === '' ? `/posts/${card.ulid}` : `/posts/${card.ulid}?${query}`;
+    }
     const quickHref = (period: 'week' | 'month' | null): string => {
         const params = new URLSearchParams();
 
@@ -246,6 +274,7 @@
 
     <PostGrid
         posts={posts.data}
+        href={postHref}
         emptyTitle={$t('common.posts_empty')}
         emptyDescription={$t('common.posts_empty_hint')}
     />
