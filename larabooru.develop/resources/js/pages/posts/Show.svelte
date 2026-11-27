@@ -124,14 +124,14 @@
         }
 
         if (bytes < 1024) {
-            return ` Б`;
+            return `${bytes} Б`;
         }
 
         if (bytes < 1024 * 1024) {
-            return ` КБ`;
+            return `${(bytes / 1024).toFixed(0)} КБ`;
         }
 
-        return ` МБ`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
     }
 
     const locale = $derived(String(page.props.locale ?? 'ru'));

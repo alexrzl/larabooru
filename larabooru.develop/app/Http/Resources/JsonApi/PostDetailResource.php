@@ -28,6 +28,8 @@ final class PostDetailResource extends PostResource
         $post = $this->resource;
 
         return array_merge(parent::toArray($request), [
+            // Числовой id для блока информации (публичный ULID остаётся в ulid).
+            'id' => (int) $post->getKey(),
             'source' => $post->source,
             'file_size' => $post->file_size,
             'md5' => $post->md5,
