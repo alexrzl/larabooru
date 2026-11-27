@@ -204,17 +204,34 @@ final class PostController extends Controller
     }
 
     /**
+     * Фильтры списка. Если `period`/`sort` не переданы в URL, берём выбор из
+     * cookie `posts_quick` (`fresh` | `week` | `month`) — так последний быстрый
+     * фильтр запоминается и для гостя, и для авторизованного (согласовано 2026-11-27).
+     *
      * @return array{tags: string, rating: string|null, sort: string, period: string|null}
      */
     private function filters(Request $request): array
     {
+        $quick = (string) $request->cookie('posts_quick', '');
         $period = (string) $request->query('period', '');
+
+        if ($period === '' && $request->query('sort') === null) {
+            $period = in_array($quick, ['week', 'month'], true) ? $quick : '';
+        }
+
+        $period = in_array($period, ['week', 'month'], true) ? $period : null;
+
+        $sort = (string) $request->query('sort', '');
+
+        if ($sort === '') {
+            $sort = $period === null ? 'newest' : 'score';
+        }
 
         return [
             'tags' => (string) $request->query('tags', ''),
             'rating' => $request->query('rating'),
-            'sort' => (string) $request->query('sort', 'newest'),
-            'period' => in_array($period, ['week', 'month'], true) ? $period : null,
+            'sort' => $sort,
+            'period' => $period,
         ];
     }
 

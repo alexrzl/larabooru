@@ -47,6 +47,11 @@
     // Фильтры — локальное состояние, инициализируется из props (`untrack`: берём именно начальные значения).
     let tags = $state(untrack(() => filters.tags));
 
+    /** Запоминаем выбранный быстрый фильтр в cookie `posts_quick` (год). */
+    function rememberQuick(period: 'week' | 'month' | null): void {
+        document.cookie = `posts_quick=${period ?? 'fresh'}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    }
+
     /** Быстрый фильтр: «свежее» без периода, «лучшее» — по score с периодом. */
     const quickHref = (period: 'week' | 'month' | null): string => {
         const params = new URLSearchParams();
@@ -97,7 +102,7 @@
             asChild
         >
             {#snippet children(props)}
-                <a href={quickHref(null)} {...props}>{$t('posts.fresh')}</a>
+                <a href={quickHref(null)} {...props} onclick={() => rememberQuick(null)}>{$t('posts.fresh')}</a>
             {/snippet}
         </Button>
         <Button
@@ -106,7 +111,7 @@
             asChild
         >
             {#snippet children(props)}
-                <a href={quickHref('week')} {...props}>{$t('posts.best_week')}</a>
+                <a href={quickHref('week')} {...props} onclick={() => rememberQuick('week')}>{$t('posts.best_week')}</a>
             {/snippet}
         </Button>
         <Button
@@ -115,7 +120,7 @@
             asChild
         >
             {#snippet children(props)}
-                <a href={quickHref('month')} {...props}>{$t('posts.best_month')}</a>
+                <a href={quickHref('month')} {...props} onclick={() => rememberQuick('month')}>{$t('posts.best_month')}</a>
             {/snippet}
         </Button>
     </div>
