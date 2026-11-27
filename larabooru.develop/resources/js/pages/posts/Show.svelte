@@ -214,30 +214,28 @@
         </div>
     </header>
 
-    <!-- Медиа: для видео — `<video>` в рамке 16:9 (единый стандарт размера),
-         для изображений — `<img>` с ограничением по высоте; всё вписано
-         через `object-contain`, без «прыгающей» вёрстки. -->
-    <div class="relative mx-auto max-w-4xl overflow-hidden rounded-lg border bg-black">
+    <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
+         контента, по центру. Без принудительного 16:9: для «портретных» роликов
+         он давал огромный чёрный бокс вокруг маленького видео. -->
+    <div class="relative mx-auto flex max-w-4xl justify-center overflow-hidden rounded-lg border bg-black">
         {#if video}
-            <div class="flex aspect-video max-h-[75vh] w-full items-center justify-center bg-black">
-                <!-- svelte-ignore a11y_media_has_caption -->
-                <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
-                <video
-                    src={media ?? undefined}
-                    poster={post.files.preview ?? post.files.frames?.[0] ?? undefined}
-                    controls
-                    loop
-                    playsinline
-                    preload="metadata"
-                    class="h-full w-full object-contain"
-                    data-slot="post-video"
-                ></video>
-            </div>
+            <!-- svelte-ignore a11y_media_has_caption -->
+            <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
+            <video
+                src={media ?? undefined}
+                poster={post.files.preview ?? post.files.frames?.[0] ?? undefined}
+                controls
+                loop
+                playsinline
+                preload="metadata"
+                class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
+                data-slot="post-video"
+            ></video>
         {:else if media !== null}
             <img
                 src={media}
                 alt=""
-                class="mx-auto block max-h-[80vh] w-auto max-w-full object-contain"
+                class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
                 data-slot="post-image"
             />
         {/if}
