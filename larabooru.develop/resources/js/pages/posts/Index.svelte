@@ -52,6 +52,15 @@
         document.cookie = `posts_quick=${period ?? 'fresh'}; Path=/; Max-Age=31536000; SameSite=Lax`;
     }
 
+    // Запоминаем URL списка, чтобы кнопка «Назад» на посте вела сразу к нему.
+    $effect(() => {
+        try {
+            sessionStorage.setItem('posts:return', window.location.pathname + window.location.search);
+        } catch {
+            // приватный режим — не критично
+        }
+    });
+
     /** Быстрый фильтр: «свежее» без периода, «лучшее» — по score с периодом. */
 
     /**

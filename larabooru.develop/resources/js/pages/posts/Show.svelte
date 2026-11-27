@@ -202,6 +202,21 @@
 
     /** Назад по истории; если истории нет (открыли по прямой ссылке) — в список постов. */
     function goBack(): void {
+        // Возврат к списку, с которого пришли (с сохранённым поиском).
+        let target: string | null = null;
+
+        try {
+            target = sessionStorage.getItem('posts:return');
+        } catch {
+            target = null;
+        }
+
+        if (target !== null && target.startsWith('/posts') && !target.startsWith('/posts/')) {
+            router.visit(target);
+
+            return;
+        }
+
         if (window.history.length > 1) {
             window.history.back();
 
