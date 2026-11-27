@@ -460,6 +460,27 @@ final class PostController extends Controller
             'excluded' => $isExcluded,
         ];
     }
+
+    /**
+     * Имена исключённых тегов из строки отбора (`alpha -beta` → `['beta']`).
+     *
+     * @param  list<string>  $selected
+     * @return list<string>
+     */
+    private function excludedTagNames(array $selected): array
+    {
+        $names = [];
+
+        foreach ($selected as $raw) {
+            $value = str_replace(' ', '_', ltrim(trim(mb_strtolower((string) $raw)), '+'));
+
+            if (str_starts_with($value, '-') && strlen($value) > 1) {
+                $names[] = ltrim($value, '-');
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
     /**
      * Теги постов страницы с частотой (для сайдбара) и «популярные за всё время».
      *
@@ -505,6 +526,30 @@ final class PostController extends Controller
                     ...$this->tagLink($name, $selectedTags, $filters),
                 ];
             }
+        }
+
+        // Исключённые теги по определению отсутствуют в выдаче, но остаются
+        // в сайдбаре — иначе «−» было бы необратимым (согласовано 2026-11-27).
+        foreach ($this->excludedTagNames($selectedTags) as $name) {
+            if (isset($counts[$name])) {
+                continue;
+            }
+
+            $tag = Tag::query()
+                ->where('name', $name)
+                ->where('is_disabled', false)
+                ->first(['name', 'slug', 'category', 'post_count']);
+
+            if ($tag === null) {
+                continue;
+            }
+
+            $byCategory[(string) $tag->category][] = [
+                'name' => (string) $tag->name,
+                'slug' => (string) $tag->slug,
+                'count' => (int) $tag->post_count,
+                ...$this->tagLink((string) $tag->name, $selectedTags, $filters),
+            ];
         }
 
         $groups = [];
