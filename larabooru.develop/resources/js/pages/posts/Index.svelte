@@ -78,6 +78,21 @@
 
     let rating = $state(untrack(() => filters.rating ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
+
+    // Поля фильтра живут в локальном состоянии (TagInput/Select), поэтому при
+    // навигации по ссылкам сайдбара их нужно подтягивать из props — иначе чипы
+    // показывают старый отбор и кажется, что теги «не добавляются».
+    $effect(() => {
+        const nextTags = filters.tags;
+        const nextRating = filters.rating ?? 'any';
+        const nextSort = filters.sort;
+
+        untrack(() => {
+            tags = nextTags;
+            rating = nextRating;
+            sort = nextSort;
+        });
+    });
 </script>
 
 <AppHead title={$t('common.posts')} />
