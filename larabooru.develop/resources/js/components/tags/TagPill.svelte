@@ -28,24 +28,26 @@
     /** В БД теги с подчёркиваниями (ADR-0010), в интерфейсе — с пробелами. */
     const label = $derived(name.replace(/_/g, ' '));
 
-    /** Цвет группы тега (категории) — назначает админ, хранится в 	agColors. */
-    const categoryColor = $derived((page.props.tagColors as Record<string, string> | undefined)?.[category] ?? null);
+    /**
+     * Цвет группы тега (категории) — назначает админ. Берём его для **текста**
+     * тега (согласовано 2026-11-27), точка-индикатор больше не рисуется.
+     */
+    const categoryColor = $derived(
+        (page.props.tagColors as Record<string, string> | undefined)?.[category] ?? null,
+    );
 </script>
 
 <span class={cn('inline-flex items-center gap-1', className)} data-slot="tag-pill">
-    {#if categoryColor}
-        <span
-            class="size-2 shrink-0 rounded-full"
-            style="background-color: {categoryColor}"
-            aria-hidden="true"
-        ></span>
-    {/if}
     {#if href}
         <a {href} class="decoration-dotted hover:underline">
-            <Badge variant={category}>{label}</Badge>
+            <Badge variant={category} style={categoryColor ? `color: ${categoryColor}` : undefined}>
+                {label}
+            </Badge>
         </a>
     {:else}
-        <Badge variant={category}>{label}</Badge>
+        <Badge variant={category} style={categoryColor ? `color: ${categoryColor}` : undefined}>
+            {label}
+        </Badge>
     {/if}
 
     {#if postCount !== undefined}

@@ -11,7 +11,7 @@
      * по частоте. Второй блок «популярные за всё время» — общий для всех
      * страниц (`sidebarTagsGlobal`), включается в админке.
      */
-    type SidebarTag = { name: string; slug: string; count: number };
+    type SidebarTag = { name: string; slug: string; count: number; category?: string };
     type Group = { category: string; label: string; tags: SidebarTag[] };
 
     type PageTags = { page: Group[] };
@@ -24,6 +24,14 @@
             show_popular: false,
         },
     );
+
+    /** Цвет группы тега: им красим текст тега (согласовано 2026-11-27). */
+    const tagColors = $derived(
+        (page.props.tagColors as Record<string, string> | undefined) ?? {},
+    );
+
+    const colorOf = (category?: string): string | undefined =>
+        category ? tagColors[category] : undefined;
 
     const hasPageTags = $derived(pageTags.page.length > 0);
     const hasPopular = $derived(globalTags.show_popular && globalTags.popular.length > 0);
@@ -48,7 +56,14 @@
                                 href={`/posts?tags=${encodeURIComponent(tag.name)}`}
                                 class="hover:bg-accent flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm"
                             >
-                                <span class="truncate">{tag.name.replace(/_/g, ' ')}</span>
+                                <span
+                                    class="truncate"
+                                    style={colorOf(group.category)
+                                        ? `color: ${colorOf(group.category)}`
+                                        : undefined}
+                                >
+                                    {tag.name.replace(/_/g, ' ')}
+                                </span>
                                 <span class="text-muted-foreground text-xs">{tag.count}</span>
                             </Link>
                         {/each}
@@ -68,7 +83,14 @@
                         href={`/posts?tags=${encodeURIComponent(tag.name)}`}
                         class="hover:bg-accent flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm"
                     >
-                        <span class="truncate">{tag.name.replace(/_/g, ' ')}</span>
+                        <span
+                            class="truncate"
+                            style={colorOf(tag.category)
+                                ? `color: ${colorOf(tag.category)}`
+                                : undefined}
+                        >
+                            {tag.name.replace(/_/g, ' ')}
+                        </span>
                         <span class="text-muted-foreground text-xs">{tag.count}</span>
                     </Link>
                 {/each}

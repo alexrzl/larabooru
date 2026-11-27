@@ -91,10 +91,11 @@ class HandleInertiaRequests extends Middleware
             ->orderByDesc('post_count')
             ->orderBy('name')
             ->limit(30)
-            ->get(['name', 'slug', 'post_count'])
+            ->get(['name', 'slug', 'category', 'post_count'])
             ->map(static fn (Tag $tag): array => [
                 'name' => (string) $tag->name,
                 'slug' => (string) $tag->slug,
+                'category' => (string) $tag->category,
                 'count' => (int) $tag->post_count,
             ])
             ->all();
