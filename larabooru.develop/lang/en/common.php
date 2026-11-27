@@ -77,6 +77,7 @@ return [
     'sort' => 'Sort',
     'apply' => 'Apply',
     'reset' => 'Reset',
+    'reset_all' => 'Reset all',
     'comments' => 'Comments',
     'comments_empty' => 'No comments yet',
     'comment_placeholder' => 'Your comment',

@@ -10,6 +10,7 @@ return [
     'exclude_from_filter' => 'Exclude :name from filter',
     'only_this' => 'Filter by :name only',
     'remove_from_filter' => 'Remove :name from filter',
+    'clear_tags' => 'Clear tags',
     'tags_suggestions' => 'Tag suggestions',
     'tags_copy' => 'Copy tag list',
     'colors_title' => 'Tag group colors',

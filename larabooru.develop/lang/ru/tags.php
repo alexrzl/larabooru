@@ -10,6 +10,7 @@ return [
     'exclude_from_filter' => 'Исключить :name из отбора',
     'only_this' => 'Отбор только по :name',
     'remove_from_filter' => 'Убрать :name из отбора',
+    'clear_tags' => 'Очистить теги',
     'tags_suggestions' => 'Подсказки тегов',
     'tags_copy' => 'Скопировать список тегов',
     'colors_title' => 'Цвета групп тегов',

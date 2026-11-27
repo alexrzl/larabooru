@@ -2,6 +2,7 @@
     import { onDestroy } from 'svelte';
     import Check from '@lucide/svelte/icons/check';
     import Copy from '@lucide/svelte/icons/copy';
+    import X from '@lucide/svelte/icons/x';
     import TagPill from './TagPill.svelte';
     import { cn } from '@/lib/utils';
     import { t } from '@/stores/locale';
@@ -18,6 +19,7 @@
         max = 200,
         debounce = 200,
         class: className = '',
+        onclear,
     }: {
         /** `tags_string` — теги через пробел (ADR-0010), как в `StorePostRequest`. */
         value?: string;
@@ -29,6 +31,8 @@
         /** Задержка автодополнения, мс (TZ_DEVELOPER.md 4.1 — 200). */
         debounce?: number;
         class?: string;
+        /** Кнопка «очистить теги»: показывается, когда есть хотя бы один тег. */
+        onclear?: () => void;
     } = $props();
 
     let query = $state('');
@@ -300,6 +304,19 @@
             disabled={!hasRoom}
             class="min-w-24 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed"
         />
+
+        {#if selected.length > 0 && onclear}
+            <button
+                type="button"
+                class="text-destructive hover:text-destructive/80 focus-visible:ring-ring rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none"
+                aria-label={$t('tags.clear_tags')}
+                title={$t('tags.clear_tags')}
+                data-test="tags-clear"
+                onclick={onclear}
+            >
+                <X class="size-3.5" />
+            </button>
+        {/if}
 
         {#if selected.length > 0}
             <button

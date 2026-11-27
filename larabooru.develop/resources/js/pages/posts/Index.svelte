@@ -58,6 +58,30 @@
      * Возвращает на чистый `/posts` без query — иначе сервер снова применит
      * сохранённый `posts_quick` и «очистка» не сработает.
      */
+    /**
+     * «Очистить теги»: убирает только теги, сохраняя рейтинг, сортировку
+     * и быстрый фильтр (period). Клик сразу применяет отбор.
+     */
+    function clearTags(): void {
+        tags = '';
+
+        const params: Record<string, string> = {};
+
+        if (rating !== 'any') {
+            params.rating = rating;
+        }
+
+        if (sort !== 'newest') {
+            params.sort = sort;
+        }
+
+        if (filters.period) {
+            params.period = filters.period;
+        }
+
+        router.get('/posts', params, { preserveScroll: true });
+    }
+
     function resetFilters(): void {
         tags = '';
         rating = 'any';
@@ -241,6 +265,7 @@
                 name="tags"
                 bind:value={tags}
                 placeholder={$t('posts.tags_placeholder')}
+                onclear={clearTags}
             />
         </div>
 
@@ -288,7 +313,7 @@
                 data-test="filters-reset"
                 onclick={resetFilters}
             >
-                {$t('common.reset')}
+                {$t('common.reset_all')}
             </Button>
         </div>
     </Form>
