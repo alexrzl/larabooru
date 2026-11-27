@@ -191,6 +191,20 @@
         return () => unsubscribe.forEach((stop) => stop());
     });
 
+    // Пока пост обрабатывается, подстраховываемся опросом: если WS-событие
+    // не дошло (обрыв сокета, вкладка проснулась позже), props всё равно обновятся.
+    $effect(() => {
+        if (post.status !== 'pending') {
+            return;
+        }
+
+        const timer = setInterval(() => {
+            router.reload({ only: ['post'] });
+        }, 3000);
+
+        return () => clearInterval(timer);
+    });
+
     const flagForm = useForm({ reason: '' });
 
     function toggleFavorite(): void {
