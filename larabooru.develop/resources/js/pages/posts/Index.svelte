@@ -52,6 +52,20 @@
         document.cookie = `posts_quick=${period ?? 'fresh'}; Path=/; Max-Age=31536000; SameSite=Lax`;
     }
 
+    /**
+     * Сброс отборов: теги, рейтинг, сортировка и быстрый фильтр.
+     *
+     * Возвращает на чистый `/posts` без query — иначе сервер снова применит
+     * сохранённый `posts_quick` и «очистка» не сработает.
+     */
+    function resetFilters(): void {
+        tags = '';
+        rating = 'any';
+        sort = 'newest';
+        rememberQuick(null);
+        router.get('/posts', {}, { preserveScroll: true });
+    }
+
     // Запоминаем URL списка, чтобы кнопка «Назад» на посте вела сразу к нему.
     $effect(() => {
         try {
@@ -266,7 +280,17 @@
             <input type="hidden" name="sort" value={sort} />
         </div>
 
-        <Button type="submit">{$t('common.apply')}</Button>
+        <div class="flex items-end gap-2">
+            <Button type="submit">{$t('common.apply')}</Button>
+            <Button
+                type="button"
+                variant="outline"
+                data-test="filters-reset"
+                onclick={resetFilters}
+            >
+                {$t('common.reset')}
+            </Button>
+        </div>
     </Form>
 
     {#if relatedTags.length > 0}

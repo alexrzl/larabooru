@@ -77,6 +77,7 @@ return [
     'any' => 'Любой',
     'sort' => 'Сортировка',
     'apply' => 'Применить',
+    'reset' => 'Очистить',
     'comments' => 'Комментарии',
     'comments_empty' => 'Комментариев пока нет',
     'comment_placeholder' => 'Ваш комментарий',
