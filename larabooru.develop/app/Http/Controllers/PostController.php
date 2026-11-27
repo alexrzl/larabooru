@@ -95,7 +95,7 @@ final class PostController extends Controller
             'post' => (new PostDetailResource($post))->resolve(),
             // Переходы «предыдущий/следующий» в рамках текущего поиска (2026-11-27).
             'neighbors' => $neighbors,
-            'searchLabel' => $this->searchLabel($request),
+            'searchLabel' => $this->searchLabel($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
             'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true),
             'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
@@ -119,6 +119,11 @@ final class PostController extends Controller
     {
         $tags = $this->tagList((string) $request->query('tags', ''));
         $rating = $request->query('rating');
+
+        // Без явных фильтров пейджинг работает в рамках рейтинга самого поста.
+        if ($tags === [] && ! is_string($rating)) {
+            $rating = $post->rating;
+        }
         $sort = (string) $request->query('sort', 'newest');
         $period = (string) $request->query('period', '');
         $period = in_array($period, ['week', 'month'], true) ? $period : null;
@@ -147,7 +152,12 @@ final class PostController extends Controller
 
         // Ссылки несут текущий поиск, иначе при листании контекст теряется.
         $query = $request->getQueryString();
-        $suffix = $query === null || $query === '' ? '' : '?'.$query;
+
+        if ($query === null || $query === '') {
+            $query = 'rating='.urlencode((string) $post->rating);
+        }
+
+        $suffix = '?'.$query;
 
         return [
             'prev' => $prev === null ? null : [
@@ -162,10 +172,15 @@ final class PostController extends Controller
     }
 
     /** Подпись текущего поиска для полосы переходов: «Поиск: safe» / «1girl solo». */
-    private function searchLabel(Request $request): string
+    private function searchLabel(Post $post, Request $request): string
     {
         $tags = trim((string) $request->query('tags', ''));
         $rating = $request->query('rating');
+
+        // Прямая ссылка на пост: показываем поиск по его рейтингу.
+        if ($tags === '' && ! is_string($rating)) {
+            $rating = $post->rating;
+        }
 
         $parts = [];
 

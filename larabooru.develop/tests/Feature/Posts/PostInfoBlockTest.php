@@ -92,12 +92,16 @@ test('neighbors respect the current rating filter', function () {
     expect($props['searchLabel'])->toContain('safe');
 });
 
-test('search label is empty without filters', function () {
-    $post = infoPost();
+test('direct link falls back to the post rating in pagination', function () {
+    $post = infoPost('safe');
 
     $props = $this->get("/posts/{$post->ulid}")->viewData('page')['props'];
 
-    expect($props['searchLabel'])->toBe('');
+    expect($props['searchLabel'])->toContain('safe');
+
+    if ($props['neighbors']['next'] !== null) {
+        expect($props['neighbors']['next']['url'])->toContain('rating=safe');
+    }
 });
 
 test('post props contain author and tag-aware search label', function () {
