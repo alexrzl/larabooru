@@ -100,7 +100,7 @@ test('post edit page is available to the owner only', function () {
     // Редактирование поста — модалка на странице поста (2026-11-26).
     $this->actingAs($owner)
         ->get("/posts/{$post->ulid}/edit")
-        ->assertRedirect("/posts/{$post->ulid}?modal=edit");
+        ->assertRedirect("/posts/{$post->id}?modal=edit");
 
     $this->actingAs($owner)
         ->get("/posts/{$post->ulid}?modal=edit")
