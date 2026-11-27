@@ -45,10 +45,27 @@ final class ProcessUploadedPostJob implements ShouldQueue
         public readonly string $tempPath,
         public readonly array $tags = [],
         public readonly ?int $jobTaskId = null,
+        /** Видимость, которую нужно вернуть после обработки (public -> unlisted на время). */
+        public readonly ?string $visibility = null,
     ) {
         $this->onQueue('images');
     }
 
+
+    /**
+     * Возврат видимости после обработки: если пользователь выбрал `public`,
+     * пост лежал в `unlisted` и его не переключили вручную — публикуем.
+     *
+     * @return array<string, string>
+     */
+    private function restoredVisibility(Post $post): array
+    {
+        if ($this->visibility === null || $post->visibility !== Post::VISIBILITY_UNLISTED) {
+            return [];
+        }
+
+        return ['visibility' => $this->visibility];
+    }
     public function handle(ImageService $images): void
     {
         $disk = Storage::disk($this->mediaDisk());
@@ -64,6 +81,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
             'width' => $data->width,
             'height' => $data->height,
             'status' => Post::STATUS_ACTIVE,
+            ...$this->restoredVisibility($post),
         ]);
 
         // Теги — только через единую точку (`aliases`, `implications`, порядок

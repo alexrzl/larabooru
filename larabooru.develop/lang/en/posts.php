@@ -30,6 +30,8 @@ return [
     'download_full' => 'Download larger version',
     'download_png' => 'Download PNG',
     'all_tags' => 'all (:count)',
+    'processing_title' => 'Processing upload',
+    'processing_hint' => 'the media is still being prepared and the page will refresh automatically. If “Public” was selected, the post stays hidden from the feed until processing finishes.',
     'best_week' => 'Best of the week',
     'best_month' => 'Best of the month',
     'sort_newest' => 'Newest',

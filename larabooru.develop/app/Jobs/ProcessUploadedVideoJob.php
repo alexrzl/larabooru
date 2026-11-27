@@ -42,10 +42,27 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         public readonly string $tempPath,
         public readonly array $tags = [],
         public readonly ?int $jobTaskId = null,
+        /** Видимость, которую нужно вернуть после обработки (public -> unlisted на время). */
+        public readonly ?string $visibility = null,
     ) {
         $this->onQueue('video');
     }
 
+
+    /**
+     * Возврат видимости после обработки: если пользователь выбрал `public`,
+     * пост лежал в `unlisted` и его не переключили вручную — публикуем.
+     *
+     * @return array<string, string>
+     */
+    private function restoredVisibility(Post $post): array
+    {
+        if ($this->visibility === null || $post->visibility !== Post::VISIBILITY_UNLISTED) {
+            return [];
+        }
+
+        return ['visibility' => $this->visibility];
+    }
     public function handle(VideoService $videos): void
     {
         $disk = Storage::disk($this->mediaDisk());
@@ -63,6 +80,7 @@ final class ProcessUploadedVideoJob implements ShouldQueue
             'width' => $data->width ?? 0,
             'height' => $data->height ?? 0,
             'status' => Post::STATUS_ACTIVE,
+            ...$this->restoredVisibility($post),
         ]);
 
         // Теги — только через единую точку (`UpdatePostTagsAction`).

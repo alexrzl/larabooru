@@ -257,6 +257,17 @@
         </div>
     </header>
 
+    {#if post.status === 'pending'}
+        <div
+            class="rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm"
+            role="status"
+            data-slot="post-processing"
+        >
+            <span class="font-medium">{$t('posts.processing_title')}</span>
+            <span class="text-muted-foreground">— {$t('posts.processing_hint')}</span>
+        </div>
+    {/if}
+
     <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
          контента, по центру. Без принудительного 16:9: для «портретных» роликов
          он давал огромный чёрный бокс вокруг маленького видео. -->

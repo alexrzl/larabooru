@@ -281,6 +281,11 @@ final class PostController extends Controller
             ]);
         }
 
+        // Во время обработки публичный пост прячем в `unlisted`, а после
+        // успешной обработки job вернёт ему `public` (согласовано 2026-11-27).
+        $requestedVisibility = (string) ($data['visibility'] ?? Post::VISIBILITY_PUBLIC);
+        $isProcessingPublic = $requestedVisibility === Post::VISIBILITY_PUBLIC;
+
         $post = Post::query()->create([
             'user_id' => $request->user()?->getKey(),
             'md5' => $md5,
@@ -289,7 +294,7 @@ final class PostController extends Controller
             'width' => 0,
             'height' => 0,
             'rating' => $data['rating'] ?? Post::RATING_SAFE,
-            'visibility' => $data['visibility'] ?? Post::VISIBILITY_PUBLIC,
+            'visibility' => $isProcessingPublic ? Post::VISIBILITY_UNLISTED : $requestedVisibility,
             'status' => Post::STATUS_PENDING,
             'source' => $data['source'] ?? null,
         ]);
@@ -298,11 +303,12 @@ final class PostController extends Controller
         $file->storeAs('tmp', basename($tempPath), ['disk' => (string) config('media.disk', 'media')]);
 
         $tags = $this->parseTags($data['tags'] ?? null);
+        $restoreVisibility = $isProcessingPublic ? Post::VISIBILITY_PUBLIC : null;
 
         if ($isVideo) {
-            ProcessUploadedVideoJob::dispatch($post->id, $tempPath, $tags);
+            ProcessUploadedVideoJob::dispatch($post->id, $tempPath, $tags, null, $restoreVisibility);
         } else {
-            ProcessUploadedPostJob::dispatch($post->id, $tempPath, $tags);
+            ProcessUploadedPostJob::dispatch($post->id, $tempPath, $tags, null, $restoreVisibility);
         }
 
         return redirect()
