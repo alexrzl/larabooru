@@ -81,6 +81,15 @@ final class ProfileController extends Controller
             $user->forceFill(['handle' => $data['handle']])->save();
         }
 
+        // Удаление аватара: возвращаемся к иконке пользователя по умолчанию.
+        if ($request->boolean('remove_avatar') && $profile->avatar_path !== null) {
+            if ($storage->exists($profile->avatar_path)) {
+                $storage->disk()->delete($profile->avatar_path);
+            }
+
+            $profile->avatar_path = null;
+        }
+
         $file = $request->file('avatar');
 
         if ($file instanceof UploadedFile) {

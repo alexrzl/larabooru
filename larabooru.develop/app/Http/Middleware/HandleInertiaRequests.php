@@ -167,8 +167,9 @@ class HandleInertiaRequests extends Middleware
             // Публичный идентификатор (ADR-0023): поиск получателя, упоминания, ссылки.
             'handle' => (string) $user->handle,
             'email' => (string) $user->email,
-            // avatar_path лежит в user_profiles; связь появится на AI-Фазе 3 (модели)
-            'avatar' => null,
+            // Аватар из `user_profiles.avatar_path` (загрузка — в профиле).
+            // Пока файла нет, фронт показывает иконку пользователя.
+            'avatar' => \App\Support\Media\MediaUrl::forPath($user->profile?->avatar_path),
             'permissions' => array_values(array_map(strval(...), $user->getAllPermissions()->pluck('name')->all())),
             'roles' => array_values(array_map(strval(...), $user->getRoleNames()->all())),
         ];

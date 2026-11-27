@@ -27,6 +27,7 @@ return [
     'recipient_reset' => 'Сбросить',
     'recipient_not_found' => 'Никого не нашли',
     'recipient_self' => 'Это вы — себе отправить нельзя',
+    'avatar_remove' => 'Удалить аватар',
     'avatar_hint' => 'JPG, PNG или WebP, до 2 МБ. Автоматический ресайз — на Фазе 6 (медиа)',
 
 ];

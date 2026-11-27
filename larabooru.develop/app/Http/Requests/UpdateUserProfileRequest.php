@@ -27,6 +27,7 @@ final class UpdateUserProfileRequest extends FormRequest
         return [
             'bio' => ['sometimes', 'nullable', 'string', 'max:1000'],
             'avatar' => ['sometimes', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_avatar' => ['sometimes', 'boolean'],
             'handle' => [
                 'sometimes',
                 'string',

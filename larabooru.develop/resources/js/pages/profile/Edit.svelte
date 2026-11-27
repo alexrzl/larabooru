@@ -22,12 +22,19 @@
         bio: profile.bio ?? '',
         handle: user.handle,
         avatar: null as File | null,
+        remove_avatar: false,
     })));
 
     function onAvatarChange(event: Event): void {
         const input = event.currentTarget as HTMLInputElement;
 
         form.avatar = input.files?.[0] ?? null;
+    }
+
+    /** Убрать текущий аватар: в шапке снова будет иконка пользователя. */
+    function removeAvatar(): void {
+        form.remove_avatar = true;
+        form.patch('/profile', { preserveScroll: true });
     }
 
     function submit(event: SubmitEvent): void {
@@ -66,6 +73,13 @@
         </div>
         <p class="text-muted-foreground text-xs">{$t('users.avatar_hint')}</p>
         <InputError message={form.errors.avatar} />
+        {#if profile.avatar && can.update}
+            <div>
+                <Button type="button" variant="outline" size="sm" onclick={removeAvatar}>
+                    {$t('users.avatar_remove')}
+                </Button>
+            </div>
+        {/if}
     </div>
 
     <div class="grid gap-2">

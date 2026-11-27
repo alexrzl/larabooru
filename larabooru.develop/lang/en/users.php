@@ -27,6 +27,7 @@ return [
     'recipient_reset' => 'Reset',
     'recipient_not_found' => 'No matches',
     'recipient_self' => 'That is you — you cannot message yourself',
+    'avatar_remove' => 'Remove avatar',
     'avatar_hint' => 'JPG, PNG or WebP, up to 2 MB. Automatic resize comes in phase 6 (media)',
 
 ];
