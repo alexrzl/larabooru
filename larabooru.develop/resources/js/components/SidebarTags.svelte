@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { Link, page } from '@inertiajs/svelte';
+    import { page, router } from '@inertiajs/svelte';
+    import { untrack } from 'svelte';
     import { t } from '@/stores/locale';
 
     /**
@@ -44,6 +45,67 @@
 
     const hasPageTags = $derived(pageTags.page.length > 0);
     const hasPopular = $derived(globalTags.show_popular && globalTags.popular.length > 0);
+
+    /**
+     * Локальный отбор: обновляется сразу при клике и синхронизируется с сервером
+     * после навигации. Нужен потому, что `href` из разметки устаревает, пока
+     * Inertia не получил ответ: при быстрых кликах терялся предыдущий тег.
+     */
+    const splitTags = (value: unknown): string[] =>
+        String(value ?? '')
+            .split(/\s+/)
+            .map((tag) => tag.trim())
+            .filter((tag) => tag !== '');
+
+    // svelte-ignore state_referenced_locally
+    let selectedNow = $state<string[]>(
+        splitTags((page.props.filters as { tags?: string } | undefined)?.tags),
+    );
+
+    $effect(() => {
+        const next = splitTags((page.props.filters as { tags?: string } | undefined)?.tags);
+
+        untrack(() => {
+            selectedNow = next;
+        });
+    });
+
+    /** Клик по тегу: добавить/убрать отбор и перейти на `/posts` с остальными фильтрами. */
+    function toggleTag(name: string): void {
+
+        const current = selectedNow;
+        const next = current.includes(name)
+            ? current.filter((tag) => tag !== name)
+            : [...current, name];
+
+        selectedNow = next;
+
+        const filters = (page.props.filters ?? {}) as {
+            rating?: string | null;
+            sort?: string;
+            period?: string | null;
+        };
+
+        const params: Record<string, string> = {};
+
+        if (next.length > 0) {
+            params.tags = next.join(' ');
+        }
+
+        if (filters.rating) {
+            params.rating = filters.rating;
+        }
+
+        if (filters.sort && filters.sort !== 'newest') {
+            params.sort = filters.sort;
+        }
+
+        if (filters.period) {
+            params.period = filters.period;
+        }
+
+        router.get('/posts', params, { preserveState: true, preserveScroll: true });
+    }
 </script>
 
 {#if hasPageTags || hasPopular}
@@ -61,12 +123,17 @@
                         </span>
 
                         {#each group.tags as tag (tag.name)}
-                            <Link
+                            {@const isSelected = selectedNow.includes(tag.name)}
+                            <a
                                 href={tag.href ?? '/posts'}
-                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {tag.selected
+                                onclick={(event: MouseEvent) => {
+                                    event.preventDefault();
+                                    toggleTag(tag.name);
+                                }}
+                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {isSelected
                                     ? 'bg-accent text-foreground font-medium'
                                     : 'hover:bg-accent'}"
-                                aria-pressed={tag.selected ?? false}
+                                aria-current={isSelected ? 'true' : undefined}
                                 data-test="sidebar-tag"
                             >
                                 <span
@@ -75,13 +142,13 @@
                                         ? `color: ${colorOf(group.category)}`
                                         : undefined}
                                 >
-                                    {#if tag.selected}
+                                    {#if isSelected}
                                         <span class="mr-1">✓</span>
                                     {/if}
                                     {tag.name.replace(/_/g, ' ')}
                                 </span>
                                 <span class="text-muted-foreground text-xs">{tag.count}</span>
-                            </Link>
+                            </a>
                         {/each}
                     </div>
                 {/each}
@@ -95,12 +162,17 @@
                 </h3>
 
                 {#each globalTags.popular as tag (tag.name)}
-                    <Link
+                    {@const isSelected = selectedNow.includes(tag.name)}
+                    <a
                         href={tag.href ?? '/posts'}
-                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {tag.selected
+                        onclick={(event: MouseEvent) => {
+                            event.preventDefault();
+                            toggleTag(tag.name);
+                        }}
+                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {isSelected
                             ? 'bg-accent text-foreground font-medium'
                             : 'hover:bg-accent'}"
-                        aria-pressed={tag.selected ?? false}
+                        aria-current={isSelected ? 'true' : undefined}
                         data-test="sidebar-tag"
                     >
                         <span
@@ -109,13 +181,13 @@
                                 ? `color: ${colorOf(tag.category)}`
                                 : undefined}
                         >
-                            {#if tag.selected}
+                            {#if isSelected}
                                 <span class="mr-1">✓</span>
                             {/if}
                             {tag.name.replace(/_/g, ' ')}
                         </span>
                         <span class="text-muted-foreground text-xs">{tag.count}</span>
-                    </Link>
+                    </a>
                 {/each}
             </section>
         {/if}
