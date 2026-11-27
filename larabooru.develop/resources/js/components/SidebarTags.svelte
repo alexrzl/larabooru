@@ -35,6 +35,51 @@
 
     const hasPageTags = $derived(pageTags.page.length > 0);
     const hasPopular = $derived(globalTags.show_popular && globalTags.popular.length > 0);
+
+    /** Текущий отбор: теги из `filters.tags` (пробелы — разделитель). */
+    type Filters = { tags?: string; rating?: string | null; sort?: string; period?: string | null };
+
+    const filters = $derived((page.props.filters as Filters | undefined) ?? {});
+    const selected = $derived(
+        new Set(
+            (filters.tags ?? '')
+                .split(/\s+/)
+                .map((value) => value.trim())
+                .filter((value) => value !== ''),
+        ),
+    );
+
+    /**
+     * Клик по тегу добавляет его к текущему отбору, повторный клик — убирает.
+     * Остальные фильтры (рейтинг, сортировка, период) сохраняются.
+     */
+    function tagHref(name: string): string {
+        const next = selected.has(name)
+            ? [...selected].filter((value) => value !== name)
+            : [...selected, name];
+
+        const params = new URLSearchParams();
+
+        if (next.length > 0) {
+            params.set('tags', next.join(' '));
+        }
+
+        if (filters.rating) {
+            params.set('rating', filters.rating);
+        }
+
+        if (filters.sort && filters.sort !== 'newest') {
+            params.set('sort', filters.sort);
+        }
+
+        if (filters.period) {
+            params.set('period', filters.period);
+        }
+
+        const query = params.toString();
+
+        return query === '' ? '/posts' : `/posts?${query}`;
+    }
 </script>
 
 {#if hasPageTags || hasPopular}
@@ -53,8 +98,14 @@
 
                         {#each group.tags as tag (tag.name)}
                             <Link
-                                href={`/posts?tags=${encodeURIComponent(tag.name)}`}
-                                class="hover:bg-accent flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm"
+                                href={tagHref(tag.name)}
+                                class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {selected.has(
+                                    tag.name,
+                                )
+                                    ? 'bg-accent text-foreground font-medium'
+                                    : 'hover:bg-accent'}"
+                                aria-pressed={selected.has(tag.name)}
+                                data-test="sidebar-tag"
                             >
                                 <span
                                     class="truncate"
@@ -62,6 +113,9 @@
                                         ? `color: ${colorOf(group.category)}`
                                         : undefined}
                                 >
+                                    {#if selected.has(tag.name)}
+                                        <span class="mr-1">✓</span>
+                                    {/if}
                                     {tag.name.replace(/_/g, ' ')}
                                 </span>
                                 <span class="text-muted-foreground text-xs">{tag.count}</span>
@@ -80,8 +134,14 @@
 
                 {#each globalTags.popular as tag (tag.name)}
                     <Link
-                        href={`/posts?tags=${encodeURIComponent(tag.name)}`}
-                        class="hover:bg-accent flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm"
+                        href={tagHref(tag.name)}
+                        class="flex items-center justify-between gap-2 rounded px-1 py-0.5 text-sm {selected.has(
+                            tag.name,
+                        )
+                            ? 'bg-accent text-foreground font-medium'
+                            : 'hover:bg-accent'}"
+                        aria-pressed={selected.has(tag.name)}
+                        data-test="sidebar-tag"
                     >
                         <span
                             class="truncate"
@@ -89,6 +149,9 @@
                                 ? `color: ${colorOf(tag.category)}`
                                 : undefined}
                         >
+                            {#if selected.has(tag.name)}
+                                <span class="mr-1">✓</span>
+                            {/if}
                             {tag.name.replace(/_/g, ' ')}
                         </span>
                         <span class="text-muted-foreground text-xs">{tag.count}</span>
