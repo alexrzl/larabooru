@@ -9,6 +9,7 @@ return [
     'add_to_filter' => 'Add :name to filter',
     'exclude_from_filter' => 'Exclude :name from filter',
     'only_this' => 'Filter by :name only',
+    'remove_from_filter' => 'Remove :name from filter',
     'tags_suggestions' => 'Tag suggestions',
     'tags_copy' => 'Copy tag list',
     'colors_title' => 'Tag group colors',

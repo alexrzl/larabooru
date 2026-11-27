@@ -9,6 +9,7 @@ return [
     'add_to_filter' => 'Добавить :name к отбору',
     'exclude_from_filter' => 'Исключить :name из отбора',
     'only_this' => 'Отбор только по :name',
+    'remove_from_filter' => 'Убрать :name из отбора',
     'tags_suggestions' => 'Подсказки тегов',
     'tags_copy' => 'Скопировать список тегов',
     'colors_title' => 'Цвета групп тегов',

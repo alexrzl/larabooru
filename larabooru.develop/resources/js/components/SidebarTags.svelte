@@ -124,8 +124,24 @@
         router.get('/posts', params, { preserveState: true, preserveScroll: true });
     }
 
-    /** Клик по названию: отбор только по этому тегу. */
+    /**
+     * Клик по названию:
+     * - тег не в отборе → отбор только по нему;
+     * - тег уже выбран («+») или исключён («−») → убрать его из отбора.
+     */
     function onlyTag(name: string): void {
+        const inFilter =
+            selectedNow.includes(name) || excludedNow.includes(name);
+
+        if (inFilter) {
+            apply(
+                selectedNow.filter((tag) => tag !== name),
+                excludedNow.filter((tag) => tag !== name),
+            );
+
+            return;
+        }
+
         apply([name], []);
     }
 
@@ -190,7 +206,9 @@
             class="min-w-0 flex-1 truncate text-left {isExcluded ? 'line-through' : ''}"
             style={colorOf(category) ? `color: ${colorOf(category)}` : undefined}
             aria-current={isSelected ? 'true' : undefined}
-            aria-label={$t('tags.only_this', { name: tag.name.replace(/_/g, ' ') })}
+            aria-label={isSelected || isExcluded
+                ? $t('tags.remove_from_filter', { name: tag.name.replace(/_/g, ' ') })
+                : $t('tags.only_this', { name: tag.name.replace(/_/g, ' ') })}
             data-test="sidebar-tag-name"
             onclick={() => onlyTag(tag.name)}
         >
