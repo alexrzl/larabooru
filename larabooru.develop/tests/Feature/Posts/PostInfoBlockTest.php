@@ -117,11 +117,11 @@ test('neighbor links keep the search query', function () {
     $middle = infoPost('safe');
     infoPost('safe');
 
-    $props = $this->get("/posts/{$middle->ulid}?tags=1girl&sort=newest")->viewData('page')['props'];
+    $props = $this->get("/posts/{$middle->ulid}?rating=safe&sort=newest")->viewData('page')['props'];
 
     foreach ([$props['neighbors']['prev'], $props['neighbors']['next']] as $neighbor) {
         expect($neighbor)->not->toBeNull();
-        expect($neighbor['url'])->toContain('tags=1girl');
+        expect($neighbor['url'])->toContain('rating=safe');
     }
 });
 
