@@ -31,6 +31,17 @@ function uploadPng(string $visibility): UploadedFile
     return new UploadedFile($path, 'image.png', 'image/png', null, true);
 }
 
+test('upload redirects to the numeric post url', function () {
+    Bus::fake([ProcessUploadedPostJob::class]);
+
+    $response = $this->actingAs($this->user)
+        ->post(route('posts.store'), ['file' => uploadPng('public'), 'visibility' => 'public']);
+
+    $post = Post::query()->latest('id')->firstOrFail();
+
+    $response->assertRedirect('/posts/'.$post->id);
+});
+
 test('public upload is stored as unlisted while processing', function () {
     Bus::fake([ProcessUploadedPostJob::class]);
 

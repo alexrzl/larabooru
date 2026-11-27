@@ -217,7 +217,7 @@ final class PostController extends Controller
     #[Authorize('update', 'post')]
     public function edit(Post $post): RedirectResponse
     {
-        return redirect()->route('posts.show', ['post' => $post->ulid, 'modal' => 'edit']);
+        return redirect()->route('posts.show', ['post' => $post->getKey(), 'modal' => 'edit']);
     }
 
     #[Authorize('update', 'post')]
@@ -312,7 +312,7 @@ final class PostController extends Controller
         }
 
         return redirect()
-            ->route('posts.show', ['post' => $post->ulid])
+            ->route('posts.show', ['post' => $post->getKey()])
             ->with('success', __('common.upload_queued'));
     }
 
