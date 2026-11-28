@@ -18,7 +18,7 @@ use Intervention\Image\ImageManager;
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
 
-    $this->admin = User::factory()->create();
+    $this->admin = User::factory()->create(['email_verified_at' => now()]);
     $this->admin->assignRole('admin');
 });
 
