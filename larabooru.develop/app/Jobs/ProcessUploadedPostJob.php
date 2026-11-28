@@ -9,6 +9,7 @@ use App\Models\PostFile;
 use App\Models\PostFrame;
 use App\Services\ImageProcessing\ImageService;
 use App\Services\Media\JobFailureReporter;
+use App\Support\Media\MediaSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Filesystem\FilesystemAdapter;
