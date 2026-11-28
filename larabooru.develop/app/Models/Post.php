@@ -284,12 +284,13 @@ class Post extends Model implements HasMedia
         $previewSize = MediaSettings::previewSize();
         $preview = $this->addMediaConversion('preview')->nonQueued();
 
-        if (MediaSettings::previewSquare()) {
-            $preview->fit(Fit::Crop, $previewSize, $previewSize);
-        } else {
-            $preview->width($previewSize);
-            $preview->height($previewSize);
-        }
+        // Квадрат — обрезка по центру, иначе вписываем в квадрат с сохранением
+        // пропорций (Fit::Max), чтобы большая сторона не превышала размер.
+        $preview->fit(
+            MediaSettings::previewSquare() ? Fit::Crop : Fit::Max,
+            $previewSize,
+            $previewSize,
+        );
 
         $preview->format('webp');
         $preview->quality(90);
