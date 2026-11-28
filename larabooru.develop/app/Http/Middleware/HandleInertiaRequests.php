@@ -219,7 +219,11 @@ class HandleInertiaRequests extends Middleware
             'email' => (string) $user->email,
             // Аватар из `user_profiles.avatar_path` (загрузка — в профиле).
             // Пока файла нет, фронт показывает иконку пользователя.
-            'avatar' => \App\Support\Media\MediaUrl::forPath($user->profile?->avatar_path),
+            // Запрашиваем колонку напрямую: `$user->profile` может быть закэширован
+            // с пустым аватаром после смены профиля (тест/быстрый PATCH+GET).
+            'avatar' => \App\Support\Media\MediaUrl::forPath(
+                $user->profile()->value('avatar_path'),
+            ),
             'permissions' => array_values(array_map(strval(...), $user->getAllPermissions()->pluck('name')->all())),
             'roles' => array_values(array_map(strval(...), $user->getRoleNames()->all())),
         ];
