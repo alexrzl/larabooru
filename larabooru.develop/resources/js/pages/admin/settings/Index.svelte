@@ -194,8 +194,8 @@
 
         <h3 class="mt-4 font-semibold">{$t('admin.media_settings')}</h3>
 
-        <div class="grid gap-1 sm:grid-cols-2">
-            <div class="grid gap-1">
+        <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+            <div class="grid content-end gap-1">
                 <label class="text-sm" for="media-preview-size">{$t('admin.media_preview_size')}</label>
                 <Input
                     id="media-preview-size"
@@ -209,7 +209,7 @@
                 <InputError message={platformForm.errors.media_preview_size} />
             </div>
 
-            <div class="grid gap-1">
+            <div class="grid content-end gap-1">
                 <label class="text-sm" for="media-full-quality">{$t('admin.media_full_quality')}</label>
                 <Input
                     id="media-full-quality"

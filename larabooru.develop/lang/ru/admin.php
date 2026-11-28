@@ -50,7 +50,7 @@ return [
     'media_settings' => 'Обработка медиа',
     'media_preview_size' => 'Размер превью, px (100–800)',
     'media_preview_square' => 'Превью квадратное (обрезать по центру)',
-    'media_full_quality' => 'Сжатие увеличенной версии, качество JPG (40–100)',
+    'media_full_quality' => 'Качество увеличенной версии, JPG (40–100)',
     'media_full_formats' => 'Форматы, для которых делать увеличенную версию',
     'media_video_formats' => 'Разрешённые форматы видео',
     'media_keep_original_images' => 'Сохранять оригиналы изображений',

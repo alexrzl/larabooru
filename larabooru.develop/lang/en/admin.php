@@ -50,7 +50,7 @@ return [
     'media_settings' => 'Media processing',
     'media_preview_size' => 'Preview size, px (100–800)',
     'media_preview_square' => 'Square previews (center crop)',
-    'media_full_quality' => 'Larger version compression, JPG quality (40–100)',
+    'media_full_quality' => 'Larger version quality, JPG (40–100)',
     'media_full_formats' => 'Formats that get a larger version',
     'media_video_formats' => 'Allowed video formats',
     'media_keep_original_images' => 'Keep original images',
