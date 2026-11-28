@@ -94,7 +94,10 @@
         +
     </Button>
 
-    <span class="min-w-8 text-center text-sm font-medium" data-slot="vote-score">
+    <span
+        class="min-w-8 text-center text-sm font-medium"
+        data-slot="vote-score"
+    >
         {liveScore}
     </span>
 
@@ -110,6 +113,8 @@
     </Button>
 
     {#if vote !== 0}
-        <span class="text-muted-foreground text-xs">{$t('posts.vote_remove')}</span>
+        <span class="text-muted-foreground text-xs">
+            {$t('posts.vote_remove')}
+        </span>
     {/if}
 </div>

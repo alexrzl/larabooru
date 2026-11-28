@@ -61,16 +61,15 @@
     {#if previewUrl}
         {#if isVideo}
             <!-- svelte-ignore a11y_media_has_caption (превью локального файла) -->
-            <video
-                src={previewUrl}
-                class="max-h-64 rounded-lg"
-                controls
+            <video src={previewUrl} class="max-h-64 rounded-lg" controls
             ></video>
         {:else}
             <img src={previewUrl} alt="preview" class="max-h-64 rounded-lg" />
         {/if}
         <p class="text-sm text-muted-foreground">{selected?.name}</p>
     {:else}
-        <p class="text-sm text-muted-foreground">{$t('posts.upload_drop_hint')}</p>
+        <p class="text-sm text-muted-foreground">
+            {$t('posts.upload_drop_hint')}
+        </p>
     {/if}
 </div>

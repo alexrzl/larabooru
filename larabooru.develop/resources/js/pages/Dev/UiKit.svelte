@@ -18,7 +18,13 @@
     import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
     import { Badge } from '@/components/ui/badge';
     import { Button } from '@/components/ui/button';
-    import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+    import {
+        Card,
+        CardContent,
+        CardDescription,
+        CardHeader,
+        CardTitle,
+    } from '@/components/ui/card';
     import { Checkbox } from '@/components/ui/checkbox';
     import {
         Dialog,
@@ -38,11 +44,26 @@
     import { Input } from '@/components/ui/input';
     import { Pagination } from '@/components/ui/pagination';
     import { Radio, RadioGroup } from '@/components/ui/radio';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { Spinner } from '@/components/ui/spinner';
-    import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+    import {
+        Tabs,
+        TabsContent,
+        TabsList,
+        TabsTrigger,
+    } from '@/components/ui/tabs';
     import { Textarea } from '@/components/ui/textarea';
-    import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+    import {
+        Tooltip,
+        TooltipContent,
+        TooltipProvider,
+        TooltipTrigger,
+    } from '@/components/ui/tooltip';
     import { t } from '@/stores/locale';
     import type { Snippet } from 'svelte';
     import type { CursorPaginationMeta } from '@/types/pagination';
@@ -60,7 +81,13 @@
     let tagValue = $state('cat_ears 1girl');
     let page = $state(1);
 
-    const categories: TagCategory[] = ['general', 'artist', 'copyright', 'character', 'meta'];
+    const categories: TagCategory[] = [
+        'general',
+        'artist',
+        'copyright',
+        'character',
+        'meta',
+    ];
 
     /**
      * Демо-картинка в виде SVG data-URI: страница приёмки не зависит от того,
@@ -92,8 +119,18 @@
 
     const posts: PostCardData[] = [
         post({}),
-        post({ ulid: '01HZZZZZZZZZZZZZZZZZZZZZZY', rating: 'questionable', score: 3, is_favorited: true }),
-        post({ ulid: '01HZZZZZZZZZZZZZZZZZZZZZZX', rating: 'explicit', score: -1, tags: ['1boy'] }),
+        post({
+            ulid: '01HZZZZZZZZZZZZZZZZZZZZZZY',
+            rating: 'questionable',
+            score: 3,
+            is_favorited: true,
+        }),
+        post({
+            ulid: '01HZZZZZZZZZZZZZZZZZZZZZZX',
+            rating: 'explicit',
+            score: -1,
+            tags: ['1boy'],
+        }),
         post({
             ulid: '01HZZZZZZZZZZZZZZZZZZZZZZW',
             file_ext: 'webm',
@@ -158,9 +195,21 @@
         { name: 'some_artist', category: 'artist', post_count: 45 },
     ];
 
-    const firstPage: CursorPaginationMeta = { next_cursor: 'next-1', prev_cursor: null, has_more: true };
-    const middlePage: CursorPaginationMeta = { next_cursor: 'next-2', prev_cursor: 'prev-1', has_more: true };
-    const lastPage: CursorPaginationMeta = { next_cursor: null, prev_cursor: 'prev-2', has_more: false };
+    const firstPage: CursorPaginationMeta = {
+        next_cursor: 'next-1',
+        prev_cursor: null,
+        has_more: true,
+    };
+    const middlePage: CursorPaginationMeta = {
+        next_cursor: 'next-2',
+        prev_cursor: 'prev-1',
+        has_more: true,
+    };
+    const lastPage: CursorPaginationMeta = {
+        next_cursor: null,
+        prev_cursor: 'prev-2',
+        has_more: false,
+    };
 </script>
 
 <!-- Каждая секция — снипет `demo` + тело; так страница остаётся читаемой. -->
@@ -176,11 +225,15 @@
 {#snippet schemes()}
     <div class="grid w-full max-w-3xl gap-4">
         <div class="grid gap-2">
-            <p class="text-muted-foreground text-xs">{$t('common.appearance_label')}</p>
+            <p class="text-muted-foreground text-xs">
+                {$t('common.appearance_label')}
+            </p>
             <AppearanceTabs />
         </div>
         <div class="grid gap-2">
-            <p class="text-muted-foreground text-xs">{$t('common.color_scheme_title')}</p>
+            <p class="text-muted-foreground text-xs">
+                {$t('common.color_scheme_title')}
+            </p>
             <ColorSchemeTabs />
         </div>
     </div>
@@ -229,7 +282,11 @@
             Checkbox
         </label>
         <RadioGroup bind:value={radioValue} class="gap-2">
-            <Radio value="public" label="public" description="Виден всем (ADR-0020)" />
+            <Radio
+                value="public"
+                label="public"
+                description="Виден всем (ADR-0020)"
+            />
             <Radio value="unlisted" label="unlisted" />
             <Radio value="private" label="private" />
             <Radio value="disabled" label="disabled" disabled />
@@ -247,12 +304,16 @@
         <DialogContent>
             <div class="grid gap-1.5">
                 <DialogTitle>Modal</DialogTitle>
-                <DialogDescription>portal, закрытие по ESC, focus trap — из bits-ui</DialogDescription>
+                <DialogDescription>
+                    portal, закрытие по ESC, focus trap — из bits-ui
+                </DialogDescription>
             </div>
             <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <DialogClose asChild>
                     {#snippet children(closeProps)}
-                        <Button variant="outline" {...closeProps}>{$t('common.cancel')}</Button>
+                        <Button variant="outline" {...closeProps}>
+                            {$t('common.cancel')}
+                        </Button>
                     {/snippet}
                 </DialogClose>
                 <DialogClose asChild>
@@ -297,10 +358,19 @@
             <AlertTitle>Alert (destructive)</AlertTitle>
             <AlertDescription>Ошибка</AlertDescription>
         </Alert>
-        <FormField label="Поле с подсказкой" for="demo-hint" hint="Например, cat_ears">
+        <FormField
+            label="Поле с подсказкой"
+            for="demo-hint"
+            hint="Например, cat_ears"
+        >
             <Input id="demo-hint" placeholder="Значение" />
         </FormField>
-        <FormField label="Обязательное поле" for="demo-required" required error="Поле обязательно">
+        <FormField
+            label="Обязательное поле"
+            for="demo-required"
+            required
+            error="Поле обязательно"
+        >
             <Input id="demo-required" aria-invalid="true" />
         </FormField>
         <InputError message="Сообщение FormError (InputError)" />
@@ -331,7 +401,12 @@
         <Pagination meta={firstPage} onPrev={() => {}} onNext={() => {}} />
         <Pagination meta={middlePage} onPrev={() => {}} onNext={() => {}} />
         <Pagination meta={lastPage} onPrev={() => {}} onNext={() => {}} />
-        <Pagination meta={middlePage} onPrev={() => {}} onNext={() => {}} disabled />
+        <Pagination
+            meta={middlePage}
+            onPrev={() => {}}
+            onNext={() => {}}
+            disabled
+        />
     </div>
 {/snippet}
 
@@ -346,7 +421,11 @@
 {#snippet avatars()}
     <UserAvatar name="Raziel" size="sm" />
     <UserAvatar name="Raziel" />
-    <UserAvatar name="Raziel Art" size="lg" src={placeholder('avatar', '#7c3aed')} />
+    <UserAvatar
+        name="Raziel Art"
+        size="lg"
+        src={placeholder('avatar', '#7c3aed')}
+    />
 {/snippet}
 
 {#snippet table()}
@@ -375,7 +454,12 @@
 {#snippet tagInputs()}
     <div class="grid w-96 gap-3">
         <TagInput bind:value={tagValue} placeholder="Добавить тег…" />
-        <TagInput value="" placeholder="Пустой (автодополнение через API)" limit={5} max={3} />
+        <TagInput
+            value=""
+            placeholder="Пустой (автодополнение через API)"
+            limit={5}
+            max={3}
+        />
     </div>
 {/snippet}
 
@@ -392,14 +476,22 @@
         <PostGrid {posts} />
     </div>
     <div class="w-full">
-        <PostGrid posts={[]} emptyTitle="Постов нет" emptyDescription="EmptyState внутри PostGrid" />
+        <PostGrid
+            posts={[]}
+            emptyTitle="Постов нет"
+            emptyDescription="EmptyState внутри PostGrid"
+        />
     </div>
 {/snippet}
 
 {#snippet noteOverlay()}
-    <div class="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted">
+    <div
+        class="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted"
+    >
         <NoteOverlay {notes} />
-        <p class="text-muted-foreground absolute inset-0 grid place-content-center text-xs">
+        <p
+            class="text-muted-foreground absolute inset-0 grid place-content-center text-xs"
+        >
             4 типа геометрии (заметка с is_active=false не рендерится)
         </p>
     </div>
@@ -411,24 +503,37 @@
     <header class="grid gap-1">
         <h1 class="text-lg font-semibold">UI kit — приёмка AI-Фазы 6</h1>
         <p class="text-muted-foreground text-sm">
-            Страница доступна только в <code>local</code> (маршрут не регистрируется вне local).
+            Страница доступна только в <code>local</code> (маршрут не регистрируется
+            вне local).
         </p>
     </header>
 
-    {@render demo('Цветовые схемы (ADR-0022) — применяются ко всему приложению', schemes)}
+    {@render demo(
+        'Цветовые схемы (ADR-0022) — применяются ко всему приложению',
+        schemes,
+    )}
     {@render demo('6.1 Button — варианты, размеры, loading, disabled', buttons)}
     {@render demo('6.1 Badge — общие варианты и категории тегов', badges)}
     {@render demo('6.1 Input, Textarea, Select, Checkbox, Radio', fields)}
     {@render demo('6.1 Modal, Dropdown, Tooltip, Spinner', overlays)}
     {@render demo('6.1 Alert, Card, Tabs, EmptyState', cardsAndTabs)}
     {@render demo('6.1 EmptyState', empties)}
-    {@render demo('6.1 Pagination — первая / средняя / последняя / disabled', paginations)}
+    {@render demo(
+        '6.1 Pagination — первая / средняя / последняя / disabled',
+        paginations,
+    )}
     {@render demo('6.2 FormField, FormError (InputError)', feedback)}
     {@render demo('6.2 DataTable — данные и пустое состояние', table)}
     {@render demo('6.3 UserAvatar — размеры, без аватара и с ним', avatars)}
-    {@render demo('6.3 TagPill — категории, счётчик, ссылка, удаление', tagPills)}
+    {@render demo(
+        '6.3 TagPill — категории, счётчик, ссылка, удаление',
+        tagPills,
+    )}
     {@render demo('6.3 TagInput — заполненный и пустой', tagInputs)}
-    {@render demo('6.3 PostCard — изображения, видео, рейтинги, избранное', postCards)}
+    {@render demo(
+        '6.3 PostCard — изображения, видео, рейтинги, избранное',
+        postCards,
+    )}
     {@render demo('6.3 PostGrid — сетка и пустое состояние', postGrids)}
     {@render demo('6.3 NoteOverlay — 4 типа геометрии', noteOverlay)}
 </div>

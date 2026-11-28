@@ -27,10 +27,18 @@
 
     type Payload = {
         history: Entry[];
-        tag: { ulid: string; name: string; is_disabled: boolean; deleted: boolean };
+        tag: {
+            ulid: string;
+            name: string;
+            is_disabled: boolean;
+            deleted: boolean;
+        };
     };
 
-    let { tag }: { tag: { slug: string; name: string; is_disabled?: boolean } } = $props();
+    let {
+        tag,
+    }: { tag: { slug: string; name: string; is_disabled?: boolean } } =
+        $props();
 
     let open = $state(false);
     let loading = $state(false);
@@ -101,7 +109,11 @@
     }
 
     function post(url: string, method: 'patch' | 'delete' = 'patch'): void {
-        router.visit(url, { method, preserveScroll: true, onSuccess: () => void load() });
+        router.visit(url, {
+            method,
+            preserveScroll: true,
+            onSuccess: () => void load(),
+        });
     }
 
     function revert(entry: Entry): void {
@@ -112,10 +124,12 @@
         });
     }
 
-    const disabled = $derived(payload?.tag.is_disabled ?? tag.is_disabled ?? false);
+    const disabled = $derived(
+        payload?.tag.is_disabled ?? tag.is_disabled ?? false,
+    );
 </script>
 
-<Dialog {open} onOpenChange={onOpenChange}>
+<Dialog {open} {onOpenChange}>
     <DialogTrigger>
         {#snippet children(props)}
             <button
@@ -137,40 +151,69 @@
 
         <div class="flex flex-wrap gap-2">
             {#if disabled}
-                <Button size="sm" variant="outline" onclick={() => post(`/tags/${tag.slug}/enable`)}>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onclick={() => post(`/tags/${tag.slug}/enable`)}
+                >
                     {$t('tags.enable')}
                 </Button>
             {:else}
-                <Button size="sm" variant="outline" onclick={() => post(`/tags/${tag.slug}/disable`)}>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onclick={() => post(`/tags/${tag.slug}/disable`)}
+                >
                     {$t('tags.disable')}
                 </Button>
             {/if}
 
             {#if payload?.tag.deleted}
-                <Button size="sm" variant="outline" onclick={() => post(`/tags/${tag.slug}/restore`, 'patch')}>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onclick={() => post(`/tags/${tag.slug}/restore`, 'patch')}
+                >
                     {$t('tags.restore')}
                 </Button>
             {:else}
-                <Button size="sm" variant="destructive" onclick={() => post(`/tags/${tag.slug}`, 'delete')}>
+                <Button
+                    size="sm"
+                    variant="destructive"
+                    onclick={() => post(`/tags/${tag.slug}`, 'delete')}
+                >
                     {$t('tags.delete_tag')}
                 </Button>
             {/if}
         </div>
 
         {#if loading}
-            <p class="text-muted-foreground text-sm">{$t('tags.history_loading')}</p>
+            <p class="text-muted-foreground text-sm">
+                {$t('tags.history_loading')}
+            </p>
         {:else if payload === null}
-            <p class="text-muted-foreground text-sm">{$t('tags.history_empty')}</p>
+            <p class="text-muted-foreground text-sm">
+                {$t('tags.history_empty')}
+            </p>
         {:else if payload.history.length === 0}
-            <p class="text-muted-foreground text-sm">{$t('tags.history_empty')}</p>
+            <p class="text-muted-foreground text-sm">
+                {$t('tags.history_empty')}
+            </p>
         {:else}
-            <ul class="grid max-h-[420px] gap-2 overflow-y-auto" data-slot="tag-history">
+            <ul
+                class="grid max-h-[420px] gap-2 overflow-y-auto"
+                data-slot="tag-history"
+            >
                 {#each payload.history as entry (entry.id)}
                     <li class="rounded-md border p-2 text-sm">
                         <div class="flex flex-wrap items-center gap-2">
-                            <span class="font-medium">{actionLabel(entry.action)}</span>
+                            <span class="font-medium">
+                                {actionLabel(entry.action)}
+                            </span>
                             <span class="text-muted-foreground text-xs">
-                                {entry.user ?? '—'} · {formatDate(entry.created_at)}
+                                {entry.user ?? '—'} · {formatDate(
+                                    entry.created_at,
+                                )}
                             </span>
                             {#if entry.action !== 'revert'}
                                 <button
@@ -185,11 +228,15 @@
                         </div>
 
                         {#if entry.changes}
-                            <ul class="text-muted-foreground mt-1 grid gap-0.5 text-xs">
+                            <ul
+                                class="text-muted-foreground mt-1 grid gap-0.5 text-xs"
+                            >
                                 {#each Object.entries(entry.changes) as [field, pair] (field)}
                                     <li>
                                         {fieldLabel(field)}:
-                                        {valueText(pair?.from)} → {valueText(pair?.to)}
+                                        {valueText(pair?.from)} → {valueText(
+                                            pair?.to,
+                                        )}
                                     </li>
                                 {/each}
                             </ul>

@@ -51,18 +51,30 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('common.admin_users')}
-            <span class="text-muted-foreground text-sm font-normal">{users.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {users.meta.total}
+            </span>
         </h1>
 
         <div class="flex flex-wrap gap-2 text-sm">
-            <Link href="/admin/bans" class="hover:underline">{$t('common.admin_bans')}</Link>
-            <Link href="/admin/ip-bans" class="hover:underline">{$t('common.admin_ip_bans')}</Link>
+            <Link href="/admin/bans" class="hover:underline">
+                {$t('common.admin_bans')}
+            </Link>
+            <Link href="/admin/ip-bans" class="hover:underline">
+                {$t('common.admin_ip_bans')}
+            </Link>
         </div>
     </header>
 
-    <Form method="get" action="/admin/users" class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+    <Form
+        method="get"
+        action="/admin/users"
+        class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"
+    >
         <div class="grid gap-1">
-            <label class="text-xs" for="admin-user-search">{$t('common.search')}</label>
+            <label class="text-xs" for="admin-user-search">
+                {$t('common.search')}
+            </label>
             <input
                 id="admin-user-search"
                 name="search"
@@ -86,7 +98,9 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.admin_users')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('common.admin_users')}
+                        </th>
                         <th class="p-2 font-medium">{$t('common.roles')}</th>
                         <th class="p-2 font-medium">{$t('common.status')}</th>
                         <th class="p-2 font-medium"></th>
@@ -97,21 +111,34 @@
                         <tr class="border-t">
                             <td class="p-2">
                                 <div class="flex items-center gap-2">
-                                    <UserAvatar name={user.name} src={user.avatar} size="sm" />
+                                    <UserAvatar
+                                        name={user.name}
+                                        src={user.avatar}
+                                        size="sm"
+                                    />
                                     <div>
-                                        <Link href={`/admin/users/${user.id}`} class="hover:underline">
+                                        <Link
+                                            href={`/admin/users/${user.id}`}
+                                            class="hover:underline"
+                                        >
                                             {user.name}
                                         </Link>
-                                        <div class="text-muted-foreground font-mono text-xs">
+                                        <div
+                                            class="text-muted-foreground font-mono text-xs"
+                                        >
                                             @{user.handle} · {user.email}
                                         </div>
                                     </div>
                                 </div>
                             </td>
-                            <td class="text-muted-foreground p-2">{user.roles.join(', ') || '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {user.roles.join(', ') || '—'}
+                            </td>
                             <td class="p-2">
                                 {#if user.is_banned}
-                                    <span class="text-destructive">{$t('users.banned')}</span>
+                                    <span class="text-destructive">
+                                        {$t('users.banned')}
+                                    </span>
                                 {:else}
                                     {$t('admin.not_banned')}
                                 {/if}

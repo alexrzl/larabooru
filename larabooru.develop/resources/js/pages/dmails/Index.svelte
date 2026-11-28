@@ -53,9 +53,14 @@
     const currentUserId = untrack(() => user()?.id);
 
     if (currentUserId !== undefined) {
-        useEcho('private', channels.user(currentUserId), 'DmailReceived', () => {
-            router.reload({ only: ['threads', 'unread', 'unreadTotal'] });
-        });
+        useEcho(
+            'private',
+            channels.user(currentUserId),
+            'DmailReceived',
+            () => {
+                router.reload({ only: ['threads', 'unread', 'unreadTotal'] });
+            },
+        );
     }
 
     const formatDate = (value: string | null): string =>
@@ -68,7 +73,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('dmails.inbox')}
-            <span class="text-muted-foreground text-sm font-normal">{threads.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {threads.meta.total}
+            </span>
         </h1>
 
         {#if can.create}
@@ -83,13 +90,20 @@
     {:else}
         <ul class="grid gap-1">
             {#each threads.data as thread (thread.ulid)}
-                <li class="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm">
-                    <Link href={`/dmails/${thread.ulid}`} class="hover:underline">
+                <li
+                    class="flex items-center justify-between gap-2 rounded-lg border p-2 text-sm"
+                >
+                    <Link
+                        href={`/dmails/${thread.ulid}`}
+                        class="hover:underline"
+                    >
                         {thread.subject}
                     </Link>
                     <span class="flex items-center gap-2">
                         {#if (unread[thread.ulid] ?? 0) > 0}
-                            <span class="rounded bg-primary/10 px-1.5 py-0.5 text-xs">
+                            <span
+                                class="rounded bg-primary/10 px-1.5 py-0.5 text-xs"
+                            >
                                 {$t('common.unread')}: {unread[thread.ulid]}
                             </span>
                         {/if}

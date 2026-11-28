@@ -21,7 +21,11 @@
 
     let { subscriptions, can }: Props = $props();
 
-    const form = useForm({ name: '', tag_query: '', is_visible_on_profile: true });
+    const form = useForm({
+        name: '',
+        tag_query: '',
+        is_visible_on_profile: true,
+    });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -47,14 +51,26 @@
         onsubmit={submit}
     >
         <div class="grid gap-1">
-            <label class="text-xs" for="sub-name">{$t('users.subscription_name')}</label>
-            <Input id="sub-name" bind:value={form.name} placeholder="1girl solo" />
+            <label class="text-xs" for="sub-name">
+                {$t('users.subscription_name')}
+            </label>
+            <Input
+                id="sub-name"
+                bind:value={form.name}
+                placeholder="1girl solo"
+            />
             <InputError message={form.errors.name} />
         </div>
 
         <div class="grid gap-1">
-            <label class="text-xs" for="sub-query">{$t('users.tag_query')}</label>
-            <Input id="sub-query" bind:value={form.tag_query} placeholder="1girl -comic" />
+            <label class="text-xs" for="sub-query">
+                {$t('users.tag_query')}
+            </label>
+            <Input
+                id="sub-query"
+                bind:value={form.tag_query}
+                placeholder="1girl -comic"
+            />
             <InputError message={form.errors.tag_query} />
         </div>
 
@@ -79,9 +95,13 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('users.subscription_name')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('users.subscription_name')}
+                        </th>
                         <th class="p-2 font-medium">{$t('users.tag_query')}</th>
-                        <th class="p-2 font-medium">{$t('users.visible_on_profile')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('users.visible_on_profile')}
+                        </th>
                         <th class="p-2 font-medium"></th>
                     </tr>
                 </thead>
@@ -89,7 +109,9 @@
                     {#each subscriptions as subscription (subscription.id)}
                         <tr class="border-t">
                             <td class="p-2">{subscription.name}</td>
-                            <td class="p-2 font-mono text-xs">{subscription.tag_query}</td>
+                            <td class="p-2 font-mono text-xs">
+                                {subscription.tag_query}
+                            </td>
                             <td class="text-muted-foreground p-2">
                                 {subscription.is_visible_on_profile ? '✓' : '—'}
                             </td>

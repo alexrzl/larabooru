@@ -35,6 +35,7 @@ class Tag extends Model
 {
     /** @use HasFactory<TagFactory> */
     use HasFactory;
+
     use SoftDeletes;
 
     public const CATEGORY_GENERAL = 'general';

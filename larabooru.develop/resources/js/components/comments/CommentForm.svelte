@@ -47,9 +47,14 @@
             data-slot="comment-reply-banner"
         >
             <span>
-                {$t('common.comment_reply_to')}: <span class="text-foreground">{replyTo.authorName}</span>
+                {$t('common.comment_reply_to')}:
+                <span class="text-foreground">{replyTo.authorName}</span>
             </span>
-            <button type="button" class="hover:text-foreground underline-offset-2 hover:underline" onclick={onCancelReply}>
+            <button
+                type="button"
+                class="hover:text-foreground underline-offset-2 hover:underline"
+                onclick={onCancelReply}
+            >
                 {$t('common.comment_reply_cancel')}
             </button>
         </div>
@@ -58,13 +63,18 @@
     <Textarea
         bind:value={form.body}
         placeholder={$t('common.comment_placeholder')}
-        disabled={disabled}
+        {disabled}
         rows={3}
     />
     <InputError message={form.errors.body} />
     <InputError message={form.errors.parent_ulid} />
     <div>
-        <Button type="submit" size="sm" loading={form.processing} disabled={disabled || form.body === ''}>
+        <Button
+            type="submit"
+            size="sm"
+            loading={form.processing}
+            disabled={disabled || form.body === ''}
+        >
             {form.processing ? $t('common.sending') : $t('common.comment_add')}
         </Button>
     </div>

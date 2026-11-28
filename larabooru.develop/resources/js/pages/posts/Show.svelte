@@ -4,7 +4,11 @@
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
-    import { CommentForm, CommentList, type CommentItem } from '@/components/comments';
+    import {
+        CommentForm,
+        CommentList,
+        type CommentItem,
+    } from '@/components/comments';
     import { NoteEditor, NoteOverlay } from '@/components/notes';
     import { PostGrid, VoteWidget } from '@/components/posts';
     import { openModal, readModal } from '@/lib/modals';
@@ -25,10 +29,18 @@
     import { subscribeEcho } from '@/composables/useEcho';
     import { t } from '@/stores/locale';
     import { channels } from '@/types/events';
-    import { isVideoPost, type NoteData, type PostCardData } from '@/types/post';
+    import {
+        isVideoPost,
+        type NoteData,
+        type PostCardData,
+    } from '@/types/post';
     import type { TagCategory } from '@/types/tag';
 
-    type TagWithCategory = { name: string; category: TagCategory; post_count: number };
+    type TagWithCategory = {
+        name: string;
+        category: TagCategory;
+        post_count: number;
+    };
 
     /** Props — docs/props-contract.md, `Posts/Show` (10.3). */
     interface Props {
@@ -148,43 +160,62 @@
     let replyTo = $state<{ ulid: string; authorName: string } | null>(null);
 
     const video = $derived(isVideoPost(post));
-    const media = $derived(post.files.sample ?? post.files.original ?? post.preview_url);
+    const media = $derived(
+        post.files.sample ?? post.files.original ?? post.preview_url,
+    );
 
     $effect(() => {
         const ulid = post.ulid;
 
         const unsubscribe = [
-            subscribeEcho('public', channels.post(ulid), 'CommentPosted', (payload) => {
-                // Комментарий может прийти дважды: событие по WS и тот же
-                // комментарий в props после редиректа формы (Inertia). Дубль
-                // ULID ломал `{#each … (comment.ulid)}` — `each_key_duplicate`.
-                if (liveComments.some((item) => item.ulid === payload.comment_ulid)) {
-                    return;
-                }
+            subscribeEcho(
+                'public',
+                channels.post(ulid),
+                'CommentPosted',
+                (payload) => {
+                    // Комментарий может прийти дважды: событие по WS и тот же
+                    // комментарий в props после редиректа формы (Inertia). Дубль
+                    // ULID ломал `{#each … (comment.ulid)}` — `each_key_duplicate`.
+                    if (
+                        liveComments.some(
+                            (item) => item.ulid === payload.comment_ulid,
+                        )
+                    ) {
+                        return;
+                    }
 
-                liveComments = [
-                    ...liveComments,
-                    {
-                        ulid: payload.comment_ulid,
-                        post_id: 0,
-                        post_ulid: payload.post_ulid,
-                        body: payload.body,
-                        parent_ulid: payload.parent_ulid ?? null,
-                        is_spam: false,
-                        created_at: payload.created_at,
-                        author: payload.author,
-                    },
-                ];
-            }),
-            subscribeEcho('public', channels.post(ulid), 'PostScoreChanged', (payload) => {
-                liveScore = payload.new_score;
-            }),
+                    liveComments = [
+                        ...liveComments,
+                        {
+                            ulid: payload.comment_ulid,
+                            post_id: 0,
+                            post_ulid: payload.post_ulid,
+                            body: payload.body,
+                            parent_ulid: payload.parent_ulid ?? null,
+                            is_spam: false,
+                            created_at: payload.created_at,
+                            author: payload.author,
+                        },
+                    ];
+                },
+            ),
+            subscribeEcho(
+                'public',
+                channels.post(ulid),
+                'PostScoreChanged',
+                (payload) => {
+                    liveScore = payload.new_score;
+                },
+            ),
             // Заметки и статус приходят без геометрии/полного поста — обновляем props.
             subscribeEcho('public', channels.post(ulid), 'NoteUpdated', () =>
                 router.reload({ only: ['notes'] }),
             ),
-            subscribeEcho('public', channels.post(ulid), 'PostStatusChanged', () =>
-                router.reload({ only: ['post'] }),
+            subscribeEcho(
+                'public',
+                channels.post(ulid),
+                'PostStatusChanged',
+                () => router.reload({ only: ['post'] }),
             ),
         ];
 
@@ -210,7 +241,11 @@
     function toggleFavorite(): void {
         const method = favorited ? 'delete' : 'post';
 
-        router[method](`/posts/${post.ulid}/favorite`, {}, { preserveScroll: true });
+        router[method](
+            `/posts/${post.ulid}/favorite`,
+            {},
+            { preserveScroll: true },
+        );
         favorited = !favorited;
     }
 
@@ -225,7 +260,11 @@
             target = null;
         }
 
-        if (target !== null && target.startsWith('/posts') && !target.startsWith('/posts/')) {
+        if (
+            target !== null &&
+            target.startsWith('/posts') &&
+            !target.startsWith('/posts/')
+        ) {
             router.visit(target);
 
             return;
@@ -254,19 +293,35 @@
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-sm">
             <TagPill name={post.rating} category="meta" />
-            <span class="text-muted-foreground">{$t('common.status')}: {post.status}</span>
-            <span class="text-muted-foreground">{$t('common.created_at')}: {post.created_at ?? '—'}</span>
-            <span class="text-muted-foreground">{$t('posts.favorites_count')}: {post.favorites_count}</span>
+            <span class="text-muted-foreground">
+                {$t('common.status')}: {post.status}
+            </span>
+            <span class="text-muted-foreground">
+                {$t('common.created_at')}: {post.created_at ?? '—'}
+            </span>
+            <span class="text-muted-foreground">
+                {$t('posts.favorites_count')}: {post.favorites_count}
+            </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" type="button" onclick={goBack} data-test="post-back">
+            <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onclick={goBack}
+                data-test="post-back"
+            >
                 <ArrowLeft class="mr-1 size-4" />
                 {$t('common.back')}
             </Button>
 
             {#if can.vote}
-                <VoteWidget postId={post.ulid} score={liveScore} myVote={post.my_vote ?? 0} />
+                <VoteWidget
+                    postId={post.ulid}
+                    score={liveScore}
+                    myVote={post.my_vote ?? 0}
+                />
             {/if}
         </div>
     </header>
@@ -278,20 +333,26 @@
             data-slot="post-processing"
         >
             <span class="font-medium">{$t('posts.processing_title')}</span>
-            <span class="text-muted-foreground">— {$t('posts.processing_hint')}</span>
+            <span class="text-muted-foreground">
+                — {$t('posts.processing_hint')}
+            </span>
         </div>
     {/if}
 
     <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
          контента, по центру. Без принудительного 16:9: для «портретных» роликов
          он давал огромный чёрный бокс вокруг маленького видео. -->
-    <div class="relative mx-auto flex max-w-4xl justify-center overflow-hidden rounded-lg border bg-black">
+    <div
+        class="relative mx-auto flex max-w-4xl justify-center overflow-hidden rounded-lg border bg-black"
+    >
         {#if video}
             <!-- svelte-ignore a11y_media_has_caption -->
             <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
             <video
                 src={media ?? undefined}
-                poster={post.files.preview ?? post.files.frames?.[0] ?? undefined}
+                poster={post.files.preview ??
+                    post.files.frames?.[0] ??
+                    undefined}
                 controls
                 loop
                 playsinline
@@ -308,7 +369,7 @@
             />
         {/if}
 
-        <NoteOverlay notes={notes} />
+        <NoteOverlay {notes} />
     </div>
 
     {#if can.favorite}
@@ -318,7 +379,9 @@
                 size="icon"
                 data-test="post-favorite"
                 aria-pressed={favorited}
-                aria-label={$t(favorited ? 'posts.unfavorite' : 'posts.favorite')}
+                aria-label={$t(
+                    favorited ? 'posts.unfavorite' : 'posts.favorite',
+                )}
                 onclick={toggleFavorite}
             >
                 {favorited ? '♥' : '♡'}
@@ -335,7 +398,9 @@
                 ‹ {$t('posts.previous')}
             </Link>
         {:else}
-            <span class="text-muted-foreground opacity-50">‹ {$t('posts.previous')}</span>
+            <span class="text-muted-foreground opacity-50">
+                ‹ {$t('posts.previous')}
+            </span>
         {/if}
 
         <span class="text-muted-foreground text-xs">{searchLabel}</span>
@@ -345,64 +410,102 @@
                 {$t('posts.next')} ›
             </Link>
         {:else}
-            <span class="text-muted-foreground opacity-50">{$t('posts.next')} ›</span>
+            <span class="text-muted-foreground opacity-50">
+                {$t('posts.next')} ›
+            </span>
         {/if}
     </nav>
 
     <section class="grid gap-2" data-slot="post-info">
         <div class="flex flex-wrap items-center gap-2">
-            <UserAvatar name={post.user?.name ?? '?'} src={post.user?.avatar_url ?? null} size="sm" />
-            <span class="text-sm font-medium">{post.user?.name ?? $t('common.anonymous')}</span>
+            <UserAvatar
+                name={post.user?.name ?? '?'}
+                src={post.user?.avatar_url ?? null}
+                size="sm"
+            />
+            <span class="text-sm font-medium">
+                {post.user?.name ?? $t('common.anonymous')}
+            </span>
             {#if post.user?.handle}
-                <span class="text-muted-foreground text-sm">@{post.user.handle}</span>
+                <span class="text-muted-foreground text-sm">
+                    @{post.user.handle}
+                </span>
             {/if}
-            <span class="text-muted-foreground text-sm">· {relativeTime(post.created_at, locale)}</span>
+            <span class="text-muted-foreground text-sm">
+                · {relativeTime(post.created_at, locale)}
+            </span>
         </div>
 
         <dl class="grid gap-1 text-sm" data-slot="post-meta">
             <div class="flex gap-2">
-                <dt class="text-muted-foreground min-w-28">{$t('posts.id')}:</dt>
+                <dt class="text-muted-foreground min-w-28">
+                    {$t('posts.id')}:
+                </dt>
                 <dd>{post.id}</dd>
             </div>
             <div class="flex gap-2">
-                <dt class="text-muted-foreground min-w-28">{$t('common.author')}:</dt>
+                <dt class="text-muted-foreground min-w-28">
+                    {$t('common.author')}:
+                </dt>
                 <dd>
                     {post.user?.name ?? $t('common.anonymous')}
-                    {#if post.user?.handle}<span class="text-muted-foreground"> (@{post.user.handle})</span>{/if},
+                    {#if post.user?.handle}<span class="text-muted-foreground">
+                            (@{post.user.handle})
+                        </span>{/if},
                     {relativeTime(post.created_at, locale)}
                 </dd>
             </div>
             <div class="flex gap-2">
-                <dt class="text-muted-foreground min-w-28">{$t('posts.size')}:</dt>
+                <dt class="text-muted-foreground min-w-28">
+                    {$t('posts.size')}:
+                </dt>
                 <dd>
-                    {post.width ?? '—'}×{post.height ?? '—'} · {formatBytes(post.file_size)}
+                    {post.width ?? '—'}×{post.height ?? '—'} · {formatBytes(
+                        post.file_size,
+                    )}
                 </dd>
             </div>
             {#if post.source}
                 <div class="flex gap-2">
-                    <dt class="text-muted-foreground min-w-28">{$t('posts.source')}:</dt>
+                    <dt class="text-muted-foreground min-w-28">
+                        {$t('posts.source')}:
+                    </dt>
                     <dd class="truncate">
-                        <a class="underline" href={post.source} rel="noreferrer noopener" target="_blank">
+                        <a
+                            class="underline"
+                            href={post.source}
+                            rel="noreferrer noopener"
+                            target="_blank"
+                        >
                             {post.source}
                         </a>
                     </dd>
                 </div>
             {/if}
             <div class="flex gap-2">
-                <dt class="text-muted-foreground min-w-28">{$t('posts.rating')}:</dt>
+                <dt class="text-muted-foreground min-w-28">
+                    {$t('posts.rating')}:
+                </dt>
                 <dd>{post.rating}</dd>
             </div>
             <div class="flex gap-2">
-                <dt class="text-muted-foreground min-w-28">{$t('posts.likes')}:</dt>
+                <dt class="text-muted-foreground min-w-28">
+                    {$t('posts.likes')}:
+                </dt>
                 <dd>{post.score}</dd>
             </div>
 
             {#if post.tags.length > 0}
                 <div class="flex gap-2" data-slot="post-tags-info">
-                    <dt class="text-muted-foreground min-w-28">{$t('common.tags')}:</dt>
+                    <dt class="text-muted-foreground min-w-28">
+                        {$t('common.tags')}:
+                    </dt>
                     <dd class="flex flex-wrap items-center gap-1">
                         {#each post.tags.slice(0, 4) as tag (tag.name)}
-                            <a class="text-primary hover:underline" href={`/posts?tags=${tag.name}`}>
+                            <a
+                                class="text-primary hover:underline"
+                                href={`/posts?tags=${tag.name}`}
+                            >
                                 {tag.name.replace(/_/g, ' ')}
                             </a>
                         {/each}
@@ -417,12 +520,16 @@
                                             data-test="post-tags-all"
                                             {...triggerProps}
                                         >
-                                            {$t('posts.all_tags', { count: post.tags.length })}
+                                            {$t('posts.all_tags', {
+                                                count: post.tags.length,
+                                            })}
                                         </button>
                                     {/snippet}
                                 </DialogTrigger>
                                 <DialogContent class="sm:max-w-[520px]">
-                                    <DialogTitle>{$t('common.tags')}</DialogTitle>
+                                    <DialogTitle>
+                                        {$t('common.tags')}
+                                    </DialogTitle>
                                     <div class="flex flex-wrap gap-1">
                                         {#each post.tags as tag (tag.name)}
                                             <TagPill
@@ -445,7 +552,11 @@
         <h2 class="text-base font-semibold">{$t('posts.options')}</h2>
 
         {#if can.edit}
-            <button type="button" class="text-left text-sm text-primary hover:underline" onclick={() => openModal('edit')}>
+            <button
+                type="button"
+                class="text-left text-sm text-primary hover:underline"
+                onclick={() => openModal('edit')}
+            >
                 {$t('common.edit')}
             </button>
         {/if}
@@ -458,7 +569,10 @@
                 rel="noopener"
                 data-test="download-full"
             >
-                {$t('posts.download_full')} ({formatBytes(post.downloads.full.size)} {post.downloads.full.format.toUpperCase()})
+                {$t('posts.download_full')} ({formatBytes(
+                    post.downloads.full.size,
+                )}
+                {post.downloads.full.format.toUpperCase()})
             </a>
         {/if}
 
@@ -470,7 +584,9 @@
                 rel="noopener"
                 data-test="download-png"
             >
-                {$t('posts.download_png')} ({formatBytes(post.downloads.png.size)})
+                {$t('posts.download_png')} ({formatBytes(
+                    post.downloads.png.size,
+                )})
             </a>
         {/if}
 
@@ -489,7 +605,9 @@
                 </DialogTrigger>
                 <DialogContent>
                     <DialogTitle>{$t('posts.flag')}</DialogTitle>
-                    <DialogDescription>{$t('posts.flag_reason')}</DialogDescription>
+                    <DialogDescription>
+                        {$t('posts.flag_reason')}
+                    </DialogDescription>
                     <Textarea bind:value={flagForm.reason} rows={3} />
                     <InputError message={flagForm.errors.reason} />
                     <div class="flex justify-end gap-2">
@@ -500,7 +618,10 @@
                                 </Button>
                             {/snippet}
                         </DialogClose>
-                        <Button loading={flagForm.processing} onclick={sendFlag}>
+                        <Button
+                            loading={flagForm.processing}
+                            onclick={sendFlag}
+                        >
                             {$t('posts.flag_send')}
                         </Button>
                     </div>
@@ -515,7 +636,9 @@
                 data-test="notes-option"
                 onclick={() => (notesOpen = !notesOpen)}
             >
-                {$t(notes.length > 0 ? 'posts.manage_notes' : 'posts.add_notes')}
+                {$t(
+                    notes.length > 0 ? 'posts.manage_notes' : 'posts.add_notes',
+                )}
             </button>
         {/if}
     </section>
@@ -527,7 +650,8 @@
             <ul class="grid gap-1 text-sm">
                 {#each notes as note (note.ulid)}
                     <li class="text-muted-foreground">
-                        <span class="text-foreground">{note.type}</span> — {note.body ?? ''}
+                        <span class="text-foreground">{note.type}</span> — {note.body ??
+                            ''}
                     </li>
                 {/each}
             </ul>
@@ -547,10 +671,15 @@
             currentUserId={page.props.auth?.user?.id ?? null}
             onEdited={(ulid, body) =>
                 (liveComments = liveComments.map((item) =>
-                    item.ulid === ulid ? { ...item, body, edited_at: new Date().toISOString() } : item,
+                    item.ulid === ulid
+                        ? { ...item, body, edited_at: new Date().toISOString() }
+                        : item,
                 ))}
             onReply={(comment) =>
-                (replyTo = { ulid: comment.ulid, authorName: comment.author?.name ?? '' })}
+                (replyTo = {
+                    ulid: comment.ulid,
+                    authorName: comment.author?.name ?? '',
+                })}
         />
         {#if can.comment}
             <CommentForm
@@ -569,7 +698,9 @@
                 {#each tagHistory as entry, index (index)}
                     <li class="text-muted-foreground">
                         {entry.user?.name ?? '—'} · {entry.created_at ?? ''}:
-                        {entry.tags_before.join(' ')} → {entry.tags_after.join(' ')}
+                        {entry.tags_before.join(' ')} → {entry.tags_after.join(
+                            ' ',
+                        )}
                     </li>
                 {/each}
             </ul>

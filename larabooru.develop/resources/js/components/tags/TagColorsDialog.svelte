@@ -26,7 +26,12 @@
 <Dialog>
     <DialogTrigger>
         {#snippet children(props)}
-            <Button variant="outline" size="sm" data-test="tag-colors-open" {...props}>
+            <Button
+                variant="outline"
+                size="sm"
+                data-test="tag-colors-open"
+                {...props}
+            >
                 {$t('tags.colors_title')}
             </Button>
         {/snippet}

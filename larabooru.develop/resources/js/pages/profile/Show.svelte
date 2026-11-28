@@ -32,7 +32,9 @@
             <UserAvatar name={user.name} src={user.avatar} size="lg" />
             <div class="grid gap-1">
                 <h1 class="text-lg font-semibold">{user.name}</h1>
-                <p class="text-muted-foreground font-mono text-sm">@{user.handle}</p>
+                <p class="text-muted-foreground font-mono text-sm">
+                    @{user.handle}
+                </p>
                 <p class="text-muted-foreground text-sm">
                     {user.email}
                     {#if user.roles.length > 0}
@@ -45,7 +47,9 @@
         <div class="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/profile/edit" {...buttonProps}>{$t('users.profile_edit')}</Link>
+                    <Link href="/profile/edit" {...buttonProps}>
+                        {$t('users.profile_edit')}
+                    </Link>
                 {/snippet}
             </Button>
             <Button variant="outline" size="sm" asChild>
@@ -64,7 +68,9 @@
             </Button>
             <Button variant="outline" size="sm" asChild>
                 {#snippet children(buttonProps)}
-                    <Link href="/dmails" {...buttonProps}>{$t('common.dmails')}</Link>
+                    <Link href="/dmails" {...buttonProps}>
+                        {$t('common.dmails')}
+                    </Link>
                 {/snippet}
             </Button>
         </div>
@@ -83,11 +89,15 @@
             <dd class="text-lg font-semibold">{stats.posts}</dd>
         </div>
         <div class="rounded-lg border p-3">
-            <dt class="text-muted-foreground text-xs">{$t('common.favorites')}</dt>
+            <dt class="text-muted-foreground text-xs">
+                {$t('common.favorites')}
+            </dt>
             <dd class="text-lg font-semibold">{stats.favorites}</dd>
         </div>
         <div class="rounded-lg border p-3">
-            <dt class="text-muted-foreground text-xs">{$t('common.comments')}</dt>
+            <dt class="text-muted-foreground text-xs">
+                {$t('common.comments')}
+            </dt>
             <dd class="text-lg font-semibold">{stats.comments}</dd>
         </div>
     </dl>

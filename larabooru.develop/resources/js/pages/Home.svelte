@@ -9,20 +9,56 @@
      * Главная в режиме «счётчик» (`home_mode = counter`): цифры постов/тегов,
      * строка поиска и кнопка загрузки. Режим переключается в админке.
      */
-    let { counters, can }: {
-        counters: { posts: number; tags: number; comments: number; users: number; hidden: number };
+    let {
+        counters,
+        can,
+    }: {
+        counters: {
+            posts: number;
+            tags: number;
+            comments: number;
+            users: number;
+            hidden: number;
+        };
         can: { upload: boolean };
     } = $props();
 
     const page = usePage();
-    let query = $state((page.props.filters as { tags?: string } | undefined)?.tags ?? '');
+    let query = $state(
+        (page.props.filters as { tags?: string } | undefined)?.tags ?? '',
+    );
 
     const rows = $derived([
-        { key: 'posts', label: $t('common.posts'), value: counters.posts, href: '/posts' },
-        { key: 'tags', label: $t('common.tags'), value: counters.tags, href: '/tags' },
-        { key: 'comments', label: $t('common.comments'), value: counters.comments, href: null },
-        { key: 'users', label: $t('common.users'), value: counters.users, href: '/admin/users' },
-        { key: 'hidden', label: $t('home.hidden_posts'), value: counters.hidden, href: '/posts?status=pending' },
+        {
+            key: 'posts',
+            label: $t('common.posts'),
+            value: counters.posts,
+            href: '/posts',
+        },
+        {
+            key: 'tags',
+            label: $t('common.tags'),
+            value: counters.tags,
+            href: '/tags',
+        },
+        {
+            key: 'comments',
+            label: $t('common.comments'),
+            value: counters.comments,
+            href: null,
+        },
+        {
+            key: 'users',
+            label: $t('common.users'),
+            value: counters.users,
+            href: '/admin/users',
+        },
+        {
+            key: 'hidden',
+            label: $t('home.hidden_posts'),
+            value: counters.hidden,
+            href: '/posts?status=pending',
+        },
     ]);
 </script>
 
@@ -34,7 +70,11 @@
         <p class="text-muted-foreground text-sm">{$t('home.tagline')}</p>
     </header>
 
-    <form class="flex flex-wrap items-center gap-2" method="get" action="/posts">
+    <form
+        class="flex flex-wrap items-center gap-2"
+        method="get"
+        action="/posts"
+    >
         <Input
             class="min-w-0 flex-1"
             name="tags"
@@ -46,7 +86,9 @@
         {#if can.upload}
             <Button variant="outline" asChild>
                 {#snippet children(props)}
-                    <Link href="/posts?modal=create" {...props}>{$t('posts.upload')}</Link>
+                    <Link href="/posts?modal=create" {...props}>
+                        {$t('posts.upload')}
+                    </Link>
                 {/snippet}
             </Button>
         {/if}
@@ -58,7 +100,9 @@
                 <dt class="text-muted-foreground text-xs">{row.label}</dt>
                 <dd class="text-xl font-semibold">
                     {#if row.href}
-                        <Link href={row.href} class="hover:underline">{row.value}</Link>
+                        <Link href={row.href} class="hover:underline">
+                            {row.value}
+                        </Link>
                     {:else}
                         {row.value}
                     {/if}

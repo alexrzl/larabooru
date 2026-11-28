@@ -97,7 +97,7 @@ final class MediaUrl
 
         $file = $files->firstWhere('type', $type);
 
-        if (! $file instanceof PostFile || $file->path === null || $file->path === '') {
+        if (! $file instanceof PostFile || $file->path === '') {
             return null;
         }
 

@@ -43,7 +43,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('common.pools')}
-            <span class="text-muted-foreground text-sm font-normal">{pools.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {pools.meta.total}
+            </span>
         </h1>
 
         {#if can.create}
@@ -62,19 +64,28 @@
                     <tr>
                         <th class="p-2 font-medium">{$t('common.name')}</th>
                         <th class="p-2 font-medium">{$t('common.author')}</th>
-                        <th class="p-2 text-right font-medium">{$t('common.posts_count')}</th>
-                        <th class="p-2 font-medium">{$t('common.visibility')}</th>
+                        <th class="p-2 text-right font-medium">
+                            {$t('common.posts_count')}
+                        </th>
+                        <th class="p-2 font-medium">
+                            {$t('common.visibility')}
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
                     {#each pools.data as pool (pool.ulid)}
                         <tr class="border-t">
                             <td class="p-2">
-                                <Link href={`/pools/${pool.ulid}`} class="hover:underline">
+                                <Link
+                                    href={`/pools/${pool.ulid}`}
+                                    class="hover:underline"
+                                >
                                     {pool.name}
                                 </Link>
                             </td>
-                            <td class="text-muted-foreground p-2">{pool.creator_name ?? '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {pool.creator_name ?? '—'}
+                            </td>
                             <td class="p-2 text-right">{pool.post_count}</td>
                             <td class="text-muted-foreground p-2">
                                 {pool.is_public ? $t('common.is_public') : '—'}

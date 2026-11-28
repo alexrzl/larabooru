@@ -13,13 +13,22 @@
      * и редактирование со страницы темы (`/forum/{ulid}?modal=edit`).
      * Закрепление/закрытие отправляются только с правом модерации.
      */
-    type Topic = { ulid: string; title: string; is_sticky: boolean; is_locked: boolean };
+    type Topic = {
+        ulid: string;
+        title: string;
+        is_sticky: boolean;
+        is_locked: boolean;
+    };
 
     let {
         mode,
         topic = null,
         moderate = false,
-    }: { mode: 'create' | 'edit'; topic?: Topic | null; moderate?: boolean } = $props();
+    }: {
+        mode: 'create' | 'edit';
+        topic?: Topic | null;
+        moderate?: boolean;
+    } = $props();
 
     // svelte-ignore state_referenced_locally
     const form = useForm(
@@ -37,16 +46,23 @@
         if (mode === 'edit' && topic !== null) {
             form.transform((data) =>
                 moderate
-                    ? { title: data.title, is_sticky: data.is_sticky, is_locked: data.is_locked }
+                    ? {
+                          title: data.title,
+                          is_sticky: data.is_sticky,
+                          is_locked: data.is_locked,
+                      }
                     : { title: data.title },
             ).patch(`/forum/${topic.ulid}`, { preserveScroll: true });
 
             return;
         }
 
-        form.transform((data) => ({ title: data.title, body: data.body })).post('/forum', {
-            preserveScroll: true,
-        });
+        form.transform((data) => ({ title: data.title, body: data.body })).post(
+            '/forum',
+            {
+                preserveScroll: true,
+            },
+        );
     }
 </script>
 
@@ -62,7 +78,12 @@
     formId="forum-topic-form"
 >
     <form id="forum-topic-form" class="grid gap-4" onsubmit={submit}>
-        <FormField label={$t('common.title')} for="topic-title" required error={form.errors.title}>
+        <FormField
+            label={$t('common.title')}
+            for="topic-title"
+            required
+            error={form.errors.title}
+        >
             <Input
                 id="topic-title"
                 bind:value={form.title}
@@ -89,11 +110,19 @@
         {:else if moderate}
             <div class="grid gap-2">
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" bind:checked={form.is_sticky} disabled={form.processing} />
+                    <input
+                        type="checkbox"
+                        bind:checked={form.is_sticky}
+                        disabled={form.processing}
+                    />
                     {$t('forum.forum_sticky')}
                 </label>
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" bind:checked={form.is_locked} disabled={form.processing} />
+                    <input
+                        type="checkbox"
+                        bind:checked={form.is_locked}
+                        disabled={form.processing}
+                    />
                     {$t('forum.forum_locked')}
                 </label>
             </div>

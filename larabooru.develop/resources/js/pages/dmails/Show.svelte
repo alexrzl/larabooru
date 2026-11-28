@@ -73,8 +73,12 @@
     <ul class="grid gap-3">
         {#each messages as message (message.ulid)}
             <li class="rounded-lg border p-3">
-                <div class="text-muted-foreground flex items-center gap-2 text-xs">
-                    <span class="text-foreground text-sm font-medium">{message.from_name ?? '—'}</span>
+                <div
+                    class="text-muted-foreground flex items-center gap-2 text-xs"
+                >
+                    <span class="text-foreground text-sm font-medium">
+                        {message.from_name ?? '—'}
+                    </span>
                     <span>{formatDate(message.created_at)}</span>
                     {#if message.edited_at}
                         <span>({$t('common.edited')})</span>
@@ -98,13 +102,19 @@
                             <Button size="sm" onclick={() => saveEdit(message)}>
                                 {$t('common.save')}
                             </Button>
-                            <Button size="sm" variant="outline" onclick={() => (editingUlid = null)}>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onclick={() => (editingUlid = null)}
+                            >
                                 {$t('common.cancel')}
                             </Button>
                         </div>
                     </div>
                 {:else}
-                    <p class="mt-2 text-sm whitespace-pre-line">{message.body}</p>
+                    <p class="mt-2 text-sm whitespace-pre-line">
+                        {message.body}
+                    </p>
                 {/if}
             </li>
         {/each}
@@ -112,10 +122,18 @@
 
     {#if can.reply}
         <form class="grid gap-2 rounded-lg border p-3" onsubmit={submit}>
-            <Textarea bind:value={form.body} rows={3} placeholder={$t('common.message')} />
+            <Textarea
+                bind:value={form.body}
+                rows={3}
+                placeholder={$t('common.message')}
+            />
             <InputError message={form.errors.body} />
             <div>
-                <Button type="submit" loading={form.processing} disabled={form.body === ''}>
+                <Button
+                    type="submit"
+                    loading={form.processing}
+                    disabled={form.body === ''}
+                >
                     {$t('common.reply')}
                 </Button>
             </div>

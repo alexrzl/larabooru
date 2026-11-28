@@ -91,7 +91,10 @@
     }
 </script>
 
-<DialogPrimitive.Root bind:open={dialogOpen} onOpenChange={(value) => !value && requestClose()}>
+<DialogPrimitive.Root
+    bind:open={dialogOpen}
+    onOpenChange={(value) => !value && requestClose()}
+>
     <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay class="fixed inset-0 z-50 bg-black/50" />
 
@@ -104,7 +107,9 @@
                 widths[size],
             ].join(' ')}
         >
-            <header class="flex items-start justify-between gap-4 border-b px-5 pt-4 pb-3">
+            <header
+                class="flex items-start justify-between gap-4 border-b px-5 pt-4 pb-3"
+            >
                 <div class="grid gap-1">
                     <DialogTitle class="text-base">{title}</DialogTitle>
                     {#if subtitle}
@@ -127,16 +132,28 @@
                 {@render children?.()}
             </div>
 
-            <footer class="bg-muted/40 flex items-center justify-end gap-2 border-t px-5 py-3">
+            <footer
+                class="bg-muted/40 flex items-center justify-end gap-2 border-t px-5 py-3"
+            >
                 {#if danger}
                     <div class="mr-auto">{@render danger()}</div>
                 {/if}
 
-                <Button type="button" variant="outline" disabled={processing} onclick={requestClose}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    disabled={processing}
+                    onclick={requestClose}
+                >
                     {$t('common.cancel')}
                 </Button>
 
-                <Button type="submit" form={formId} loading={processing} disabled={processing}>
+                <Button
+                    type="submit"
+                    form={formId}
+                    loading={processing}
+                    disabled={processing}
+                >
                     {submitLabel ?? $t('common.save')}
                 </Button>
             </footer>

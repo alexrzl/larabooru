@@ -34,7 +34,11 @@
         <Dialog>
             <DialogTrigger asChild>
                 {#snippet children(triggerProps)}
-                    <Button variant="destructive" data-test="delete-user-button" {...triggerProps}>
+                    <Button
+                        variant="destructive"
+                        data-test="delete-user-button"
+                        {...triggerProps}
+                    >
                         {$t('auth.delete_account_button')}
                     </Button>
                 {/snippet}
@@ -47,14 +51,18 @@
                 >
                     {#snippet children({ errors, processing })}
                         <div class="space-y-3">
-                            <DialogTitle>{$t('auth.delete_account_confirm')}</DialogTitle>
+                            <DialogTitle>
+                                {$t('auth.delete_account_confirm')}
+                            </DialogTitle>
                             <DialogDescription>
                                 {$t('auth.delete_account_confirm_description')}
                             </DialogDescription>
                         </div>
 
                         <div class="grid gap-2">
-                            <Label for="password" class="sr-only">{$t('auth.password')}</Label>
+                            <Label for="password" class="sr-only">
+                                {$t('auth.password')}
+                            </Label>
                             <PasswordInput
                                 id="password"
                                 name="password"

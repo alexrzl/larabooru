@@ -22,7 +22,9 @@
     /** Первые карточки грузим сразу, остальные — лениво (TZ_AI.md 6.3). */
     const eagerCount = 8;
 
-    const link = $derived(href ?? ((post: PostCardData): string => `/posts/${post.id}`));
+    const link = $derived(
+        href ?? ((post: PostCardData): string => `/posts/${post.id}`),
+    );
 </script>
 
 {#if posts.length === 0 && emptyTitle}

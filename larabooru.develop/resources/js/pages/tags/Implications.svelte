@@ -5,7 +5,12 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     type ImplicationRow = {
@@ -49,7 +54,11 @@
     }
 
     function approve(id: number): void {
-        router.patch(`/tag-implications/${id}/approve`, {}, { preserveScroll: true });
+        router.patch(
+            `/tag-implications/${id}/approve`,
+            {},
+            { preserveScroll: true },
+        );
     }
 
     function destroy(id: number): void {
@@ -63,7 +72,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('tags.tag_implications')}
-            <span class="text-muted-foreground text-sm font-normal">{implications.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {implications.meta.total}
+            </span>
         </h1>
         <Button variant="outline" size="sm" asChild>
             {#snippet children(buttonProps)}
@@ -78,14 +89,20 @@
             onsubmit={submit}
         >
             <div class="grid gap-1">
-                <label class="text-xs" for="implication-predicate">{$t('tags.predicate')}</label>
+                <label class="text-xs" for="implication-predicate">
+                    {$t('tags.predicate')}
+                </label>
                 <Select bind:value={form.predicate_id}>
                     <SelectTrigger id="implication-predicate" class="w-full">
-                        {tagOptions.find((tag) => String(tag.id) === form.predicate_id)?.name ?? '—'}
+                        {tagOptions.find(
+                            (tag) => String(tag.id) === form.predicate_id,
+                        )?.name ?? '—'}
                     </SelectTrigger>
                     <SelectContent>
                         {#each tagOptions as tag (tag.id)}
-                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                            <SelectItem value={String(tag.id)}>
+                                {tag.name}
+                            </SelectItem>
                         {/each}
                     </SelectContent>
                 </Select>
@@ -93,14 +110,20 @@
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="implication-consequent">{$t('tags.consequent')}</label>
+                <label class="text-xs" for="implication-consequent">
+                    {$t('tags.consequent')}
+                </label>
                 <Select bind:value={form.consequent_id}>
                     <SelectTrigger id="implication-consequent" class="w-full">
-                        {tagOptions.find((tag) => String(tag.id) === form.consequent_id)?.name ?? '—'}
+                        {tagOptions.find(
+                            (tag) => String(tag.id) === form.consequent_id,
+                        )?.name ?? '—'}
                     </SelectTrigger>
                     <SelectContent>
                         {#each tagOptions as tag (tag.id)}
-                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                            <SelectItem value={String(tag.id)}>
+                                {tag.name}
+                            </SelectItem>
                         {/each}
                     </SelectContent>
                 </Select>
@@ -108,7 +131,9 @@
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="implication-reason">{$t('common.reason')}</label>
+                <label class="text-xs" for="implication-reason">
+                    {$t('common.reason')}
+                </label>
                 <Input id="implication-reason" bind:value={form.reason} />
                 <InputError message={form.errors.reason} />
             </div>
@@ -140,9 +165,15 @@
                 <tbody>
                     {#each implications.data as implication (implication.id)}
                         <tr class="border-t">
-                            <td class="p-2 font-mono">{implication.predicate_name ?? '—'}</td>
-                            <td class="p-2 font-mono">{implication.consequent_name ?? '—'}</td>
-                            <td class="text-muted-foreground p-2">{implication.reason ?? '—'}</td>
+                            <td class="p-2 font-mono">
+                                {implication.predicate_name ?? '—'}
+                            </td>
+                            <td class="p-2 font-mono">
+                                {implication.consequent_name ?? '—'}
+                            </td>
+                            <td class="text-muted-foreground p-2">
+                                {implication.reason ?? '—'}
+                            </td>
                             <td class="p-2">
                                 {#if implication.is_pending}
                                     {$t('common.pending')}

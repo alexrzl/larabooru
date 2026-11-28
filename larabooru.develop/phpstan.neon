@@ -3,6 +3,8 @@ includes:
     - vendor/nesbot/carbon/extension.neon
 
 parameters:
+    tmpDir: build/phpstan
+
     paths:
         - app/
         - bootstrap/app.php

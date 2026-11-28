@@ -136,10 +136,14 @@
             class="bg-popover absolute z-50 mt-1 max-h-56 w-full overflow-auto rounded-md border p-1 shadow"
         >
             {#if loading && results.length === 0}
-                <li class="text-muted-foreground px-2 py-1 text-xs">{$t('users.loading')}</li>
+                <li class="text-muted-foreground px-2 py-1 text-xs">
+                    {$t('users.loading')}
+                </li>
             {:else if results.length === 0}
                 <li class="text-muted-foreground px-2 py-1 text-xs">
-                    {selfMatched ? $t('users.recipient_self') : $t('users.recipient_not_found')}
+                    {selfMatched
+                        ? $t('users.recipient_self')
+                        : $t('users.recipient_not_found')}
                 </li>
             {:else}
                 {#each results as candidate (candidate.id)}
@@ -149,8 +153,12 @@
                             class="hover:bg-accent w-full rounded px-2 py-1 text-left text-sm"
                             onclick={() => choose(candidate)}
                         >
-                            <span class="font-mono text-xs">{candidate.handle}</span>
-                            <span class="text-muted-foreground"> ({candidate.name})</span>
+                            <span class="font-mono text-xs">
+                                {candidate.handle}
+                            </span>
+                            <span class="text-muted-foreground">
+                                ({candidate.name})
+                            </span>
                         </button>
                     </li>
                 {/each}

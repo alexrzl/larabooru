@@ -22,7 +22,9 @@
 
     const hasChanges = $derived(
         data !== null &&
-            (data.aliases.length > 0 || data.implications.length > 0 || data.unknown.length > 0),
+            (data.aliases.length > 0 ||
+                data.implications.length > 0 ||
+                data.unknown.length > 0),
     );
 
     $effect(() => {
@@ -56,14 +58,18 @@
 </script>
 
 {#if hasChanges && data}
-    <div class="text-muted-foreground grid gap-0.5 text-xs" data-slot="tag-resolution">
+    <div
+        class="text-muted-foreground grid gap-0.5 text-xs"
+        data-slot="tag-resolution"
+    >
         {#if data.aliases.length > 0}
             <div>
                 {$t('tags.resolution_aliases')}:
                 {#each data.aliases as alias (alias.from)}
-                    <span class="font-mono">{alias.from}</span> → <span class="font-mono">{alias.to}</span>{#if
-                        alias !== data.aliases[data.aliases.length - 1]
-                    },{/if}
+                    <span class="font-mono">{alias.from}</span> →
+                    <span class="font-mono">
+                        {alias.to}
+                    </span>{#if alias !== data.aliases[data.aliases.length - 1]},{/if}
                 {/each}
             </div>
         {/if}

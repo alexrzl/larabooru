@@ -1037,7 +1037,7 @@ settings.update
 
 | Событие                | Канал                        | Payload                                                                       |
 |------------------------|------------------------------|-------------------------------------------------------------------------------|
-| `CommentPosted`        | `post.{postUlid}`            | `{post_ulid, comment_ulid, author: {handle, name}, body, created_at}`        |
+| `CommentPosted`        | `post.{postUlid}`            | `{post_ulid, comment_ulid, parent_ulid, author: {handle, name}, body, created_at}` |
 | `NoteUpdated`          | `post.{postUlid}`            | `{post_ulid, note_ulid, version, is_active}`                                  |
 | `PostStatusChanged`    | `post.{postUlid}`            | `{post_ulid, status}`                                                         |
 | `PostScoreChanged`     | `post.{postUlid}`            | `{post_ulid, new_score}`                                                      |
@@ -1050,6 +1050,8 @@ settings.update
 | `JobProgressUpdated`   | `user.{userId}.jobs`         | `{job_task_ulid, type, status, progress}`                                     |
 | `AnalyticsUpdated`     | `admin.dashboard`            | `{date, metrics: [{metric, dimension, value}]}`                               |
 | `JobFailed`            | `admin.dashboard`            | `{job_task_ulid, queue, job_class, error_message}`                            |
+
+`parent_ulid` в `CommentPosted` — ULID родительского комментария (ответы, один уровень вложенности) или `null` у корневого; публичный идентификатор, не служебное поле (решение владельца 2026-11-28, ADR-0021 п. 11).
 
 **Правила payload'ов и событий (ADR-0021):**
 

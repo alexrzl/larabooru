@@ -121,6 +121,30 @@ jobs:
       - name: Pint (code style)
         run: php vendor/bin/pint --test
 
+      # Дешёвая проверка сразу после Pint: каждый ключ $t('...')/translate('...')
+      # на фронтенде должен быть в lang/ru и lang/en (T4).
+      - name: Проверка переводов
+        run: php artisan app:check-translations
+
+      # oxlint/oxfmt по TS — тот же `vp check`, что вызывает `composer ci:check`.
+      - name: vp check (oxlint/oxfmt)
+        run: npm run check
+
+      # Svelte-шаблоны не входят ни в `vp check`, ни в oxfmt (T2 ревью 2026-11-28),
+      # поэтому формат .svelte держит отдельный Prettier-гейт.
+      - name: Prettier (svelte)
+        run: npm run format
+
+      # Кэш PHPStan: tmpDir — build/phpstan (phpstan.neon). Ключ привязан к
+      # composer.lock и конфигу анализа, чтобы не пересобирать кэш каждый прогон.
+      - name: Кэш PHPStan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: larabooru.develop/build/phpstan
+          key: phpstan-${{ runner.os }}-${{ hashFiles('larabooru.develop/composer.lock', 'larabooru.develop/phpstan.neon') }}
+          restore-keys: |
+            phpstan-${{ runner.os }}-
+
       - name: PHPStan (static analysis, level 7)
         run: php vendor/bin/phpstan analyse --no-progress
 

@@ -206,9 +206,9 @@
                         <div
                             class="absolute inset-0 top-1/2 h-px w-full bg-border"
                         ></div>
-                        <span class="relative bg-card px-2 py-1"
-                            >or, enter the code manually</span
-                        >
+                        <span class="relative bg-card px-2 py-1">
+                            or, enter the code manually
+                        </span>
                     </div>
 
                     <div

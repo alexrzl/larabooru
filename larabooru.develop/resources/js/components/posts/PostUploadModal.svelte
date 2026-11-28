@@ -5,7 +5,12 @@
     import UploadZone from '@/components/posts/UploadZone.svelte';
     import { TagInput, TagResolutionHint } from '@/components/tags';
     import { Input } from '@/components/ui/input';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { closeModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
 
@@ -67,7 +72,10 @@
             />
 
             <p class="text-muted-foreground text-xs">
-                {$t('posts.upload_limits', { image: limits.image, video: limits.video })}
+                {$t('posts.upload_limits', {
+                    image: limits.image,
+                    video: limits.video,
+                })}
             </p>
 
             {#if form.errors.file}
@@ -91,12 +99,20 @@
             </FormField>
 
             <div class="grid gap-4 sm:grid-cols-2">
-                <FormField label={$t('posts.rating')} for="post-rating" error={form.errors.rating}>
+                <FormField
+                    label={$t('posts.rating')}
+                    for="post-rating"
+                    error={form.errors.rating}
+                >
                     <Select bind:value={form.rating} disabled={form.processing}>
-                        <SelectTrigger id="post-rating" class="w-full">{form.rating}</SelectTrigger>
+                        <SelectTrigger id="post-rating" class="w-full">
+                            {form.rating}
+                        </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="safe">safe</SelectItem>
-                            <SelectItem value="questionable">questionable</SelectItem>
+                            <SelectItem value="questionable">
+                                questionable
+                            </SelectItem>
                             <SelectItem value="explicit">explicit</SelectItem>
                         </SelectContent>
                     </Select>
@@ -107,10 +123,13 @@
                     for="post-visibility"
                     error={form.errors.visibility}
                 >
-                    <Select bind:value={form.visibility} disabled={form.processing}>
-                        <SelectTrigger id="post-visibility" class="w-full"
-                            >{form.visibility}</SelectTrigger
-                        >
+                    <Select
+                        bind:value={form.visibility}
+                        disabled={form.processing}
+                    >
+                        <SelectTrigger id="post-visibility" class="w-full">
+                            {form.visibility}
+                        </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="public">public</SelectItem>
                             <SelectItem value="unlisted">unlisted</SelectItem>
@@ -120,7 +139,11 @@
                 </FormField>
             </div>
 
-            <FormField label={$t('posts.source')} for="post-source" error={form.errors.source}>
+            <FormField
+                label={$t('posts.source')}
+                for="post-source"
+                error={form.errors.source}
+            >
                 <Input
                     id="post-source"
                     bind:value={form.source}

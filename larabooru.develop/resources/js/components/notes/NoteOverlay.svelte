@@ -13,10 +13,14 @@
 
     const active = $derived(notes.filter((note) => note.is_active));
     const boxNotes = $derived(
-        active.filter((note) => note.type === 'rectangle' || note.type === 'point'),
+        active.filter(
+            (note) => note.type === 'rectangle' || note.type === 'point',
+        ),
     );
     const shapeNotes = $derived(
-        active.filter((note) => note.type === 'polygon' || note.type === 'link'),
+        active.filter(
+            (note) => note.type === 'polygon' || note.type === 'link',
+        ),
     );
 
     /** Координаты нормализованы (0..1) — переводим в проценты/единицы viewBox. */
@@ -31,15 +35,23 @@
 >
     {#each boxNotes as note (note.ulid)}
         {#if note.type === 'rectangle'}
-            {@const geometry = note.geometry as Extract<NoteGeometry, { w: number }>}
+            {@const geometry = note.geometry as Extract<
+                NoteGeometry,
+                { w: number }
+            >}
             <div
                 class="absolute border border-amber-400/80 bg-amber-300/25"
-                style="left:{pct(geometry.x)};top:{pct(geometry.y)};width:{pct(geometry.w)};height:{pct(geometry.h)}"
+                style="left:{pct(geometry.x)};top:{pct(geometry.y)};width:{pct(
+                    geometry.w,
+                )};height:{pct(geometry.h)}"
                 title={note.body ?? ''}
                 data-slot="note-rectangle"
             ></div>
         {:else}
-            {@const geometry = note.geometry as Extract<NoteGeometry, { x: number; y: number }>}
+            {@const geometry = note.geometry as Extract<
+                NoteGeometry,
+                { x: number; y: number }
+            >}
             <div
                 class="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-400 ring-1 ring-amber-600/60"
                 style="left:{pct(geometry.x)};top:{pct(geometry.y)}"
@@ -58,7 +70,10 @@
         >
             {#each shapeNotes as note (note.ulid)}
                 {#if note.type === 'polygon'}
-                    {@const geometry = note.geometry as Extract<NoteGeometry, { points: [number, number][] }>}
+                    {@const geometry = note.geometry as Extract<
+                        NoteGeometry,
+                        { points: [number, number][] }
+                    >}
                     <polygon
                         points={geometry.points
                             .map(([x, y]) => `${unit(x)},${unit(y)}`)
@@ -69,7 +84,10 @@
                         data-slot="note-polygon"
                     />
                 {:else}
-                    {@const geometry = note.geometry as Extract<NoteGeometry, { from: [number, number] }>}
+                    {@const geometry = note.geometry as Extract<
+                        NoteGeometry,
+                        { from: [number, number] }
+                    >}
                     <line
                         x1={unit(geometry.from[0])}
                         y1={unit(geometry.from[1])}

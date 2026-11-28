@@ -71,7 +71,8 @@ test('every event uses the channel and payload keys of the contract', function (
         'CommentPosted' => [
             'event' => new CommentPosted($comment),
             'channels' => ['post.'.$post->ulid],
-            'keys' => ['author', 'body', 'comment_ulid', 'created_at', 'post_ulid'],
+            // `parent_ulid` (ADR-0021 п. 11): ULID родителя для ответов или `null`.
+            'keys' => ['author', 'body', 'comment_ulid', 'created_at', 'parent_ulid', 'post_ulid'],
         ],
         'NoteUpdated' => [
             'event' => new NoteUpdated($note),

@@ -14,8 +14,10 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Новый комментарий (TZ_DEVELOPER.md 6, ADR-0021) — канал `post.{postUlid}`.
  *
- * Payload: `{post_ulid, comment_ulid, author: {handle, name}, body, created_at}`.
- * Служебные поля (`ip_addr`, e-mail) на публичный канал не попадают.
+ * Payload: `{post_ulid, comment_ulid, parent_ulid, author: {handle, name}, body, created_at}`.
+ * `parent_ulid` — ULID родительского комментария (ответы, один уровень) или `null`
+ * у корневого (ADR-0021 п. 11). Служебные поля (`ip_addr`, e-mail) на публичный
+ * канал не попадают.
  *
  * Н15 пост-ревью 2026-11-23: канал `post.{ulid}` публичный, поэтому внутренний
  * `author.id` в payload не отдаётся (ADR-0021 п. 8: внутренние id — только на

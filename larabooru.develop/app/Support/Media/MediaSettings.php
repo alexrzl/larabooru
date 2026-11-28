@@ -3,7 +3,6 @@
 namespace App\Support\Media;
 
 use App\Models\AppSetting;
-use App\Models\Post;
 
 /**
  * Настройки обработки медиа из админки (`/settings`, раздел «Медиа»).

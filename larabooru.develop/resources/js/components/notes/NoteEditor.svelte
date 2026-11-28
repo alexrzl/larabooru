@@ -2,7 +2,12 @@
     import { useForm } from '@inertiajs/svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
     import { t } from '@/stores/locale';
 
@@ -66,7 +71,9 @@
 
         start = relative(event);
         end = start;
-        (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+        (event.currentTarget as HTMLElement).setPointerCapture?.(
+            event.pointerId,
+        );
     }
 
     function onPointerMove(event: PointerEvent): void {
@@ -108,21 +115,34 @@
             role="presentation"
             data-slot="note-canvas"
         >
-            <img src={imageUrl} alt="" class="pointer-events-none w-full" draggable="false" />
+            <img
+                src={imageUrl}
+                alt=""
+                class="pointer-events-none w-full"
+                draggable="false"
+            />
             {#if selection}
                 <div
                     class="absolute border border-amber-400 bg-amber-300/25"
-                    style="left:{selection.x * 100}%;top:{selection.y * 100}%;width:{selection.w * 100}%;height:{selection.h * 100}%"
+                    style="left:{selection.x * 100}%;top:{selection.y *
+                        100}%;width:{selection.w * 100}%;height:{selection.h *
+                        100}%"
                 ></div>
             {/if}
         </div>
-        <p class="text-muted-foreground text-xs">{$t('notes.note_draw_hint')}</p>
+        <p class="text-muted-foreground text-xs">
+            {$t('notes.note_draw_hint')}
+        </p>
     {/if}
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
-            <label class="text-xs" for="note-type">{$t('notes.note_type')}</label>
-            <Select bind:value={form.type} disabled={disabled}>
-                <SelectTrigger id="note-type" class="w-full">{form.type}</SelectTrigger>
+            <label class="text-xs" for="note-type">
+                {$t('notes.note_type')}
+            </label>
+            <Select bind:value={form.type} {disabled}>
+                <SelectTrigger id="note-type" class="w-full">
+                    {form.type}
+                </SelectTrigger>
                 <SelectContent>
                     <SelectItem value="rectangle">rectangle</SelectItem>
                     <SelectItem value="point">point</SelectItem>
@@ -141,7 +161,7 @@
                     min="0"
                     max="1"
                     bind:value={form.geometry.x}
-                    disabled={disabled}
+                    {disabled}
                     class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
@@ -154,7 +174,7 @@
                     min="0"
                     max="1"
                     bind:value={form.geometry.y}
-                    disabled={disabled}
+                    {disabled}
                     class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
@@ -172,7 +192,7 @@
                     min="0"
                     max="1"
                     bind:value={form.geometry.w}
-                    disabled={disabled}
+                    {disabled}
                     class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
@@ -185,18 +205,23 @@
                     min="0"
                     max="1"
                     bind:value={form.geometry.h}
-                    disabled={disabled}
+                    {disabled}
                     class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
         </div>
     {/if}
 
-    <Textarea bind:value={form.body} rows={2} placeholder={$t('notes.note_body')} disabled={disabled} />
+    <Textarea
+        bind:value={form.body}
+        rows={2}
+        placeholder={$t('notes.note_body')}
+        {disabled}
+    />
     <InputError message={form.errors.geometry ?? form.errors.body} />
 
     <div>
-        <Button type="submit" size="sm" loading={form.processing} disabled={disabled}>
+        <Button type="submit" size="sm" loading={form.processing} {disabled}>
             {$t('notes.note_add')}
         </Button>
     </div>

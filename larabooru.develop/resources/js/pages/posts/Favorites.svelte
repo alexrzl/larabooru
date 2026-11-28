@@ -33,7 +33,9 @@
 <div class="flex flex-col gap-4" data-page="posts-favorites">
     <h1 class="text-lg font-semibold">
         {$t('common.favorites')}
-        <span class="text-muted-foreground text-sm font-normal">{posts.meta.total}</span>
+        <span class="text-muted-foreground text-sm font-normal">
+            {posts.meta.total}
+        </span>
     </h1>
 
     <PostGrid

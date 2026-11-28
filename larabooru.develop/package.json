@@ -12,6 +12,8 @@
         "check:fix": "vp check --fix",
         "types:check": "svelte-check --tsconfig ./tsconfig.json",
         "tsc": "tsc --noEmit",
+        "format": "prettier --check \"resources/js/**/*.svelte\"",
+        "format:fix": "prettier --write \"resources/js/**/*.svelte\"",
         "e2e": "playwright test"
     },
     "dependencies": {
@@ -37,6 +39,8 @@
         "@tailwindcss/vite": "^4.1.11",
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.3",
+        "prettier": "^3.10.1",
+        "prettier-plugin-svelte": "^4.2.0",
         "svelte-check": "^4.1.4",
         "typescript": "^5.7.2",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",

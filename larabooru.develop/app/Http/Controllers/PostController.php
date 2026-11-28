@@ -49,6 +49,10 @@ use Inertia\Response;
  * Контроллер тонкий (TZ_AI.md 0.4): чтение — Eloquent-скоупы и готовые сервисы
  * (`PostSearchService`, `RelatedTagsService`), запись — заготовки Actions
  * (`// TODO`, Фаза 6). Авторизация — атрибутом `#[Authorize]` и Policies Фазы 2.
+ *
+ * @phpstan-type SidebarTag array{name: string, slug: string, count: int, href: string, only_href: string, include_href: string, exclude_href: string, selected: bool, excluded: bool}
+ * @phpstan-type SidebarTagGroup array{category: string, label: string, tags: list<SidebarTag>}
+ * @phpstan-type SidebarTags array{page: list<SidebarTagGroup>, popular: list<SidebarTag>, show_popular: bool}
  */
 final class PostController extends Controller
 {
@@ -120,7 +124,6 @@ final class PostController extends Controller
             'can' => $this->abilities($post),
         ]);
     }
-
 
     /**
      * Соседние посты в рамках текущего поиска (теги, рейтинг, сортировка).
@@ -210,6 +213,7 @@ final class PostController extends Controller
 
         return $parts === [] ? '' : __('common.search').': '.implode(' · ', $parts);
     }
+
     /**
      * Форма загрузки — модалка на списке (согласовано 2026-11-26).
      */
@@ -329,7 +333,9 @@ final class PostController extends Controller
      */
     private function filters(Request $request): array
     {
-        $quick = (string) $request->cookie('posts_quick', '');
+        $quickCookie = $request->cookie('posts_quick', '');
+        // Cookie должна быть строкой: массив (подделка или старый формат) игнорируем.
+        $quick = is_string($quickCookie) ? $quickCookie : '';
         $period = (string) $request->query('period', '');
 
         if ($period === '' && $request->query('sort') === null) {
@@ -378,7 +384,6 @@ final class PostController extends Controller
 
         return array_values(array_filter($parsed, static fn (string $tag): bool => $tag !== ''));
     }
-
 
     /**
      * Ссылки тега в сайдбаре: «только этот тег», «добавить», «исключить».
@@ -491,6 +496,7 @@ final class PostController extends Controller
 
         return array_values(array_unique($names));
     }
+
     /**
      * Теги постов страницы с частотой (для сайдбара) и «популярные за всё время».
      *
@@ -499,7 +505,9 @@ final class PostController extends Controller
      * `sidebar_tags_popular` в админке.
      *
      * @param  list<string>  $names
-     * @return array{page: list<array{category: string, label: string, tags: list<array{name: string, slug: string, count: int}>}>, popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
+     * @param  list<string>  $selectedTags
+     * @param  array{rating?: string|null, sort?: string, period?: string|null}  $filters
+     * @return SidebarTags
      */
     private function sidebarTags(array $names, array $selectedTags = [], array $filters = [], bool $globalCounts = false, ?User $user = null): array
     {
@@ -585,6 +593,7 @@ final class PostController extends Controller
         $popular = [];
 
         if ($showPopular) {
+            /** @var list<SidebarTag> $popular */
             $popular = Tag::query()
                 ->where('is_disabled', false)
                 ->orderByDesc('post_count')

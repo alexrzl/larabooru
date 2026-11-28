@@ -18,12 +18,14 @@
 
     let { profile, user, can }: Props = $props();
 
-    const form = useForm(untrack(() => ({
-        bio: profile.bio ?? '',
-        handle: user.handle,
-        avatar: null as File | null,
-        remove_avatar: false,
-    })));
+    const form = useForm(
+        untrack(() => ({
+            bio: profile.bio ?? '',
+            handle: user.handle,
+            avatar: null as File | null,
+            remove_avatar: false,
+        })),
+    );
 
     function onAvatarChange(event: Event): void {
         const input = event.currentTarget as HTMLInputElement;
@@ -45,16 +47,24 @@
 
 <AppHead title={$t('users.profile_edit')} />
 
-<form class="mx-auto flex max-w-xl flex-col gap-4" onsubmit={submit} data-page="profile-edit">
+<form
+    class="mx-auto flex max-w-xl flex-col gap-4"
+    onsubmit={submit}
+    data-page="profile-edit"
+>
     <h1 class="text-lg font-semibold">{$t('users.profile_edit')}</h1>
 
     <div class="grid gap-2 sm:grid-cols-2">
         <div class="grid gap-1">
-            <label class="text-sm" for="profile-name">{$t('common.name')}</label>
+            <label class="text-sm" for="profile-name">
+                {$t('common.name')}
+            </label>
             <Input id="profile-name" value={user.name} disabled />
         </div>
         <div class="grid gap-1">
-            <label class="text-sm" for="profile-email">{$t('users.email')}</label>
+            <label class="text-sm" for="profile-email">
+                {$t('users.email')}
+            </label>
             <Input id="profile-email" value={user.email} disabled />
         </div>
     </div>
@@ -75,7 +85,12 @@
         <InputError message={form.errors.avatar} />
         {#if profile.avatar && can.update}
             <div>
-                <Button type="button" variant="outline" size="sm" onclick={removeAvatar}>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onclick={removeAvatar}
+                >
                     {$t('users.avatar_remove')}
                 </Button>
             </div>
@@ -83,15 +98,27 @@
     </div>
 
     <div class="grid gap-2">
-        <label class="text-sm" for="profile-handle">{$t('common.handle')}</label>
-        <Input id="profile-handle" bind:value={form.handle} disabled={!can.update} class="font-mono" />
+        <label class="text-sm" for="profile-handle">
+            {$t('common.handle')}
+        </label>
+        <Input
+            id="profile-handle"
+            bind:value={form.handle}
+            disabled={!can.update}
+            class="font-mono"
+        />
         <p class="text-muted-foreground text-xs">{$t('common.handle_hint')}</p>
         <InputError message={form.errors.handle} />
     </div>
 
     <div class="grid gap-2">
         <label class="text-sm" for="profile-bio">{$t('users.bio')}</label>
-        <Textarea id="profile-bio" bind:value={form.bio} rows={5} disabled={!can.update} />
+        <Textarea
+            id="profile-bio"
+            bind:value={form.bio}
+            rows={5}
+            disabled={!can.update}
+        />
         <InputError message={form.errors.bio} />
     </div>
 

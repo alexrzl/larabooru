@@ -12,7 +12,9 @@
         row: Record<string, unknown>;
         columns: DataTableColumn[];
         /** Кастомный рендер ячейки: `{#snippet cell({ row, column })}…{/snippet}`. */
-        cell?: Snippet<[{ row: Record<string, unknown>; column: DataTableColumn }]>;
+        cell?: Snippet<
+            [{ row: Record<string, unknown>; column: DataTableColumn }]
+        >;
         class?: string;
     } = $props();
 </script>

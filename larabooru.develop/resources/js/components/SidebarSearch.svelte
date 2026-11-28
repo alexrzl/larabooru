@@ -21,9 +21,13 @@
     function submit(event: SubmitEvent): void {
         event.preventDefault();
 
-        router.get('/posts', query.trim() === '' ? {} : { tags: query.trim() }, {
-            preserveState: false,
-        });
+        router.get(
+            '/posts',
+            query.trim() === '' ? {} : { tags: query.trim() },
+            {
+                preserveState: false,
+            },
+        );
     }
 </script>
 

@@ -65,7 +65,9 @@
                     name="handle"
                     placeholder="nickname"
                 />
-                <p class="text-muted-foreground text-xs">{$t('common.handle_hint')}</p>
+                <p class="text-muted-foreground text-xs">
+                    {$t('common.handle_hint')}
+                </p>
                 <InputError message={errors.handle} />
             </div>
 
@@ -83,7 +85,9 @@
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">{$t('auth.password_confirm')}</Label>
+                <Label for="password_confirmation">
+                    {$t('auth.password_confirm')}
+                </Label>
                 <PasswordInput
                     id="password_confirmation"
                     required

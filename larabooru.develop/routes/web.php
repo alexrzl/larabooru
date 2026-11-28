@@ -14,18 +14,18 @@ use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ForumPostController;
 use App\Http\Controllers\ForumTopicController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\IpBanController;
 use App\Http\Controllers\MediaController;
-use App\Http\Controllers\HomeController;
-use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\NoteController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PoolController;
 use App\Http\Controllers\PoolPostController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
-use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagCategoryColorController;
+use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagHistoryController;
 use App\Http\Controllers\TagImplicationController;
 use App\Http\Controllers\UserSearchController;
@@ -124,7 +124,8 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 // Теги: статические разделы управления — до `tags/{tag:slug}` (иначе «aliases»
 // попал бы в slug тега).
 Route::middleware(['auth', 'verified'])->group(function (): void {
-    Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');    Route::post('tag-aliases', [TagAliasController::class, 'store'])->middleware('throttle:tag-alias')->name('tag-aliases.store');
+    Route::get('tags/aliases', [TagAliasController::class, 'index'])->name('tags.aliases');
+    Route::post('tag-aliases', [TagAliasController::class, 'store'])->middleware('throttle:tag-alias')->name('tag-aliases.store');
     Route::patch('tag-aliases/{alias}/approve', [TagAliasController::class, 'approve'])->name('tag-aliases.approve');
     Route::delete('tag-aliases/{alias}', [TagAliasController::class, 'destroy'])->name('tag-aliases.destroy');
 
@@ -250,7 +251,7 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::post('dmails', [DmailController::class, 'store'])->middleware('throttle:dmail')->name('dmails.store');
     Route::get('dmails', [DmailController::class, 'index'])->name('dmails.index');
     Route::get('dmails/{thread:ulid}', [DmailController::class, 'show'])->name('dmails.show');
-Route::patch('dmails/{dmail:ulid}', [DmailController::class, 'update'])->middleware('throttle:dmail')->name('dmails.update');
+    Route::patch('dmails/{dmail:ulid}', [DmailController::class, 'update'])->middleware('throttle:dmail')->name('dmails.update');
 });
 
 // Админка (TZ_AI.md 7.11): пользователи, баны, IP-баны. Доступ — права

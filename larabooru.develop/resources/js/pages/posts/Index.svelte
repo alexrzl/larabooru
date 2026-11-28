@@ -7,7 +7,12 @@
     import { TagInput, TagPill } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { PaginationLinks } from '@/components/ui/pagination-links';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
@@ -29,7 +34,7 @@
             tags: string;
             rating: string | null;
             sort: 'newest' | 'score' | 'favorites';
-        period?: 'week' | 'month' | null;
+            period?: 'week' | 'month' | null;
         };
         relatedTags: TagSuggestion[];
         can: {
@@ -39,7 +44,8 @@
         extensions: { image: string[]; video: string[] };
     }
 
-    let { posts, filters, relatedTags, can, limits, extensions }: Props = $props();
+    let { posts, filters, relatedTags, can, limits, extensions }: Props =
+        $props();
 
     const page = usePage();
     const modal = $derived(readModal(page.url));
@@ -93,7 +99,10 @@
     // Запоминаем URL списка, чтобы кнопка «Назад» на посте вела сразу к нему.
     $effect(() => {
         try {
-            sessionStorage.setItem('posts:return', window.location.pathname + window.location.search);
+            sessionStorage.setItem(
+                'posts:return',
+                window.location.pathname + window.location.search,
+            );
         } catch {
             // приватный режим — не критично
         }
@@ -126,7 +135,9 @@
 
         const query = params.toString();
 
-        return query === '' ? `/posts/${card.id}` : `/posts/${card.id}?${query}`;
+        return query === ''
+            ? `/posts/${card.id}`
+            : `/posts/${card.id}?${query}`;
     }
     const quickHref = (period: 'week' | 'month' | null): string => {
         const params = new URLSearchParams();
@@ -182,7 +193,10 @@
                 params.period = filters.period;
             }
 
-            router.get('/posts', params, { preserveState: true, preserveScroll: true });
+            router.get('/posts', params, {
+                preserveState: true,
+                preserveScroll: true,
+            });
         }, 350);
 
         return () => clearTimeout(timer);
@@ -211,7 +225,9 @@
         <div class="flex flex-wrap items-center gap-3">
             <h1 class="text-lg font-semibold">
                 {$t('common.posts')}
-                <span class="text-muted-foreground text-sm font-normal">{posts.meta.total}</span>
+                <span class="text-muted-foreground text-sm font-normal">
+                    {posts.meta.total}
+                </span>
             </h1>
 
             {#if can.create_post}
@@ -220,36 +236,54 @@
                 </Button>
             {/if}
         </div>
-    <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27). -->
-    <div class="flex flex-wrap gap-2" data-slot="posts-quick-filters">
-        <Button
-            variant={filters.period === null ? 'default' : 'outline'}
-            size="sm"
-            asChild
-        >
-            {#snippet children(props)}
-                <a href={quickHref(null)} {...props} onclick={() => rememberQuick(null)}>{$t('posts.fresh')}</a>
-            {/snippet}
-        </Button>
-        <Button
-            variant={filters.period === 'week' ? 'default' : 'outline'}
-            size="sm"
-            asChild
-        >
-            {#snippet children(props)}
-                <a href={quickHref('week')} {...props} onclick={() => rememberQuick('week')}>{$t('posts.best_week')}</a>
-            {/snippet}
-        </Button>
-        <Button
-            variant={filters.period === 'month' ? 'default' : 'outline'}
-            size="sm"
-            asChild
-        >
-            {#snippet children(props)}
-                <a href={quickHref('month')} {...props} onclick={() => rememberQuick('month')}>{$t('posts.best_month')}</a>
-            {/snippet}
-        </Button>
-    </div>
+        <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27). -->
+        <div class="flex flex-wrap gap-2" data-slot="posts-quick-filters">
+            <Button
+                variant={filters.period === null ? 'default' : 'outline'}
+                size="sm"
+                asChild
+            >
+                {#snippet children(props)}
+                    <a
+                        href={quickHref(null)}
+                        {...props}
+                        onclick={() => rememberQuick(null)}
+                    >
+                        {$t('posts.fresh')}
+                    </a>
+                {/snippet}
+            </Button>
+            <Button
+                variant={filters.period === 'week' ? 'default' : 'outline'}
+                size="sm"
+                asChild
+            >
+                {#snippet children(props)}
+                    <a
+                        href={quickHref('week')}
+                        {...props}
+                        onclick={() => rememberQuick('week')}
+                    >
+                        {$t('posts.best_week')}
+                    </a>
+                {/snippet}
+            </Button>
+            <Button
+                variant={filters.period === 'month' ? 'default' : 'outline'}
+                size="sm"
+                asChild
+            >
+                {#snippet children(props)}
+                    <a
+                        href={quickHref('month')}
+                        {...props}
+                        onclick={() => rememberQuick('month')}
+                    >
+                        {$t('posts.best_month')}
+                    </a>
+                {/snippet}
+            </Button>
+        </div>
     </header>
 
     <!-- Фильтры — GET-форма: значения попадают в query-строку (props `filters`). -->
@@ -270,7 +304,9 @@
         </div>
 
         <div class="grid gap-1">
-            <label class="text-xs" for="filter-rating">{$t('posts.rating')}</label>
+            <label class="text-xs" for="filter-rating">
+                {$t('posts.rating')}
+            </label>
             <Select bind:value={rating}>
                 <SelectTrigger id="filter-rating" class="w-full">
                     {rating === 'any' ? $t('common.any') : rating}
@@ -283,7 +319,11 @@
                 </SelectContent>
             </Select>
             <!-- GET-фильтры отправляются формой: значение Select дублируем скрытым полем. -->
-            <input type="hidden" name="rating" value={rating === 'any' ? '' : rating} />
+            <input
+                type="hidden"
+                name="rating"
+                value={rating === 'any' ? '' : rating}
+            />
         </div>
 
         <div class="grid gap-1">
@@ -297,9 +337,15 @@
                           : $t('posts.sort_favorites')}
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="newest">{$t('posts.sort_newest')}</SelectItem>
-                    <SelectItem value="score">{$t('posts.sort_score')}</SelectItem>
-                    <SelectItem value="favorites">{$t('posts.sort_favorites')}</SelectItem>
+                    <SelectItem value="newest">
+                        {$t('posts.sort_newest')}
+                    </SelectItem>
+                    <SelectItem value="score">
+                        {$t('posts.sort_score')}
+                    </SelectItem>
+                    <SelectItem value="favorites">
+                        {$t('posts.sort_favorites')}
+                    </SelectItem>
                 </SelectContent>
             </Select>
             <input type="hidden" name="sort" value={sort} />
@@ -320,7 +366,9 @@
 
     {#if relatedTags.length > 0}
         <div class="flex flex-wrap items-center gap-1" data-slot="related-tags">
-            <span class="text-muted-foreground text-xs">{$t('posts.related_tags')}:</span>
+            <span class="text-muted-foreground text-xs">
+                {$t('posts.related_tags')}:
+            </span>
             {#each relatedTags as tag (tag.id)}
                 <TagPill
                     name={tag.name}

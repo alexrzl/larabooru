@@ -54,7 +54,12 @@
         </div>
 
         {#if can.edit}
-            <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+            <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onclick={() => openModal('edit')}
+            >
                 {$t('common.edit')}
             </Button>
         {/if}
@@ -83,7 +88,7 @@
     <section class="grid gap-2">
         <h2 class="text-sm font-semibold">{$t('common.posts')}</h2>
         <PostGrid
-            posts={posts}
+            {posts}
             emptyTitle={$t('common.posts_empty')}
             emptyDescription={$t('common.posts_empty_hint')}
         />

@@ -4,7 +4,12 @@
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import { FormField } from '@/components/forms';
     import { Input } from '@/components/ui/input';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { closeModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
@@ -52,7 +57,7 @@
 
 <EntityModal
     open={true}
-    onclose={onclose}
+    {onclose}
     title={`${$t('common.edit')}: ${tag.name}`}
     subtitle={$t('tags.tag_form_hint')}
     size="md"
@@ -84,8 +89,8 @@
         >
             <Select bind:value={form.category} disabled={form.processing}>
                 <SelectTrigger id="tag-category-edit" class="w-full">
-                    {categories.find((item) => item.value === form.category)?.label ??
-                        form.category}
+                    {categories.find((item) => item.value === form.category)
+                        ?.label ?? form.category}
                 </SelectTrigger>
                 <SelectContent>
                     {#each categories as item (item.value)}
@@ -96,7 +101,11 @@
         </FormField>
 
         <label class="flex items-center gap-2 text-sm">
-            <input type="checkbox" bind:checked={form.is_ambiguous} disabled={form.processing} />
+            <input
+                type="checkbox"
+                bind:checked={form.is_ambiguous}
+                disabled={form.processing}
+            />
             {$t('common.is_ambiguous')}
         </label>
 
@@ -109,7 +118,9 @@
             />
             <span>
                 {$t('tags.protected')}
-                <span class="text-muted-foreground block text-xs">{$t('tags.protected_hint')}</span>
+                <span class="text-muted-foreground block text-xs">
+                    {$t('tags.protected_hint')}
+                </span>
             </span>
         </label>
     </form>

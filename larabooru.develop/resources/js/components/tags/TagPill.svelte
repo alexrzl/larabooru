@@ -33,19 +33,30 @@
      * тега (согласовано 2026-11-27), точка-индикатор больше не рисуется.
      */
     const categoryColor = $derived(
-        (page.props.tagColors as Record<string, string> | undefined)?.[category] ?? null,
+        (page.props.tagColors as Record<string, string> | undefined)?.[
+            category
+        ] ?? null,
     );
 </script>
 
-<span class={cn('inline-flex items-center gap-1', className)} data-slot="tag-pill">
+<span
+    class={cn('inline-flex items-center gap-1', className)}
+    data-slot="tag-pill"
+>
     {#if href}
         <a {href} class="decoration-dotted hover:underline">
-            <Badge variant={category} style={categoryColor ? `color: ${categoryColor}` : undefined}>
+            <Badge
+                variant={category}
+                style={categoryColor ? `color: ${categoryColor}` : undefined}
+            >
                 {label}
             </Badge>
         </a>
     {:else}
-        <Badge variant={category} style={categoryColor ? `color: ${categoryColor}` : undefined}>
+        <Badge
+            variant={category}
+            style={categoryColor ? `color: ${categoryColor}` : undefined}
+        >
             {label}
         </Badge>
     {/if}

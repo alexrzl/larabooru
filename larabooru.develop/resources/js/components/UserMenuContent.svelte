@@ -7,7 +7,7 @@
     import Moon from '@lucide/svelte/icons/moon';
     import Palette from '@lucide/svelte/icons/palette';
     import Settings from '@lucide/svelte/icons/settings';
-import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+    import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import Sun from '@lucide/svelte/icons/sun';
     import UserRound from '@lucide/svelte/icons/user-round';
     import type { Component, SvelteComponent } from 'svelte';
@@ -36,7 +36,9 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 
     /** Непрочитанные ЛС — бейдж в меню аккаунта (shared-prop `dmails`). */
     const unreadDmails = $derived(
-        Number((page.props.dmails as { unread?: number } | undefined)?.unread ?? 0),
+        Number(
+            (page.props.dmails as { unread?: number } | undefined)?.unread ?? 0,
+        ),
     );
 
     type IconComponent =
@@ -44,10 +46,18 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
         | (new (...args: any[]) => SvelteComponent<{ class?: string }>);
 
     /** Режимы день/ночь — те же значения, что и в `AppearanceTabs` (ADR-0022). */
-    const modes: { value: Appearance; Icon: IconComponent; labelKey: string }[] = [
+    const modes: {
+        value: Appearance;
+        Icon: IconComponent;
+        labelKey: string;
+    }[] = [
         { value: 'light', Icon: Sun, labelKey: 'common.appearance_light' },
         { value: 'dark', Icon: Moon, labelKey: 'common.appearance_dark' },
-        { value: 'system', Icon: Monitor, labelKey: 'common.appearance_system' },
+        {
+            value: 'system',
+            Icon: Monitor,
+            labelKey: 'common.appearance_system',
+        },
     ];
 
     function handleLogout(propsOnClick?: () => void) {
@@ -67,7 +77,12 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 <DropdownMenuGroup>
     <DropdownMenuItem asChild>
         {#snippet children(props)}
-            <Link class={props.class} href="/profile" prefetch onclick={props.onClick}>
+            <Link
+                class={props.class}
+                href="/profile"
+                prefetch
+                onclick={props.onClick}
+            >
                 <UserRound class="mr-2 h-4 w-4" />
                 {$t('common.profile')}
             </Link>
@@ -75,7 +90,12 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     </DropdownMenuItem>
     <DropdownMenuItem asChild>
         {#snippet children(props)}
-            <Link class={props.class} href="/dmails" prefetch onclick={props.onClick}>
+            <Link
+                class={props.class}
+                href="/dmails"
+                prefetch
+                onclick={props.onClick}
+            >
                 <Mail class="mr-2 h-4 w-4" />
                 {$t('common.dmails')}
                 {#if unreadDmails > 0}
@@ -104,7 +124,12 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     {#if user.permissions.includes('settings.update')}
         <DropdownMenuItem asChild>
             {#snippet children(props)}
-                <Link class={props.class} href="/admin/settings" prefetch onclick={props.onClick}>
+                <Link
+                    class={props.class}
+                    href="/admin/settings"
+                    prefetch
+                    onclick={props.onClick}
+                >
                     <SlidersHorizontal class="mr-2 h-4 w-4" />
                     {$t('common.site_settings')}
                 </Link>
@@ -114,7 +139,9 @@ import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 </DropdownMenuGroup>
 <DropdownMenuSeparator />
 <DropdownMenuGroup>
-    <DropdownMenuLabel class="px-2 py-1.5 text-xs font-medium text-muted-foreground">
+    <DropdownMenuLabel
+        class="px-2 py-1.5 text-xs font-medium text-muted-foreground"
+    >
         {$t('common.theme')}
     </DropdownMenuLabel>
     {#each modes as { value, Icon, labelKey } (value)}

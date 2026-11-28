@@ -61,8 +61,15 @@
         />
     {/if}
 
-    <div class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-1.5">
-        <Badge class={cn('uppercase', ratingClasses[post.rating] ?? 'bg-muted text-foreground')}>
+    <div
+        class="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-1 p-1.5"
+    >
+        <Badge
+            class={cn(
+                'uppercase',
+                ratingClasses[post.rating] ?? 'bg-muted text-foreground',
+            )}
+        >
             {post.rating}
         </Badge>
 
@@ -75,7 +82,9 @@
     </div>
 
     {#if post.tags.length > 0}
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5">
+        <div
+            class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5"
+        >
             {#each post.tags.slice(0, 4) as tag (tag)}
                 <span class="truncate text-[10px] text-white/90">
                     {tag.replace(/_/g, ' ')}

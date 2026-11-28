@@ -60,10 +60,7 @@
 
         const allowedHosts = config.allowed_hosts ?? [];
 
-        if (
-            allowedHosts.length > 0 &&
-            !allowedHosts.includes(parsed.host)
-        ) {
+        if (allowedHosts.length > 0 && !allowedHosts.includes(parsed.host)) {
             return;
         }
 
@@ -136,6 +133,7 @@
     <footer
         class="border-t border-sidebar-border/70 px-4 py-3 text-center text-xs text-muted-foreground"
     >
-        © {year} {appName}
+        © {year}
+        {appName}
     </footer>
 </AppLayout>

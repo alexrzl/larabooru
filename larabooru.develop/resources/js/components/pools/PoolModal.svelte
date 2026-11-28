@@ -19,7 +19,8 @@
         is_public: boolean;
     };
 
-    let { mode, pool = null }: { mode: 'create' | 'edit'; pool?: Pool | null } = $props();
+    let { mode, pool = null }: { mode: 'create' | 'edit'; pool?: Pool | null } =
+        $props();
 
     // Окно монтируется заново на каждое открытие, поэтому стартовые значения
     // берём из props один раз (изменение `pool` при открытом окне не ожидается).
@@ -55,7 +56,12 @@
     formId="pool-form"
 >
     <form id="pool-form" class="grid gap-4" onsubmit={submit}>
-        <FormField label={$t('common.name')} for="pool-name" required error={form.errors.name}>
+        <FormField
+            label={$t('common.name')}
+            for="pool-name"
+            required
+            error={form.errors.name}
+        >
             <Input
                 id="pool-name"
                 bind:value={form.name}
@@ -79,7 +85,11 @@
         </FormField>
 
         <label class="flex items-center gap-2 text-sm">
-            <input type="checkbox" bind:checked={form.is_public} disabled={form.processing} />
+            <input
+                type="checkbox"
+                bind:checked={form.is_public}
+                disabled={form.processing}
+            />
             {$t('common.is_public')}
         </label>
     </form>

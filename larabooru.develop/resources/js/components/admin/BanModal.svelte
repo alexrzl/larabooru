@@ -8,7 +8,11 @@
     import { t } from '@/stores/locale';
 
     /** Модальная форма бана пользователя (`/admin/bans?modal=create`). */
-    const form = useForm({ user_id: null as number | null, reason: '', expires_at: '' });
+    const form = useForm({
+        user_id: null as number | null,
+        reason: '',
+        expires_at: '',
+    });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -40,8 +44,16 @@
             />
         </FormField>
 
-        <FormField label={$t('common.reason')} for="ban-reason" error={form.errors.reason}>
-            <Input id="ban-reason" bind:value={form.reason} disabled={form.processing} />
+        <FormField
+            label={$t('common.reason')}
+            for="ban-reason"
+            error={form.errors.reason}
+        >
+            <Input
+                id="ban-reason"
+                bind:value={form.reason}
+                disabled={form.processing}
+            />
         </FormField>
 
         <FormField

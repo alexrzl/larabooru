@@ -70,25 +70,34 @@
     $effect(() => {
         const ulid = topic.ulid;
 
-        const stop = subscribeEcho('public', channels.forumTopic(ulid), 'ForumReplyPosted', (payload) => {
-            // Ответ может прийти дважды: событие по WS и тот же ответ в props
-            // после Inertia-редиректа формы. Дубль ULID ломал `{#each … (post.ulid)}`.
-            if (livePosts.some((item) => item.ulid === payload.forum_post_ulid)) {
-                return;
-            }
+        const stop = subscribeEcho(
+            'public',
+            channels.forumTopic(ulid),
+            'ForumReplyPosted',
+            (payload) => {
+                // Ответ может прийти дважды: событие по WS и тот же ответ в props
+                // после Inertia-редиректа формы. Дубль ULID ломал `{#each … (post.ulid)}`.
+                if (
+                    livePosts.some(
+                        (item) => item.ulid === payload.forum_post_ulid,
+                    )
+                ) {
+                    return;
+                }
 
-            livePosts = [
-                ...livePosts,
-                {
-                    ulid: payload.forum_post_ulid,
-                    parent_id: null,
-                    parent_ulid: payload.parent_ulid ?? null,
-                    body: payload.body,
-                    creator_name: payload.author.name,
-                    created_at: payload.created_at,
-                },
-            ];
-        });
+                livePosts = [
+                    ...livePosts,
+                    {
+                        ulid: payload.forum_post_ulid,
+                        parent_id: null,
+                        parent_ulid: payload.parent_ulid ?? null,
+                        body: payload.body,
+                        creator_name: payload.author.name,
+                        created_at: payload.created_at,
+                    },
+                ];
+            },
+        );
 
         return stop;
     });
@@ -127,7 +136,9 @@
     }
 
     function destroyPost(ulid: string): void {
-        router.delete(`/forum/${topic.ulid}/replies/${ulid}`, { preserveScroll: true });
+        router.delete(`/forum/${topic.ulid}/replies/${ulid}`, {
+            preserveScroll: true,
+        });
     }
 
     const formatDate = (value: string | null): string =>
@@ -150,14 +161,21 @@
 
         <div class="flex flex-wrap gap-2">
             {#if can.update}
-                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    onclick={() => openModal('edit')}
+                >
                     {$t('common.edit')}
                 </Button>
             {/if}
 
             {#if can.lock}
                 <Button variant="outline" size="sm" onclick={toggleLock}>
-                    {topic.is_locked ? $t('forum.forum_reply') : $t('common.lock')}
+                    {topic.is_locked
+                        ? $t('forum.forum_reply')
+                        : $t('common.lock')}
                 </Button>
             {/if}
 
@@ -165,14 +183,20 @@
                 <Dialog>
                     <DialogTrigger asChild>
                         {#snippet children(triggerProps)}
-                            <Button variant="destructive" size="sm" {...triggerProps}>
+                            <Button
+                                variant="destructive"
+                                size="sm"
+                                {...triggerProps}
+                            >
                                 {$t('common.delete')}
                             </Button>
                         {/snippet}
                     </DialogTrigger>
                     <DialogContent>
                         <DialogTitle>{$t('common.delete')}</DialogTitle>
-                        <DialogDescription>{$t('forum.confirm_delete_topic')}</DialogDescription>
+                        <DialogDescription>
+                            {$t('forum.confirm_delete_topic')}
+                        </DialogDescription>
                         <DialogFooter class="gap-2">
                             <DialogClose asChild>
                                 {#snippet children(closeProps)}
@@ -181,7 +205,10 @@
                                     </Button>
                                 {/snippet}
                             </DialogClose>
-                            <Button variant="destructive" onclick={destroyTopic}>
+                            <Button
+                                variant="destructive"
+                                onclick={destroyTopic}
+                            >
                                 {$t('common.delete')}
                             </Button>
                         </DialogFooter>
@@ -196,58 +223,70 @@
     {:else}
         {#snippet postItem(post: PostRow, nested: boolean)}
             <div class="rounded-lg border p-3 {nested ? 'bg-muted/40' : ''}">
-                    <div class="text-muted-foreground flex items-center gap-2 text-xs">
-                        <span class="text-foreground text-sm font-medium">{post.creator_name ?? '—'}</span>
-                        <span>{formatDate(post.created_at)}</span>
+                <div
+                    class="text-muted-foreground flex items-center gap-2 text-xs"
+                >
+                    <span class="text-foreground text-sm font-medium">
+                        {post.creator_name ?? '—'}
+                    </span>
+                    <span>{formatDate(post.created_at)}</span>
 
-                        {#if can.reply}
-                            <button
-                                type="button"
-                                class="hover:text-foreground ml-auto text-xs underline-offset-2 hover:underline"
-                                data-test="forum-reply"
-                                onclick={() =>
-                                    (replyTo = {
-                                        ulid: post.ulid,
-                                        authorName: post.creator_name ?? '',
-                                    })}
-                            >
-                                {$t('common.comment_reply')}
-                            </button>
-                        {/if}
+                    {#if can.reply}
+                        <button
+                            type="button"
+                            class="hover:text-foreground ml-auto text-xs underline-offset-2 hover:underline"
+                            data-test="forum-reply"
+                            onclick={() =>
+                                (replyTo = {
+                                    ulid: post.ulid,
+                                    authorName: post.creator_name ?? '',
+                                })}
+                        >
+                            {$t('common.comment_reply')}
+                        </button>
+                    {/if}
 
-                        {#if can.moderate}
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    {#snippet children(triggerProps)}
-                                        <button
-                                            type="button"
-                                            class="text-destructive ml-auto text-xs hover:underline"
-                                            {...triggerProps}
-                                        >
-                                            {$t('common.delete')}
-                                        </button>
-                                    {/snippet}
-                                </DialogTrigger>
-                                <DialogContent>
-                                    <DialogTitle>{$t('common.delete')}</DialogTitle>
-                                    <DialogDescription>{$t('forum.confirm_delete_reply')}</DialogDescription>
-                                    <DialogFooter class="gap-2">
-                                        <DialogClose asChild>
-                                            {#snippet children(closeProps)}
-                                                <Button variant="secondary" {...closeProps}>
-                                                    {$t('common.cancel')}
-                                                </Button>
-                                            {/snippet}
-                                        </DialogClose>
-                                        <Button variant="destructive" onclick={() => destroyPost(post.ulid)}>
-                                            {$t('common.delete')}
-                                        </Button>
-                                    </DialogFooter>
-                                </DialogContent>
-                            </Dialog>
-                        {/if}
-                    </div>
-                    <p class="mt-2 text-sm whitespace-pre-line">{post.body}</p>
+                    {#if can.moderate}
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                {#snippet children(triggerProps)}
+                                    <button
+                                        type="button"
+                                        class="text-destructive ml-auto text-xs hover:underline"
+                                        {...triggerProps}
+                                    >
+                                        {$t('common.delete')}
+                                    </button>
+                                {/snippet}
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogTitle>{$t('common.delete')}</DialogTitle>
+                                <DialogDescription>
+                                    {$t('forum.confirm_delete_reply')}
+                                </DialogDescription>
+                                <DialogFooter class="gap-2">
+                                    <DialogClose asChild>
+                                        {#snippet children(closeProps)}
+                                            <Button
+                                                variant="secondary"
+                                                {...closeProps}
+                                            >
+                                                {$t('common.cancel')}
+                                            </Button>
+                                        {/snippet}
+                                    </DialogClose>
+                                    <Button
+                                        variant="destructive"
+                                        onclick={() => destroyPost(post.ulid)}
+                                    >
+                                        {$t('common.delete')}
+                                    </Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    {/if}
+                </div>
+                <p class="mt-2 text-sm whitespace-pre-line">{post.body}</p>
             </div>
         {/snippet}
 
@@ -257,7 +296,10 @@
                     {@render postItem(post, false)}
 
                     {#if repliesOf(post).length > 0}
-                        <ul class="mt-2 grid gap-2 border-l pl-3" data-slot="forum-replies">
+                        <ul
+                            class="mt-2 grid gap-2 border-l pl-3"
+                            data-slot="forum-replies"
+                        >
                             {#each repliesOf(post) as reply (reply.ulid)}
                                 <li>{@render postItem(reply, true)}</li>
                             {/each}
@@ -277,7 +319,9 @@
                 >
                     <span>
                         {$t('common.comment_reply_to')}:
-                        <span class="text-foreground">{replyTo.authorName}</span>
+                        <span class="text-foreground">
+                            {replyTo.authorName}
+                        </span>
                     </span>
                     <button
                         type="button"
@@ -289,16 +333,26 @@
                 </div>
             {/if}
 
-            <Textarea bind:value={form.body} rows={3} placeholder={$t('forum.forum_reply')} />
+            <Textarea
+                bind:value={form.body}
+                rows={3}
+                placeholder={$t('forum.forum_reply')}
+            />
             <InputError message={form.errors.body} />
             <div>
-                <Button type="submit" loading={form.processing} disabled={form.body === ''}>
+                <Button
+                    type="submit"
+                    loading={form.processing}
+                    disabled={form.body === ''}
+                >
                     {$t('forum.forum_reply')}
                 </Button>
             </div>
         </form>
     {:else if topic.is_locked}
-        <p class="text-muted-foreground text-sm">{$t('forum.forum_topic_locked')}</p>
+        <p class="text-muted-foreground text-sm">
+            {$t('forum.forum_topic_locked')}
+        </p>
     {/if}
 </div>
 

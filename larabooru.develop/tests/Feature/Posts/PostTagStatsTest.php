@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Posts\UpdatePostTagsAction;
 use App\Models\AppSetting;
 use App\Models\Post;
 use App\Models\Tag;
@@ -22,18 +23,26 @@ function postStatsUser(): User
     return $user;
 }
 
+/**
+ * Тег с постами, привязанными так же, как в проде — через `UpdatePostTagsAction`.
+ *
+ * Прямой `$post->tags()->attach()` пишет только `post_tag`: `CountersService::recomputeTags()`
+ * при этом не вызывается, и `tags.post_count`/`safe_post_count` отстают от реальности
+ * (наблюдатель `PostObserver::created()` считает счётчики ДО `attach()`).
+ * Прод-путь — `sync()` тегов, затем пересчёт затронутых тегов в том же действии.
+ */
 function tagWithPosts(string $name, int $posts): Tag
 {
-    $tag = Tag::query()->create(['name' => $name, 'slug' => $name, 'category' => Tag::CATEGORY_GENERAL, 'post_count' => $posts]);
+    $tag = Tag::query()->create(['name' => $name, 'slug' => $name, 'category' => Tag::CATEGORY_GENERAL]);
     $user = postStatsUser();
 
     for ($i = 0; $i < $posts; $i++) {
         $post = Post::factory()->create([
             'user_id' => $user->id,
-            'tags_array' => [$name],
-            'tags_string' => $name,
+            'rating' => Post::RATING_SAFE,
         ]);
-        $post->tags()->attach($tag->getKey());
+
+        app(UpdatePostTagsAction::class)->execute($user, $post, [$name]);
     }
 
     return $tag;
@@ -83,4 +92,27 @@ test('list page keeps per-page frequency', function () {
     // На странице два поста с этим тегом — частота 2, а не 2? совпадает по числу,
     // поэтому проверяем, что поле вообще считается (и равно количеству постов на странице).
     expect($tags->firstWhere('name', 'freq_tag')['count'])->toBe(2);
+});
+
+test('production tag update path recomputes post and safe counters', function () {
+    $user = postStatsUser();
+    $safePost = Post::factory()->create(['user_id' => $user->id, 'rating' => Post::RATING_SAFE]);
+    $questionablePost = Post::factory()->create(['user_id' => $user->id, 'rating' => Post::RATING_QUESTIONABLE]);
+
+    // Счётчики стартуют с нуля и останутся такими, пока действие не пересчитает
+    // их по `post_tag` после `sync()`.
+    $tag = Tag::query()->create(['name' => 'action_tag', 'slug' => 'action_tag', 'category' => Tag::CATEGORY_GENERAL]);
+    $tag->update(['post_count' => 0, 'safe_post_count' => 0]);
+
+    $action = app(UpdatePostTagsAction::class);
+    $action->execute($user, $safePost, ['action_tag']);
+    $action->execute($user, $questionablePost, ['action_tag']);
+
+    $tag->refresh();
+
+    // `post_count` — все active-посты, `safe_post_count` — только `safe` (CountersService).
+    expect($tag->post_count)->toBe(2)
+        ->and($tag->safe_post_count)->toBe(1)
+        ->and($safePost->refresh()->tags_array)->toBe(['action_tag'])
+        ->and($safePost->tags_string)->toBe('action_tag');
 });

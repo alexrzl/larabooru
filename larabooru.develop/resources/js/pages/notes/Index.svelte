@@ -44,7 +44,9 @@
 <div class="flex flex-col gap-4" data-page="notes-index">
     <h1 class="text-lg font-semibold">
         {$t('common.notes_moderation')}
-        <span class="text-muted-foreground text-sm font-normal">{notes.meta.total}</span>
+        <span class="text-muted-foreground text-sm font-normal">
+            {notes.meta.total}
+        </span>
     </h1>
 
     {#if notes.data.length === 0}
@@ -66,7 +68,10 @@
                         <tr class="border-t">
                             <td class="p-2">
                                 {#if note.post_ulid}
-                                    <Link href={`/posts/${note.post_ulid}`} class="hover:underline">
+                                    <Link
+                                        href={`/posts/${note.post_ulid}`}
+                                        class="hover:underline"
+                                    >
                                         #{note.post_id}
                                     </Link>
                                 {:else}
@@ -74,10 +79,14 @@
                                 {/if}
                             </td>
                             <td class="p-2 font-mono text-xs">{note.type}</td>
-                            <td class="text-muted-foreground p-2">{note.body ?? '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {note.body ?? '—'}
+                            </td>
                             <td class="p-2">
                                 {note.is_active ? $t('common.active') : '—'}
-                                <span class="text-muted-foreground text-xs">v{note.version}</span>
+                                <span class="text-muted-foreground text-xs">
+                                    v{note.version}
+                                </span>
                             </td>
                             <td class="p-2 text-right">
                                 {#if can.moderate}

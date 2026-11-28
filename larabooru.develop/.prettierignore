@@ -1,0 +1,16 @@
+# Форматируется только Svelte-шаблоны (см. package.json → format/format:fix).
+# TS/JS форматирует `vp fmt` (vite.config.ts → fmt), поэтому здесь их не дублируем.
+
+vendor
+node_modules
+public/build
+bootstrap/ssr
+
+# Генерируется Wayfinder
+resources/js/actions
+resources/js/routes
+
+# Примитивы shadcn-svelte: правятся только по мере необходимости (решение N12)
+resources/js/components/ui
+
+resources/views/mail

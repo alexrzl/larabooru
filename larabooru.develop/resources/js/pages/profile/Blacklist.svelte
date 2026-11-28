@@ -26,7 +26,11 @@
 
 <AppHead title={$t('users.profile_blacklist')} />
 
-<form class="mx-auto flex max-w-2xl flex-col gap-4" onsubmit={submit} data-page="profile-blacklist">
+<form
+    class="mx-auto flex max-w-2xl flex-col gap-4"
+    onsubmit={submit}
+    data-page="profile-blacklist"
+>
     <h1 class="text-lg font-semibold">{$t('users.profile_blacklist')}</h1>
 
     {#if tags.length > 0}
@@ -46,7 +50,9 @@
             placeholder="scat guro"
             disabled={!can.update}
         />
-        <p class="text-muted-foreground text-xs">{$t('users.blacklist_hint')}</p>
+        <p class="text-muted-foreground text-xs">
+            {$t('users.blacklist_hint')}
+        </p>
         <InputError message={form.errors.tags} />
     </div>
 

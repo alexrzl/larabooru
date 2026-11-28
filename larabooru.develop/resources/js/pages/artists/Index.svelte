@@ -46,7 +46,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('common.artists')}
-            <span class="text-muted-foreground text-sm font-normal">{artists.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {artists.meta.total}
+            </span>
         </h1>
         {#if can.create}
             <Button type="button" onclick={() => openModal('create')}>
@@ -55,9 +57,15 @@
         {/if}
     </header>
 
-    <Form method="get" action="/artists" class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+    <Form
+        method="get"
+        action="/artists"
+        class="grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end"
+    >
         <div class="grid gap-1">
-            <label class="text-xs" for="artist-search">{$t('common.search')}</label>
+            <label class="text-xs" for="artist-search">
+                {$t('common.search')}
+            </label>
             <input
                 id="artist-search"
                 name="search"
@@ -70,15 +78,21 @@
     </Form>
 
     {#if artists.data.length === 0}
-        <p class="text-muted-foreground text-sm">{$t('common.artists_empty')}</p>
+        <p class="text-muted-foreground text-sm">
+            {$t('common.artists_empty')}
+        </p>
     {:else}
         <div class="overflow-x-auto rounded-lg border">
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
                         <th class="p-2 font-medium">{$t('common.artists')}</th>
-                        <th class="p-2 font-medium">{$t('common.artist_alias_of')}</th>
-                        <th class="p-2 font-medium">{$t('common.artist_group')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('common.artist_alias_of')}
+                        </th>
+                        <th class="p-2 font-medium">
+                            {$t('common.artist_group')}
+                        </th>
                         <th class="p-2 font-medium"></th>
                     </tr>
                 </thead>
@@ -86,12 +100,19 @@
                     {#each artists.data as artist (artist.ulid)}
                         <tr class="border-t">
                             <td class="p-2">
-                                <Link href={`/artists/${artist.ulid}`} class="hover:underline">
+                                <Link
+                                    href={`/artists/${artist.ulid}`}
+                                    class="hover:underline"
+                                >
                                     {artist.name}
                                 </Link>
                             </td>
-                            <td class="text-muted-foreground p-2">{artist.alias_name ?? '—'}</td>
-                            <td class="text-muted-foreground p-2">{artist.group_name ?? '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {artist.alias_name ?? '—'}
+                            </td>
+                            <td class="text-muted-foreground p-2">
+                                {artist.group_name ?? '—'}
+                            </td>
                             <td class="p-2 text-right">
                                 <Link
                                     href={`/artists/${artist.ulid}`}

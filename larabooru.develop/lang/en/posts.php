@@ -7,6 +7,7 @@
  */
 return [
 
+    'upload' => 'Upload',
     'upload_drop_hint' => 'Drop a file here or click to choose',
     'upload_limits' => 'Images: up to :image · video: up to :video',
     'upload_submit' => 'Upload',

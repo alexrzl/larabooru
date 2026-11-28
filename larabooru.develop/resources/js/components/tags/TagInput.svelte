@@ -129,7 +129,9 @@
 
         const parts = raw.split(/[\s,]+/);
         const tail = parts.pop() ?? '';
-        const leftover = addTags(parts.map(normalize).filter((tag) => tag !== ''));
+        const leftover = addTags(
+            parts.map(normalize).filter((tag) => tag !== ''),
+        );
 
         query = [...leftover, tail].join(' ');
         schedule();
@@ -206,8 +208,14 @@
 
             suggestions = (payload.data ?? [])
                 .map(
-                    (item: { id: string; attributes: Omit<TagSuggestion, 'id'> }) =>
-                        ({ id: Number(item.id), ...item.attributes }) as TagSuggestion,
+                    (item: {
+                        id: string;
+                        attributes: Omit<TagSuggestion, 'id'>;
+                    }) =>
+                        ({
+                            id: Number(item.id),
+                            ...item.attributes,
+                        }) as TagSuggestion,
                 )
                 .filter((item: TagSuggestion) => !selected.includes(item.name));
 
@@ -231,14 +239,19 @@
 
         if (event.key === 'ArrowUp' && suggestions.length > 0) {
             event.preventDefault();
-            activeIndex = activeIndex <= 0 ? suggestions.length - 1 : activeIndex - 1;
+            activeIndex =
+                activeIndex <= 0 ? suggestions.length - 1 : activeIndex - 1;
 
             return;
         }
 
         if (event.key === 'Enter') {
             event.preventDefault();
-            commit(activeIndex >= 0 ? (suggestions[activeIndex]?.name ?? query) : query);
+            commit(
+                activeIndex >= 0
+                    ? (suggestions[activeIndex]?.name ?? query)
+                    : query,
+            );
 
             return;
         }
@@ -328,7 +341,9 @@
                 onclick={copyList}
             >
                 {#if copied}
-                    <Check class="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <Check
+                        class="size-3.5 text-emerald-600 dark:text-emerald-400"
+                    />
                 {:else}
                     <Copy class="size-3.5" />
                 {/if}
@@ -364,7 +379,10 @@
                             commit(suggestion.name);
                         }}
                     >
-                        <TagPill name={suggestion.name} category={suggestion.category} />
+                        <TagPill
+                            name={suggestion.name}
+                            category={suggestion.category}
+                        />
                         <span class="text-muted-foreground text-xs">
                             {suggestion.post_count}
                         </span>

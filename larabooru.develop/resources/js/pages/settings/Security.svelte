@@ -52,7 +52,9 @@
     >
         {#snippet children({ errors, processing })}
             <div class="grid gap-2">
-                <Label for="current_password">{$t('auth.current_password')}</Label>
+                <Label for="current_password">
+                    {$t('auth.current_password')}
+                </Label>
                 <PasswordInput
                     id="current_password"
                     name="current_password"
@@ -77,7 +79,9 @@
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">{$t('auth.password_confirm')}</Label>
+                <Label for="password_confirmation">
+                    {$t('auth.password_confirm')}
+                </Label>
                 <PasswordInput
                     id="password_confirmation"
                     name="password_confirmation"

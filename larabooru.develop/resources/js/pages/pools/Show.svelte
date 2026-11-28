@@ -59,12 +59,19 @@
                 {#if !pool.is_public}· {$t('common.visibility')}: private{/if}
             </p>
             {#if pool.description}
-                <p class="max-w-2xl text-sm whitespace-pre-line">{pool.description}</p>
+                <p class="max-w-2xl text-sm whitespace-pre-line">
+                    {pool.description}
+                </p>
             {/if}
         </div>
 
         {#if can.update}
-            <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+            <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onclick={() => openModal('edit')}
+            >
                 {$t('common.edit')}
             </Button>
         {/if}
@@ -76,11 +83,21 @@
             onsubmit={addPost}
         >
             <div class="grid flex-1 gap-1">
-                <label class="text-xs" for="pool-post-id">{$t('common.post_id_hint')}</label>
-                <Input id="pool-post-id" bind:value={form.post_id} placeholder="01H…" />
+                <label class="text-xs" for="pool-post-id">
+                    {$t('common.post_id_hint')}
+                </label>
+                <Input
+                    id="pool-post-id"
+                    bind:value={form.post_id}
+                    placeholder="01H…"
+                />
                 <InputError message={form.errors.post_id} />
             </div>
-            <Button type="submit" loading={form.processing} disabled={form.post_id === ''}>
+            <Button
+                type="submit"
+                loading={form.processing}
+                disabled={form.post_id === ''}
+            >
                 {$t('pools.add_to_pool')}
             </Button>
         </form>
@@ -89,7 +106,7 @@
     <section class="grid gap-2">
         <h2 class="text-sm font-semibold">{$t('pools.pool_posts')}</h2>
         <PostGrid
-            posts={posts}
+            {posts}
             emptyTitle={$t('common.posts_empty')}
             emptyDescription={$t('common.posts_empty_hint')}
         />
@@ -97,5 +114,5 @@
 </div>
 
 {#if modal.name === 'edit'}
-    <PoolModal mode="edit" pool={pool} />
+    <PoolModal mode="edit" {pool} />
 {/if}

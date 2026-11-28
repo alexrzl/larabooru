@@ -5,7 +5,12 @@
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { Textarea } from '@/components/ui/textarea';
     import { t } from '@/stores/locale';
 
@@ -66,8 +71,10 @@
         media_full_quality: platform_settings.media_full_quality,
         media_full_formats: [...platform_settings.media_full_formats],
         media_video_formats: [...platform_settings.media_video_formats],
-        media_keep_original_images: platform_settings.media_keep_original_images,
-        media_keep_original_videos: platform_settings.media_keep_original_videos,
+        media_keep_original_images:
+            platform_settings.media_keep_original_images,
+        media_keep_original_videos:
+            platform_settings.media_keep_original_videos,
         media_image_limit: platform_settings.media_image_limit,
         media_video_limit: platform_settings.media_video_limit,
     });
@@ -76,7 +83,10 @@
     const videoFormatOptions = ['webm', 'mp4', 'mov', 'mkv'];
 
     /** Мультивыбор форматов: чекбокс добавляет/убирает значение из массива формы. */
-    function toggleFormat(field: 'media_full_formats' | 'media_video_formats', value: string): void {
+    function toggleFormat(
+        field: 'media_full_formats' | 'media_video_formats',
+        value: string,
+    ): void {
         const current = platformForm[field];
 
         platformForm[field] = current.includes(value)
@@ -86,7 +96,9 @@
 
     function submitPlatform(event: SubmitEvent): void {
         event.preventDefault();
-        platformForm.patch('/admin/settings/platform', { preserveScroll: true });
+        platformForm.patch('/admin/settings/platform', {
+            preserveScroll: true,
+        });
     }
 
     function submit(event: SubmitEvent): void {
@@ -103,7 +115,9 @@
     <form class="flex max-w-2xl flex-col gap-4" onsubmit={submit}>
         <div class="grid gap-2 sm:grid-cols-2">
             <div class="grid gap-1">
-                <label class="text-sm" for="settings-per-page">{$t('admin.per_page')}</label>
+                <label class="text-sm" for="settings-per-page">
+                    {$t('admin.per_page')}
+                </label>
                 <Input
                     id="settings-per-page"
                     type="number"
@@ -119,7 +133,10 @@
                 <label class="text-sm" for="settings-image-size">
                     {$t('admin.default_image_size')}
                 </label>
-                <Select bind:value={form.default_image_size} disabled={!can.update}>
+                <Select
+                    bind:value={form.default_image_size}
+                    disabled={!can.update}
+                >
                     <SelectTrigger id="settings-image-size" class="w-full">
                         {form.default_image_size}
                     </SelectTrigger>
@@ -135,15 +152,27 @@
 
         <div class="grid gap-2">
             <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={form.show_samples} disabled={!can.update} />
+                <input
+                    type="checkbox"
+                    bind:checked={form.show_samples}
+                    disabled={!can.update}
+                />
                 {$t('admin.show_samples')}
             </label>
             <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={form.hide_ads} disabled={!can.update} />
+                <input
+                    type="checkbox"
+                    bind:checked={form.hide_ads}
+                    disabled={!can.update}
+                />
                 {$t('admin.hide_ads')}
             </label>
             <label class="flex items-center gap-2 text-sm">
-                <input type="checkbox" bind:checked={form.receive_dmails} disabled={!can.update} />
+                <input
+                    type="checkbox"
+                    bind:checked={form.receive_dmails}
+                    disabled={!can.update}
+                />
                 {$t('admin.receive_dmails')}
             </label>
         </div>
@@ -162,7 +191,11 @@
         </div>
 
         <div>
-            <Button type="submit" loading={form.processing} disabled={!can.update}>
+            <Button
+                type="submit"
+                loading={form.processing}
+                disabled={!can.update}
+            >
                 {$t('common.save')}
             </Button>
         </div>
@@ -172,7 +205,9 @@
         <h2 class="font-semibold">{$t('admin.platform_settings')}</h2>
 
         <div class="grid gap-1">
-            <label class="text-sm" for="home-mode">{$t('admin.home_mode')}</label>
+            <label class="text-sm" for="home-mode">
+                {$t('admin.home_mode')}
+            </label>
             <Select bind:value={platformForm.home_mode} disabled={!can.update}>
                 <SelectTrigger id="home-mode" class="w-full">
                     {platformForm.home_mode === 'counter'
@@ -180,11 +215,17 @@
                         : $t('admin.home_mode_latest')}
                 </SelectTrigger>
                 <SelectContent>
-                    <SelectItem value="latest">{$t('admin.home_mode_latest')}</SelectItem>
-                    <SelectItem value="counter">{$t('admin.home_mode_counter')}</SelectItem>
+                    <SelectItem value="latest">
+                        {$t('admin.home_mode_latest')}
+                    </SelectItem>
+                    <SelectItem value="counter">
+                        {$t('admin.home_mode_counter')}
+                    </SelectItem>
                 </SelectContent>
             </Select>
-            <p class="text-muted-foreground text-xs">{$t('admin.home_mode_hint')}</p>
+            <p class="text-muted-foreground text-xs">
+                {$t('admin.home_mode_hint')}
+            </p>
         </div>
 
         <label class="flex items-center gap-2 text-sm">
@@ -200,7 +241,9 @@
 
         <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
             <div class="grid content-end gap-1">
-                <label class="text-sm" for="media-preview-size">{$t('admin.media_preview_size')}</label>
+                <label class="text-sm" for="media-preview-size">
+                    {$t('admin.media_preview_size')}
+                </label>
                 <Input
                     id="media-preview-size"
                     type="number"
@@ -214,7 +257,9 @@
             </div>
 
             <div class="grid content-end gap-1">
-                <label class="text-sm" for="media-full-quality">{$t('admin.media_full_quality')}</label>
+                <label class="text-sm" for="media-full-quality">
+                    {$t('admin.media_full_quality')}
+                </label>
                 <Input
                     id="media-full-quality"
                     type="number"
@@ -230,7 +275,9 @@
 
         <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
             <div class="grid content-end gap-1">
-                <label class="text-sm" for="media-image-limit">{$t('admin.media_image_limit')}</label>
+                <label class="text-sm" for="media-image-limit">
+                    {$t('admin.media_image_limit')}
+                </label>
                 <Input
                     id="media-image-limit"
                     type="text"
@@ -242,7 +289,9 @@
             </div>
 
             <div class="grid content-end gap-1">
-                <label class="text-sm" for="media-video-limit">{$t('admin.media_video_limit')}</label>
+                <label class="text-sm" for="media-video-limit">
+                    {$t('admin.media_video_limit')}
+                </label>
                 <Input
                     id="media-video-limit"
                     type="text"
@@ -264,15 +313,20 @@
         </label>
 
         <div class="grid gap-1 text-sm">
-            <span class="text-muted-foreground">{$t('admin.media_full_formats')}</span>
+            <span class="text-muted-foreground">
+                {$t('admin.media_full_formats')}
+            </span>
             <div class="flex flex-wrap gap-3">
                 {#each imageFormatOptions as format (format)}
                     <label class="flex items-center gap-2">
                         <input
                             type="checkbox"
-                            checked={platformForm.media_full_formats.includes(format)}
+                            checked={platformForm.media_full_formats.includes(
+                                format,
+                            )}
                             disabled={!can.update}
-                            onchange={() => toggleFormat('media_full_formats', format)}
+                            onchange={() =>
+                                toggleFormat('media_full_formats', format)}
                         />
                         {format}
                     </label>
@@ -282,15 +336,20 @@
         </div>
 
         <div class="grid gap-1 text-sm">
-            <span class="text-muted-foreground">{$t('admin.media_video_formats')}</span>
+            <span class="text-muted-foreground">
+                {$t('admin.media_video_formats')}
+            </span>
             <div class="flex flex-wrap gap-3">
                 {#each videoFormatOptions as format (format)}
                     <label class="flex items-center gap-2">
                         <input
                             type="checkbox"
-                            checked={platformForm.media_video_formats.includes(format)}
+                            checked={platformForm.media_video_formats.includes(
+                                format,
+                            )}
                             disabled={!can.update}
-                            onchange={() => toggleFormat('media_video_formats', format)}
+                            onchange={() =>
+                                toggleFormat('media_video_formats', format)}
                         />
                         {format}
                     </label>
@@ -320,7 +379,11 @@
         <InputError message={platformForm.errors.home_mode} />
 
         <div>
-            <Button type="submit" loading={platformForm.processing} disabled={!can.update}>
+            <Button
+                type="submit"
+                loading={platformForm.processing}
+                disabled={!can.update}
+            >
                 {$t('common.save')}
             </Button>
         </div>
@@ -329,9 +392,18 @@
     <section class="grid gap-1 text-sm">
         <h2 class="font-semibold">{$t('admin.platform')}</h2>
         <dl class="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1">
-            <div>{$t('admin.app_name')}: <span class="text-foreground">{platform.app_name}</span></div>
-            <div>{$t('admin.queue_driver')}: <span class="text-foreground">{platform.queue}</span></div>
-            <div>{$t('admin.broadcast_driver')}: <span class="text-foreground">{platform.broadcast}</span></div>
+            <div>
+                {$t('admin.app_name')}:
+                <span class="text-foreground">{platform.app_name}</span>
+            </div>
+            <div>
+                {$t('admin.queue_driver')}:
+                <span class="text-foreground">{platform.queue}</span>
+            </div>
+            <div>
+                {$t('admin.broadcast_driver')}:
+                <span class="text-foreground">{platform.broadcast}</span>
+            </div>
         </dl>
     </section>
 </div>

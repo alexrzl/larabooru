@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+    import {
+        Dialog,
+        DialogContent,
+        DialogDescription,
+        DialogTitle,
+    } from '@/components/ui/dialog';
     import { Button } from '@/components/ui/button';
     import { t } from '@/stores/locale';
 
@@ -39,10 +44,20 @@
         {/if}
 
         <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" disabled={processing} onclick={oncancel}>
+            <Button
+                type="button"
+                variant="outline"
+                disabled={processing}
+                onclick={oncancel}
+            >
                 {cancelLabel ?? $t('common.cancel')}
             </Button>
-            <Button type="button" {variant} loading={processing} onclick={onconfirm}>
+            <Button
+                type="button"
+                {variant}
+                loading={processing}
+                onclick={onconfirm}
+            >
                 {confirmLabel}
             </Button>
         </div>

@@ -49,7 +49,6 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         $this->onQueue('video');
     }
 
-
     /**
      * Возврат видимости после обработки: если пользователь выбрал `public`,
      * пост лежал в `unlisted` и его не переключили вручную — публикуем.
@@ -64,6 +63,7 @@ final class ProcessUploadedVideoJob implements ShouldQueue
 
         return ['visibility' => $this->visibility];
     }
+
     public function handle(VideoService $videos): void
     {
         $disk = Storage::disk($this->mediaDisk());

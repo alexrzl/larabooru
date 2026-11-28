@@ -13,11 +13,16 @@
         | Component<{ class?: string }>
         | (new (...args: any[]) => SvelteComponent<{ class?: string }>);
 
-    const tabs: { value: Appearance; Icon: IconComponent; labelKey: string }[] = [
-        { value: 'light', Icon: Sun, labelKey: 'common.appearance_light' },
-        { value: 'dark', Icon: Moon, labelKey: 'common.appearance_dark' },
-        { value: 'system', Icon: Monitor, labelKey: 'common.appearance_system' },
-    ];
+    const tabs: { value: Appearance; Icon: IconComponent; labelKey: string }[] =
+        [
+            { value: 'light', Icon: Sun, labelKey: 'common.appearance_light' },
+            { value: 'dark', Icon: Moon, labelKey: 'common.appearance_dark' },
+            {
+                value: 'system',
+                Icon: Monitor,
+                labelKey: 'common.appearance_system',
+            },
+        ];
 
     function handleAppearanceChange(value: Appearance) {
         updateAppearance(value);

@@ -52,7 +52,6 @@ final class ProcessUploadedPostJob implements ShouldQueue
         $this->onQueue('images');
     }
 
-
     /**
      * Возврат видимости после обработки: если пользователь выбрал `public`,
      * пост лежал в `unlisted` и его не переключили вручную — публикуем.
@@ -67,6 +66,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         return ['visibility' => $this->visibility];
     }
+
     public function handle(ImageService $images): void
     {
         $disk = Storage::disk($this->mediaDisk());
@@ -136,7 +136,6 @@ final class ProcessUploadedPostJob implements ShouldQueue
         ]);
     }
 
-
     /**
      * JPG полного размера рядом с PNG-оригиналом (`originals/{md5}/{md5}.jpg`).
      */
@@ -154,6 +153,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL_JPG, $targetPath);
     }
+
     /**
      * Производные для анимированного источника (GIF/WebP): превью — первый кадр,
      * sample — анимация с ограничением кадров и размера.

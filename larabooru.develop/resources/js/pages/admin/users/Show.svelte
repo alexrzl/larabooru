@@ -6,7 +6,12 @@
     import { UserAvatar } from '@/components/users';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     type AdminUser = {
@@ -42,10 +47,16 @@
     let { user, bans, roles, can }: Props = $props();
 
     const roleForm = useForm({ role: untrack(() => user.roles[0] ?? 'user') });
-    const banForm = useForm({ user_id: untrack(() => user.id), reason: '', expires_at: '' });
+    const banForm = useForm({
+        user_id: untrack(() => user.id),
+        reason: '',
+        expires_at: '',
+    });
 
     function saveRole(): void {
-        roleForm.patch(`/admin/users/${user.id}/role`, { preserveScroll: true });
+        roleForm.patch(`/admin/users/${user.id}/role`, {
+            preserveScroll: true,
+        });
     }
 
     function banUser(event: SubmitEvent): void {
@@ -78,14 +89,18 @@
                 </p>
                 <p class="text-muted-foreground text-xs">
                     {$t('common.roles')}: {user.roles.join(', ') || '—'} ·
-                    {user.is_banned ? $t('users.banned') : $t('admin.not_banned')}
+                    {user.is_banned
+                        ? $t('users.banned')
+                        : $t('admin.not_banned')}
                 </p>
             </div>
         </div>
 
         <Button variant="outline" size="sm" asChild>
             {#snippet children(buttonProps)}
-                <Link href="/admin/users" {...buttonProps}>{$t('common.back')}</Link>
+                <Link href="/admin/users" {...buttonProps}>
+                    {$t('common.back')}
+                </Link>
             {/snippet}
         </Button>
     </header>
@@ -107,7 +122,9 @@
                     </SelectContent>
                 </Select>
             </div>
-            <Button loading={roleForm.processing} onclick={saveRole}>{$t('users.change_role')}</Button>
+            <Button loading={roleForm.processing} onclick={saveRole}>
+                {$t('users.change_role')}
+            </Button>
             <InputError message={roleForm.errors.role} />
         </section>
     {/if}
@@ -117,12 +134,16 @@
             <h2 class="text-sm font-semibold">{$t('admin.ban_user')}</h2>
             <form class="flex flex-wrap items-end gap-2" onsubmit={banUser}>
                 <div class="grid flex-1 gap-1">
-                    <label class="text-xs" for="ban-reason">{$t('common.reason')}</label>
+                    <label class="text-xs" for="ban-reason">
+                        {$t('common.reason')}
+                    </label>
                     <Input id="ban-reason" bind:value={banForm.reason} />
                     <InputError message={banForm.errors.reason} />
                 </div>
                 <div class="grid gap-1">
-                    <label class="text-xs" for="ban-expires">{$t('admin.expires_at')}</label>
+                    <label class="text-xs" for="ban-expires">
+                        {$t('admin.expires_at')}
+                    </label>
                     <input
                         id="ban-expires"
                         type="datetime-local"
@@ -131,7 +152,11 @@
                     />
                     <InputError message={banForm.errors.expires_at} />
                 </div>
-                <Button type="submit" variant="destructive" loading={banForm.processing}>
+                <Button
+                    type="submit"
+                    variant="destructive"
+                    loading={banForm.processing}
+                >
                     {$t('admin.ban_user')}
                 </Button>
             </form>
@@ -148,9 +173,15 @@
                 <table class="w-full text-sm">
                     <thead class="bg-muted/50 text-left">
                         <tr>
-                            <th class="p-2 font-medium">{$t('common.reason')}</th>
-                            <th class="p-2 font-medium">{$t('admin.expires_at')}</th>
-                            <th class="p-2 font-medium">{$t('admin.banned_by')}</th>
+                            <th class="p-2 font-medium">
+                                {$t('common.reason')}
+                            </th>
+                            <th class="p-2 font-medium">
+                                {$t('admin.expires_at')}
+                            </th>
+                            <th class="p-2 font-medium">
+                                {$t('admin.banned_by')}
+                            </th>
                             <th class="p-2 font-medium"></th>
                         </tr>
                     </thead>
@@ -160,13 +191,21 @@
                                 <td class="p-2">{ban.reason ?? '—'}</td>
                                 <td class="text-muted-foreground p-2">
                                     {ban.is_active
-                                        ? (ban.expires_at ? formatDate(ban.expires_at) : $t('admin.expires_forever'))
+                                        ? ban.expires_at
+                                            ? formatDate(ban.expires_at)
+                                            : $t('admin.expires_forever')
                                         : `${formatDate(ban.expires_at)} (${$t('admin.not_banned')})`}
                                 </td>
-                                <td class="text-muted-foreground p-2">{ban.banned_by_name ?? '—'}</td>
+                                <td class="text-muted-foreground p-2">
+                                    {ban.banned_by_name ?? '—'}
+                                </td>
                                 <td class="p-2 text-right">
                                     {#if can.ban && ban.is_active}
-                                        <Button size="sm" variant="outline" onclick={() => unban(ban.id)}>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onclick={() => unban(ban.id)}
+                                        >
                                             {$t('admin.unban')}
                                         </Button>
                                     {/if}

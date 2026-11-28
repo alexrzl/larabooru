@@ -20,7 +20,11 @@
         mode,
         artist = null,
         urls = [],
-    }: { mode: 'create' | 'edit'; artist?: Artist | null; urls?: UrlRow[] } = $props();
+    }: {
+        mode: 'create' | 'edit';
+        artist?: Artist | null;
+        urls?: UrlRow[];
+    } = $props();
 
     // svelte-ignore state_referenced_locally
     const form = useForm(
@@ -54,7 +58,9 @@
 <EntityModal
     open={true}
     onclose={closeModal}
-    title={mode === 'edit' ? $t('common.artist_edit') : `${$t('common.create')}: ${$t('common.artists')}`}
+    title={mode === 'edit'
+        ? $t('common.artist_edit')
+        : `${$t('common.create')}: ${$t('common.artists')}`}
     subtitle={$t('artists.artist_form_hint')}
     size="md"
     processing={form.processing}
@@ -63,7 +69,12 @@
     formId="artist-form"
 >
     <form id="artist-form" class="grid gap-4" onsubmit={submit}>
-        <FormField label={$t('common.artists')} for="artist-name" required error={form.errors.name}>
+        <FormField
+            label={$t('common.artists')}
+            for="artist-name"
+            required
+            error={form.errors.name}
+        >
             <Input
                 id="artist-name"
                 bind:value={form.name}
@@ -78,7 +89,12 @@
             hint={$t('artists.artist_urls_hint')}
             error={form.errors.urls}
         >
-            <Textarea id="artist-urls" bind:value={form.urls} rows={5} disabled={form.processing} />
+            <Textarea
+                id="artist-urls"
+                bind:value={form.urls}
+                rows={5}
+                disabled={form.processing}
+            />
         </FormField>
     </form>
 </EntityModal>

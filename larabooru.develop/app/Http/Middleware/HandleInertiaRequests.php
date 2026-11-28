@@ -3,7 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\AppSetting;
+use App\Models\Dmail;
 use App\Models\Tag;
+use App\Models\TagCategoryColor;
+use App\Support\Media\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
@@ -54,7 +57,7 @@ class HandleInertiaRequests extends Middleware
             'notifications' => fn (): array => $this->notifications($request),
             'dmails' => fn (): array => ['unread' => $this->unreadDmails($request)],
             // Цвета групп тегов: категория => HEX, для бейджей TagPill.
-            'tagColors' => fn (): array => \App\Models\TagCategoryColor::query()
+            'tagColors' => fn (): array => TagCategoryColor::query()
                 ->pluck('color', 'category')
                 ->all(),
             // Сайдбар: глобальный блок «популярные теги» (виден на любой странице).
@@ -78,7 +81,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Блок «популярные теги» для сайдбара: включается настройкой `sidebar_tags_popular`.
      *
-     * @return array{popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
+     * @return array{popular: list<array{name: string, slug: string, count: int, category: string, href: string, selected: bool}>, show_popular: bool}
      */
     protected function sidebarTagsGlobal(Request $request): array
     {
@@ -91,6 +94,7 @@ class HandleInertiaRequests extends Middleware
 
         // Гостю показываем только `safe`-посты, поэтому и счётчики — без скрытых
         // (готовый `tags.safe_post_count` поддерживает `RecomputeAllCountersJob`).
+        /** @var list<array{name: string, slug: string, count: int, category: string, href: string, selected: bool}> $popular */
         $popular = Tag::query()
             ->where('is_disabled', false)
             ->orderByDesc($user === null ? 'safe_post_count' : 'post_count')
@@ -114,7 +118,7 @@ class HandleInertiaRequests extends Middleware
     /**
      * Уведомления шапки: число непрочитанных и последние 10 (колокольчик).
      *
-     * @return array{unread: int, items: list<array<string, mixed>>}
+     * @return array{unread: int, items: list<array{id: string, data: array<array-key, mixed>, read_at: string|null, created_at: string|null}>}
      */
     protected function notifications(Request $request): array
     {
@@ -124,21 +128,23 @@ class HandleInertiaRequests extends Middleware
             return ['unread' => 0, 'items' => []];
         }
 
+        /** @var list<array{id: string, data: array<array-key, mixed>, read_at: string|null, created_at: string|null}> $items */
+        $items = $user->notifications()
+            ->limit(10)
+            ->get()
+            ->map(static fn ($notification): array => [
+                'id' => (string) $notification->id,
+                'data' => $notification->data,
+                'read_at' => $notification->read_at?->toIso8601String(),
+                'created_at' => $notification->created_at?->toIso8601String(),
+            ])
+            ->all();
+
         return [
             'unread' => $user->unreadNotifications()->count(),
-            'items' => $user->notifications()
-                ->limit(10)
-                ->get()
-                ->map(static fn ($notification): array => [
-                    'id' => (string) $notification->id,
-                    'data' => $notification->data,
-                    'read_at' => $notification->read_at?->toIso8601String(),
-                    'created_at' => $notification->created_at?->toIso8601String(),
-                ])
-                ->all(),
+            'items' => $items,
         ];
     }
-
 
     /**
      * Ссылка «добавить/убрать тег» для блока популярных тегов.
@@ -180,6 +186,7 @@ class HandleInertiaRequests extends Middleware
             'selected' => $isSelected,
         ];
     }
+
     /**
      * Непрочитанные личные сообщения — бейдж у пункта «Личные сообщения».
      */
@@ -191,7 +198,7 @@ class HandleInertiaRequests extends Middleware
             return 0;
         }
 
-        return \App\Models\Dmail::query()
+        return Dmail::query()
             ->where('to_id', $user->getKey())
             ->where('has_seen', false)
             ->count();
@@ -221,7 +228,7 @@ class HandleInertiaRequests extends Middleware
             // Пока файла нет, фронт показывает иконку пользователя.
             // Запрашиваем колонку напрямую: `$user->profile` может быть закэширован
             // с пустым аватаром после смены профиля (тест/быстрый PATCH+GET).
-            'avatar' => \App\Support\Media\MediaUrl::forPath(
+            'avatar' => MediaUrl::forPath(
                 $user->profile()->value('avatar_path'),
             ),
             'permissions' => array_values(array_map(strval(...), $user->getAllPermissions()->pluck('name')->all())),

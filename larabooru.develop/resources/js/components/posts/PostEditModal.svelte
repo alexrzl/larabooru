@@ -7,7 +7,12 @@
     import { TagInput, TagResolutionHint } from '@/components/tags';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { closeModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
@@ -25,7 +30,8 @@
         tags: { name: string; category: TagCategory; post_count: number }[];
     };
 
-    let { post, can }: { post: Post; can: { edit: boolean; delete: boolean } } = $props();
+    let { post, can }: { post: Post; can: { edit: boolean; delete: boolean } } =
+        $props();
 
     // svelte-ignore state_referenced_locally
     const form = useForm(
@@ -109,13 +115,26 @@
         <form id="post-edit-form" class="grid gap-4" onsubmit={submit}>
             {#if tab === 'basic'}
                 <div class="grid gap-4 sm:grid-cols-2">
-                    <FormField label={$t('posts.rating')} for="edit-rating" error={form.errors.rating}>
-                        <Select bind:value={form.rating} disabled={form.processing}>
-                            <SelectTrigger id="edit-rating" class="w-full">{form.rating}</SelectTrigger>
+                    <FormField
+                        label={$t('posts.rating')}
+                        for="edit-rating"
+                        error={form.errors.rating}
+                    >
+                        <Select
+                            bind:value={form.rating}
+                            disabled={form.processing}
+                        >
+                            <SelectTrigger id="edit-rating" class="w-full">
+                                {form.rating}
+                            </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="safe">safe</SelectItem>
-                                <SelectItem value="questionable">questionable</SelectItem>
-                                <SelectItem value="explicit">explicit</SelectItem>
+                                <SelectItem value="questionable">
+                                    questionable
+                                </SelectItem>
+                                <SelectItem value="explicit">
+                                    explicit
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                     </FormField>
@@ -125,20 +144,29 @@
                         for="edit-visibility"
                         error={form.errors.visibility}
                     >
-                        <Select bind:value={form.visibility} disabled={form.processing}>
-                            <SelectTrigger id="edit-visibility" class="w-full"
-                                >{form.visibility}</SelectTrigger
-                            >
+                        <Select
+                            bind:value={form.visibility}
+                            disabled={form.processing}
+                        >
+                            <SelectTrigger id="edit-visibility" class="w-full">
+                                {form.visibility}
+                            </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="public">public</SelectItem>
-                                <SelectItem value="unlisted">unlisted</SelectItem>
+                                <SelectItem value="unlisted">
+                                    unlisted
+                                </SelectItem>
                                 <SelectItem value="private">private</SelectItem>
                             </SelectContent>
                         </Select>
                     </FormField>
                 </div>
 
-                <FormField label={$t('posts.source')} for="edit-source" error={form.errors.source}>
+                <FormField
+                    label={$t('posts.source')}
+                    for="edit-source"
+                    error={form.errors.source}
+                >
                     <Input
                         id="edit-source"
                         bind:value={form.source}

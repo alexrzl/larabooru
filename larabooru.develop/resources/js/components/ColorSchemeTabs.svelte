@@ -47,7 +47,9 @@
             </span>
 
             <span class="text-xs">
-                {value === 'default' ? $t('common.color_scheme_default') : labels[value]}
+                {value === 'default'
+                    ? $t('common.color_scheme_default')
+                    : labels[value]}
             </span>
         </button>
     {/each}

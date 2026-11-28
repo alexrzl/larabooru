@@ -48,7 +48,15 @@
         can: { edit: boolean; manage_tags: boolean };
     }
 
-    let { tag, posts, aliases, implications, relatedTags, categories, can }: Props = $props();
+    let {
+        tag,
+        posts,
+        aliases,
+        implications,
+        relatedTags,
+        categories,
+        can,
+    }: Props = $props();
 
     const page = usePage();
     const modal = $derived(readModal(page.url));
@@ -59,9 +67,15 @@
 <div class="flex flex-col gap-5" data-page="tags-show">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-            <TagPill name={tag.name} category={tag.category} postCount={tag.post_count} />
+            <TagPill
+                name={tag.name}
+                category={tag.category}
+                postCount={tag.post_count}
+            />
             <span class="text-muted-foreground text-sm">
-                {$t(`common.tag_category.${tag.category}`)} · {$t('common.posts_count')}: {tag.post_count}
+                {$t(`common.tag_category.${tag.category}`)} · {$t(
+                    'common.posts_count',
+                )}: {tag.post_count}
                 · safe: {tag.safe_post_count}
             </span>
         </div>
@@ -76,7 +90,12 @@
             </Button>
 
             {#if can.edit}
-                <Button variant="outline" size="sm" type="button" onclick={() => openModal('edit')}>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    onclick={() => openModal('edit')}
+                >
                     {$t('common.edit')}
                 </Button>
             {/if}
@@ -108,7 +127,9 @@
                         <span class="text-foreground">{alias.name}</span> →
                         {alias.alias_name ?? '—'}
                         {#if alias.is_pending}
-                            <span class="text-xs">({$t('tags.alias_pending')})</span>
+                            <span class="text-xs">
+                                ({$t('tags.alias_pending')})
+                            </span>
                         {/if}
                     </li>
                 {/each}
@@ -122,10 +143,15 @@
             <ul class="grid gap-1 text-sm">
                 {#each implications as implication (implication.id)}
                     <li class="text-muted-foreground">
-                        <span class="text-foreground">{implication.predicate_name ?? '—'}</span> ⇒
+                        <span class="text-foreground">
+                            {implication.predicate_name ?? '—'}
+                        </span>
+                        ⇒
                         {implication.consequent_name ?? '—'}
                         {#if implication.is_pending}
-                            <span class="text-xs">({$t('common.pending')})</span>
+                            <span class="text-xs">
+                                ({$t('common.pending')})
+                            </span>
                         {/if}
                     </li>
                 {/each}
@@ -136,7 +162,7 @@
     <section class="grid gap-2">
         <h2 class="text-sm font-semibold">{$t('tags.tag_posts')}</h2>
         <PostGrid
-            posts={posts}
+            {posts}
             emptyTitle={$t('common.posts_empty')}
             emptyDescription={$t('common.posts_empty_hint')}
         />

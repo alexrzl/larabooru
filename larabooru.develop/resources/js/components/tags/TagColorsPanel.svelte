@@ -47,7 +47,9 @@
 
     function rgbOf(hex: string): string {
         const value = hex.replace('#', '');
-        const [r, g, b] = [0, 2, 4].map((offset) => parseInt(value.slice(offset, offset + 2), 16) || 0);
+        const [r, g, b] = [0, 2, 4].map(
+            (offset) => parseInt(value.slice(offset, offset + 2), 16) || 0,
+        );
 
         return `${r}, ${g}, ${b}`;
     }
@@ -81,28 +83,44 @@
 
     {#each categories as category (category.value)}
         {@const hex = values[category.value] ?? '#888888'}
-        <div class="flex flex-wrap items-center gap-2" data-slot="tag-color-row">
-            <span class="w-full truncate text-sm sm:w-40">{category.label}</span>
+        <div
+            class="flex flex-wrap items-center gap-2"
+            data-slot="tag-color-row"
+        >
+            <span class="w-full truncate text-sm sm:w-40">
+                {category.label}
+            </span>
 
             <input
                 type="color"
                 class="border-input h-9 w-14 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
                 value={hex}
-                oninput={(event) => (values[category.value] = (event.currentTarget as HTMLInputElement).value.toUpperCase())}
+                oninput={(event) =>
+                    (values[category.value] = (
+                        event.currentTarget as HTMLInputElement
+                    ).value.toUpperCase())}
                 aria-label={category.label}
             />
 
             <Input
                 class="w-[110px] font-mono"
                 value={hex}
-                oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
+                oninput={(event) =>
+                    applyText(
+                        category.value,
+                        (event.currentTarget as HTMLInputElement).value,
+                    )}
                 placeholder="#RRGGBB"
             />
 
             <Input
                 class="w-[130px] font-mono"
                 value={rgbOf(hex)}
-                oninput={(event) => applyText(category.value, (event.currentTarget as HTMLInputElement).value)}
+                oninput={(event) =>
+                    applyText(
+                        category.value,
+                        (event.currentTarget as HTMLInputElement).value,
+                    )}
                 placeholder="R, G, B"
             />
         </div>

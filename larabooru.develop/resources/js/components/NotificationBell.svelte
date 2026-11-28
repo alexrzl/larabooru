@@ -10,7 +10,8 @@
         DropdownMenuSeparator,
         DropdownMenuTrigger,
     } from '@/components/ui/dropdown-menu';
-    import { useEcho } from '@/composables/useEcho';    import { t } from '@/stores/locale';
+    import { useEcho } from '@/composables/useEcho';
+    import { t } from '@/stores/locale';
     import { channels } from '@/types/events';
 
     /**
@@ -51,7 +52,11 @@
     );
 
     function markAllRead(): void {
-        router.post('/notifications/read-all', {}, { preserveScroll: true, preserveState: true });
+        router.post(
+            '/notifications/read-all',
+            {},
+            { preserveScroll: true, preserveState: true },
+        );
     }
 </script>
 
@@ -96,12 +101,18 @@
         <DropdownMenuSeparator />
 
         {#if notifications.items.length === 0}
-            <p class="text-muted-foreground px-2 py-3 text-sm">{$t('common.notifications_empty')}</p>
+            <p class="text-muted-foreground px-2 py-3 text-sm">
+                {$t('common.notifications_empty')}
+            </p>
         {:else}
             {#each notifications.items as item (item.id)}
                 <DropdownMenuItem asChild>
                     {#snippet children(props)}
-                        <Link class={props.class} href={item.data.url} onclick={props.onClick}>
+                        <Link
+                            class={props.class}
+                            href={item.data.url}
+                            onclick={props.onClick}
+                        >
                             <div class="grid gap-0.5">
                                 <span class="text-sm">
                                     {item.data.author.name ?? '—'}
@@ -109,12 +120,16 @@
                                         {$t('common.comment_reply_to')}
                                     </span>
                                 </span>
-                                <span class="text-muted-foreground line-clamp-2 text-xs">
+                                <span
+                                    class="text-muted-foreground line-clamp-2 text-xs"
+                                >
                                     {item.data.excerpt}
                                 </span>
                             </div>
                             {#if item.read_at === null}
-                                <span class="bg-primary ml-auto size-2 shrink-0 rounded-full"></span>
+                                <span
+                                    class="bg-primary ml-auto size-2 shrink-0 rounded-full"
+                                ></span>
                             {/if}
                         </Link>
                     {/snippet}

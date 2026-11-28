@@ -47,7 +47,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('common.forum')}
-            <span class="text-muted-foreground text-sm font-normal">{topics.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {topics.meta.total}
+            </span>
         </h1>
 
         {#if can.create}
@@ -66,15 +68,22 @@
                     <tr>
                         <th class="p-2 font-medium">{$t('common.title')}</th>
                         <th class="p-2 font-medium">{$t('common.author')}</th>
-                        <th class="p-2 text-right font-medium">{$t('forum.replies')}</th>
-                        <th class="p-2 font-medium">{$t('common.created_at')}</th>
+                        <th class="p-2 text-right font-medium">
+                            {$t('forum.replies')}
+                        </th>
+                        <th class="p-2 font-medium">
+                            {$t('common.created_at')}
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
                     {#each topics.data as topic (topic.ulid)}
                         <tr class="border-t">
                             <td class="p-2">
-                                <Link href={`/forum/${topic.ulid}`} class="hover:underline">
+                                <Link
+                                    href={`/forum/${topic.ulid}`}
+                                    class="hover:underline"
+                                >
                                     {topic.title}
                                 </Link>
                                 {#if topic.is_sticky}
@@ -88,9 +97,15 @@
                                     </span>
                                 {/if}
                             </td>
-                            <td class="text-muted-foreground p-2">{topic.creator_name ?? '—'}</td>
-                            <td class="p-2 text-right">{topic.response_count}</td>
-                            <td class="text-muted-foreground p-2">{formatDate(topic.created_at)}</td>
+                            <td class="text-muted-foreground p-2">
+                                {topic.creator_name ?? '—'}
+                            </td>
+                            <td class="p-2 text-right">
+                                {topic.response_count}
+                            </td>
+                            <td class="text-muted-foreground p-2">
+                                {formatDate(topic.created_at)}
+                            </td>
                         </tr>
                     {/each}
                 </tbody>

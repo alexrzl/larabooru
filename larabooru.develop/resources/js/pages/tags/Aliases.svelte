@@ -5,7 +5,12 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
-    import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
+    import {
+        Select,
+        SelectContent,
+        SelectItem,
+        SelectTrigger,
+    } from '@/components/ui/select';
     import { t } from '@/stores/locale';
 
     type AliasRow = {
@@ -47,7 +52,11 @@
     }
 
     function approve(id: number): void {
-        router.patch(`/tag-aliases/${id}/approve`, {}, { preserveScroll: true });
+        router.patch(
+            `/tag-aliases/${id}/approve`,
+            {},
+            { preserveScroll: true },
+        );
     }
 
     function destroy(id: number): void {
@@ -61,7 +70,9 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">
             {$t('tags.tag_aliases')}
-            <span class="text-muted-foreground text-sm font-normal">{aliases.meta.total}</span>
+            <span class="text-muted-foreground text-sm font-normal">
+                {aliases.meta.total}
+            </span>
         </h1>
         <Button variant="outline" size="sm" asChild>
             {#snippet children(buttonProps)}
@@ -76,20 +87,32 @@
             onsubmit={submit}
         >
             <div class="grid gap-1">
-                <label class="text-xs" for="alias-name">{$t('common.tags')}</label>
-                <Input id="alias-name" bind:value={form.name} placeholder="old_name" />
+                <label class="text-xs" for="alias-name">
+                    {$t('common.tags')}
+                </label>
+                <Input
+                    id="alias-name"
+                    bind:value={form.name}
+                    placeholder="old_name"
+                />
                 <InputError message={form.errors.name} />
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="alias-target">{$t('tags.alias_target')}</label>
+                <label class="text-xs" for="alias-target">
+                    {$t('tags.alias_target')}
+                </label>
                 <Select bind:value={form.alias_id}>
                     <SelectTrigger id="alias-target" class="w-full">
-                        {tagOptions.find((tag) => String(tag.id) === form.alias_id)?.name ?? '—'}
+                        {tagOptions.find(
+                            (tag) => String(tag.id) === form.alias_id,
+                        )?.name ?? '—'}
                     </SelectTrigger>
                     <SelectContent>
                         {#each tagOptions as tag (tag.id)}
-                            <SelectItem value={String(tag.id)}>{tag.name}</SelectItem>
+                            <SelectItem value={String(tag.id)}>
+                                {tag.name}
+                            </SelectItem>
                         {/each}
                     </SelectContent>
                 </Select>
@@ -97,12 +120,18 @@
             </div>
 
             <div class="grid gap-1">
-                <label class="text-xs" for="alias-reason">{$t('common.reason')}</label>
+                <label class="text-xs" for="alias-reason">
+                    {$t('common.reason')}
+                </label>
                 <Input id="alias-reason" bind:value={form.reason} />
                 <InputError message={form.errors.reason} />
             </div>
 
-            <Button type="submit" loading={form.processing} disabled={form.name === '' || form.alias_id === ''}>
+            <Button
+                type="submit"
+                loading={form.processing}
+                disabled={form.name === '' || form.alias_id === ''}
+            >
                 {$t('tags.alias_create')}
             </Button>
         </form>
@@ -116,7 +145,9 @@
                 <thead class="bg-muted/50 text-left">
                     <tr>
                         <th class="p-2 font-medium">{$t('common.tags')}</th>
-                        <th class="p-2 font-medium">{$t('tags.alias_target')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('tags.alias_target')}
+                        </th>
                         <th class="p-2 font-medium">{$t('common.reason')}</th>
                         <th class="p-2 font-medium">{$t('common.status')}</th>
                         <th class="p-2 font-medium"></th>
@@ -127,7 +158,9 @@
                         <tr class="border-t">
                             <td class="p-2 font-mono">{alias.name}</td>
                             <td class="p-2">{alias.alias_name ?? '—'}</td>
-                            <td class="text-muted-foreground p-2">{alias.reason ?? '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {alias.reason ?? '—'}
+                            </td>
                             <td class="p-2">
                                 {#if alias.is_pending}
                                     {$t('tags.alias_pending')}
@@ -137,7 +170,11 @@
                             </td>
                             <td class="flex justify-end gap-2 p-2">
                                 {#if can.approve && alias.is_pending}
-                                    <Button size="sm" variant="outline" onclick={() => approve(alias.id)}>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onclick={() => approve(alias.id)}
+                                    >
                                         {$t('common.approve')}
                                     </Button>
                                 {/if}

@@ -23,7 +23,9 @@
         emptyDescription?: string;
         emptyAction?: Snippet;
         /** Кастомный рендер ячейки (прокидывается в `DataTableRow`). */
-        cell?: Snippet<[{ row: Record<string, unknown>; column: DataTableColumn }]>;
+        cell?: Snippet<
+            [{ row: Record<string, unknown>; column: DataTableColumn }]
+        >;
         class?: string;
     } = $props();
 </script>
@@ -42,7 +44,9 @@
     {:else}
         <table class="w-full caption-bottom text-sm">
             {#if caption}
-                <caption class="text-muted-foreground mt-2 text-xs">{caption}</caption>
+                <caption class="text-muted-foreground mt-2 text-xs">
+                    {caption}
+                </caption>
             {/if}
 
             <thead>

@@ -19,7 +19,8 @@
 >
     <button
         type="button"
-        class="rounded px-1.5 py-1 transition-colors {appearance.value === 'light'
+        class="rounded px-1.5 py-1 transition-colors {appearance.value ===
+        'light'
             ? 'bg-background text-foreground shadow-sm'
             : 'text-muted-foreground hover:text-foreground'}"
         aria-pressed={appearance.value === 'light'}
@@ -31,7 +32,8 @@
     </button>
     <button
         type="button"
-        class="rounded px-1.5 py-1 transition-colors {appearance.value === 'dark'
+        class="rounded px-1.5 py-1 transition-colors {appearance.value ===
+        'dark'
             ? 'bg-background text-foreground shadow-sm'
             : 'text-muted-foreground hover:text-foreground'}"
         aria-pressed={appearance.value === 'dark'}

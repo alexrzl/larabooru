@@ -75,7 +75,10 @@
     <header class="flex flex-wrap items-center justify-between gap-2">
         <h1 class="text-lg font-semibold">{$t('common.flagged_posts')}</h1>
         <p class="text-muted-foreground text-sm">
-            {$t('admin.pending_flags')}: <span class="text-foreground font-semibold">{stats.total_pending}</span>
+            {$t('admin.pending_flags')}:
+            <span class="text-foreground font-semibold">
+                {stats.total_pending}
+            </span>
             · {$t('admin.resolved_today')}: {stats.resolved_today}
         </p>
     </header>
@@ -90,7 +93,9 @@
                         <th class="p-2 font-medium">{$t('common.posts')}</th>
                         <th class="p-2 font-medium">{$t('common.author')}</th>
                         <th class="p-2 font-medium">{$t('common.reason')}</th>
-                        <th class="p-2 font-medium">{$t('common.created_at')}</th>
+                        <th class="p-2 font-medium">
+                            {$t('common.created_at')}
+                        </th>
                         <th class="p-2 font-medium"></th>
                     </tr>
                 </thead>
@@ -118,39 +123,75 @@
                                     {/if}
                                 </div>
                             </td>
-                            <td class="text-muted-foreground p-2">{flag.reporter ?? '—'}</td>
+                            <td class="text-muted-foreground p-2">
+                                {flag.reporter ?? '—'}
+                            </td>
                             <td class="p-2">{flag.reason ?? '—'}</td>
-                            <td class="text-muted-foreground p-2">{formatDate(flag.created_at)}</td>
+                            <td class="text-muted-foreground p-2">
+                                {formatDate(flag.created_at)}
+                            </td>
                             <td class="p-2 text-right">
                                 {#if can.resolve}
                                     <div class="flex justify-end gap-2">
-                                        <Button size="sm" variant="outline" onclick={() => resolve(flag.id)}>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            onclick={() => resolve(flag.id)}
+                                        >
                                             {$t('admin.resolve')}
                                         </Button>
 
                                         <Dialog>
                                             <DialogTrigger asChild>
-                                                {#snippet children(triggerProps)}
-                                                    <Button variant="destructive" size="sm" {...triggerProps}>
-                                                        {$t('admin.delete_post')}
+                                                {#snippet children(
+                                                    triggerProps,
+                                                )}
+                                                    <Button
+                                                        variant="destructive"
+                                                        size="sm"
+                                                        {...triggerProps}
+                                                    >
+                                                        {$t(
+                                                            'admin.delete_post',
+                                                        )}
                                                     </Button>
                                                 {/snippet}
                                             </DialogTrigger>
                                             <DialogContent>
-                                                <DialogTitle>{$t('admin.delete_post')}</DialogTitle>
+                                                <DialogTitle>
+                                                    {$t('admin.delete_post')}
+                                                </DialogTitle>
                                                 <DialogDescription>
-                                                    {$t('admin.confirm_delete_post')}
+                                                    {$t(
+                                                        'admin.confirm_delete_post',
+                                                    )}
                                                 </DialogDescription>
                                                 <DialogFooter class="gap-2">
                                                     <DialogClose asChild>
-                                                        {#snippet children(closeProps)}
-                                                            <Button variant="secondary" {...closeProps}>
-                                                                {$t('common.cancel')}
+                                                        {#snippet children(
+                                                            closeProps,
+                                                        )}
+                                                            <Button
+                                                                variant="secondary"
+                                                                {...closeProps}
+                                                            >
+                                                                {$t(
+                                                                    'common.cancel',
+                                                                )}
                                                             </Button>
                                                         {/snippet}
                                                     </DialogClose>
-                                                    <Button variant="destructive" onclick={() => resolve(flag.id, true)}>
-                                                        {$t('admin.delete_post')}
+                                                    <Button
+                                                        variant="destructive"
+                                                        onclick={() =>
+                                                            resolve(
+                                                                flag.id,
+                                                                true,
+                                                            )}
+                                                    >
+                                                        {$t(
+                                                            'admin.delete_post',
+                                                        )}
                                                     </Button>
                                                 </DialogFooter>
                                             </DialogContent>

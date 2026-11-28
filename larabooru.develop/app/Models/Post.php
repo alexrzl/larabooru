@@ -4,8 +4,8 @@ namespace App\Models;
 
 use App\Casts\PostgresArray;
 use App\Models\Concerns\HasPublicUlid;
-use App\Support\Media\MediaSettings;
 use App\Observers\PostObserver;
+use App\Support\Media\MediaSettings;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;

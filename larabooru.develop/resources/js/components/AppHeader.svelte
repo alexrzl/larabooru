@@ -179,9 +179,9 @@
                                                 {...props}
                                                 class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-9 w-9 group cursor-pointer"
                                             >
-                                                <span class="sr-only"
-                                                    >{item.title}</span
-                                                >
+                                                <span class="sr-only">
+                                                    {item.title}
+                                                </span>
                                                 <item.icon
                                                     class="size-5 opacity-80 group-hover:opacity-100"
                                                 />

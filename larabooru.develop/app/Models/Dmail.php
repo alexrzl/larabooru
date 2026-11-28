@@ -9,10 +9,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 /**
  * Личное сообщение (TZ_AI.md 2.8, TZ_DEVELOPER.md 4.5).
  * Append-only: только `created_at`; `has_seen` — прочитано получателем.
+ *
+ * @property Carbon|null $created_at
+ * @property Carbon|null $edited_at
  */
 #[Fillable(['thread_id', 'from_id', 'to_id', 'body', 'has_seen', 'edited_at'])]
 class Dmail extends Model

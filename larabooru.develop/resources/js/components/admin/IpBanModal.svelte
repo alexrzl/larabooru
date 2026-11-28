@@ -42,8 +42,16 @@
             />
         </FormField>
 
-        <FormField label={$t('common.reason')} for="ip-ban-reason" error={form.errors.reason}>
-            <Input id="ip-ban-reason" bind:value={form.reason} disabled={form.processing} />
+        <FormField
+            label={$t('common.reason')}
+            for="ip-ban-reason"
+            error={form.errors.reason}
+        >
+            <Input
+                id="ip-ban-reason"
+                bind:value={form.reason}
+                disabled={form.processing}
+            />
         </FormField>
 
         <FormField

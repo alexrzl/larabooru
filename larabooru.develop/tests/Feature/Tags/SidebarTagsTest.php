@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\AppSetting;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
@@ -77,7 +78,7 @@ test('negative tag removes matching posts from the list', function () {
 });
 
 test('popular block also carries href and selected', function () {
-    \App\Models\AppSetting::set('sidebar_tags_popular', '1');
+    AppSetting::set('sidebar_tags_popular', '1');
 
     $props = $this->get('/posts?tags=alpha')->viewData('page')['props'];
     $popular = collect($props['sidebarTagsGlobal']['popular']);

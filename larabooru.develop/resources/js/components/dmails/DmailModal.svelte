@@ -13,7 +13,11 @@
      * Модальная форма нового личного сообщения (`/dmails?modal=create`).
      * Получатель выбирается из списка (`GET /users/search`), а не вводится ID.
      */
-    const form = useForm({ to_id: null as number | null, subject: '', body: '' });
+    const form = useForm({
+        to_id: null as number | null,
+        subject: '',
+        body: '',
+    });
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
@@ -49,12 +53,31 @@
             />
         </FormField>
 
-        <FormField label={$t('common.subject')} for="dmail-subject" required error={form.errors.subject}>
-            <Input id="dmail-subject" bind:value={form.subject} disabled={form.processing} />
+        <FormField
+            label={$t('common.subject')}
+            for="dmail-subject"
+            required
+            error={form.errors.subject}
+        >
+            <Input
+                id="dmail-subject"
+                bind:value={form.subject}
+                disabled={form.processing}
+            />
         </FormField>
 
-        <FormField label={$t('common.message')} for="dmail-body" required error={form.errors.body}>
-            <Textarea id="dmail-body" bind:value={form.body} rows={5} disabled={form.processing} />
+        <FormField
+            label={$t('common.message')}
+            for="dmail-body"
+            required
+            error={form.errors.body}
+        >
+            <Textarea
+                id="dmail-body"
+                bind:value={form.body}
+                rows={5}
+                disabled={form.processing}
+            />
         </FormField>
     </form>
 </EntityModal>

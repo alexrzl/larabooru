@@ -9,7 +9,7 @@
     import ListChecks from '@lucide/svelte/icons/list-checks';
     import MessagesSquare from '@lucide/svelte/icons/messages-square';
     import Settings from '@lucide/svelte/icons/settings';
-import ShieldOff from '@lucide/svelte/icons/shield-off';
+    import ShieldOff from '@lucide/svelte/icons/shield-off';
     import StickyNote from '@lucide/svelte/icons/sticky-note';
     import Tags from '@lucide/svelte/icons/tags';
     import UserRound from '@lucide/svelte/icons/user-round';
@@ -18,7 +18,11 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
     import NotificationBell from '@/components/NotificationBell.svelte';
     import ThemeToggle from '@/components/ThemeToggle.svelte';
     import UserMenuContent from '@/components/UserMenuContent.svelte';
-    import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+    import {
+        Avatar,
+        AvatarFallback,
+        AvatarImage,
+    } from '@/components/ui/avatar';
     import { Button } from '@/components/ui/button';
     import {
         DropdownMenu,
@@ -43,7 +47,8 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
     const url = currentUrlState();
     const { user } = useAuth();
 
-    const can = (permission: string): boolean => user()?.permissions.includes(permission) ?? false;
+    const can = (permission: string): boolean =>
+        user()?.permissions.includes(permission) ?? false;
 
     const activeItemStyles = 'bg-accent text-accent-foreground';
 
@@ -59,11 +64,19 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
         const items: NavItem[] = [];
 
         if (can('users.view')) {
-            items.push({ title: $t('common.admin_users'), href: '/admin/users', icon: Users });
+            items.push({
+                title: $t('common.admin_users'),
+                href: '/admin/users',
+                icon: Users,
+            });
         }
 
         if (can('users.ban')) {
-            items.push({ title: $t('common.admin_bans'), href: '/admin/bans', icon: Ban });
+            items.push({
+                title: $t('common.admin_bans'),
+                href: '/admin/bans',
+                icon: Ban,
+            });
             items.push({
                 title: $t('common.admin_ip_bans'),
                 href: '/admin/ip-bans',
@@ -72,16 +85,32 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
         }
 
         if (can('comments.moderate')) {
-            items.push({ title: $t('common.comments_moderation'), href: '/comments', icon: Flag });
-            items.push({ title: $t('common.notes_moderation'), href: '/notes', icon: StickyNote });
+            items.push({
+                title: $t('common.comments_moderation'),
+                href: '/comments',
+                icon: Flag,
+            });
+            items.push({
+                title: $t('common.notes_moderation'),
+                href: '/notes',
+                icon: StickyNote,
+            });
         }
 
         if (can('moderation.view.queue')) {
-            items.push({ title: $t('common.flagged_posts'), href: '/admin/flagged', icon: Flag });
+            items.push({
+                title: $t('common.flagged_posts'),
+                href: '/admin/flagged',
+                icon: Flag,
+            });
         }
 
         if (can('jobs.view')) {
-            items.push({ title: $t('common.jobs'), href: '/admin/jobs', icon: ListChecks });
+            items.push({
+                title: $t('common.jobs'),
+                href: '/admin/jobs',
+                icon: ListChecks,
+            });
         }
 
         if (can('analytics.view')) {
@@ -104,7 +133,9 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
     });
 
     const unreadDmails = $derived(
-        Number((page.props.dmails as { unread?: number } | undefined)?.unread ?? 0),
+        Number(
+            (page.props.dmails as { unread?: number } | undefined)?.unread ?? 0,
+        ),
     );
 </script>
 
@@ -183,53 +214,62 @@ import ShieldOff from '@lucide/svelte/icons/shield-off';
             </Button>
             <Button size="sm" asChild>
                 {#snippet children(props)}
-                    <Link href="/register" {...props} data-test="header-register">
+                    <Link
+                        href="/register"
+                        {...props}
+                        data-test="header-register"
+                    >
                         {$t('auth.sign_up')}
                     </Link>
                 {/snippet}
             </Button>
         {:else}
             <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                {#snippet children(props)}
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        class="focus-within:ring-primary relative size-9 rounded-full p-0.5 focus-within:ring-2"
-                        onclick={props.onclick}
-                        aria-expanded={props['aria-expanded']}
-                        data-state={props['data-state']}
-                        aria-label={$t('common.account')}
-                        data-test="account-menu"
-                    >
-                        <Avatar class="size-8 overflow-hidden rounded-full">
-                            {#if auth.user?.avatar}
-                                <AvatarImage src={auth.user.avatar} alt={auth.user?.name ?? ''} />
-                            {/if}
-                            <AvatarFallback class="bg-neutral-200 dark:bg-neutral-700">
-                                <!-- Пока аватар не загружен — иконка пользователя,
+                <DropdownMenuTrigger asChild>
+                    {#snippet children(props)}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            class="focus-within:ring-primary relative size-9 rounded-full p-0.5 focus-within:ring-2"
+                            onclick={props.onclick}
+                            aria-expanded={props['aria-expanded']}
+                            data-state={props['data-state']}
+                            aria-label={$t('common.account')}
+                            data-test="account-menu"
+                        >
+                            <Avatar class="size-8 overflow-hidden rounded-full">
+                                {#if auth.user?.avatar}
+                                    <AvatarImage
+                                        src={auth.user.avatar}
+                                        alt={auth.user?.name ?? ''}
+                                    />
+                                {/if}
+                                <AvatarFallback
+                                    class="bg-neutral-200 dark:bg-neutral-700"
+                                >
+                                    <!-- Пока аватар не загружен — иконка пользователя,
                                      чтобы меню аккаунта было узнаваемо. -->
-                                <UserRound class="size-4" />
-                            </AvatarFallback>
-                        </Avatar>
+                                    <UserRound class="size-4" />
+                                </AvatarFallback>
+                            </Avatar>
 
-                        {#if unreadDmails > 0}
-                            <span
-                                class="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
-                                data-test="account-dmail-badge"
-                            >
-                                {unreadDmails}
-                            </span>
-                        {/if}
-                    </Button>
-                {/snippet}
-            </DropdownMenuTrigger>
+                            {#if unreadDmails > 0}
+                                <span
+                                    class="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
+                                    data-test="account-dmail-badge"
+                                >
+                                    {unreadDmails}
+                                </span>
+                            {/if}
+                        </Button>
+                    {/snippet}
+                </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end" class="w-60">
-                {#if auth.user}
-                    <UserMenuContent user={auth.user} />
-                {/if}
-            </DropdownMenuContent>
+                <DropdownMenuContent align="end" class="w-60">
+                    {#if auth.user}
+                        <UserMenuContent user={auth.user} />
+                    {/if}
+                </DropdownMenuContent>
             </DropdownMenu>
         {/if}
     </div>

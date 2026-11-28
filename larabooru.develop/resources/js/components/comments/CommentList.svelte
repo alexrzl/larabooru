@@ -65,8 +65,14 @@
         <div class="mt-2 grid gap-2">
             <Textarea bind:value={editBody} rows={3} />
             <div class="flex gap-2">
-                <Button size="sm" onclick={() => saveEdit(comment)}>{$t('common.save')}</Button>
-                <Button size="sm" variant="outline" onclick={() => (editingUlid = null)}>
+                <Button size="sm" onclick={() => saveEdit(comment)}>
+                    {$t('common.save')}
+                </Button>
+                <Button
+                    size="sm"
+                    variant="outline"
+                    onclick={() => (editingUlid = null)}
+                >
                     {$t('common.cancel')}
                 </Button>
             </div>
@@ -74,7 +80,9 @@
     {:else}
         <p class="mt-2 text-sm whitespace-pre-line">{comment.body}</p>
         {#if comment.edited_at}
-            <span class="text-muted-foreground text-xs">({$t('common.edited')})</span>
+            <span class="text-muted-foreground text-xs">
+                ({$t('common.edited')})
+            </span>
         {/if}
     {/if}
 {/snippet}
@@ -87,8 +95,12 @@
             <li class="rounded-lg border p-3" data-slot="comment">
                 <div class="flex items-center gap-2">
                     <UserAvatar name={comment.author?.name ?? '?'} size="sm" />
-                    <span class="text-sm font-medium">{comment.author?.name ?? '—'}</span>
-                    <span class="text-muted-foreground text-xs">{formatDate(comment.created_at)}</span>
+                    <span class="text-sm font-medium">
+                        {comment.author?.name ?? '—'}
+                    </span>
+                    <span class="text-muted-foreground text-xs">
+                        {formatDate(comment.created_at)}
+                    </span>
                     {#if comment.is_spam}
                         <TagPill name="spam" category="meta" />
                     {/if}
@@ -119,12 +131,23 @@
                 {@render commentBody(comment)}
 
                 {#if repliesOf(comment).length > 0}
-                    <ul class="mt-3 grid gap-2 border-l pl-3" data-slot="comment-replies">
+                    <ul
+                        class="mt-3 grid gap-2 border-l pl-3"
+                        data-slot="comment-replies"
+                    >
                         {#each repliesOf(comment) as reply (reply.ulid)}
-                            <li class="bg-muted/40 rounded-md p-2" data-slot="comment-reply">
+                            <li
+                                class="bg-muted/40 rounded-md p-2"
+                                data-slot="comment-reply"
+                            >
                                 <div class="flex items-center gap-2">
-                                    <UserAvatar name={reply.author?.name ?? '?'} size="sm" />
-                                    <span class="text-sm font-medium">{reply.author?.name ?? '—'}</span>
+                                    <UserAvatar
+                                        name={reply.author?.name ?? '?'}
+                                        size="sm"
+                                    />
+                                    <span class="text-sm font-medium">
+                                        {reply.author?.name ?? '—'}
+                                    </span>
                                     <span class="text-muted-foreground text-xs">
                                         {formatDate(reply.created_at)}
                                     </span>

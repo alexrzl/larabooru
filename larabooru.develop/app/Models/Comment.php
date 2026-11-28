@@ -10,10 +10,14 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Комментарий к посту (TZ_AI.md 2.5). Append-only: только `created_at`.
  * `search_vector` — `tsvector`, не кастится (триггер, Фаза 4).
+ *
+ * @property Carbon|null $created_at
+ * @property Carbon|null $edited_at
  */
 #[Fillable(['post_id', 'parent_id', 'user_id', 'body', 'ip_addr', 'is_spam', 'edited_at'])]
 class Comment extends Model
