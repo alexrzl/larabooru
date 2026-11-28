@@ -49,7 +49,7 @@ function cleanupMediaPost(Post $post): void
 
 test('admin sees media settings on the settings page', function () {
     $this->actingAs($this->admin)
-        ->get('/settings')
+        ->get('/admin/settings')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('platform_settings.media_preview_size', 400)
