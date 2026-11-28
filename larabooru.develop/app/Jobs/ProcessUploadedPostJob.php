@@ -101,7 +101,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         // PNG: дополнительно JPG полного размера — пункт «Скачать увеличенную
         // версию» (согласовано 2026-11-27, фон белый).
-        if ($data->extension === 'png') {
+        if (in_array($data->extension, MediaSettings::fullFormats(), true)) {
             $this->writeOriginalJpg($post, $images, (string) $media->getPathRelativeToRoot());
         }
 
@@ -117,6 +117,14 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $this->writeFrames($post, $media, $images, $data->animated);
         $disk->delete($this->tempPath);
+
+        // Настройка «сохранять оригинал» (админка → «Медиа»).
+        if (! MediaSettings::keepOriginalImages()) {
+            $post->files()
+                ->whereIn('type', [PostFile::TYPE_ORIGINAL, PostFile::TYPE_ORIGINAL_JPG])
+                ->delete();
+            $post->clearMediaCollection('original');
+        }
 
         // Статус меняем последним: `PostStatusChanged` уходит в UI только когда
         // файлы уже записаны, иначе страница перезагружала props с пустым `files`
@@ -141,7 +149,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
         $targetPath = $directory.'/'.$basename.'.jpg';
 
         $disk->makeDirectory($directory);
-        $images->generateOriginalJpg($disk->path($originalRelativePath), $disk->path($targetPath));
+        $images->generateOriginalJpg($disk->path($originalRelativePath), $disk->path($targetPath), MediaSettings::fullQuality());
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL_JPG, $targetPath);
     }
@@ -164,7 +172,7 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         $disk->makeDirectory($directory);
 
-        $images->generateStaticPreview($sourcePath, $disk->path($previewPath));
+        $images->generateStaticPreview($sourcePath, $disk->path($previewPath), MediaSettings::previewSize());
         $images->generateAnimatedSample($sourcePath, $disk->path($samplePath));
 
         $this->writeFileRow($post, PostFile::TYPE_PREVIEW, $previewPath);

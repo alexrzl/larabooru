@@ -24,6 +24,15 @@ final class UpdatePlatformSettingsRequest extends FormRequest
         return [
             'home_mode' => ['required', Rule::in([HomeController::MODE_LATEST, HomeController::MODE_COUNTER])],
             'sidebar_tags_popular' => ['sometimes', 'boolean'],
+            'media_preview_size' => ['required', 'integer', 'min:100', 'max:800'],
+            'media_preview_square' => ['sometimes', 'boolean'],
+            'media_full_quality' => ['required', 'integer', 'min:40', 'max:100'],
+            'media_full_formats' => ['sometimes', 'array'],
+            'media_full_formats.*' => [Rule::in(MediaSettings::IMAGE_FORMATS)],
+            'media_video_formats' => ['sometimes', 'array'],
+            'media_video_formats.*' => [Rule::in(MediaSettings::VIDEO_FORMATS)],
+            'media_keep_original_images' => ['sometimes', 'boolean'],
+            'media_keep_original_videos' => ['sometimes', 'boolean'],
         ];
     }
 }

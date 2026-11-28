@@ -110,11 +110,27 @@ final class PostDetailResource extends PostResource
         $files = $post->relationLoaded('files') ? $post->files : $post->files()->get();
         $original = $files->firstWhere('type', PostFile::TYPE_ORIGINAL);
         $jpg = $files->firstWhere('type', PostFile::TYPE_ORIGINAL_JPG);
+        $sample = $files->firstWhere('type', PostFile::TYPE_SAMPLE);
 
-        $fullUrl = $jpg instanceof PostFile ? MediaUrl::originalJpg($post) : MediaUrl::original($post);
-        $fullSize = $jpg instanceof PostFile
-            ? (int) $jpg->size
-            : (int) ($original->size ?? $post->file_size ?? 0);
+        // «Увеличенная версия»: JPG (если есть) → оригинал → семпл.
+        // Семпл нужен, когда в админке выключено «сохранять оригинал».
+        if ($jpg instanceof PostFile) {
+            $fullUrl = MediaUrl::originalJpg($post);
+            $fullSize = (int) $jpg->size;
+            $fullFormat = pathinfo((string) $jpg->path, PATHINFO_EXTENSION) ?: 'jpg';
+        } elseif ($original instanceof PostFile) {
+            $fullUrl = MediaUrl::original($post);
+            $fullSize = (int) $original->size;
+            $fullFormat = (string) $post->file_ext;
+        } elseif ($sample instanceof PostFile) {
+            $fullUrl = MediaUrl::sample($post);
+            $fullSize = (int) $sample->size;
+            $fullFormat = pathinfo((string) $sample->path, PATHINFO_EXTENSION) ?: 'webp';
+        } else {
+            $fullUrl = null;
+            $fullSize = 0;
+            $fullFormat = (string) $post->file_ext;
+        }
 
         $isPng = $post->file_ext === 'png';
 
@@ -122,8 +138,9 @@ final class PostDetailResource extends PostResource
             'full' => $fullUrl === null ? null : [
                 'url' => $fullUrl,
                 'size' => $fullSize,
-                'format' => $jpg instanceof PostFile ? 'jpg' : (string) $post->file_ext,
+                'format' => $fullFormat,
             ],
+            // PNG-оригинал отдаём только если его действительно храним.
             'png' => $isPng && $original instanceof PostFile
                 ? ['url' => (string) MediaUrl::original($post), 'size' => (int) $original->size]
                 : null,

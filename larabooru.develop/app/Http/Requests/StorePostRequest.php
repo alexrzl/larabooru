@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Post;
 use App\Rules\ImageFileRule;
 use App\Rules\VideoFileRule;
+use App\Support\Media\MediaSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,7 +29,7 @@ final class StorePostRequest extends FormRequest
     {
         $extension = strtolower((string) $this->file('file')?->getClientOriginalExtension());
 
-        $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
+        $isVideo = in_array($extension, MediaSettings::videoFormats(), true);
 
         $maxKb = $isVideo
             ? (int) config('media.limits.video_max_kb', 500 * 1024)
@@ -36,7 +37,7 @@ final class StorePostRequest extends FormRequest
 
         $extensions = array_merge(
             (array) config('media.allowed.image_extensions', []),
-            (array) config('media.allowed.video_extensions', []),
+            MediaSettings::videoFormats(),
         );
 
         return [

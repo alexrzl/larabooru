@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Media\MediaSettings;
 use App\Support\Media\MediaType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -274,7 +275,7 @@ final class PostController extends Controller
         }
 
         $extension = MediaType::extensionFor($file);
-        $isVideo = in_array($extension, (array) config('media.allowed.video_extensions', []), true);
+        $isVideo = in_array($extension, MediaSettings::videoFormats(), true);
 
         $md5 = (string) md5_file((string) $file->getRealPath());
 

@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\PostFile;
 use App\Services\ImageProcessing\VideoService;
 use App\Services\Media\JobFailureReporter;
+use App\Support\Media\MediaSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -104,6 +105,12 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         $this->writeFileRow($post, PostFile::TYPE_SAMPLE, $samplePath);
 
         $disk->delete($this->tempPath);
+
+        // Настройка «сохранять оригинал» (админка → «Медиа»).
+        if (! MediaSettings::keepOriginalVideos()) {
+            $post->files()->where('type', PostFile::TYPE_ORIGINAL)->delete();
+            $post->clearMediaCollection('original');
+        }
 
         // Статус — последним, чтобы `PostStatusChanged` приходил в UI уже с файлами.
         $post->update([

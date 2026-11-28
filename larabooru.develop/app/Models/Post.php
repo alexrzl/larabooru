@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\PostgresArray;
 use App\Models\Concerns\HasPublicUlid;
+use App\Support\Media\MediaSettings;
 use App\Observers\PostObserver;
 use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Imagick;
+use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
@@ -278,9 +280,17 @@ class Post extends Model implements HasMedia
             return;
         }
 
+        // Размер и пропорции превью задаются в админке (`/settings` → «Медиа»).
+        $previewSize = MediaSettings::previewSize();
         $preview = $this->addMediaConversion('preview')->nonQueued();
-        $preview->width(400);
-        $preview->height(400);
+
+        if (MediaSettings::previewSquare()) {
+            $preview->fit(Fit::Crop, $previewSize, $previewSize);
+        } else {
+            $preview->width($previewSize);
+            $preview->height($previewSize);
+        }
+
         $preview->format('webp');
         $preview->quality(90);
 

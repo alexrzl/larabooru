@@ -28,7 +28,17 @@
             queue: string;
             broadcast: string;
         };
-        platform_settings: { home_mode: string; sidebar_tags_popular: boolean };
+        platform_settings: {
+            home_mode: string;
+            sidebar_tags_popular: boolean;
+            media_preview_size: number;
+            media_preview_square: boolean;
+            media_full_quality: number;
+            media_full_formats: string[];
+            media_video_formats: string[];
+            media_keep_original_images: boolean;
+            media_keep_original_videos: boolean;
+        };
         can: { update: boolean };
     }
 
@@ -49,7 +59,26 @@
     const platformForm = useForm({
         home_mode: platform_settings.home_mode,
         sidebar_tags_popular: platform_settings.sidebar_tags_popular,
+        media_preview_size: platform_settings.media_preview_size,
+        media_preview_square: platform_settings.media_preview_square,
+        media_full_quality: platform_settings.media_full_quality,
+        media_full_formats: [...platform_settings.media_full_formats],
+        media_video_formats: [...platform_settings.media_video_formats],
+        media_keep_original_images: platform_settings.media_keep_original_images,
+        media_keep_original_videos: platform_settings.media_keep_original_videos,
     });
+
+    const imageFormatOptions = ['png', 'jpg', 'webp', 'gif'];
+    const videoFormatOptions = ['webm', 'mp4', 'mov', 'mkv'];
+
+    /** Мультивыбор форматов: чекбокс добавляет/убирает значение из массива формы. */
+    function toggleFormat(field: 'media_full_formats' | 'media_video_formats', value: string): void {
+        const current = platformForm[field];
+
+        platformForm[field] = current.includes(value)
+            ? current.filter((item) => item !== value)
+            : [...current, value];
+    }
 
     function submitPlatform(event: SubmitEvent): void {
         event.preventDefault();
@@ -161,6 +190,101 @@
                 disabled={!can.update}
             />
             {$t('admin.sidebar_tags_popular')}
+        </label>
+
+        <h3 class="mt-4 font-semibold">{$t('admin.media_settings')}</h3>
+
+        <div class="grid gap-1 sm:grid-cols-2">
+            <div class="grid gap-1">
+                <label class="text-sm" for="media-preview-size">{$t('admin.media_preview_size')}</label>
+                <Input
+                    id="media-preview-size"
+                    type="number"
+                    min={100}
+                    max={800}
+                    step={10}
+                    bind:value={platformForm.media_preview_size}
+                    disabled={!can.update}
+                />
+                <InputError message={platformForm.errors.media_preview_size} />
+            </div>
+
+            <div class="grid gap-1">
+                <label class="text-sm" for="media-full-quality">{$t('admin.media_full_quality')}</label>
+                <Input
+                    id="media-full-quality"
+                    type="number"
+                    min={40}
+                    max={100}
+                    step={1}
+                    bind:value={platformForm.media_full_quality}
+                    disabled={!can.update}
+                />
+                <InputError message={platformForm.errors.media_full_quality} />
+            </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-sm">
+            <input
+                type="checkbox"
+                bind:checked={platformForm.media_preview_square}
+                disabled={!can.update}
+            />
+            {$t('admin.media_preview_square')}
+        </label>
+
+        <div class="grid gap-1 text-sm">
+            <span class="text-muted-foreground">{$t('admin.media_full_formats')}</span>
+            <div class="flex flex-wrap gap-3">
+                {#each imageFormatOptions as format (format)}
+                    <label class="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={platformForm.media_full_formats.includes(format)}
+                            disabled={!can.update}
+                            onchange={() => toggleFormat('media_full_formats', format)}
+                        />
+                        {format}
+                    </label>
+                {/each}
+            </div>
+            <InputError message={platformForm.errors.media_full_formats} />
+        </div>
+
+        <div class="grid gap-1 text-sm">
+            <span class="text-muted-foreground">{$t('admin.media_video_formats')}</span>
+            <div class="flex flex-wrap gap-3">
+                {#each videoFormatOptions as format (format)}
+                    <label class="flex items-center gap-2">
+                        <input
+                            type="checkbox"
+                            checked={platformForm.media_video_formats.includes(format)}
+                            disabled={!can.update}
+                            onchange={() => toggleFormat('media_video_formats', format)}
+                        />
+                        {format}
+                    </label>
+                {/each}
+            </div>
+            <InputError message={platformForm.errors.media_video_formats} />
+        </div>
+
+        <label class="flex items-center gap-2 text-sm">
+            <input
+                type="checkbox"
+                bind:checked={platformForm.media_keep_original_images}
+                disabled={!can.update}
+            />
+            {$t('admin.media_keep_original_images')}
+        </label>
+
+        <label class="flex items-center gap-2 text-sm">
+            <input
+                type="checkbox"
+                bind:checked={platformForm.media_keep_original_videos}
+                disabled={!can.update}
+            />
+            {$t('admin.media_keep_original_videos')}
         </label>
 
         <InputError message={platformForm.errors.home_mode} />

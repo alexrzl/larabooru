@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\UpdatePlatformSettingsRequest;
 use App\Http\Requests\UpdateUserSettingsRequest;
 use App\Models\AppSetting;
+use App\Support\Media\MediaSettings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -45,6 +46,13 @@ final class AdminSettingsController extends Controller
             'platform_settings' => [
                 'home_mode' => AppSetting::get('home_mode', 'latest') ?? 'latest',
                 'sidebar_tags_popular' => AppSetting::bool('sidebar_tags_popular', false),
+                'media_preview_size' => MediaSettings::previewSize(),
+                'media_preview_square' => MediaSettings::previewSquare(),
+                'media_full_quality' => MediaSettings::fullQuality(),
+                'media_full_formats' => MediaSettings::fullFormats(),
+                'media_video_formats' => MediaSettings::videoFormats(),
+                'media_keep_original_images' => MediaSettings::keepOriginalImages(),
+                'media_keep_original_videos' => MediaSettings::keepOriginalVideos(),
             ],
             'can' => ['update' => true],
         ]);
@@ -52,8 +60,19 @@ final class AdminSettingsController extends Controller
 
     public function updatePlatform(UpdatePlatformSettingsRequest $request): RedirectResponse
     {
-        AppSetting::set('home_mode', (string) $request->validated()['home_mode']);
+        $data = $request->validated();
+
+        AppSetting::set('home_mode', (string) $data['home_mode']);
         AppSetting::set('sidebar_tags_popular', $request->boolean('sidebar_tags_popular') ? '1' : '0');
+
+        // Медиа: форматы-источники увеличенной версии и разрешённые видео-форматы.
+        AppSetting::set('media_preview_size', (string) $data['media_preview_size']);
+        AppSetting::set('media_preview_square', $request->boolean('media_preview_square') ? '1' : '0');
+        AppSetting::set('media_full_quality', (string) $data['media_full_quality']);
+        AppSetting::set('media_full_formats', $this->csv($data['media_full_formats'] ?? [], ['png']));
+        AppSetting::set('media_video_formats', $this->csv($data['media_video_formats'] ?? [], ['webm', 'mp4']));
+        AppSetting::set('media_keep_original_images', $request->boolean('media_keep_original_images') ? '1' : '0');
+        AppSetting::set('media_keep_original_videos', $request->boolean('media_keep_original_videos') ? '1' : '0');
 
         return back()->with('success', __('common.saved'));
     }
@@ -68,5 +87,18 @@ final class AdminSettingsController extends Controller
         );
 
         return back()->with('success', __('common.saved'));
+    }
+
+    /**
+     * Список форматов → строка `png,jpg` для `app_settings`.
+     *
+     * @param  list<string>  $values
+     * @param  list<string>  $default
+     */
+    private function csv(array $values, array $default): string
+    {
+        $values = array_values(array_unique(array_map(static fn (mixed $value): string => (string) $value, $values)));
+
+        return implode(',', $values === [] ? $default : $values);
     }
 }
