@@ -16,7 +16,6 @@
         SidebarMenuItem,
     } from '@/components/ui/sidebar';
     import { toUrl } from '@/lib/utils';
-    import { dashboard } from '@/routes';
     import type { NavItem } from '@/types';
 
     /**
@@ -47,7 +46,7 @@
             <SidebarMenuItem>
                 <SidebarMenuButton size="lg" asChild>
                     {#snippet children(props)}
-                        <Link {...props} href={toUrl(dashboard())} class={props.class}>
+                        <Link {...props} href="/" class={props.class}>
                             <AppLogo />
                         </Link>
                     {/snippet}
