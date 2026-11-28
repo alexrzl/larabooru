@@ -52,6 +52,8 @@ return [
     'media_preview_square' => 'Превью квадратное (обрезать по центру)',
     'media_full_quality' => 'Качество увеличенной версии, JPG (40–100)',
     'media_full_formats' => 'Форматы, для которых делать увеличенную версию',
+    'media_image_limit' => 'Лимит изображений (например 50M)',
+    'media_video_limit' => 'Лимит видео (например 500M)',
     'media_video_formats' => 'Разрешённые форматы видео',
     'media_keep_original_images' => 'Сохранять оригиналы изображений',
     'media_keep_original_videos' => 'Сохранять оригиналы видео',

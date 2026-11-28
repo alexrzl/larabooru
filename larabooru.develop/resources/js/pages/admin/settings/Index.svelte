@@ -38,6 +38,8 @@
             media_video_formats: string[];
             media_keep_original_images: boolean;
             media_keep_original_videos: boolean;
+            media_image_limit: string;
+            media_video_limit: string;
         };
         can: { update: boolean };
     }
@@ -66,6 +68,8 @@
         media_video_formats: [...platform_settings.media_video_formats],
         media_keep_original_images: platform_settings.media_keep_original_images,
         media_keep_original_videos: platform_settings.media_keep_original_videos,
+        media_image_limit: platform_settings.media_image_limit,
+        media_video_limit: platform_settings.media_video_limit,
     });
 
     const imageFormatOptions = ['png', 'jpg', 'webp', 'gif'];
@@ -224,6 +228,32 @@
             </div>
         </div>
 
+        <div class="grid gap-3 sm:grid-cols-2 sm:items-end">
+            <div class="grid content-end gap-1">
+                <label class="text-sm" for="media-image-limit">{$t('admin.media_image_limit')}</label>
+                <Input
+                    id="media-image-limit"
+                    type="text"
+                    placeholder="50M"
+                    bind:value={platformForm.media_image_limit}
+                    disabled={!can.update}
+                />
+                <InputError message={platformForm.errors.media_image_limit} />
+            </div>
+
+            <div class="grid content-end gap-1">
+                <label class="text-sm" for="media-video-limit">{$t('admin.media_video_limit')}</label>
+                <Input
+                    id="media-video-limit"
+                    type="text"
+                    placeholder="500M"
+                    bind:value={platformForm.media_video_limit}
+                    disabled={!can.update}
+                />
+                <InputError message={platformForm.errors.media_video_limit} />
+            </div>
+        </div>
+
         <label class="flex items-center gap-2 text-sm">
             <input
                 type="checkbox"
@@ -298,12 +328,10 @@
 
     <section class="grid gap-1 text-sm">
         <h2 class="font-semibold">{$t('admin.platform')}</h2>
-        <dl class="text-muted-foreground grid gap-1 sm:grid-cols-2">
+        <dl class="text-muted-foreground flex flex-wrap gap-x-6 gap-y-1">
             <div>{$t('admin.app_name')}: <span class="text-foreground">{platform.app_name}</span></div>
             <div>{$t('admin.queue_driver')}: <span class="text-foreground">{platform.queue}</span></div>
             <div>{$t('admin.broadcast_driver')}: <span class="text-foreground">{platform.broadcast}</span></div>
-            <div>{$t('admin.image_limit')}: <span class="text-foreground">{platform.image_limit}</span></div>
-            <div>{$t('admin.video_limit')}: <span class="text-foreground">{platform.video_limit}</span></div>
         </dl>
     </section>
 </div>

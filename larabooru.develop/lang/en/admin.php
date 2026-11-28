@@ -52,6 +52,8 @@ return [
     'media_preview_square' => 'Square previews (center crop)',
     'media_full_quality' => 'Larger version quality, JPG (40–100)',
     'media_full_formats' => 'Formats that get a larger version',
+    'media_image_limit' => 'Image limit (e.g. 50M)',
+    'media_video_limit' => 'Video limit (e.g. 500M)',
     'media_video_formats' => 'Allowed video formats',
     'media_keep_original_images' => 'Keep original images',
     'media_keep_original_videos' => 'Keep original videos',

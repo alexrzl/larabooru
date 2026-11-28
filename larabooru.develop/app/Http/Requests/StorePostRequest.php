@@ -31,9 +31,7 @@ final class StorePostRequest extends FormRequest
 
         $isVideo = in_array($extension, MediaSettings::videoFormats(), true);
 
-        $maxKb = $isVideo
-            ? (int) config('media.limits.video_max_kb', 500 * 1024)
-            : (int) config('media.limits.image_max_kb', 50 * 1024);
+        $maxKb = $isVideo ? MediaSettings::videoLimitKb() : MediaSettings::imageLimitKb();
 
         $extensions = array_merge(
             (array) config('media.allowed.image_extensions', []),

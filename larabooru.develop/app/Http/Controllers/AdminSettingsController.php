@@ -53,6 +53,8 @@ final class AdminSettingsController extends Controller
                 'media_video_formats' => MediaSettings::videoFormats(),
                 'media_keep_original_images' => MediaSettings::keepOriginalImages(),
                 'media_keep_original_videos' => MediaSettings::keepOriginalVideos(),
+                'media_image_limit' => MediaSettings::imageLimit(),
+                'media_video_limit' => MediaSettings::videoLimit(),
             ],
             'can' => ['update' => true],
         ]);
@@ -73,6 +75,8 @@ final class AdminSettingsController extends Controller
         AppSetting::set('media_video_formats', $this->csv($data['media_video_formats'] ?? [], ['webm', 'mp4']));
         AppSetting::set('media_keep_original_images', $request->boolean('media_keep_original_images') ? '1' : '0');
         AppSetting::set('media_keep_original_videos', $request->boolean('media_keep_original_videos') ? '1' : '0');
+        AppSetting::set('media_image_limit', strtoupper((string) $data['media_image_limit']));
+        AppSetting::set('media_video_limit', strtoupper((string) $data['media_video_limit']));
 
         return back()->with('success', __('common.saved'));
     }

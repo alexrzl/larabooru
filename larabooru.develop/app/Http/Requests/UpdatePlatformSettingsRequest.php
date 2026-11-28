@@ -34,6 +34,8 @@ final class UpdatePlatformSettingsRequest extends FormRequest
             'media_video_formats.*' => [Rule::in(MediaSettings::VIDEO_FORMATS)],
             'media_keep_original_images' => ['sometimes', 'boolean'],
             'media_keep_original_videos' => ['sometimes', 'boolean'],
+            'media_image_limit' => ['required', 'string', 'regex:/^\\d+(?:\\.\\d+)?\\s*[KMG]?$/i', 'max:16'],
+            'media_video_limit' => ['required', 'string', 'regex:/^\\d+(?:\\.\\d+)?\\s*[KMG]?$/i', 'max:16'],
         ];
     }
 }

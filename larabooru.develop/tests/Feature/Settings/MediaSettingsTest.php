@@ -71,6 +71,8 @@ test('admin can update media settings', function () {
             'media_video_formats' => ['webm'],
             'media_keep_original_images' => false,
             'media_keep_original_videos' => false,
+            'media_image_limit' => '75M',
+            'media_video_limit' => '1G',
         ])
         ->assertSessionHasNoErrors();
 
@@ -80,7 +82,11 @@ test('admin can update media settings', function () {
         ->and(MediaSettings::fullFormats())->toBe(['png', 'jpg'])
         ->and(MediaSettings::videoFormats())->toBe(['webm'])
         ->and(MediaSettings::keepOriginalImages())->toBeFalse()
-        ->and(MediaSettings::keepOriginalVideos())->toBeFalse();
+        ->and(MediaSettings::keepOriginalVideos())->toBeFalse()
+        ->and(MediaSettings::imageLimit())->toBe('75M')
+        ->and(MediaSettings::videoLimit())->toBe('1G')
+        ->and(MediaSettings::imageLimitKb())->toBe(75 * 1024)
+        ->and(MediaSettings::videoLimitKb())->toBe(1024 * 1024);
 });
 
 test('media settings validation rejects out-of-range values', function () {
@@ -90,8 +96,10 @@ test('media settings validation rejects out-of-range values', function () {
             'media_preview_size' => 50,
             'media_full_quality' => 5,
             'media_full_formats' => ['exe'],
+            'media_image_limit' => 'много',
+            'media_video_limit' => '500M',
         ])
-        ->assertSessionHasErrors(['media_preview_size', 'media_full_quality', 'media_full_formats.0']);
+        ->assertSessionHasErrors(['media_preview_size', 'media_full_quality', 'media_full_formats.0', 'media_image_limit']);
 });
 
 test('preview size setting is applied to generated preview', function () {

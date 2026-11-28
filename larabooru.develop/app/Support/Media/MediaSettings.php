@@ -98,4 +98,54 @@ final class MediaSettings
 
         return $values === [] ? $default : $values;
     }
+
+    /** Лимит размера изображения для загрузки (`50M`, `2G`, `800K`). */
+    public static function imageLimit(): string
+    {
+        return self::limit('media_image_limit', (string) config('media.limits.image_size', '50M'));
+    }
+
+    /** Лимит размера видео для загрузки (`500M` и т.п.). */
+    public static function videoLimit(): string
+    {
+        return self::limit('media_video_limit', (string) config('media.limits.video_size', '500M'));
+    }
+
+    /** Лимит изображения в килобайтах — для правила `max:` в валидации. */
+    public static function imageLimitKb(): int
+    {
+        return self::limitToKb(self::imageLimit(), (int) config('media.limits.image_max_kb', 50 * 1024));
+    }
+
+    /** Лимит видео в килобайтах — для правила `max:` в валидации. */
+    public static function videoLimitKb(): int
+    {
+        return self::limitToKb(self::videoLimit(), (int) config('media.limits.video_max_kb', 500 * 1024));
+    }
+
+    private static function limit(string $key, string $default): string
+    {
+        $value = AppSetting::get($key);
+
+        if ($value === null || preg_match('/^\d+(?:\.\d+)?\s*[KMG]?$/i', trim($value)) !== 1) {
+            return $default;
+        }
+
+        return strtoupper(trim($value));
+    }
+
+    private static function limitToKb(string $value, int $fallback): int
+    {
+        if (preg_match('/^(\d+(?:\.\d+)?)\s*([KMG]?)$/i', trim($value), $matches) !== 1) {
+            return $fallback;
+        }
+
+        $multiplier = match (strtoupper($matches[2])) {
+            'G' => 1024 * 1024,
+            'M' => 1024,
+            default => 1,
+        };
+
+        return max(1, (int) round((float) $matches[1] * $multiplier));
+    }
 }

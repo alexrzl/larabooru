@@ -81,8 +81,8 @@ final class PostController extends Controller
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
             'limits' => [
-                'image' => (string) config('media.limits.image_size', '50M'),
-                'video' => (string) config('media.limits.video_size', '500M'),
+                'image' => MediaSettings::imageLimit(),
+                'video' => MediaSettings::videoLimit(),
             ],
             'extensions' => [
                 'image' => (array) config('media.allowed.image_extensions', []),
