@@ -23,6 +23,7 @@ use App\Models\Comment;
 use App\Models\Note;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Models\User;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Support\Inertia\PaginationProps;
