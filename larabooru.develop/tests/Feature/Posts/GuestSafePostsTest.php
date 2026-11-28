@@ -47,7 +47,7 @@ test('guest list hides non-safe posts while a user sees them', function () {
 test('guest gets no access to a non-safe post page', function () {
     $post = guestSafePost('explicit');
 
-    $this->get("/posts/{$post->id}")->assertForbidden();
+    $this->get("/posts/{$post->id}")->assertNotFound();
 
     $this->actingAs($this->user)
         ->get("/posts/{$post->id}")

@@ -31,6 +31,7 @@ use App\Support\Media\MediaSettings;
 use App\Support\Media\MediaType;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -102,12 +103,22 @@ final class PostController extends Controller
             ? Post::query()->findOrFail((int) $post)
             : Post::query()->where('ulid', $post)->firstOrFail();
 
-        Gate::authorize('view', $post);
+        // ADR-0020: невидимый пост не должен раскрывать факт своего существования,
+        // поэтому 404, а не 403 (403 отвечал бы «пост есть, но вам нельзя»).
+        abort_if(Gate::denies('view', $post), 404);
 
         // user.profile нужен для аватара автора в блоке информации.
         $post->load(['user.profile', 'files', 'tagHistories.user']);
 
         $neighbors = $this->neighbors($post, $request, $search);
+
+        // Спам видят только модераторы (CommentPolicy::view), а список отдаётся
+        // массивом, поэтому фильтруем запрос, а не каждый ресурс.
+        $comments = $post->comments()->with(['user', 'parent'])->oldest();
+
+        if (! $request->user()?->can('comments.moderate')) {
+            $comments->where('is_spam', false);
+        }
 
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
@@ -117,7 +128,7 @@ final class PostController extends Controller
             'searchLabel' => $this->searchLabel($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
             'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true, $request->user()),
-            'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
+            'comments' => CommentResource::collection($comments->get())->resolve(),
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
             'tagHistory' => PostTagHistoryResource::collection($post->tagHistories)->resolve(),
@@ -283,7 +294,10 @@ final class PostController extends Controller
 
         $md5 = (string) md5_file((string) $file->getRealPath());
 
-        if (Post::query()->where('md5', $md5)->exists()) {
+        // Уникальный индекс `posts.md5` держится и для мягко удалённых постов,
+        // поэтому проверяем и их: иначе повторная загрузка ранее удалённого
+        // файла пройдёт проверку и упадёт 500 на индексе.
+        if (Post::query()->withTrashed()->where('md5', $md5)->exists()) {
             throw ValidationException::withMessages([
                 'file' => __('common.upload_duplicate'),
             ]);
@@ -294,18 +308,26 @@ final class PostController extends Controller
         $requestedVisibility = (string) ($data['visibility'] ?? Post::VISIBILITY_PUBLIC);
         $isProcessingPublic = $requestedVisibility === Post::VISIBILITY_PUBLIC;
 
-        $post = Post::query()->create([
-            'user_id' => $request->user()?->getKey(),
-            'md5' => $md5,
-            'file_ext' => $extension,
-            'file_size' => (int) $file->getSize(),
-            'width' => 0,
-            'height' => 0,
-            'rating' => $data['rating'] ?? Post::RATING_SAFE,
-            'visibility' => $isProcessingPublic ? Post::VISIBILITY_UNLISTED : $requestedVisibility,
-            'status' => Post::STATUS_PENDING,
-            'source' => $data['source'] ?? null,
-        ]);
+        try {
+            $post = Post::query()->create([
+                'user_id' => $request->user()?->getKey(),
+                'md5' => $md5,
+                'file_ext' => $extension,
+                'file_size' => (int) $file->getSize(),
+                'width' => 0,
+                'height' => 0,
+                'rating' => $data['rating'] ?? Post::RATING_SAFE,
+                'visibility' => $isProcessingPublic ? Post::VISIBILITY_UNLISTED : $requestedVisibility,
+                'status' => Post::STATUS_PENDING,
+                'source' => $data['source'] ?? null,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Гонка: проверка `exists()` не атомарна, а `posts.md5` — уникальный
+            // индекс. Два параллельных аплоада одного файла не должны давать 500.
+            throw ValidationException::withMessages([
+                'file' => __('common.upload_duplicate'),
+            ]);
+        }
 
         $tempPath = 'tmp/'.Str::uuid().'.'.$extension;
         $file->storeAs('tmp', basename($tempPath), ['disk' => (string) config('media.disk', 'media')]);

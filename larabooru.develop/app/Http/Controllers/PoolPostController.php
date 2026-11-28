@@ -8,6 +8,7 @@ use App\Models\Pool;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Состав пула (TZ_AI.md Фаза 7.8).
@@ -25,6 +26,10 @@ final class PoolPostController extends Controller
         if ($post === null) {
             return back()->with('error', __('common.post_not_found'));
         }
+
+        // Чужой private/pending пост нельзя добавить в пул по ULID: иначе
+        // состав пула раскрывает скрытый пост, а `post_count` пула растёт.
+        Gate::authorize('view', $post);
 
         $next = ((int) $pool->posts()->max('pool_post.sequence')) + 1;
 

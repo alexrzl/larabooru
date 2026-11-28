@@ -49,7 +49,7 @@ final class CommentController extends Controller
             $request->user(),
             (int) $post->getKey(),
             (string) $request->validated()['body'],
-            null,
+            $request->ip(),
             isset($request->validated()['parent_ulid']) ? (string) $request->validated()['parent_ulid'] : null,
         );
 

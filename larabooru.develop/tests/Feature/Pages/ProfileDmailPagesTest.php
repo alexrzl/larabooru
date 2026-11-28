@@ -234,7 +234,9 @@ test('cannot message a user who disabled dmails', function () {
         ->assertRedirect()
         ->assertSessionHas('error', __('common.dmail_recipient_off'));
 
-    expect(Dmail::query()->count())->toBe(0);
+    expect(Dmail::query()->count())->toBe(0)
+        // B22: тред не должен остаться без письма.
+        ->and(DmailThread::query()->count())->toBe(0);
 });
 
 test('cannot message yourself', function () {
@@ -245,7 +247,8 @@ test('cannot message yourself', function () {
         ->assertRedirect()
         ->assertSessionHas('error', __('common.dmail_self'));
 
-    expect(Dmail::query()->count())->toBe(0);
+    expect(Dmail::query()->count())->toBe(0)
+        ->and(DmailThread::query()->count())->toBe(0);
 });
 
 test('dmail recipient search returns matching users', function () {

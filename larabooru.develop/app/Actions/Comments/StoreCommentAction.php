@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Notifications\CommentReplyNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -23,6 +24,11 @@ use Illuminate\Validation\ValidationException;
  * Автору родителя приходит уведомление в интерфейсе (`CommentReplyNotification`,
  * канал `database` + broadcast `UserNotificationCreated`) и личное сообщение
  * (DMail + `DmailReceived`), если он не отключил их в настройках.
+ *
+ * Видимость поста проверяется здесь, а не только в контроллерах (B16): зная ULID
+ * чужого `private`/`pending` поста, иначе можно было оставить комментарий и тем
+ * самым разослать broadcast и уведомление. Политика `PostPolicy::view` разрешает
+ * автору свой пост в любом статусе и стаффу — `pending`/`flagged`.
  */
 final class StoreCommentAction
 {
@@ -34,6 +40,11 @@ final class StoreCommentAction
         ?string $parentUlid = null,
     ): Comment {
         $post = Post::query()->findOrFail($postId);
+
+        // Единая точка проверки видимости для веба и API (B16). Авторизуем
+        // именно переданного пользователя, а не «текущего» из контейнера.
+        Gate::forUser($user)->authorize('view', $post);
+
         $parent = $this->resolveParent($post, $parentUlid);
 
         $comment = $post->comments()->create([

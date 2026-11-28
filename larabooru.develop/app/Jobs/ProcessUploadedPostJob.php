@@ -30,6 +30,10 @@ use Throwable;
  *
  * ImageService → оригинал в Media Library (+ конверсии preview/sample) → `post_files`
  * → поля поста → кадры анимации в `post_frames` (ADR-0019).
+ *
+ * По умолчанию job публикует пост (`status = active` + возврат visibility), но
+ * с `publish = false` используется как «пересобрать производные» для
+ * `RegeneratePreviewsJob`: статус и видимость остаются прежними (B19).
  */
 #[Tries(3)]
 #[MaxExceptions(3)]
@@ -48,6 +52,12 @@ final class ProcessUploadedPostJob implements ShouldQueue
         public readonly ?int $jobTaskId = null,
         /** Видимость, которую нужно вернуть после обработки (public -> unlisted на время). */
         public readonly ?string $visibility = null,
+        /**
+         * Публиковать ли пост после обработки. `false` — только пересобрать
+         * производные, не трогая `status`/`visibility` (перегенерация превью
+         * не должна возвращать в ленту `flagged`/`deleted` пост, B19).
+         */
+        public readonly bool $publish = true,
     ) {
         $this->onQueue('images');
     }
@@ -88,6 +98,16 @@ final class ProcessUploadedPostJob implements ShouldQueue
         if ($this->tags !== [] && $post->user !== null) {
             app(UpdatePostTagsAction::class)->execute($post->user, $post, $this->tags);
         }
+
+        // B19: старые строки `media` (повторная обработка/перегенерация) убираем
+        // здесь — после успешного чтения оригинала, но ДО `addMedia()`. Позже
+        // нельзя: коллекция `original` объявлена `singleFile()`, и Media Library
+        // сама удалит прежнюю строку вместе с файлами, а пути `previews/{md5}` у
+        // старой и новой строк совпадают — постмодельное удаление снесло бы уже
+        // сгенерированные превью. Query-builder событий модели не вызывает,
+        // поэтому файлы остаются на диске и `post_files` продолжает на них
+        // ссылаться, если обработка упадёт после этой точки.
+        $post->media()->whereIn('collection_name', ['original', 'frames'])->delete();
 
         // Дубликат по MD5 отсекается уникальным индексом `posts.md5`
         // (DuplicatePostException — CreatePostAction, Фаза 6), поэтому здесь
@@ -130,10 +150,15 @@ final class ProcessUploadedPostJob implements ShouldQueue
         // Статус меняем последним: `PostStatusChanged` уходит в UI только когда
         // файлы уже записаны, иначе страница перезагружала props с пустым `files`
         // и картинка не появлялась без ручного F5 (баг 2026-11-28).
-        $post->update([
-            'status' => Post::STATUS_ACTIVE,
-            ...$this->restoredVisibility($post),
-        ]);
+        //
+        // При `publish = false` (перегенерация превью) статус и видимость не
+        // трогаем: `flagged`/`deleted` пост не должен вернуться в ленту (B19).
+        if ($this->publish) {
+            $post->update([
+                'status' => Post::STATUS_ACTIVE,
+                ...$this->restoredVisibility($post),
+            ]);
+        }
     }
 
     /**
@@ -225,7 +250,6 @@ final class ProcessUploadedPostJob implements ShouldQueue
         }
 
         $disk = Storage::disk($this->mediaDisk());
-        $post->clearMediaCollection('frames');
 
         $directory = $disk->path('tmp/frames-'.$post->id);
         if (! is_dir($directory)) {
@@ -233,6 +257,10 @@ final class ProcessUploadedPostJob implements ShouldQueue
         }
 
         $files = $images->extractFrames($disk->path($media->getPathRelativeToRoot()), $directory);
+
+        // Старые кадры удаляем только после успешного извлечения новых: падение
+        // `extractFrames` больше не оставляет пост без кадров (B19).
+        $post->clearMediaCollection('frames');
         $post->update(['frames_count' => count($files)]);
 
         foreach ($files as $index => $absolute) {

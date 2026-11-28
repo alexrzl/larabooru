@@ -29,6 +29,7 @@ use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagHistoryController;
 use App\Http\Controllers\TagImplicationController;
 use App\Http\Controllers\UserSearchController;
+use App\Http\Middleware\SearchStatementTimeout;
 use Illuminate\Support\Facades\Route;
 
 // Health-check для мониторинга и деплоя (docs/dev-phase-01.md 1.4.3).
@@ -37,7 +38,9 @@ Route::get('health', HealthController::class)->name('health');
 
 // Тестовая Inertia-страница на `/` (AI-Фаза 1, п. 1.1).
 // Позже `/` станет списком постов (AI-Фаза 7.3, `pages/posts/Index.svelte`).
-Route::get('/', [HomeController::class, 'index'])->name('home');
+Route::get('/', [HomeController::class, 'index'])
+    ->middleware(SearchStatementTimeout::class)
+    ->name('home');
 
 // Раздача медиа (TZ_DEVELOPER.md 3.3, ADR-0019, ADR-0020):
 // public/unlisted — доступны всем, private — только автору и стаффу.
@@ -53,7 +56,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('posts/create', [PostController::class, 'create'])->name('posts.create');
 });
 
-Route::get('posts', [PostController::class, 'index'])->middleware('throttle:search')->name('posts.index');
+// С11/B24: лимит `statement_timeout` — только для поиска (непустой `tags`),
+// ставится и снимается middleware вокруг запроса.
+Route::get('posts', [PostController::class, 'index'])
+    ->middleware(['throttle:search', SearchStatementTimeout::class])
+    ->name('posts.index');
 
 // Один адрес поста: числовой id (как в блоке «Id») или ULID для старых ссылок.
 // Две отдельные регистрации `posts/{post}` конфликтуют: Laravel сравнивает

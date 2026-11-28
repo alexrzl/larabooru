@@ -102,3 +102,31 @@ test('non-image file is rejected', function () {
         ])
         ->assertSessionHasErrors('file');
 });
+
+test('a file of a soft-deleted post is rejected without a server error', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $this->actingAs($user)
+        ->post(route('posts.store'), ['file' => uploadedPng()])
+        ->assertRedirectContains('/posts/');
+
+    $post = Post::query()->firstOrFail();
+    $original = Storage::disk((string) config('media.disk', 'media'))->get($post->files()->value('path'));
+
+    // Уникальный индекс `posts.md5` держится и для мягко удалённых строк:
+    // повторная загрузка того же файла должна давать ошибку валидации, а не 500.
+    $post->delete();
+
+    $path = sys_get_temp_dir().'/larabooru-dup-trashed-'.uniqid().'.png';
+    file_put_contents($path, $original);
+    $duplicate = new UploadedFile($path, 'dup.png', 'image/png', null, true);
+
+    $this->actingAs($user)
+        ->post(route('posts.store'), ['file' => $duplicate])
+        ->assertSessionHasErrors('file');
+
+    expect(Post::query()->withTrashed()->count())->toBe(1)
+        ->and(Post::query()->withTrashed()->firstOrFail()->trashed())->toBeTrue();
+});

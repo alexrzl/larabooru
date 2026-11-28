@@ -29,6 +29,12 @@ use Throwable;
  * upsert'ит `post_files` по `(post_id, type)`) → чистка осиротевших файлов и
  * лишних кадров ТОЛЬКО после успеха. Оригинал не трогается, при падении
  * `post_files` продолжает ссылаться на прежние файлы — они не удалены.
+ *
+ * B19: processing-job вызывается с `publish = false` — перегенерация не меняет
+ * `status`/`visibility` поста, поэтому `flagged`/`deleted` не возвращаются в
+ * ленту и `PostStatusChanged` не уходит. Старые строки `media` сам processing-job
+ * убирает только после успешного чтения оригинала (см. `ProcessUploadedPostJob`):
+ * до обработки здесь ничего не удаляется.
  */
 #[Timeout(1800)]
 final class RegeneratePreviewsJob implements ShouldQueue
@@ -56,11 +62,6 @@ final class RegeneratePreviewsJob implements ShouldQueue
 
         /** @var list<string> $oldPaths */
         $oldPaths = $post->files()->pluck('path')->all();
-
-        // Строки `media` удаляем без удаления файлов (query-builder минует события
-        // модели): serving идёт по `post_files`, поэтому при падении обработки
-        // пост продолжает отдавать прежние файлы.
-        $post->media()->whereIn('collection_name', ['original', 'frames'])->delete();
 
         try {
             $this->runProcessing($post, $tempPath, $images, $videos);
@@ -92,12 +93,14 @@ final class RegeneratePreviewsJob implements ShouldQueue
         );
 
         if ($isVideo) {
-            (new ProcessUploadedVideoJob($post->id, $tempPath, [], null))->handle($videos);
+            // `publish = false`: производные пересобираем, но статус/видимость
+            // поста не меняем — скрытый/удалённый пост остаётся скрытым (B19).
+            (new ProcessUploadedVideoJob($post->id, $tempPath, [], null, null, false))->handle($videos);
 
             return;
         }
 
-        (new ProcessUploadedPostJob($post->id, $tempPath, [], null))->handle($images);
+        (new ProcessUploadedPostJob($post->id, $tempPath, [], null, null, false))->handle($images);
     }
 
     /**

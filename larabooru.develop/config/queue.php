@@ -40,7 +40,11 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
+            // B21 пост-ревью 2026-11-28: при 90 с задача возвращалась в очередь,
+            // пока ещё выполнялась (video-транскод до 1800 с) — дубли и гонки.
+            // Как у redis, значение обязано быть больше самого долгого
+            // horizon-таймаута (video — 1800 с).
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 1860),
             'after_commit' => false,
         ],
 
@@ -48,7 +52,9 @@ return [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),
             'queue' => env('BEANSTALKD_QUEUE', 'default'),
-            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 90),
+            // То же требование, что у database/redis: 90 с < таймаута видео-джобы.
+            // Соединение проектом не используется, но инвариант общий.
+            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 1860),
             'block_for' => 0,
             'after_commit' => false,
         ],

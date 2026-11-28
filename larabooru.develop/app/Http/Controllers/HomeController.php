@@ -44,8 +44,12 @@ final class HomeController extends Controller
                 'tags' => Tag::query()->where('is_disabled', false)->count(),
                 'comments' => Comment::query()->where('is_spam', false)->count(),
                 'users' => User::query()->count(),
-                // Скрытые — всё, что не прошло модерацию: pending/flagged.
-                'hidden' => Post::query()->where('status', '!=', Post::STATUS_ACTIVE)->count(),
+                // Скрытые — всё, что не прошло модерацию: pending/flagged/deleted.
+                // Объём скрытого контента — служебная информация, поэтому число
+                // отдаём только стаффу (полная логика на странице — волна 2, V6).
+                'hidden' => $request->user()?->can('moderation.view.queue') === true
+                    ? Post::query()->where('status', '!=', Post::STATUS_ACTIVE)->count()
+                    : null,
             ],
             'can' => [
                 'upload' => $request->user()?->can('create', Post::class) ?? false,

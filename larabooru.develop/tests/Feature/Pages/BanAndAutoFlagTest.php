@@ -106,9 +106,15 @@ test('banning an ip upserts one row and logs the action', function () {
 test('three pending flags hide the post automatically', function () {
     $post = Post::factory()->create();
 
-    FlaggedPostDetail::query()->create(['post_id' => $post->id, 'reason' => 'a']);
-    FlaggedPostDetail::query()->create(['post_id' => $post->id, 'reason' => 'b']);
-    FlaggedPostDetail::query()->create(['post_id' => $post->id, 'reason' => 'c']);
+    // Три разных пользователя: автор поста и повторы одного аккаунта не считаются
+    // (B20, батч 1.4 — `AutoFlagPostJob`).
+    foreach (range(1, 3) as $number) {
+        FlaggedPostDetail::query()->create([
+            'post_id' => $post->id,
+            'user_id' => User::factory()->create()->id,
+            'reason' => "reason {$number}",
+        ]);
+    }
 
     (new AutoFlagPostJob($post->id))->handle();
 
@@ -119,8 +125,13 @@ test('three pending flags hide the post automatically', function () {
 test('two pending flags do not hide the post', function () {
     $post = Post::factory()->create();
 
-    FlaggedPostDetail::query()->create(['post_id' => $post->id, 'reason' => 'a']);
-    FlaggedPostDetail::query()->create(['post_id' => $post->id, 'reason' => 'b']);
+    foreach (range(1, 2) as $number) {
+        FlaggedPostDetail::query()->create([
+            'post_id' => $post->id,
+            'user_id' => User::factory()->create()->id,
+            'reason' => "reason {$number}",
+        ]);
+    }
 
     (new AutoFlagPostJob($post->id))->handle();
 

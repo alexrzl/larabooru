@@ -6,6 +6,7 @@ use App\Models\Post;
 use App\Models\PostVote;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -16,6 +17,12 @@ use Illuminate\Validation\ValidationException;
  * голосовать можно только за активный пост. Пересчёт `posts.score` и broadcast
  * `PostScoreChanged` делает `PostVoteObserver`, здесь их дублировать нельзя.
  * Отзыв голоса — `remove()` (маршрут `DELETE /posts/{post}/vote`).
+ *
+ * B5 (ревью 2026-11-28): смена знака («+» на «−») удаляет старый голос и
+ * создаёт новый. Оба шага идут в одной транзакции: иначе ошибка `create`
+ * оставляла пользователя без голоса. Обсервер пересчитывает `posts.score`
+ * дважды (после delete и после create), но оба пересчёта попадают в ту же
+ * транзакцию и коммитятся вместе — наружу уходит только итоговое значение.
  */
 final class VotePostAction
 {
@@ -31,25 +38,26 @@ final class VotePostAction
 
         $existing = $post->votes()->where('user_id', $user->getKey())->first();
 
-        if ($existing !== null) {
-            // Повторный голос в ту же сторону — ошибка, а смена «+» на «−»
-            // (и наоборот) разрешена: удаляем прежний голос и создаём новый.
-            // Удаление/создание модели (а не массовые запросы) нужны, чтобы
-            // отработал `PostVoteObserver` и `posts.score` пересчитался.
-            if ((int) $existing->score === $score) {
-                throw ValidationException::withMessages(['score' => __('common.vote_already')]);
-            }
-
-            $existing->delete();
+        // Повторный голос в ту же сторону — ошибка, а смена «+» на «−»
+        // (и наоборот) разрешена: удаляем прежний голос и создаём новый.
+        // Удаление/создание модели (а не массовые запросы) нужны, чтобы
+        // отработал `PostVoteObserver` и `posts.score` пересчитался.
+        if ($existing !== null && (int) $existing->score === $score) {
+            throw ValidationException::withMessages(['score' => __('common.vote_already')]);
         }
 
         try {
-            return $post->votes()->create([
-                'user_id' => $user->getKey(),
-                'score' => $score,
-            ]);
+            return DB::transaction(function () use ($post, $user, $score, $existing): PostVote {
+                $existing?->delete();
+
+                return $post->votes()->create([
+                    'user_id' => $user->getKey(),
+                    'score' => $score,
+                ]);
+            });
         } catch (UniqueConstraintViolationException) {
-            // Гонка двух вкладок: уникальный индекс — последняя линия защиты.
+            // Гонка двух вкладок: уникальный индекс — последняя линия защиты,
+            // транзакция откатывает удаление и создание целиком.
             throw ValidationException::withMessages(['score' => __('common.vote_already')]);
         }
     }

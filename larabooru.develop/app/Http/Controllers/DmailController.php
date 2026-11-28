@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -121,33 +122,33 @@ final class DmailController extends Controller
     {
         $data = $request->validated();
         $user = $request->user();
+        $userId = (int) $user?->getKey();
 
         $threadId = $data['thread_id'] ?? null;
+        $thread = null;
 
-        if ($threadId === null) {
-            $thread = DmailThread::query()->create([
-                'subject' => (string) $data['subject'],
-                'creator_id' => $user?->getKey(),
-            ]);
-        } else {
+        if ($threadId !== null) {
             $thread = DmailThread::query()->findOrFail((int) $threadId);
 
             // В существующий тред пишут только участники.
             $isParticipant = $thread->dmails()
                 ->where(fn (Builder $builder): Builder => $builder
-                    ->where('from_id', $user?->getKey())
-                    ->orWhere('to_id', $user?->getKey()))
+                    ->where('from_id', $userId)
+                    ->orWhere('to_id', $userId))
                 ->exists();
 
             abort_unless($isParticipant, 403);
         }
 
         // Кому адресовано: новый тред — `to_id` из формы, ответ — второй участник.
-        $recipientId = $threadId === null
+        $recipientId = $thread === null
             ? (int) $data['to_id']
-            : $this->otherParticipantId($thread, (int) $user?->getKey());
+            : $this->otherParticipantId($thread, $userId);
 
-        if ($recipientId === (int) $user?->getKey()) {
+        // B22 (ревью 2026-11-28): сначала проверки получателя, и только потом
+        // запись. Раньше тред создавался до них, и на каждом `back()->with('error')`
+        // в БД оставался тред без письма.
+        if ($recipientId === $userId) {
             return back()->with('error', __('common.dmail_self'));
         }
 
@@ -161,13 +162,24 @@ final class DmailController extends Controller
             return back()->with('error', __('common.dmail_recipient_off'));
         }
 
-        Dmail::query()->create([
-            'thread_id' => $thread->getKey(),
-            'from_id' => $user?->getKey(),
-            'to_id' => $recipientId,
-            'body' => (string) $data['body'],
-            'has_seen' => false,
-        ]);
+        // Тред (для нового сообщения) и письмо — одна транзакция: если письмо
+        // не создалось, тред тоже не останется висеть пустым.
+        $thread = DB::transaction(function () use ($thread, $data, $userId, $recipientId): DmailThread {
+            $thread ??= DmailThread::query()->create([
+                'subject' => (string) $data['subject'],
+                'creator_id' => $userId,
+            ]);
+
+            Dmail::query()->create([
+                'thread_id' => $thread->getKey(),
+                'from_id' => $userId,
+                'to_id' => $recipientId,
+                'body' => (string) $data['body'],
+                'has_seen' => false,
+            ]);
+
+            return $thread;
+        });
 
         return redirect()->route('dmails.show', $thread)->with('success', __('common.dmail_sent'));
     }

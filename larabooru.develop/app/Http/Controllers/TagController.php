@@ -15,6 +15,7 @@ use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Services\Tags\TagHistoryService;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Postgres\StatementTimeout;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -74,12 +75,14 @@ final class TagController extends Controller
     #[Authorize('view', 'tag')]
     public function show(Request $request, Tag $tag, PostSearchService $search, RelatedTagsService $related): Response
     {
-        $posts = $search->searchByTags([$tag->name])
+        // С11/B24: лимит времени — только вокруг тегового поиска, а не на весь рендер.
+        $query = $search->searchByTags([$tag->name])
             ->guestSafe($request->user())
             ->with('user')
             ->orderByDesc('id')
-            ->limit(self::POSTS_LIMIT)
-            ->get();
+            ->limit(self::POSTS_LIMIT);
+
+        $posts = StatementTimeout::run(fn () => $query->get());
 
         return Inertia::render('tags/Show', [
             'tag' => (new TagResource($tag))->resolve(),

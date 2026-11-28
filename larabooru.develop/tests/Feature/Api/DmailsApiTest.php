@@ -25,6 +25,14 @@ test('the index returns only own threads', function () {
     [$other] = mailer('other@example.com');
 
     $mine = DmailThread::factory()->create(['creator_id' => $me->id]);
+    Dmail::factory()->create([
+        'thread_id' => $mine->id,
+        'from_id' => $me->id,
+        'to_id' => $other->id,
+    ]);
+
+    // Тред без писем не показывается даже автору (B22: критерий как в вебе).
+    DmailThread::factory()->create(['creator_id' => $me->id]);
     DmailThread::factory()->create(['creator_id' => $other->id]);
 
     $this->withToken($token)

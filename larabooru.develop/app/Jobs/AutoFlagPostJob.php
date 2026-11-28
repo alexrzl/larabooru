@@ -21,6 +21,11 @@ use Illuminate\Queue\SerializesModels;
  * в `status = flagged`, пишется `moderation_actions` (`auto_flag`, actor = null)
  * и отправляется `PostStatusChanged`. Только для `active`-постов: уже скрытые
  * не трогаем, иначе каждый новый флаг перезаписывал бы статус.
+ *
+ * Считаются только **разные** пользователи, и автор поста не считается: иначе
+ * один аккаунт тремя жалобами скрывал бы чужой пост (B20). Жалобы с
+ * `user_id = NULL` (аккаунт удалён, `nullOnDelete`) не считаются — за ними не
+ * стоит различимый пользователь.
  */
 #[Tries(3)]
 final class AutoFlagPostJob implements ShouldQueue
@@ -49,7 +54,11 @@ final class AutoFlagPostJob implements ShouldQueue
         $pending = FlaggedPostDetail::query()
             ->where('post_id', $post->getKey())
             ->where('is_resolved', false)
-            ->count();
+            ->whereNotNull('user_id')
+            // Автор не может автоскрыть собственный пост своими же жалобами.
+            ->where('user_id', '!=', $post->user_id)
+            ->distinct()
+            ->count('user_id');
 
         if ($pending < $threshold) {
             return;

@@ -7,6 +7,7 @@ use App\Jobs\AutoFlagPostJob;
 use App\Models\FlaggedPostDetail;
 use App\Models\Post;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -14,8 +15,10 @@ use Illuminate\Validation\ValidationException;
  *
  * Создаёт `flagged_post_details` и отправляет `PostFlagged` в `moderation.queue`
  * (ADR-0021). Статус поста здесь не меняется: автоскрытие по порогу жалоб —
- * `AutoFlagPostJob` (Фаза 6, отдельный пункт). Повторная жалоба того же
- * пользователя на тот же пост запрещена (индекса в схеме нет — проверяем здесь).
+ * `AutoFlagPostJob` (Фаза 6, отдельный пункт). Повторная нерассмотренная жалоба
+ * того же пользователя на тот же пост запрещена: быстрая проверка ниже плюс
+ * частично-уникальный индекс `flagged_post_details_post_user_unresolved_unique`
+ * (миграция 2026_11_29_000000) — последняя линия защиты при гонке.
  *
  * @see docs/pseudocode/Moderation/FlagPostAction.md
  */
@@ -33,11 +36,17 @@ final class FlagPostAction
             throw ValidationException::withMessages(['reason' => __('common.flag_already')]);
         }
 
-        $flag = FlaggedPostDetail::query()->create([
-            'post_id' => $post->getKey(),
-            'user_id' => $user->getKey(),
-            'reason' => $reason === '' ? null : $reason,
-        ]);
+        try {
+            $flag = FlaggedPostDetail::query()->create([
+                'post_id' => $post->getKey(),
+                'user_id' => $user->getKey(),
+                'reason' => $reason === '' ? null : $reason,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Гонка двух вкладок/запросов: проверка выше пройдена обеими
+            // сторонами, уникальный индекс — последняя линия защиты.
+            throw ValidationException::withMessages(['reason' => __('common.flag_already')]);
+        }
 
         PostFlagged::dispatch($flag);
 

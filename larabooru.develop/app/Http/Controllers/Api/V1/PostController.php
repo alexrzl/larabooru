@@ -35,10 +35,9 @@ final class PostController extends Controller
 
     public function index(SearchPostsRequest $request): JsonResponse
     {
-        // С11 пост-ревью: потолки тегов и длины строки — в SearchPostsRequest,
-        // предел времени запроса — на соединении.
-        StatementTimeout::apply();
-
+        // С11 пост-ревью: потолки тегов и длины строки — в SearchPostsRequest.
+        // B24: предел времени — только вокруг самого поискового запроса и
+        // снимается сразу после него, а не остаётся на соединении.
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
         // Фильтр по тегам: `?tags=tag1 tag2` — пересечение с `tags_array`.
@@ -46,14 +45,15 @@ final class PostController extends Controller
         // и фильтр молча отдавал пустой список) — передаём литерал PostgreSQL.
         $tags = $this->tagsArray((string) $request->query('tags', ''));
 
-        $posts = Post::query()
+        $query = Post::query()
             ->where('status', Post::STATUS_ACTIVE)
             ->where('visibility', Post::VISIBILITY_PUBLIC)
             ->guestSafe($request->user())
             ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
             ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
-            ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id')
-            ->cursorPaginate($perPage, ['*'], 'cursor');
+            ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id');
+
+        $posts = StatementTimeout::run(fn () => $query->cursorPaginate($perPage, ['*'], 'cursor'));
 
         return response()->json([
             'data' => $posts->getCollection()->map(fn (Post $post): array => (new PostResource($post))->resolve())->all(),

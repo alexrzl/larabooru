@@ -48,6 +48,11 @@ final class CommentController extends Controller
 
     public function store(Request $request, Post $post, StoreCommentAction $action): JsonResponse
     {
+        // Право на комментарий — то же, что в вебе (`CommentPolicy::create`).
+        // Маршрут проверяет только ability токена `posts.write`; без гейта
+        // токен давал бы комментарии пользователю без `comments.create`.
+        Gate::authorize('create', Comment::class);
+
         $data = $request->validate(['body' => ['required', 'string', 'min:1', 'max:5000']]);
 
         $comment = $action->execute($request->user(), (int) $post->getKey(), (string) $data['body'], $request->ip());

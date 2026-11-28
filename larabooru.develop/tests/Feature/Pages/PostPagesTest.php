@@ -68,8 +68,8 @@ test('post page denies access to private posts', function () {
     $owner = tap(User::factory()->create())->assignRole('user');
     $post = Post::factory()->private()->create(['user_id' => $owner->id]);
 
-    // ADR-0020 требует 404 для посторонних; `PostPolicy::view()` даёт 403 (см. заметку в ai-phase-07.md).
-    $this->get("/posts/{$post->ulid}")->assertForbidden();
+    // ADR-0020: посторонним отдаём 404, а не 403 — 403 раскрывал бы существование поста.
+    $this->get("/posts/{$post->ulid}")->assertNotFound();
 
     $this->actingAs($owner)
         ->get("/posts/{$post->ulid}")
@@ -85,8 +85,9 @@ test('post page hides pending and flagged posts from guests', function () {
     $flagged = Post::factory()->create(['user_id' => $owner->id, 'status' => Post::STATUS_FLAGGED]);
 
     // С9 пост-ревью: прямая ссылка больше не обходит пре-модерацию и автофлаг.
-    $this->get("/posts/{$pending->ulid}")->assertForbidden();
-    $this->get("/posts/{$flagged->ulid}")->assertForbidden();
+    // С 2026-11-29 — 404 вместо 403 (ADR-0020).
+    $this->get("/posts/{$pending->ulid}")->assertNotFound();
+    $this->get("/posts/{$flagged->ulid}")->assertNotFound();
 
     $moderator = tap(User::factory()->create())->assignRole('moderator');
     $this->actingAs($moderator)->get("/posts/{$flagged->ulid}")->assertOk();

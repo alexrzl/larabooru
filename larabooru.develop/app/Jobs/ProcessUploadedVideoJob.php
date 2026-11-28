@@ -45,6 +45,12 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         public readonly ?int $jobTaskId = null,
         /** Видимость, которую нужно вернуть после обработки (public -> unlisted на время). */
         public readonly ?string $visibility = null,
+        /**
+         * Публиковать ли пост после обработки. `false` — только пересобрать
+         * производные, не трогая `status`/`visibility` (перегенерация превью
+         * не должна возвращать в ленту `flagged`/`deleted` пост, B19).
+         */
+        public readonly bool $publish = true,
     ) {
         $this->onQueue('video');
     }
@@ -87,6 +93,12 @@ final class ProcessUploadedVideoJob implements ShouldQueue
             app(UpdatePostTagsAction::class)->execute($post->user, $post, $this->tags);
         }
 
+        // B19: старые строки `media` убираем после успешного чтения оригинала,
+        // но ДО `addMedia()`: `original` — `singleFile()`, и Media Library сама
+        // удалит прежнюю строку вместе с файлами. Query-builder файлы не
+        // трогает, поэтому `post_files` остаётся рабочим при падении дальше.
+        $post->media()->whereIn('collection_name', ['original'])->delete();
+
         $media = $post->addMedia($disk->path($this->tempPath))
             ->usingFileName($md5.'.'.$extension)
             ->toMediaCollection('original');
@@ -113,10 +125,14 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         }
 
         // Статус — последним, чтобы `PostStatusChanged` приходил в UI уже с файлами.
-        $post->update([
-            'status' => Post::STATUS_ACTIVE,
-            ...$this->restoredVisibility($post),
-        ]);
+        // При `publish = false` (перегенерация превью) статус и видимость не
+        // трогаем: `flagged`/`deleted` пост не должен вернуться в ленту (B19).
+        if ($this->publish) {
+            $post->update([
+                'status' => Post::STATUS_ACTIVE,
+                ...$this->restoredVisibility($post),
+            ]);
+        }
     }
 
     public function failed(?Throwable $exception): void

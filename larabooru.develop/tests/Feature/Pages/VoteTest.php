@@ -43,6 +43,21 @@ test('user cannot vote twice', function () {
     expect(PostVote::query()->where('post_id', $post->id)->count())->toBe(1);
 });
 
+test('user can switch a vote from like to dislike', function () {
+    $user = voter();
+    $post = Post::factory()->create();
+    PostVote::query()->create(['user_id' => $user->id, 'post_id' => $post->id, 'score' => 1]);
+
+    $this->actingAs($user)
+        ->post("/posts/{$post->ulid}/vote", ['score' => -1])
+        ->assertRedirect();
+
+    // B5: удаление и создание идут одной транзакцией, голос остаётся один.
+    expect(PostVote::query()->where('post_id', $post->id)->where('user_id', $user->id)->value('score'))->toBe(-1)
+        ->and(PostVote::query()->where('post_id', $post->id)->where('user_id', $user->id)->count())->toBe(1)
+        ->and($post->refresh()->score)->toBe(-1);
+});
+
 test('user cannot vote for own post', function () {
     $user = voter();
     $post = Post::factory()->create(['user_id' => $user->id]);

@@ -3,7 +3,6 @@
 namespace App\Services\Search;
 
 use App\Models\Post;
-use App\Support\Postgres\StatementTimeout;
 use App\Support\Postgres\TextArray;
 use App\Support\Postgres\TsQuery;
 use Illuminate\Database\Eloquent\Builder;
@@ -81,15 +80,16 @@ final class PostSearchService
     /**
      * Базовый запрос: активные и не скрытые посты.
      *
-     * Здесь же ставится `statement_timeout` (С11 пост-ревью): поиск — единственный
-     * сценарий, где пользовательский ввод напрямую определяет стоимость запроса.
+     * `statement_timeout` здесь не ставится: `baseQuery()` вызывается и из
+     * `PostController::relatedPosts()` на обычной странице поста, и 5-секундный
+     * лимит уезжал на весь рендер страницы (§3.5 ревью 2026-11-28). Лимит
+     * ставят точки входа поиска через `StatementTimeout::run()` — API-поиск,
+     * API-список с `tags`, веб-лента с `tags` (middleware) и страницы тега/артиста.
      *
      * @return Builder<Post>
      */
     public function baseQuery(): Builder
     {
-        StatementTimeout::apply();
-
         return Post::query()->active()->listed();
     }
 

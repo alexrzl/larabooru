@@ -11,6 +11,7 @@ use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Artist;
 use App\Services\Search\PostSearchService;
 use App\Support\Inertia\PaginationProps;
+use App\Support\Postgres\StatementTimeout;
 use App\Support\Search\SearchTerm;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -53,12 +54,14 @@ final class ArtistController extends Controller
     {
         $artist->load(['urls', 'alias', 'group']);
 
-        $posts = $search->searchByTags([$artist->name])
+        // С11/B24: лимит времени — только вокруг тегового поиска, а не на весь рендер.
+        $query = $search->searchByTags([$artist->name])
             ->guestSafe($request->user())
             ->with('user')
             ->orderByDesc('id')
-            ->limit(self::POSTS_LIMIT)
-            ->get();
+            ->limit(self::POSTS_LIMIT);
+
+        $posts = StatementTimeout::run(fn () => $query->get());
 
         return Inertia::render('artists/Show', [
             'artist' => (new ArtistResource($artist))->resolve(),

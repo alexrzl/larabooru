@@ -7,15 +7,18 @@ use App\Http\Resources\JsonApi\DmailResource;
 use App\Http\Resources\JsonApi\DmailThreadResource;
 use App\Models\Dmail;
 use App\Models\DmailThread;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * DMail API v1 (TZ_DEVELOPER.md 7.2, AI-Фаза 7, батч C).
  *
- * Только «свои» переписки: создатель треда или участник (писал/получал).
- * Чужой тред → 404 (не раскрываем существование). У `dmail_threads` нет
- * `updated_at` (append-only), поэтому список сортируется по `created_at`.
+ * Список — только «свои» переписки, критерий совпадает с веб-`DmailController::index()`:
+ * `whereHas('dmails')` по `from_id`/`to_id`. Тред без писем (например, оставшийся
+ * от старого бага B22) не показывается никому; раньше автор видел его по
+ * `creator_id`. Чужой тред → 404 (не раскрываем существование). У `dmail_threads`
+ * нет `updated_at` (append-only), поэтому список сортируется по `created_at`.
  */
 final class DmailController extends Controller
 {
@@ -29,11 +32,9 @@ final class DmailController extends Controller
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
         $threads = DmailThread::query()
-            ->where(fn ($query) => $query
-                ->where('creator_id', $user->getKey())
-                ->orWhereHas('dmails', fn ($inner) => $inner
-                    ->where('from_id', $user->getKey())
-                    ->orWhere('to_id', $user->getKey())))
+            ->whereHas('dmails', fn (Builder $builder): Builder => $builder
+                ->where('from_id', $user->getKey())
+                ->orWhere('to_id', $user->getKey()))
             ->with('creator')
             ->orderByDesc('created_at')
             ->orderByDesc('id')

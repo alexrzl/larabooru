@@ -18,8 +18,11 @@ use Illuminate\Validation\ValidationException;
  * `revokeToken` — отдельный токен. Пароли проверяются `Hash::check` вручную
  * (не `Auth::attempt`), чтобы не открывать сессию для API-клиента.
  *
- * Логин проверяет те же ограничения, что и веб-вход: активный бан,
- * подтверждённый e-mail и включённый второй фактор (Д4 пост-ревью 2026-11-23).
+ * Логин проверяет активный бан и подтверждённый e-mail, но НЕ проходит
+ * двухфакторный challenge: API-клиентам второй фактор нечем подтвердить
+ * (отдельное решение — отдельный `two-factor-challenge`). Поэтому при
+ * включённом 2FA токен выдаётся только на чтение — см. `abilitiesFor()`
+ * (B15, решение D-2). Паритета с веб-входом по второму фактору нет.
  */
 final class AuthController extends Controller
 {
@@ -102,19 +105,29 @@ final class AuthController extends Controller
     }
 
     /**
-     * Базовые abilities по роли: чтение/запись контента, модерация — стаффу.
+     * Abilities токена по роли и состоянию второго фактора.
      *
-     * Ability `admin` не выдаётся, если у стаффа включён второй фактор: иначе
-     * токен полностью обходил бы 2FA, на которую рассчитывает ADR-0013
-     * (Д4 пост-ревью). Токены и так ограничены по сроку (`sanctum.expiration`).
+     * API не выполняет `two-factor-challenge`, поэтому пользователю с включённым
+     * 2FA выдаётся минимальный набор — только `posts.read`. Иначе украденный
+     * пароль давал бы токен с `posts.write`, `tags.write`, `notes.write`,
+     * `dmail` (и `admin` у стаффа) в обход второго фактора (B15, решение D-2).
+     * Полноценный API-вход с `two-factor-challenge` — отдельная задача.
+     *
+     * Для пользователей без 2FA набор прежний: чтение/запись контента и DMail,
+     * `admin` — только стаффу (ADR-0013). Токены ограничены по сроку
+     * (`sanctum.expiration`).
      *
      * @return list<string>
      */
     private function abilitiesFor(User $user): array
     {
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            return ['posts.read'];
+        }
+
         $abilities = ['posts.read', 'posts.write', 'tags.write', 'notes.write', 'dmail'];
 
-        if ($user->hasAnyRole(['moderator', 'admin']) && ! $user->hasEnabledTwoFactorAuthentication()) {
+        if ($user->hasAnyRole(['moderator', 'admin'])) {
             $abilities[] = 'admin';
         }
 

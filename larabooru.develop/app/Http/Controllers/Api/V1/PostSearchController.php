@@ -8,6 +8,7 @@ use App\Http\Resources\JsonApi\JsonApiCollection;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Services\Analytics\AnalyticsService;
 use App\Services\Search\PostSearchService;
+use App\Support\Postgres\StatementTimeout;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -29,23 +30,24 @@ final class PostSearchController extends Controller
             'tags' => array_slice((array) ($data['tags'] ?? []), 0, 10),
         ]);
 
-        $posts = $search->searchCombined($data['tags'] ?? [], $data['query'] ?? null)
+        // B24/§3.5: лимит времени — только вокруг самого поискового запроса;
+        // после выполнения `statement_timeout` возвращается к прежнему значению.
+        $query = $search->searchCombined($data['tags'] ?? [], $data['query'] ?? null)
             ->guestSafe($request->user())
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 
         if ($request->user() !== null) {
-            $posts->with(['favorites' => fn (HasMany $query) => $query->where('user_id', $request->user()->id)]);
+            $query->with(['favorites' => fn (HasMany $favorites) => $favorites->where('user_id', $request->user()->id)]);
         }
 
-        return new JsonApiCollection(
-            $posts->cursorPaginate(
-                (int) ($data['per_page'] ?? config('api.search.per_page')),
-                ['*'],
-                'cursor',
-                $data['cursor'] ?? null,
-            ),
-            PostResource::class,
-        );
+        $posts = StatementTimeout::run(fn () => $query->cursorPaginate(
+            (int) ($data['per_page'] ?? config('api.search.per_page')),
+            ['*'],
+            'cursor',
+            $data['cursor'] ?? null,
+        ));
+
+        return new JsonApiCollection($posts, PostResource::class);
     }
 }

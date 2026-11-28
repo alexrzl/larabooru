@@ -1,12 +1,14 @@
 <?php
 
 use App\Models\Post;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
  * С11 пост-ревью 2026-11-23: у веб-поиска не было потолка числа тегов и длины
  * запроса, а у поисковых запросов — предела выполнения. Проверяем паритет
- * с API-поиском и применение `statement_timeout`.
+ * с API-поиском и применение `statement_timeout` (B24: лимит снимается после
+ * запроса и не остаётся на соединении).
  */
 
 /** Строка из N тегов через пробел. */
@@ -57,12 +59,22 @@ test('api fulltext search rejects more tags than the limit', function () {
         ->assertJsonValidationErrors('tags');
 });
 
-test('search queries run with a statement timeout', function () {
+test('web search applies a statement timeout and removes it afterwards', function () {
     Post::factory()->create();
+
+    $before = (string) DB::selectOne('SHOW statement_timeout')->statement_timeout;
+    $during = null;
+
+    // Значение снимаем в момент выполнения тегового запроса: после ответа
+    // лимит уже снят (B24), поэтому проверять «после» бессмысленно.
+    DB::listen(function (QueryExecuted $query) use (&$during): void {
+        if ($during === null && str_contains($query->sql, 'tags_array')) {
+            $during = (string) DB::selectOne('SHOW statement_timeout')->statement_timeout;
+        }
+    });
 
     $this->getJson('/posts?tags=tag1')->assertOk();
 
-    $timeout = DB::selectOne('SHOW statement_timeout');
-
-    expect($timeout->statement_timeout)->toBe('5s');
+    expect($during)->toBe('5s')
+        ->and((string) DB::selectOne('SHOW statement_timeout')->statement_timeout)->toBe($before);
 });
