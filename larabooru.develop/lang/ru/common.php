@@ -185,6 +185,7 @@ return [
     'analytics' => 'Аналитика',
     'jobs' => 'Задачи очереди',
     'settings' => 'Настройки',
+    'site_settings' => 'Настройки сайта',
     'logout' => 'Выйти',
     'account' => 'Аккаунт',
     'moderation' => 'Модерация',

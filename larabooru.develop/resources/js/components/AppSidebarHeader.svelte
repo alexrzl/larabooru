@@ -8,7 +8,8 @@
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
     import ListChecks from '@lucide/svelte/icons/list-checks';
     import MessagesSquare from '@lucide/svelte/icons/messages-square';
-    import ShieldOff from '@lucide/svelte/icons/shield-off';
+    import Settings from '@lucide/svelte/icons/settings';
+import ShieldOff from '@lucide/svelte/icons/shield-off';
     import StickyNote from '@lucide/svelte/icons/sticky-note';
     import Tags from '@lucide/svelte/icons/tags';
     import UserRound from '@lucide/svelte/icons/user-round';
@@ -88,6 +89,14 @@
                 title: $t('common.analytics'),
                 href: '/admin/analytics',
                 icon: ChartLine,
+            });
+        }
+
+        if (can('settings.update')) {
+            items.push({
+                title: $t('common.site_settings'),
+                href: '/admin/settings',
+                icon: Settings,
             });
         }
 

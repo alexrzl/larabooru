@@ -7,6 +7,7 @@
     import Moon from '@lucide/svelte/icons/moon';
     import Palette from '@lucide/svelte/icons/palette';
     import Settings from '@lucide/svelte/icons/settings';
+import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import Sun from '@lucide/svelte/icons/sun';
     import UserRound from '@lucide/svelte/icons/user-round';
     import type { Component, SvelteComponent } from 'svelte';
@@ -100,6 +101,16 @@
             </Link>
         {/snippet}
     </DropdownMenuItem>
+    {#if user.permissions.includes('settings.update')}
+        <DropdownMenuItem asChild>
+            {#snippet children(props)}
+                <Link class={props.class} href="/admin/settings" prefetch onclick={props.onClick}>
+                    <SlidersHorizontal class="mr-2 h-4 w-4" />
+                    {$t('common.site_settings')}
+                </Link>
+            {/snippet}
+        </DropdownMenuItem>
+    {/if}
 </DropdownMenuGroup>
 <DropdownMenuSeparator />
 <DropdownMenuGroup>

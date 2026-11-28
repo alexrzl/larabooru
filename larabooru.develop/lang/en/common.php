@@ -184,6 +184,7 @@ return [
     'analytics' => 'Analytics',
     'jobs' => 'Queue jobs',
     'settings' => 'Settings',
+    'site_settings' => 'Site settings',
     'logout' => 'Log out',
     'account' => 'Account',
     'moderation' => 'Moderation',
