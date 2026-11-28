@@ -21,6 +21,8 @@ function ratingPost(string $rating): Post
 }
 
 test('rating filter narrows the list', function () {
+    $this->actingAs(User::factory()->create());
+
     ratingPost('safe');
     ratingPost('explicit');
 
@@ -33,6 +35,8 @@ test('rating filter narrows the list', function () {
 });
 
 test('unknown rating is ignored', function () {
+    $this->actingAs(User::factory()->create());
+
     ratingPost('safe');
     ratingPost('explicit');
 

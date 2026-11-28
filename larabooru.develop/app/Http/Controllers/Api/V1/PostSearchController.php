@@ -30,6 +30,7 @@ final class PostSearchController extends Controller
         ]);
 
         $posts = $search->searchCombined($data['tags'] ?? [], $data['query'] ?? null)
+            ->guestSafe($request->user())
             ->orderByDesc('created_at')
             ->orderByDesc('id');
 

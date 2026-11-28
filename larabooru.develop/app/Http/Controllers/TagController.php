@@ -75,6 +75,7 @@ final class TagController extends Controller
     public function show(Request $request, Tag $tag, PostSearchService $search, RelatedTagsService $related): Response
     {
         $posts = $search->searchByTags([$tag->name])
+            ->guestSafe($request->user())
             ->with('user')
             ->orderByDesc('id')
             ->limit(self::POSTS_LIMIT)

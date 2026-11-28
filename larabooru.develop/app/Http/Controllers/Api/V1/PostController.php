@@ -49,6 +49,7 @@ final class PostController extends Controller
         $posts = Post::query()
             ->where('status', Post::STATUS_ACTIVE)
             ->where('visibility', Post::VISIBILITY_PUBLIC)
+            ->guestSafe($request->user())
             ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
             ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
             ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id')
@@ -64,9 +65,12 @@ final class PostController extends Controller
         ]);
     }
 
-    public function show(Post $post): JsonResponse
+    public function show(Request $request, Post $post): JsonResponse
     {
         abort_unless($post->status === Post::STATUS_ACTIVE && $post->visibility === Post::VISIBILITY_PUBLIC, 404);
+
+        // Гость не видит посты с рейтингом кроме safe (согласовано 2026-11-28).
+        abort_if($request->user() === null && $post->rating !== Post::RATING_SAFE, 404);
 
         return response()->json(['data' => (new PostDetailResource($post))->resolve()]);
     }

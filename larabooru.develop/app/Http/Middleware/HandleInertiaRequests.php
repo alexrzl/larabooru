@@ -87,17 +87,23 @@ class HandleInertiaRequests extends Middleware
             return ['popular' => [], 'show_popular' => false];
         }
 
+        $user = $request->user();
+
+        // Гостю показываем только `safe`-посты, поэтому и счётчики — без скрытых
+        // (готовый `tags.safe_post_count` поддерживает `RecomputeAllCountersJob`).
         $popular = Tag::query()
             ->where('is_disabled', false)
-            ->orderByDesc('post_count')
+            ->orderByDesc($user === null ? 'safe_post_count' : 'post_count')
             ->orderBy('name')
             ->limit(30)
-            ->get(['name', 'slug', 'category', 'post_count'])
+            ->get(['name', 'slug', 'category', 'post_count', 'safe_post_count'])
             ->map(fn (Tag $tag): array => [
                 'name' => (string) $tag->name,
                 'slug' => (string) $tag->slug,
                 'category' => (string) $tag->category,
-                'count' => (int) $tag->post_count,
+                'count' => $user === null
+                    ? (int) $tag->safe_post_count
+                    : (int) $tag->post_count,
                 ...$this->tagLink($request, (string) $tag->name),
             ])
             ->all();

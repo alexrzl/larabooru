@@ -59,7 +59,8 @@ final class PostController extends Controller
         $filters = $this->filters($request);
         $tags = $this->tagList($filters['tags']);
 
-        $query = $tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags);
+        $query = ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
+            ->guestSafe($request->user());
 
         // Быстрые фильтры главной: свежее / лучшее за неделю / за месяц.
         $query = $this->byPeriod($query, $filters['period']);
@@ -74,7 +75,7 @@ final class PostController extends Controller
         return Inertia::render('posts/Index', [
             'posts' => PaginationProps::wrap($paginator, PostResource::class),
             'filters' => $filters,
-            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection()), $tags, $filters),
+            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection()), $tags, $filters, false, $request->user()),
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
             'limits' => [
@@ -109,7 +110,7 @@ final class PostController extends Controller
             'neighbors' => $neighbors,
             'searchLabel' => $this->searchLabel($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
-            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true),
+            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true, $request->user()),
             'comments' => CommentResource::collection($post->comments()->with(['user', 'parent'])->oldest()->get())->resolve(),
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
@@ -140,7 +141,8 @@ final class PostController extends Controller
         $period = (string) $request->query('period', '');
         $period = in_array($period, ['week', 'month'], true) ? $period : null;
 
-        $base = $tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags);
+        $base = ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
+            ->guestSafe($request->user());
         $base = $this->byPeriod($base, $period);
 
         if (is_string($rating) && $rating !== '') {
@@ -497,7 +499,7 @@ final class PostController extends Controller
      * @param  list<string>  $names
      * @return array{page: list<array{category: string, label: string, tags: list<array{name: string, slug: string, count: int}>}>, popular: list<array{name: string, slug: string, count: int}>, show_popular: bool}
      */
-    private function sidebarTags(array $names, array $selectedTags = [], array $filters = [], bool $globalCounts = false): array
+    private function sidebarTags(array $names, array $selectedTags = [], array $filters = [], bool $globalCounts = false, ?User $user = null): array
     {
         $counts = array_count_values($names);
 
@@ -516,8 +518,9 @@ final class PostController extends Controller
                 ->whereIn('name', array_keys($counts))
                 ->where('is_disabled', false)
                 // Для страницы поста — живой счётчик по всем постам.
-                ->when($globalCounts, static fn (Builder $builder): Builder => $builder->withCount('posts'))
-                ->get(['name', 'slug', 'category', 'post_count']);
+                // Гостю считаем только `safe`-посты (готовый `safe_post_count`).
+                ->when($globalCounts && $user !== null, static fn (Builder $builder): Builder => $builder->withCount('posts'))
+                ->get(['name', 'slug', 'category', 'post_count', 'safe_post_count']);
 
             foreach ($tags as $tag) {
                 $name = (string) $tag->name;
@@ -527,7 +530,7 @@ final class PostController extends Controller
                     'slug' => (string) $tag->slug,
                     // $globalCounts — статистика по всем постам (страница поста), иначе частота на странице.
                     'count' => $globalCounts
-                        ? (int) ($tag->posts_count ?? $tag->post_count)
+                        ? (int) ($user === null ? $tag->safe_post_count : ($tag->posts_count ?? $tag->post_count))
                         : (int) ($counts[$name] ?? 0),
                     ...$this->tagLink($name, $selectedTags, $filters),
                 ];
@@ -671,6 +674,7 @@ final class PostController extends Controller
 
         return app(PostSearchService::class)
             ->searchByTags($tags)
+            ->guestSafe(request()->user())
             ->whereKeyNot($post->getKey())
             ->limit(self::RELATED_LIMIT)
             ->get();

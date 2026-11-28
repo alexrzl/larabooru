@@ -37,7 +37,10 @@ final class HomeController extends Controller
 
         return Inertia::render('Home', [
             'counters' => [
-                'posts' => Post::query()->where('status', Post::STATUS_ACTIVE)->count(),
+                'posts' => Post::query()
+                    ->where('status', Post::STATUS_ACTIVE)
+                    ->guestSafe($request->user())
+                    ->count(),
                 'tags' => Tag::query()->where('is_disabled', false)->count(),
                 'comments' => Comment::query()->where('is_spam', false)->count(),
                 'users' => User::query()->count(),

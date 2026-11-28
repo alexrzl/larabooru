@@ -202,6 +202,24 @@ class Post extends Model implements HasMedia
     }
 
     /**
+     * Гостю показываем только `safe`-посты (согласовано 2026-11-28).
+     *
+     * Авторизованным ограничение не применяется. Это запросный эквивалент
+     * правила в `PostPolicy::view()` — используйте вместе с `active()`/`listed()`.
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeGuestSafe(Builder $query, ?User $user): Builder
+    {
+        if ($user !== null) {
+            return $query;
+        }
+
+        return $query->where('rating', self::RATING_SAFE);
+    }
+
+    /**
      * Посты, которые видит зритель — запросный эквивалент `PostPolicy::view()`
      * (Д3/С10 пост-ревью 2026-11-23): неактивные и чужие приватные посты скрыты,
      * стафф видит всё. Нужен там, где политика не применяется к каждой строке —
@@ -219,6 +237,7 @@ class Post extends Model implements HasMedia
         }
 
         return $query
+            ->guestSafe($user)
             ->where('status', self::STATUS_ACTIVE)
             ->where(function (Builder $inner) use ($user): void {
                 $inner->where('visibility', '!=', self::VISIBILITY_PRIVATE);

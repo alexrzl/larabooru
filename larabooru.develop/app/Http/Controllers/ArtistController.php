@@ -49,11 +49,12 @@ final class ArtistController extends Controller
     }
 
     #[Authorize('view', 'artist')]
-    public function show(Artist $artist, PostSearchService $search): Response
+    public function show(Request $request, Artist $artist, PostSearchService $search): Response
     {
         $artist->load(['urls', 'alias', 'group']);
 
         $posts = $search->searchByTags([$artist->name])
+            ->guestSafe($request->user())
             ->with('user')
             ->orderByDesc('id')
             ->limit(self::POSTS_LIMIT)

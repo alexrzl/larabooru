@@ -22,6 +22,12 @@ class PostPolicy
      */
     public function view(?User $user, Post $post): bool
     {
+        // Гость видит только `safe`-посты (согласовано 2026-11-28); автор и стафф
+        // смотрят свои/любые посты по обычным правилам ниже.
+        if ($user === null && $post->rating !== Post::RATING_SAFE) {
+            return false;
+        }
+
         if (! $this->isContentVisible($user, $post)) {
             return false;
         }
