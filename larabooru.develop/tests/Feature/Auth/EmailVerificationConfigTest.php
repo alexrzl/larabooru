@@ -30,7 +30,7 @@ test('verified email is always treated as verified', function () {
 test('verified middleware behaves according to the enforcement flag', function () {
     $user = User::factory()->create(['email_verified_at' => null]);
 
-    $response = $this->actingAs($user)->get('/dashboard');
+    $response = $this->actingAs($user)->get('/favorites');
 
     if (emailVerificationEnforced()) {
         $response->assertRedirect(route('verification.notice'));

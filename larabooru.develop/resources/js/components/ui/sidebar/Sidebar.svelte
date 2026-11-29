@@ -4,6 +4,7 @@
     import { cubicOut } from 'svelte/easing';
     import { fade, fly } from 'svelte/transition';
     import { cn } from '@/lib/utils';
+    import { t } from '@/stores/locale';
     import {
         SIDEBAR_CONTEXT,
         SIDEBAR_WIDTH_MOBILE,
@@ -40,7 +41,7 @@
             <button
                 type="button"
                 class="fixed inset-0 bg-black/50"
-                aria-label="Close"
+                aria-label={$t('common.close')}
                 onclick={() => setOpenMobile(false)}
                 transition:fade={{ duration: 200 }}
             ></button>

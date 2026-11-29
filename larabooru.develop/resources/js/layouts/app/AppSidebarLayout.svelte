@@ -16,9 +16,9 @@
     } = $props();
 </script>
 
-<AppShell variant="sidebar">
+<AppShell>
     <AppSidebar />
-    <AppContent variant="sidebar" class="min-w-0 overflow-x-clip">
+    <AppContent class="min-w-0 overflow-x-clip">
         <AppSidebarHeader {breadcrumbs} />
         {@render children?.()}
     </AppContent>

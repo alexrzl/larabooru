@@ -9,6 +9,7 @@
         id,
         name,
         value,
+        onclick,
         ...rest
     }: {
         checked?: boolean;
@@ -17,8 +18,18 @@
         id?: string;
         name?: string;
         value?: string;
+        onclick?: (event: MouseEvent) => void;
         [key: string]: unknown;
     } = $props();
+
+    /** Свой обработчик и обработчик пользователя: `{...rest}` больше не перекрывает переключение. */
+    function toggle(event: MouseEvent): void {
+        if (!disabled) {
+            checked = !checked;
+        }
+
+        onclick?.(event);
+    }
 </script>
 
 <button
@@ -30,10 +41,10 @@
     {disabled}
     {id}
     class={cn(
-        'peer border-input data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-lg border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
+        'peer border-input data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive size-4 shrink-0 rounded-[4px] border shadow-xs transition-shadow outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
         className,
     )}
-    onclick={() => { if (!disabled) checked = !checked; }}
+    onclick={toggle}
     {...rest}
 >
     {#if checked}
@@ -42,6 +53,9 @@
         </div>
     {/if}
 </button>
-{#if name}
-    <input type="hidden" {name} {value} />
+{#if name && checked}
+    <!-- F17: пустой hidden-input всегда отправлял `remember=""`, и Fortify
+         читал `boolean('remember')` как false. Теперь поле есть только при
+         выборе и шлёт `1` (или явно переданное значение). -->
+    <input type="hidden" {name} value={value ?? '1'} />
 {/if}

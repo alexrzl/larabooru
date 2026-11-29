@@ -3,6 +3,7 @@
     import { PanelLeftClose, PanelLeftOpen } from '@lucide/svelte';
     import { Button } from '@/components/ui/button';
     import { cn } from '@/lib/utils';
+    import { t } from '@/stores/locale';
     import { SIDEBAR_CONTEXT, type SidebarContext } from './context';
 
     let { class: className = '' } = $props();
@@ -23,5 +24,5 @@
     {:else}
         <PanelLeftClose class="size-4" />
     {/if}
-    <span class="sr-only">Toggle sidebar</span>
+    <span class="sr-only">{$t('common.toggle_sidebar')}</span>
 </Button>

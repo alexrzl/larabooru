@@ -59,6 +59,11 @@ return [
     'media_keep_original_videos' => 'Сохранять оригиналы видео',
     'per_page' => 'Постов на страницу',
     'default_image_size' => 'Размер изображения по умолчанию',
+    'media_size' => [
+        'sample' => 'Сэмпл',
+        'preview' => 'Превью',
+        'original' => 'Оригинал',
+    ],
     'show_samples' => 'Показывать сэмплы',
     'hide_ads' => 'Скрыть рекламу',
     'receive_dmails' => 'Принимать личные сообщения',

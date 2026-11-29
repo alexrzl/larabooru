@@ -13,6 +13,17 @@ return [
     'upload_submit' => 'Upload',
     'source' => 'Source',
     'rating' => 'Rating',
+    // Value labels (V12.5): rating and visibility use booru terms.
+    'rating_values' => [
+        'safe' => 'Safe',
+        'questionable' => 'Questionable',
+        'explicit' => 'Explicit',
+    ],
+    'visibility' => [
+        'public' => 'Public',
+        'unlisted' => 'Unlisted',
+        'private' => 'Private',
+    ],
     'tags_placeholder' => 'Add a tag…',
     'favorites_empty' => 'No favorites yet',
     'upload_title' => 'Upload a post',
@@ -22,6 +33,7 @@ return [
     'tags_edit_hint' => 'Aliases and implications are applied automatically',
     'delete_confirm' => 'The post and its files will be deleted. This cannot be undone.',
     'fresh' => 'Fresh',
+    'post_card_label' => 'Post #:id — rating: :rating',
     'id' => 'Id',
     'size' => 'Size',
     'likes' => 'Likes',

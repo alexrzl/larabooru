@@ -144,7 +144,7 @@ test('banned user is logged out on the next request', function () {
     Ban::factory()->create(['user_id' => $user->id, 'expires_at' => null]);
 
     $this->actingAs($user)
-        ->get('/dashboard')
+        ->get('/favorites')
         ->assertRedirect('/login')
         ->assertSessionHas('status', __('common.account_banned'));
 

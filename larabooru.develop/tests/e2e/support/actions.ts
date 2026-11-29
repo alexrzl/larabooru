@@ -83,8 +83,10 @@ export async function login(
     await page.fill('#email', email);
     await page.fill('#password', password);
 
+    // Вход ведёт на главную (`config/fortify.php` → home = '/'), Dashboard
+    // доступен только стаффу (2026-11-28), поэтому ждём корень.
     await clickUntil(page.locator('[data-test="login-button"]'), () =>
-        expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 }),
+        expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/, { timeout: 20_000 }),
     );
 }
 
@@ -101,8 +103,9 @@ export async function register(
 
     // Рќ4 РїРѕСЃС‚-СЂРµРІСЊСЋ: РЅРѕРІРѕРјСѓ Р°РєРєР°СѓРЅС‚Сѓ РІС‹РґР°С‘С‚СЃСЏ СЂРѕР»СЊ `user` вЂ” РґРѕСЃС‚СѓРїРµРЅ dashboard,
     // Р° РЅРµ СЂРµРґРёСЂРµРєС‚ РЅР° РІРµСЂРёС„РёРєР°С†РёСЋ email (ADR-0013: Р»РѕРєР°Р»СЊРЅРѕ РІРµСЂРёС„РёРєР°С†РёСЏ off).
+    // Регистрация тоже ведёт на главную: Dashboard теперь только для стаффа.
     await clickUntil(page.locator('[data-test="register-user-button"]'), () =>
-        expect(page).toHaveURL(/\/dashboard/, { timeout: 20_000 }),
+        expect(page).toHaveURL(/^https?:\/\/[^/]+\/$/, { timeout: 20_000 }),
     );
 
     return user;

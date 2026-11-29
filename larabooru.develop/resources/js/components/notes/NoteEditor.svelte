@@ -118,7 +118,7 @@
             <img
                 src={imageUrl}
                 alt=""
-                class="pointer-events-none w-full"
+                class="pointer-events-none block w-full"
                 draggable="false"
             />
             {#if selection}

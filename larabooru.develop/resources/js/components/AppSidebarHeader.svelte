@@ -3,20 +3,16 @@
     import Ban from '@lucide/svelte/icons/ban';
     import ChartLine from '@lucide/svelte/icons/chart-line';
     import Flag from '@lucide/svelte/icons/flag';
-    import ImageIcon from '@lucide/svelte/icons/image';
-    import Layers from '@lucide/svelte/icons/layers';
-    import LayoutGrid from '@lucide/svelte/icons/layout-grid';
     import ListChecks from '@lucide/svelte/icons/list-checks';
-    import MessagesSquare from '@lucide/svelte/icons/messages-square';
     import Settings from '@lucide/svelte/icons/settings';
     import ShieldOff from '@lucide/svelte/icons/shield-off';
     import StickyNote from '@lucide/svelte/icons/sticky-note';
-    import Tags from '@lucide/svelte/icons/tags';
     import UserRound from '@lucide/svelte/icons/user-round';
     import Users from '@lucide/svelte/icons/users';
     import Breadcrumbs from '@/components/Breadcrumbs.svelte';
     import NotificationBell from '@/components/NotificationBell.svelte';
     import ThemeToggle from '@/components/ThemeToggle.svelte';
+    import UnreadBadge from '@/components/UnreadBadge.svelte';
     import UserMenuContent from '@/components/UserMenuContent.svelte';
     import {
         Avatar,
@@ -33,110 +29,54 @@
     import { SidebarTrigger } from '@/components/ui/sidebar';
     import { useAuth } from '@/composables/useAuth';
     import { currentUrlState } from '@/lib/currentUrl.svelte';
+    import {
+        contentNav,
+        moderationNav,
+        visibleNavItems,
+    } from '@/lib/navigation';
     import { t } from '@/stores/locale';
-    import type { BreadcrumbItem, NavItem } from '@/types';
+    import { dmailCount } from '@/stores/notifications';
+    import type { BreadcrumbItem, NavIcon } from '@/types';
 
     /**
      * Верхняя панель: контент-меню и «Модерация ▾», справа — тема, аккаунт,
-     * уведомления (согласовано 2026-11-27). Навигация больше не дублируется
-     * в сайдбаре: там поиск и теги.
+     * уведомления (согласовано 2026-11-27).
+     *
+     * Пункты берутся из `lib/navigation` (V0): тот же источник использует
+     * `AppSidebar`, поэтому права и состав ссылок не расходятся. Само меню
+     * живёт в шапке с `lg`, ниже — в сайдбаре (`lg:hidden`-группа).
      */
     let { breadcrumbs = [] }: { breadcrumbs?: BreadcrumbItem[] } = $props();
 
     const auth = $derived(page.props.auth);
     const url = currentUrlState();
-    const { user } = useAuth();
-
-    const can = (permission: string): boolean =>
-        user()?.permissions.includes(permission) ?? false;
+    const { can } = useAuth();
 
     const activeItemStyles = 'bg-accent text-accent-foreground';
 
-    const contentNav: NavItem[] = $derived([
-        { title: $t('common.home'), href: '/', icon: LayoutGrid },
-        { title: $t('common.posts'), href: '/posts', icon: ImageIcon },
-        { title: $t('common.tags'), href: '/tags', icon: Tags },
-        { title: $t('common.forum'), href: '/forum', icon: MessagesSquare },
-        { title: $t('common.pools'), href: '/pools', icon: Layers },
-    ]);
+    /** Иконки «Модерации» по `href`: lucide-компоненты — только в разметке. */
+    const moderationIcons: Record<string, NavIcon> = {
+        '/admin/users': Users,
+        '/admin/bans': Ban,
+        '/admin/ip-bans': ShieldOff,
+        '/comments': Flag,
+        '/notes': StickyNote,
+        '/admin/flagged': Flag,
+        '/admin/jobs': ListChecks,
+        '/admin/analytics': ChartLine,
+        '/admin/settings': Settings,
+    };
 
-    const moderationNav: NavItem[] = $derived.by(() => {
-        const items: NavItem[] = [];
-
-        if (can('users.view')) {
-            items.push({
-                title: $t('common.admin_users'),
-                href: '/admin/users',
-                icon: Users,
-            });
-        }
-
-        if (can('users.ban')) {
-            items.push({
-                title: $t('common.admin_bans'),
-                href: '/admin/bans',
-                icon: Ban,
-            });
-            items.push({
-                title: $t('common.admin_ip_bans'),
-                href: '/admin/ip-bans',
-                icon: ShieldOff,
-            });
-        }
-
-        if (can('comments.moderate')) {
-            items.push({
-                title: $t('common.comments_moderation'),
-                href: '/comments',
-                icon: Flag,
-            });
-            items.push({
-                title: $t('common.notes_moderation'),
-                href: '/notes',
-                icon: StickyNote,
-            });
-        }
-
-        if (can('moderation.view.queue')) {
-            items.push({
-                title: $t('common.flagged_posts'),
-                href: '/admin/flagged',
-                icon: Flag,
-            });
-        }
-
-        if (can('jobs.view')) {
-            items.push({
-                title: $t('common.jobs'),
-                href: '/admin/jobs',
-                icon: ListChecks,
-            });
-        }
-
-        if (can('analytics.view')) {
-            items.push({
-                title: $t('common.analytics'),
-                href: '/admin/analytics',
-                icon: ChartLine,
-            });
-        }
-
-        if (can('settings.update')) {
-            items.push({
-                title: $t('common.site_settings'),
-                href: '/admin/settings',
-                icon: Settings,
-            });
-        }
-
-        return items;
-    });
-
-    const unreadDmails = $derived(
-        Number(
-            (page.props.dmails as { unread?: number } | undefined)?.unread ?? 0,
-        ),
+    const contentNavItems = $derived(visibleNavItems(contentNav, can));
+    const moderationNavItems = $derived(
+        visibleNavItems(moderationNav, can).map((item) => ({
+            ...item,
+            icon: moderationIcons[item.href],
+        })),
     );
+
+    /** Источник истины — стор: его растит WS-событие `DmailReceived` (V14). */
+    const unreadDmails = $derived($dmailCount);
 </script>
 
 <header
@@ -148,22 +88,24 @@
         <Breadcrumbs {breadcrumbs} />
     {/if}
 
-    <nav class="ml-2 hidden items-center gap-0.5 lg:flex">
-        {#each contentNav as item (item.href)}
+    <nav
+        class="ml-2 hidden items-center gap-0.5 lg:flex"
+        aria-label={$t('common.navigation')}
+    >
+        {#each contentNavItems as item (item.href)}
+            {@const isActive = url.isCurrentUrl(item.href, url.currentUrl)}
             <Link
                 href={item.href}
-                class="hover:bg-accent rounded-md px-2.5 py-1.5 text-sm font-medium {url.whenCurrentUrl(
-                    item.href,
-                    url.currentUrl,
-                    activeItemStyles,
-                    '',
-                ) ?? ''}"
+                aria-current={isActive ? 'page' : undefined}
+                class="hover:bg-accent rounded-md px-2.5 py-1.5 text-sm font-medium {isActive
+                    ? activeItemStyles
+                    : ''}"
             >
-                {item.title}
+                {$t(item.titleKey)}
             </Link>
         {/each}
 
-        {#if moderationNav.length > 0}
+        {#if moderationNavItems.length > 0}
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     {#snippet children(props)}
@@ -171,22 +113,35 @@
                             type="button"
                             class="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-2.5 py-1.5 text-sm font-medium"
                             data-test="moderation-menu"
-                            onclick={props.onclick}
+                            aria-haspopup={props['aria-haspopup']}
                             aria-expanded={props['aria-expanded']}
+                            data-state={props['data-state']}
+                            onclick={props.onclick}
                         >
                             {$t('common.moderation')} ▾
                         </button>
                     {/snippet}
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" class="w-60">
-                    {#each moderationNav as item (item.href)}
+                    {#each moderationNavItems as item (item.href)}
                         <DropdownMenuItem asChild>
                             {#snippet children(props)}
-                                <Link class={props.class} href={item.href}>
+                                <Link
+                                    class={props.class}
+                                    href={item.href}
+                                    role={props.role}
+                                    onclick={props.onclick}
+                                    aria-current={url.isCurrentUrl(
+                                        item.href,
+                                        url.currentUrl,
+                                    )
+                                        ? 'page'
+                                        : undefined}
+                                >
                                     {#if item.icon}
                                         <item.icon class="mr-2 h-4 w-4" />
                                     {/if}
-                                    {item.title}
+                                    {$t(item.titleKey)}
                                 </Link>
                             {/snippet}
                         </DropdownMenuItem>
@@ -231,10 +186,15 @@
                             variant="ghost"
                             size="icon"
                             class="focus-within:ring-primary relative size-9 rounded-full p-0.5 focus-within:ring-2"
-                            onclick={props.onclick}
+                            aria-haspopup={props['aria-haspopup']}
                             aria-expanded={props['aria-expanded']}
                             data-state={props['data-state']}
-                            aria-label={$t('common.account')}
+                            onclick={props.onclick}
+                            aria-label={unreadDmails > 0
+                                ? $t('common.account_unread', {
+                                      count: unreadDmails,
+                                  })
+                                : $t('common.account')}
                             data-test="account-menu"
                         >
                             <Avatar class="size-8 overflow-hidden rounded-full">
@@ -253,14 +213,11 @@
                                 </AvatarFallback>
                             </Avatar>
 
-                            {#if unreadDmails > 0}
-                                <span
-                                    class="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
-                                    data-test="account-dmail-badge"
-                                >
-                                    {unreadDmails}
-                                </span>
-                            {/if}
+                            <UnreadBadge
+                                count={unreadDmails}
+                                class="absolute -top-0.5 -right-0.5"
+                                testId="account-dmail-badge"
+                            />
                         </Button>
                     {/snippet}
                 </DropdownMenuTrigger>

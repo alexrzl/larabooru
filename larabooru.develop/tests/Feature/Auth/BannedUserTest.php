@@ -18,7 +18,7 @@ test('banned user is logged out and redirected to login', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/dashboard')
+        ->get('/favorites')
         ->assertRedirect(route('login'));
 
     $this->assertGuest();
@@ -35,7 +35,7 @@ test('user with an expired ban can use the application', function () {
     ]);
 
     $this->actingAs($user)
-        ->get('/dashboard')
+        ->get('/favorites')
         ->assertOk();
 });
 
@@ -54,6 +54,6 @@ test('ban of another user does not affect the current user', function () {
     ]);
 
     $this->actingAs($active)
-        ->get('/dashboard')
+        ->get('/favorites')
         ->assertOk();
 });

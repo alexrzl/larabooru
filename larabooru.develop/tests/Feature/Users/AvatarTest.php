@@ -21,7 +21,7 @@ test('avatar from profile is shared to the frontend', function () {
         'avatar_path' => 'avatars/test-hash.png',
     ]);
 
-    $props = $this->actingAs($user)->get('/dashboard')->viewData('page')['props'];
+    $props = $this->actingAs($user)->get('/favorites')->viewData('page')['props'];
 
     expect($props['auth']['user']['avatar'])->toContain('/media/avatars/test-hash.png');
 });
@@ -31,7 +31,7 @@ test('user without avatar gets null and the header falls back to the icon', func
     $user->assignRole('user');
     UserProfile::query()->create(['user_id' => $user->getKey(), 'avatar_path' => null]);
 
-    $props = $this->actingAs($user)->get('/dashboard')->viewData('page')['props'];
+    $props = $this->actingAs($user)->get('/favorites')->viewData('page')['props'];
 
     expect($props['auth']['user']['avatar'])->toBeNull();
 });

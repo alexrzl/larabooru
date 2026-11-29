@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Link } from '@inertiajs/svelte';
     import { cn } from '@/lib/utils';
     import { t } from '@/stores/locale';
 
@@ -32,8 +33,10 @@
                     {link.label}
                 </span>
             {:else}
-                <a
+                <!-- Inertia-переход без прыжка наверх (F10). -->
+                <Link
                     href={link.url}
+                    preserveScroll
                     aria-current={link.active ? 'page' : undefined}
                     class={cn(
                         'hover:bg-accent rounded-md border px-2 py-1 text-sm',
@@ -41,7 +44,7 @@
                     )}
                 >
                     {link.label}
-                </a>
+                </Link>
             {/if}
         {/each}
     </nav>

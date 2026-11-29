@@ -6,6 +6,7 @@
     type TriggerProps = {
         onclick?: (event: MouseEvent) => void;
         'aria-expanded'?: boolean;
+        'aria-haspopup'?: 'menu';
         'data-state'?: 'open' | 'closed';
         [key: string]: any;
     };
@@ -21,9 +22,9 @@
 </script>
 
 {#if asChild}
-    {@render children?.({ onclick: handleClick, 'aria-expanded': open(), 'data-state': open() ? 'open' : 'closed' })}
+    {@render children?.({ onclick: handleClick, 'aria-expanded': open(), 'aria-haspopup': 'menu', 'data-state': open() ? 'open' : 'closed' })}
 {:else}
-    <button type="button" onclick={handleClick} aria-expanded={open()}>
+    <button type="button" onclick={handleClick} aria-expanded={open()} aria-haspopup="menu">
         {@render children?.({})}
     </button>
 {/if}

@@ -3,6 +3,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import { useAuth } from '@/composables/useAuth';
     import { t } from '@/stores/locale';
 
     /**
@@ -18,48 +19,67 @@
             tags: number;
             comments: number;
             users: number;
-            hidden: number;
+            /** `null` у не-стаффа: объём скрытого — служебная информация. */
+            hidden: number | null;
         };
         can: { upload: boolean };
     } = $props();
 
     const page = usePage();
+    const { can: hasPermission } = useAuth();
     let query = $state(
         (page.props.filters as { tags?: string } | undefined)?.tags ?? '',
     );
 
-    const rows = $derived([
-        {
-            key: 'posts',
-            label: $t('common.posts'),
-            value: counters.posts,
-            href: '/posts',
-        },
-        {
-            key: 'tags',
-            label: $t('common.tags'),
-            value: counters.tags,
-            href: '/tags',
-        },
-        {
-            key: 'comments',
-            label: $t('common.comments'),
-            value: counters.comments,
-            href: null,
-        },
-        {
-            key: 'users',
-            label: $t('common.users'),
-            value: counters.users,
-            href: '/admin/users',
-        },
-        {
-            key: 'hidden',
-            label: $t('home.hidden_posts'),
-            value: counters.hidden,
-            href: '/posts?status=pending',
-        },
-    ]);
+    /**
+     * Ссылки только на доступные страницы: гость не должен получать 403 по
+     * клику на «Пользователи»/«Скрытые», а не-стафф — видеть объём скрытого.
+     */
+    const rows = $derived.by(() => {
+        const items = [
+            {
+                key: 'posts',
+                label: $t('common.posts'),
+                value: counters.posts,
+                href: '/posts',
+            },
+            {
+                key: 'tags',
+                label: $t('common.tags'),
+                value: counters.tags,
+                href: '/tags',
+            },
+            {
+                key: 'comments',
+                label: $t('common.comments'),
+                value: counters.comments,
+                href: null,
+            },
+        ];
+
+        if (hasPermission('users.view')) {
+            items.push({
+                key: 'users',
+                label: $t('common.users'),
+                value: counters.users,
+                href: '/admin/users',
+            });
+        }
+
+        if (
+            hasPermission('moderation.view.queue') &&
+            counters.hidden !== null
+        ) {
+            items.push({
+                key: 'hidden',
+                label: $t('home.hidden_posts'),
+                value: counters.hidden,
+                href: '/admin/flagged',
+            });
+        }
+
+        return items;
+    });
 </script>
 
 <AppHead title={$t('common.dashboard')} />

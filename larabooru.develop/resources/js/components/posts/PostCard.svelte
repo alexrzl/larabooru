@@ -1,6 +1,8 @@
 <script lang="ts">
+    import { Link } from '@inertiajs/svelte';
     import { cn } from '@/lib/utils';
     import { Badge } from '@/components/ui/badge';
+    import { t } from '@/stores/locale';
     import { isVideoPost, type PostCardData } from '@/types/post';
 
     let {
@@ -95,9 +97,18 @@
 {/snippet}
 
 {#if href}
-    <a {href} class={cardClass} data-slot="post-card">
+    <!-- Inertia-переход вместо полной перезагрузки (F10); aria-label — V2. -->
+    <Link
+        {href}
+        class={cardClass}
+        data-slot="post-card"
+        aria-label={$t('posts.post_card_label', {
+            id: post.id,
+            rating: post.rating,
+        })}
+    >
         {@render content()}
-    </a>
+    </Link>
 {:else}
     <div class={cardClass} data-slot="post-card">
         {@render content()}

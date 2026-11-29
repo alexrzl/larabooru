@@ -59,6 +59,11 @@ return [
     'media_keep_original_videos' => 'Keep original videos',
     'per_page' => 'Posts per page',
     'default_image_size' => 'Default image size',
+    'media_size' => [
+        'sample' => 'Sample',
+        'preview' => 'Preview',
+        'original' => 'Original',
+    ],
     'show_samples' => 'Show samples',
     'hide_ads' => 'Hide ads',
     'receive_dmails' => 'Receive direct messages',

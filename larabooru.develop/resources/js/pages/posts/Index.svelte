@@ -97,12 +97,13 @@
     }
 
     // Запоминаем URL списка, чтобы кнопка «Назад» на посте вела сразу к нему.
+    // `page.url` читается внутри эффекта: иначе он выполнится один раз и после
+    // смены фильтров в `sessionStorage` останется старый отбор (F12).
     $effect(() => {
+        const currentUrl = page.url;
+
         try {
-            sessionStorage.setItem(
-                'posts:return',
-                window.location.pathname + window.location.search,
-            );
+            sessionStorage.setItem('posts:return', currentUrl);
         } catch {
             // приватный режим — не критично
         }
@@ -236,7 +237,8 @@
                 </Button>
             {/if}
         </div>
-        <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27). -->
+        <!-- Быстрые фильтры: свежее / лучшее за неделю / за месяц (2026-11-27).
+             Inertia-переходы (`Link`) вместо полной перезагрузки (F10). -->
         <div class="flex flex-wrap gap-2" data-slot="posts-quick-filters">
             <Button
                 variant={filters.period === null ? 'default' : 'outline'}
@@ -244,13 +246,13 @@
                 asChild
             >
                 {#snippet children(props)}
-                    <a
+                    <Link
                         href={quickHref(null)}
                         {...props}
                         onclick={() => rememberQuick(null)}
                     >
                         {$t('posts.fresh')}
-                    </a>
+                    </Link>
                 {/snippet}
             </Button>
             <Button
@@ -259,13 +261,13 @@
                 asChild
             >
                 {#snippet children(props)}
-                    <a
+                    <Link
                         href={quickHref('week')}
                         {...props}
                         onclick={() => rememberQuick('week')}
                     >
                         {$t('posts.best_week')}
-                    </a>
+                    </Link>
                 {/snippet}
             </Button>
             <Button
@@ -274,13 +276,13 @@
                 asChild
             >
                 {#snippet children(props)}
-                    <a
+                    <Link
                         href={quickHref('month')}
                         {...props}
                         onclick={() => rememberQuick('month')}
                     >
                         {$t('posts.best_month')}
-                    </a>
+                    </Link>
                 {/snippet}
             </Button>
         </div>
@@ -350,6 +352,11 @@
             </Select>
             <input type="hidden" name="sort" value={sort} />
         </div>
+
+        <!-- F11: без `period` серверный фолбэк из cookie не срабатывает (там
+             условие «нет sort»), и «Применить» на «Лучшем за неделю» сбрасывал
+             период. Передаём активный быстрый фильтр вместе остальным отбором. -->
+        <input type="hidden" name="period" value={filters.period ?? ''} />
 
         <div class="flex items-end gap-2">
             <Button type="submit">{$t('common.apply')}</Button>

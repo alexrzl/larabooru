@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, page, router } from '@inertiajs/svelte';
     import Bell from '@lucide/svelte/icons/bell';
+    import UnreadBadge from '@/components/UnreadBadge.svelte';
     import { Button } from '@/components/ui/button';
     import {
         DropdownMenu,
@@ -61,25 +62,28 @@
 </script>
 
 <DropdownMenu>
-    <DropdownMenuTrigger>
+    <!-- `asChild`: без него примитив рендерил свой <button> вокруг <Button>,
+         получался невалидный <button><button> (V13). -->
+    <DropdownMenuTrigger asChild>
         {#snippet children(props)}
             <Button
                 variant="ghost"
                 size="icon"
                 class="group relative h-9 w-9 cursor-pointer"
                 data-test="notifications-bell"
-                aria-label={$t('common.notifications')}
+                aria-label={notifications.unread > 0
+                    ? $t('common.notifications_unread', {
+                          count: notifications.unread,
+                      })
+                    : $t('common.notifications')}
                 {...props}
             >
                 <Bell class="size-5 opacity-80 group-hover:opacity-100" />
-                {#if notifications.unread > 0}
-                    <span
-                        class="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold"
-                        data-test="notifications-badge"
-                    >
-                        {notifications.unread}
-                    </span>
-                {/if}
+                <UnreadBadge
+                    count={notifications.unread}
+                    class="absolute -top-0.5 -right-0.5"
+                    testId="notifications-badge"
+                />
             </Button>
         {/snippet}
     </DropdownMenuTrigger>
@@ -111,7 +115,8 @@
                         <Link
                             class={props.class}
                             href={item.data.url}
-                            onclick={props.onClick}
+                            role={props.role}
+                            onclick={props.onclick}
                         >
                             <div class="grid gap-0.5">
                                 <span class="text-sm">

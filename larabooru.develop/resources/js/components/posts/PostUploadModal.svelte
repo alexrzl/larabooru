@@ -41,6 +41,19 @@
             .join(','),
     );
 
+    /** Подписи enum-значений: в триггере и в списке показываем перевод, не сырое значение. */
+    const ratingLabels: Record<string, string> = $derived({
+        safe: $t('posts.rating_values.safe'),
+        questionable: $t('posts.rating_values.questionable'),
+        explicit: $t('posts.rating_values.explicit'),
+    });
+
+    const visibilityLabels: Record<string, string> = $derived({
+        public: $t('posts.visibility.public'),
+        unlisted: $t('posts.visibility.unlisted'),
+        private: $t('posts.visibility.private'),
+    });
+
     function submit(event: SubmitEvent): void {
         event.preventDefault();
         form.post('/posts', { forceFormData: true, preserveScroll: true });
@@ -106,14 +119,18 @@
                 >
                     <Select bind:value={form.rating} disabled={form.processing}>
                         <SelectTrigger id="post-rating" class="w-full">
-                            {form.rating}
+                            {ratingLabels[form.rating] ?? form.rating}
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="safe">safe</SelectItem>
-                            <SelectItem value="questionable">
-                                questionable
+                            <SelectItem value="safe">
+                                {$t('posts.rating_values.safe')}
                             </SelectItem>
-                            <SelectItem value="explicit">explicit</SelectItem>
+                            <SelectItem value="questionable">
+                                {$t('posts.rating_values.questionable')}
+                            </SelectItem>
+                            <SelectItem value="explicit">
+                                {$t('posts.rating_values.explicit')}
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                 </FormField>
@@ -128,12 +145,19 @@
                         disabled={form.processing}
                     >
                         <SelectTrigger id="post-visibility" class="w-full">
-                            {form.visibility}
+                            {visibilityLabels[form.visibility] ??
+                                form.visibility}
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="public">public</SelectItem>
-                            <SelectItem value="unlisted">unlisted</SelectItem>
-                            <SelectItem value="private">private</SelectItem>
+                            <SelectItem value="public">
+                                {$t('posts.visibility.public')}
+                            </SelectItem>
+                            <SelectItem value="unlisted">
+                                {$t('posts.visibility.unlisted')}
+                            </SelectItem>
+                            <SelectItem value="private">
+                                {$t('posts.visibility.private')}
+                            </SelectItem>
                         </SelectContent>
                     </Select>
                 </FormField>

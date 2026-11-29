@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { page } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import { cn } from '@/lib/utils';
     import { t } from '@/stores/locale';
     import { Badge } from '@/components/ui/badge';
@@ -44,14 +44,15 @@
     data-slot="tag-pill"
 >
     {#if href}
-        <a {href} class="decoration-dotted hover:underline">
+        <!-- Inertia-переход: ссылки тегов больше не перезагружают документ (F10). -->
+        <Link {href} class="decoration-dotted hover:underline">
             <Badge
                 variant={category}
                 style={categoryColor ? `color: ${categoryColor}` : undefined}
             >
                 {label}
             </Badge>
-        </a>
+        </Link>
     {:else}
         <Badge
             variant={category}

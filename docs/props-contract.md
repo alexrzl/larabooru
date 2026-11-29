@@ -498,7 +498,24 @@ interface AdminIpBansCreateProps { /* статических props нет */ }
 > **`BanResource`:** `id, user{id,name,handle}, reason, expires_at, is_active, banned_by_name, created_at`; **`IpBanResource`:** `id, ip_addr, reason, expires_at, is_active, banned_by_name, created_at`.
 > **Навигация:** пункты «Пользователи / Баны / IP-баны» и «Модерация» появляются в сайдбаре по правам из `auth.user.permissions` (сейчас без бейджа непрочитанных DMail).
 
-### 10.4. Правило изменения props
+### 10.4. Dashboard (статистика для стаффа)
+
+```ts
+interface DashboardProps {
+  stats: {
+    posts: { total: number; active: number; pending: number; flagged: number; deleted: number };
+    comments: { total: number; spam: number };
+    users: number;
+    flags: number;          // нерассмотренные жалобы (flagged_post_details)
+    queue: number | null;   // размер очереди задач; null — драйвер не умеет считать (sync)
+  };
+}
+```
+
+> **Доступ:** только стафф — право `moderation.view.queue` (`DashboardController::index`, решение владельца 2026-11-28: страница остаётся, но не для всех). Гость — редирект на вход, обычный пользователь — 403.
+> **Зачем:** заменила заглушку стартер-кита; цифры читаются из БД напрямую (один `group by` по статусам постов), ссылки ведут в `/admin/flagged`, `/admin/jobs`, `/admin/users`, `/admin/analytics`.
+
+### 10.5. Правило изменения props
 
 При изменении props в контроллере разработчик **обязан**:
 

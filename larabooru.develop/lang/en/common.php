@@ -213,6 +213,14 @@ return [
     'dmail_recipient_off' => 'This user has disabled direct messages',
     'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
 
+    // Interface chrome (V17) and the unread badge (V14).
+    'navigation' => 'Navigation',
+    'toggle_sidebar' => 'Toggle sidebar',
+    'breadcrumb' => 'Breadcrumb',
+    'preview' => 'Preview',
+    'account_unread' => 'Account, unread messages: :count',
+    'notifications_unread' => 'Notifications, unread: :count',
+
     'footer' => '© :year Larabooru',
 
 ];

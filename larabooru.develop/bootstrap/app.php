@@ -64,7 +64,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Cookie темы не шифруются: их читает Blade-шаблон для первичной отрисовки
         // (`appearance` — день/ночь, `color_scheme` — палитра, ADR-0022).
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme']);
+        // `posts_quick` тоже не шифруется: её пишет JS (`document.cookie`) после
+        // выбора быстрого фильтра, а сервер читает `$request->cookie()` (V12.7).
+        // Значение не конфиденциально — только `fresh` | `week` | `month`.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme', 'posts_quick']);
 
         // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5);
         // `ip-not-banned` — блокировка по `ip_bans` (С2 пост-ревью, middleware подключён

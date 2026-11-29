@@ -64,7 +64,11 @@
             <video src={previewUrl} class="max-h-64 rounded-lg" controls
             ></video>
         {:else}
-            <img src={previewUrl} alt="preview" class="max-h-64 rounded-lg" />
+            <img
+                src={previewUrl}
+                alt={$t('common.preview')}
+                class="max-h-64 rounded-lg"
+            />
         {/if}
         <p class="text-sm text-muted-foreground">{selected?.name}</p>
     {:else}

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link, page, router } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import Check from '@lucide/svelte/icons/check';
     import LogOut from '@lucide/svelte/icons/log-out';
     import Mail from '@lucide/svelte/icons/mail';
@@ -17,6 +17,7 @@
         DropdownMenuLabel,
         DropdownMenuSeparator,
     } from '@/components/ui/dropdown-menu';
+    import UnreadBadge from '@/components/UnreadBadge.svelte';
     import UserInfo from '@/components/UserInfo.svelte';
     import { themeState } from '@/lib/theme.svelte';
     import { toUrl } from '@/lib/utils';
@@ -24,6 +25,7 @@
     import { logout } from '@/routes';
     import { edit } from '@/routes/profile';
     import { t } from '@/stores/locale';
+    import { dmailCount } from '@/stores/notifications';
     import type { Appearance, User } from '@/types';
 
     let {
@@ -34,12 +36,11 @@
 
     const { appearance, updateAppearance } = themeState();
 
-    /** Непрочитанные ЛС — бейдж в меню аккаунта (shared-prop `dmails`). */
-    const unreadDmails = $derived(
-        Number(
-            (page.props.dmails as { unread?: number } | undefined)?.unread ?? 0,
-        ),
-    );
+    /**
+     * Непрочитанные ЛС — из стора: его растит WS-событие `DmailReceived`,
+     * а стартовое значение кладёт `AppLayout` из `props.dmails.unread` (V14).
+     */
+    const unreadDmails = $derived($dmailCount);
 
     type IconComponent =
         | Component<{ class?: string }>
@@ -81,7 +82,8 @@
                 class={props.class}
                 href="/profile"
                 prefetch
-                onclick={props.onClick}
+                role={props.role}
+                onclick={props.onclick}
             >
                 <UserRound class="mr-2 h-4 w-4" />
                 {$t('common.profile')}
@@ -94,17 +96,12 @@
                 class={props.class}
                 href="/dmails"
                 prefetch
-                onclick={props.onClick}
+                role={props.role}
+                onclick={props.onclick}
             >
                 <Mail class="mr-2 h-4 w-4" />
                 {$t('common.dmails')}
-                {#if unreadDmails > 0}
-                    <span
-                        class="bg-primary text-primary-foreground ml-auto rounded-full px-1.5 text-[10px] font-semibold"
-                    >
-                        {unreadDmails}
-                    </span>
-                {/if}
+                <UnreadBadge count={unreadDmails} class="ml-auto px-1.5" />
             </Link>
         {/snippet}
     </DropdownMenuItem>
@@ -114,7 +111,8 @@
                 class={props.class}
                 href={toUrl(edit())}
                 prefetch
-                onclick={props.onClick}
+                role={props.role}
+                onclick={props.onclick}
             >
                 <Settings class="mr-2 h-4 w-4" />
                 {$t('common.settings')}
@@ -128,7 +126,8 @@
                     class={props.class}
                     href="/admin/settings"
                     prefetch
-                    onclick={props.onClick}
+                    role={props.role}
+                    onclick={props.onclick}
                 >
                     <SlidersHorizontal class="mr-2 h-4 w-4" />
                     {$t('common.site_settings')}
@@ -155,7 +154,7 @@
                     class={props.class}
                     onclick={() => {
                         updateAppearance(value);
-                        props.onClick?.();
+                        props.onclick?.();
                     }}
                 >
                     <Icon class="mr-2 h-4 w-4" />
@@ -173,7 +172,8 @@
                 class={props.class}
                 href={toUrl(editAppearance())}
                 prefetch
-                onclick={props.onClick}
+                role={props.role}
+                onclick={props.onclick}
             >
                 <Palette class="mr-2 h-4 w-4" />
                 {$t('common.theme_all_schemes')}
@@ -188,7 +188,8 @@
             class={props.class}
             href={logout()}
             as="button"
-            onclick={handleLogout(props.onClick)}
+            role={props.role}
+            onclick={handleLogout(props.onclick)}
             data-test="logout-button"
         >
             <LogOut class="mr-2 h-4 w-4" />

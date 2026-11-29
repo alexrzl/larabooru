@@ -82,6 +82,13 @@
     const imageFormatOptions = ['png', 'jpg', 'webp', 'gif'];
     const videoFormatOptions = ['webm', 'mp4', 'mov', 'mkv'];
 
+    /** Подписи размеров изображения: сырые `sample/preview/original` не показываем. */
+    const mediaSizeLabels: Record<string, string> = $derived({
+        sample: $t('admin.media_size.sample'),
+        preview: $t('admin.media_size.preview'),
+        original: $t('admin.media_size.original'),
+    });
+
     /** Мультивыбор форматов: чекбокс добавляет/убирает значение из массива формы. */
     function toggleFormat(
         field: 'media_full_formats' | 'media_video_formats',
@@ -138,12 +145,19 @@
                     disabled={!can.update}
                 >
                     <SelectTrigger id="settings-image-size" class="w-full">
-                        {form.default_image_size}
+                        {mediaSizeLabels[form.default_image_size] ??
+                            form.default_image_size}
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="sample">sample</SelectItem>
-                        <SelectItem value="preview">preview</SelectItem>
-                        <SelectItem value="original">original</SelectItem>
+                        <SelectItem value="sample">
+                            {$t('admin.media_size.sample')}
+                        </SelectItem>
+                        <SelectItem value="preview">
+                            {$t('admin.media_size.preview')}
+                        </SelectItem>
+                        <SelectItem value="original">
+                            {$t('admin.media_size.original')}
+                        </SelectItem>
                     </SelectContent>
                 </Select>
                 <InputError message={form.errors.default_image_size} />

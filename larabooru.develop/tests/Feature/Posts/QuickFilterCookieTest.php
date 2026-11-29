@@ -6,6 +6,12 @@ use Database\Seeders\RoleAndPermissionSeeder;
 
 /**
  * Быстрый фильтр запоминается в cookie `posts_quick` (2026-11-27).
+ *
+ * Cookie пишет JS (`document.cookie`) в открытом виде, поэтому тестовый клиент
+ * не должен её шифровать: `withUnencryptedCookie()` отправляет значение так же,
+ * как браузер. Если `posts_quick` убрать из `encryptCookies(except: …)`,
+ * `EncryptCookies` попытается расшифровать plain-значение, обнулит cookie и
+ * `filters.period` перестанет применяться — тест покраснеет (V12.7).
  */
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -26,7 +32,7 @@ test('cookie week is applied when no query params are given', function () {
     cookiePost(2);
     cookiePost(20);
 
-    $this->withCookie('posts_quick', 'week')
+    $this->withUnencryptedCookie('posts_quick', 'week')
         ->get('/posts')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -39,7 +45,7 @@ test('explicit query overrides the cookie', function () {
     cookiePost(2);
     cookiePost(20);
 
-    $this->withCookie('posts_quick', 'week')
+    $this->withUnencryptedCookie('posts_quick', 'week')
         ->get('/posts?sort=newest')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
@@ -52,7 +58,7 @@ test('fresh cookie means newest without period', function () {
     cookiePost(1);
     cookiePost(40);
 
-    $this->withCookie('posts_quick', 'fresh')
+    $this->withUnencryptedCookie('posts_quick', 'fresh')
         ->get('/posts')
         ->assertOk()
         ->assertInertia(fn ($page) => $page

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\OpenApiController;
 use App\Http\Controllers\ArtistController;
 use App\Http\Controllers\BanController;
 use App\Http\Controllers\CommentController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DmailController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ForumPostController;
@@ -70,7 +71,9 @@ Route::get('posts/{post}', [PostController::class, 'show'])
     ->name('posts.show');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    // Сводка для стаффа: Dashboard остаётся, но не как заглушка и не для всех
+    // (решение владельца 2026-11-28, доступ проверяет DashboardController).
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     // Уведомления в интерфейсе: отметка «прочитано» (список — shared-prop).
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])

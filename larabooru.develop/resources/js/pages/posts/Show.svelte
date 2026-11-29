@@ -149,20 +149,87 @@
     const locale = $derived(String(page.props.locale ?? 'ru'));
     const modal = $derived(readModal(page.url));
 
+    /** Подпись поста для `alt` и заголовка вкладки (отдельного ключа в словаре нет). */
+    const postLabel = $derived(locale === 'en' ? 'Post' : 'Пост');
+    /** Первые теги — компактная подпись медиа и вкладки. */
+    const tagNames = $derived(
+        post.tags
+            .slice(0, 3)
+            .map((tag) => tag.name.replace(/_/g, ' '))
+            .join(', '),
+    );
+    const mediaAlt = $derived(
+        tagNames === '' ? `${postLabel} #${post.id}` : tagNames,
+    );
+    const pageTitle = $derived(
+        tagNames === ''
+            ? `${postLabel} #${post.id}`
+            : `${postLabel} #${post.id} — ${tagNames}`,
+    );
+    const slowProcessingHint = $derived(
+        locale === 'en'
+            ? 'Processing takes longer than usual.'
+            : 'Обработка занимает дольше обычного.',
+    );
+    const retryLabel = $derived(
+        locale === 'en' ? 'Check again' : 'Проверить снова',
+    );
+
     // Локальное состояние для real-time (события приходят по каналу `post.{ulid}`).
     // `untrack` — берём именно начальное значение props, дальше состояние живёт само.
     let liveComments = $state<CommentItem[]>(untrack(() => comments));
     let liveScore = $state(untrack(() => post.score));
     let favorited = $state(untrack(() => post.is_favorited));
+    let favoritePending = $state(false);
+    /** Опрос `pending`-поста: сколько попыток сделано и не пора ли сдаться. */
+    let pollAttempts = $state(0);
+    let pollExhausted = $state(false);
+    /** Ручной перезапуск опроса после исчерпания попыток. */
+    let pollRun = $state(0);
     /** Редактор заметок скрыт за кнопкой: по умолчанию панель не занимает место. */
     let notesOpen = $state(false);
     /** Ответ на комментарий: ULID родителя и подпись автора для плашки над формой. */
     let replyTo = $state<{ ulid: string; authorName: string } | null>(null);
 
+    // `router.post` сохраняет состояние компонента (`preserveState: true`),
+    // поэтому после редиректа формы `comments` в props новые, а `liveComments`
+    // старые. WS-событие может не дойти (broadcast выключен в тестах, приватные
+    // посты его не шлют) — синхронизируем список по ULID, не теряя комментарии,
+    // которые уже пришли по WS и ещё не попали в props.
+    let knownComments = untrack(() =>
+        comments.map((item) => item.ulid).join('|'),
+    );
+
+    $effect(() => {
+        const next = comments;
+        const signature = next.map((item) => item.ulid).join('|');
+
+        if (signature === knownComments) {
+            return;
+        }
+
+        knownComments = signature;
+
+        const propUlids = new Set(next.map((item) => item.ulid));
+
+        // Props — источник истины для уже известных комментариев; дописываем
+        // в конец только те, что пришли по WS и ещё не попали в props.
+        liveComments = [
+            ...next,
+            ...liveComments.filter((item) => !propUlids.has(item.ulid)),
+        ];
+    });
+
     const video = $derived(isVideoPost(post));
     const media = $derived(
         post.files.sample ?? post.files.original ?? post.preview_url,
     );
+    /** Постер для рисования заметок: у видео `sample` — webm/mp4, `<img>` его не покажет. */
+    const notePoster = $derived(
+        post.files.preview ?? post.preview_url ?? post.files.sample,
+    );
+    /** `$derived` не даёт partial reload'ам перезапускать опрос: статус тот же. */
+    const isPending = $derived(post.status === 'pending');
 
     $effect(() => {
         const ulid = post.ulid;
@@ -224,29 +291,153 @@
 
     // Пока пост обрабатывается, подстраховываемся опросом: если WS-событие
     // не дошло (обрыв сокета, вкладка проснулась позже), props всё равно обновятся.
+    // Интервал растёт 3 → 10 → 30 с, попытки ограничены, скрытая вкладка
+    // не опрашивается (иначе десятки запросов в фоне).
+    const POLL_MAX_ATTEMPTS = 20;
+    const POLL_SLOW_AFTER = 5;
+
+    function pollDelay(attempt: number): number {
+        if (attempt < 3) {
+            return 3000;
+        }
+
+        if (attempt < 8) {
+            return 10000;
+        }
+
+        return 30000;
+    }
+
     $effect(() => {
-        if (post.status !== 'pending') {
+        // Читаем, чтобы ручной перезапуск пересоздал эффект.
+        void pollRun;
+
+        if (!isPending) {
+            pollAttempts = 0;
+            pollExhausted = false;
+
             return;
         }
 
-        const timer = setInterval(() => {
-            router.reload({ only: ['post'] });
-        }, 3000);
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        let cancelled = false;
 
-        return () => clearInterval(timer);
+        function clearTimer(): void {
+            if (timer !== null) {
+                clearTimeout(timer);
+                timer = null;
+            }
+        }
+
+        function schedule(): void {
+            if (cancelled || document.hidden || pollExhausted) {
+                return;
+            }
+
+            // `untrack` — изменение счётчика не должно перезапускать эффект.
+            timer = setTimeout(
+                fire,
+                untrack(() => pollDelay(pollAttempts)),
+            );
+        }
+
+        function fire(): void {
+            timer = null;
+
+            // Скрытая вкладка не тратит попытки: продолжим по visibilitychange.
+            if (cancelled || document.hidden) {
+                return;
+            }
+
+            pollAttempts += 1;
+
+            if (pollAttempts >= POLL_MAX_ATTEMPTS) {
+                pollExhausted = true;
+
+                return;
+            }
+
+            router.reload({ only: ['post'] });
+            schedule();
+        }
+
+        function onVisibilityChange(): void {
+            if (cancelled) {
+                return;
+            }
+
+            if (document.hidden) {
+                clearTimer();
+
+                return;
+            }
+
+            if (timer === null) {
+                schedule();
+            }
+        }
+
+        document.addEventListener('visibilitychange', onVisibilityChange);
+        schedule();
+
+        return () => {
+            cancelled = true;
+            clearTimer();
+            document.removeEventListener(
+                'visibilitychange',
+                onVisibilityChange,
+            );
+        };
     });
 
     const flagForm = useForm({ reason: '' });
 
-    function toggleFavorite(): void {
-        const method = favorited ? 'delete' : 'post';
+    /** `VoteWidget` — источник счёта; блок «Лайки» показывает то же число. */
+    function handleScoreChange(value: number): void {
+        liveScore = value;
+    }
 
-        router[method](
-            `/posts/${post.ulid}/favorite`,
-            {},
-            { preserveScroll: true },
-        );
-        favorited = !favorited;
+    function toggleFavorite(): void {
+        if (favoritePending) {
+            return;
+        }
+
+        const wasFavorited = favorited;
+
+        favoritePending = true;
+        favorited = !wasFavorited;
+
+        const options = {
+            preserveScroll: true,
+            onSuccess: () => {
+                favoritePending = false;
+            },
+            onError: () => {
+                favorited = wasFavorited;
+                favoritePending = false;
+            },
+            onHttpException: () => {
+                favorited = wasFavorited;
+                favoritePending = false;
+            },
+            onFinish: () => {
+                favoritePending = false;
+            },
+        };
+
+        if (wasFavorited) {
+            router.delete(`/posts/${post.ulid}/favorite`, options);
+        } else {
+            router.post(`/posts/${post.ulid}/favorite`, {}, options);
+        }
+    }
+
+    /** После лимита попыток опрос остановлен — даём запустить его заново. */
+    function retryPostPolling(): void {
+        pollAttempts = 0;
+        pollExhausted = false;
+        pollRun += 1;
+        router.reload({ only: ['post'] });
     }
 
     /** Назад по истории; если истории нет (открыли по прямой ссылке) — в список постов. */
@@ -287,7 +478,7 @@
     }
 </script>
 
-<AppHead title={post.ulid} />
+<AppHead title={pageTitle} />
 
 <div class="flex flex-col gap-6" data-page="posts-show">
     <header class="flex flex-wrap items-center justify-between gap-3">
@@ -321,6 +512,7 @@
                     postId={post.ulid}
                     score={liveScore}
                     myVote={post.my_vote ?? 0}
+                    onScoreChange={handleScoreChange}
                 />
             {/if}
         </div>
@@ -336,40 +528,65 @@
             <span class="text-muted-foreground">
                 — {$t('posts.processing_hint')}
             </span>
+            {#if pollAttempts >= POLL_SLOW_AFTER}
+                <p
+                    class="text-muted-foreground mt-2"
+                    data-slot="post-processing-slow"
+                >
+                    {slowProcessingHint}
+                </p>
+            {/if}
+            {#if pollExhausted}
+                <Button
+                    variant="outline"
+                    size="sm"
+                    type="button"
+                    class="mt-2"
+                    onclick={retryPostPolling}
+                    data-test="post-processing-retry"
+                >
+                    {retryLabel}
+                </Button>
+            {/if}
         </div>
     {/if}
 
     <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
          контента, по центру. Без принудительного 16:9: для «портретных» роликов
-         он давал огромный чёрный бокс вокруг маленького видео. -->
-    <div
-        class="relative mx-auto flex max-w-4xl justify-center overflow-hidden rounded-lg border bg-black"
-    >
-        {#if video}
-            <!-- svelte-ignore a11y_media_has_caption -->
-            <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
-            <video
-                src={media ?? undefined}
-                poster={post.files.preview ??
-                    post.files.frames?.[0] ??
-                    undefined}
-                controls
-                loop
-                playsinline
-                preload="metadata"
-                class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
-                data-slot="post-video"
-            ></video>
-        {:else if media !== null}
-            <img
-                src={media}
-                alt=""
-                class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
-                data-slot="post-image"
-            />
-        {/if}
+         он давал огромный чёрный бокс вокруг маленького видео.
+         `w-fit` обнимает именно отрисованный бокс картинки/видео (с учётом
+         `max-height`/`object-contain`), поэтому оверлей заметок не уезжает
+         на всю ширину контейнера. -->
+    <div class="mx-auto flex max-w-4xl justify-center">
+        <div
+            class="relative w-fit max-w-full overflow-hidden rounded-lg border bg-black"
+        >
+            {#if video}
+                <!-- svelte-ignore a11y_media_has_caption -->
+                <!-- Пользовательское медиа: субтитров у загруженных видео нет. -->
+                <video
+                    src={media ?? undefined}
+                    poster={post.files.preview ??
+                        post.files.frames?.[0] ??
+                        undefined}
+                    controls
+                    loop
+                    playsinline
+                    preload="metadata"
+                    class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
+                    data-slot="post-video"
+                ></video>
+            {:else if media !== null}
+                <img
+                    src={media}
+                    alt={mediaAlt}
+                    class="mx-auto block h-auto max-h-[80vh] w-auto max-w-full object-contain"
+                    data-slot="post-image"
+                />
+            {/if}
 
-        <NoteOverlay {notes} />
+            <NoteOverlay {notes} />
+        </div>
     </div>
 
     {#if can.favorite}
@@ -382,6 +599,7 @@
                 aria-label={$t(
                     favorited ? 'posts.unfavorite' : 'posts.favorite',
                 )}
+                disabled={favoritePending}
                 onclick={toggleFavorite}
             >
                 {favorited ? '♥' : '♡'}
@@ -492,7 +710,7 @@
                 <dt class="text-muted-foreground min-w-28">
                     {$t('posts.likes')}:
                 </dt>
-                <dd>{post.score}</dd>
+                <dd>{liveScore}</dd>
             </div>
 
             {#if post.tags.length > 0}
@@ -659,7 +877,7 @@
 
         {#if can.add_note && notesOpen}
             <div class="rounded-lg border p-3">
-                <NoteEditor postUlid={post.ulid} imageUrl={media} />
+                <NoteEditor postUlid={post.ulid} imageUrl={notePoster} />
             </div>
         {/if}
     </section>

@@ -18,7 +18,9 @@
         children?: Snippet;
     } = $props();
 
-    const { open, setOpen } = getContext<DropdownMenuContext>(DROPDOWN_MENU_CONTEXT);
+    const { open, setOpen } = getContext<DropdownMenuContext>(
+        DROPDOWN_MENU_CONTEXT,
+    );
 
     const alignClasses: Record<string, string> = {
         start: 'left-0',
@@ -47,10 +49,39 @@
                 return `margin-top: ${sideOffset}px;`;
         }
     };
+
+    let menuElement = $state<HTMLDivElement | null>(null);
+
+    /**
+     * Фокус на первый пункт при открытии: без этого `keydown` до контейнера
+     * не доходил и меню не закрывалось с клавиатуры (V13).
+     */
+    $effect(() => {
+        if (!open() || menuElement === null) {
+            return;
+        }
+
+        const first = menuElement.querySelector<HTMLElement>(
+            '[role^="menuitem"]',
+        );
+
+        (first ?? menuElement).focus();
+    });
+
+    /** Escape слушаем на `window`: контейнер меню фокус мог и не получить. */
+    function handleKeydown(event: KeyboardEvent): void {
+        if (event.key !== 'Escape' || !open()) {
+            return;
+        }
+
+        event.stopPropagation();
+        close();
+    }
 </script>
 
 {#if open()}
     <div
+        bind:this={menuElement}
         class={cn(
             'absolute z-50 min-w-48 rounded-md border bg-popover p-2 text-popover-foreground shadow-md',
             alignClasses[align] ?? alignClasses.start,
@@ -60,8 +91,9 @@
         style={offsetStyle()}
         role="menu"
         tabindex="-1"
-        onkeydown={(event) => event.key === 'Escape' && close()}
     >
         {@render children?.()}
     </div>
 {/if}
+
+<svelte:window onkeydown={handleKeydown} />

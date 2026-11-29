@@ -63,7 +63,7 @@ test('account and dmail pages do not trigger lazy loading', function () {
 
     $this->actingAs($user)->get('/dmails')->assertOk();
     $this->actingAs($user)->get('/profile')->assertOk();
-    $this->actingAs($user)->get('/dashboard')->assertOk();
+    $this->actingAs($user)->get('/favorites')->assertOk();
 });
 
 test('admin pages do not trigger lazy loading', function () {

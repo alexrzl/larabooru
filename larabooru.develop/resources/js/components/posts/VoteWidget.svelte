@@ -16,9 +16,17 @@
         score: number;
         myVote: number;
         disabled?: boolean;
+        /** Сообщаем родителю актуальный счёт: он показывает то же число в блоке «Лайки». */
+        onScoreChange?: (score: number) => void;
     }
 
-    let { postId, score, myVote, disabled = false }: Props = $props();
+    let {
+        postId,
+        score,
+        myVote,
+        disabled = false,
+        onScoreChange,
+    }: Props = $props();
 
     let liveScore = $state(untrack(() => score));
     let vote = $state(untrack(() => myVote));
@@ -48,6 +56,19 @@
         }
     });
 
+    // Отдаём наружу только реальные изменения — без лишних вызовов на каждый
+    // ререндер и без цикла «родитель обновил prop → мы сообщили то же число».
+    let emittedScore = untrack(() => score);
+
+    $effect(() => {
+        if (liveScore === emittedScore) {
+            return;
+        }
+
+        emittedScore = liveScore;
+        onScoreChange?.(liveScore);
+    });
+
     function submit(direction: 1 | -1): void {
         if (pending || disabled || postId === '') {
             return;
@@ -68,6 +89,17 @@
             onError: () => {
                 liveScore = before.score;
                 vote = before.vote;
+                pending = false;
+            },
+            // 403/429/500 не вызывают onError — без этого кнопки навсегда
+            // оставались `disabled`, а счётчик показывал несуществующий голос.
+            onHttpException: () => {
+                liveScore = before.score;
+                vote = before.vote;
+                pending = false;
+            },
+            // `onFinish` выполняется при любом исходе, включая отмену.
+            onFinish: () => {
                 pending = false;
             },
         };
@@ -97,6 +129,7 @@
     <span
         class="min-w-8 text-center text-sm font-medium"
         data-slot="vote-score"
+        aria-live="polite"
     >
         {liveScore}
     </span>

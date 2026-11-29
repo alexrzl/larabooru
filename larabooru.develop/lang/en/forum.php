@@ -11,6 +11,7 @@ return [
     'topic_form_hint' => 'The topic is visible to every forum member',
     'topic_body_hint' => 'Allowed: p, b, i, a, code, blockquote and lists',
     'forum_reply' => 'Reply',
+    'unlock' => 'Unlock',
     'forum_locked' => 'Topic is locked',
     'forum_topic_locked' => 'This topic is locked for replies',
     'forum_sticky' => 'Sticky',

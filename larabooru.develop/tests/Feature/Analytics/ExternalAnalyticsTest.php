@@ -28,7 +28,7 @@ test('external analytics config is shared but disabled outside production', func
     $user = User::factory()->create();
 
     $this->actingAs($user)
-        ->get('/dashboard')
+        ->get('/favorites')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->hasAll([

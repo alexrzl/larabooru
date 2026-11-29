@@ -173,9 +173,7 @@
 
             {#if can.lock}
                 <Button variant="outline" size="sm" onclick={toggleLock}>
-                    {topic.is_locked
-                        ? $t('forum.forum_reply')
-                        : $t('common.lock')}
+                    {topic.is_locked ? $t('forum.unlock') : $t('common.lock')}
                 </Button>
             {/if}
 

@@ -6,6 +6,7 @@
     import TagColorsDialog from '@/components/tags/TagColorsDialog.svelte';
     import TagHistoryDialog from '@/components/tags/TagHistoryDialog.svelte';
     import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import {
         Select,
@@ -108,20 +109,19 @@
     >
         <div class="grid gap-1">
             <label class="text-xs" for="tag-search">
-                {$t('common.search')}
+                {$t('tags.search')}
             </label>
-            <input
+            <Input
                 id="tag-search"
                 name="search"
                 bind:value={search}
                 placeholder={$t('tags.tag_search_placeholder')}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
             />
         </div>
 
         <div class="grid gap-1">
             <label class="text-xs" for="tag-category">
-                {$t('common.tag_category.general')}
+                {$t('tags.category_column')}
             </label>
             <Select bind:value={category}>
                 <SelectTrigger id="tag-category" class="w-full">
@@ -172,15 +172,21 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
-                        <th class="p-2 font-medium">{$t('common.tags')}</th>
-                        <th class="p-2 font-medium">
-                            {$t('common.tag_category.general')}
+                        <th scope="col" class="p-2 font-medium">
+                            {$t('common.tags')}
                         </th>
-                        <th class="p-2 text-right font-medium">
+                        <th scope="col" class="p-2 font-medium">
+                            {$t('tags.category_column')}
+                        </th>
+                        <th scope="col" class="p-2 text-right font-medium">
                             {$t('common.posts_count')}
                         </th>
-                        <th class="p-2 text-right font-medium">safe</th>
-                        <th class="p-2 font-medium"></th>
+                        <th scope="col" class="p-2 text-right font-medium">
+                            {$t('tags.safe_posts')}
+                        </th>
+                        <th scope="col" class="p-2 font-medium">
+                            <span class="sr-only">{$t('common.actions')}</span>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
