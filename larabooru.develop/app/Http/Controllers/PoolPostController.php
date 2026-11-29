@@ -6,8 +6,10 @@ use App\Http\Requests\AddPostToPoolRequest;
 use App\Http\Requests\ReorderPoolPostsRequest;
 use App\Models\Pool;
 use App\Models\Post;
+use App\Services\Counters\CountersService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -19,7 +21,7 @@ use Illuminate\Support\Facades\Gate;
 final class PoolPostController extends Controller
 {
     #[Authorize('update', 'pool')]
-    public function store(AddPostToPoolRequest $request, Pool $pool): RedirectResponse
+    public function store(AddPostToPoolRequest $request, Pool $pool, CountersService $counters): RedirectResponse
     {
         $post = $this->resolvePost((string) $request->validated()['post_id']);
 
@@ -31,19 +33,39 @@ final class PoolPostController extends Controller
         // состав пула раскрывает скрытый пост, а `post_count` пула растёт.
         Gate::authorize('view', $post);
 
-        $next = ((int) $pool->posts()->max('pool_post.sequence')) + 1;
+        DB::transaction(function () use ($pool, $post, $counters): void {
+            // `lockForUpdate` — `exists()` и `max(sequence)` читаются под блокировкой
+            // строки пула, чтобы параллельные добавления не разъезжались по `sequence`.
+            $locked = Pool::query()->lockForUpdate()->findOrFail($pool->getKey());
 
-        $pool->posts()->syncWithoutDetaching([$post->getKey() => ['sequence' => $next]]);
-        $pool->increment('post_count');
+            // Повторное добавление не меняет состав пула и не трогает счётчик.
+            if ($locked->posts()->whereKey($post->getKey())->exists()) {
+                return;
+            }
+
+            $next = ((int) $locked->posts()->max('pool_post.sequence')) + 1;
+
+            $locked->posts()->syncWithoutDetaching([$post->getKey() => ['sequence' => $next]]);
+
+            // Пересчёт, а не инкремент: как `PoolObserver` и API-контроллер.
+            $counters->recomputePools([(int) $locked->getKey()]);
+        });
 
         return back()->with('success', __('common.saved'));
     }
 
     #[Authorize('update', 'pool')]
-    public function destroy(Pool $pool, Post $post): RedirectResponse
+    public function destroy(Pool $pool, Post $post, CountersService $counters): RedirectResponse
     {
-        $pool->posts()->detach($post->getKey());
-        $pool->decrement('post_count');
+        DB::transaction(function () use ($pool, $post, $counters): void {
+            // Поста не было в пуле — состав не изменился, счётчик не трогаем.
+            if (! $pool->posts()->whereKey($post->getKey())->exists()) {
+                return;
+            }
+
+            $pool->posts()->detach($post->getKey());
+            $counters->recomputePools([(int) $pool->getKey()]);
+        });
 
         return back()->with('success', __('common.deleted'));
     }
@@ -58,9 +80,14 @@ final class PoolPostController extends Controller
         /** @var list<int> $postIds */
         $postIds = $request->validated()['post_ids'];
 
-        foreach ($postIds as $index => $postId) {
-            $pool->posts()->updateExistingPivot($postId, ['sequence' => $index + 1]);
-        }
+        DB::transaction(function () use ($pool, $postIds): void {
+            // Блокировка строки пула на время пересчёта порядка (ревью 2026-11-28).
+            $locked = Pool::query()->lockForUpdate()->findOrFail($pool->getKey());
+
+            foreach ($postIds as $index => $postId) {
+                $locked->posts()->updateExistingPivot($postId, ['sequence' => $index + 1]);
+            }
+        });
 
         return back()->with('success', __('common.saved'));
     }
