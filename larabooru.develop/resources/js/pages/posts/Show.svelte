@@ -307,15 +307,20 @@
                     // Комментарий может прийти дважды: событие по WS и тот же
                     // комментарий в props после редиректа формы (Inertia). Дубль
                     // ULID ломал `{#each … (comment.ulid)}` — `each_key_duplicate`.
-                    if (
+                    // `untrack` — чтение `liveComments` не должно попадать в
+                    // зависимости `$effect`, иначе подписка пересоздавалась бы
+                    // при каждом изменении комментариев.
+                    const isDuplicate = untrack(() =>
                         liveComments.some(
                             (item) => item.ulid === payload.comment_ulid,
-                        )
-                    ) {
+                        ),
+                    );
+
+                    if (isDuplicate) {
                         return;
                     }
 
-                    liveComments = [
+                    liveComments = untrack(() => [
                         ...liveComments,
                         {
                             ulid: payload.comment_ulid,
@@ -327,7 +332,7 @@
                             created_at: payload.created_at,
                             author: payload.author,
                         },
-                    ];
+                    ]);
                 },
             ),
             subscribeEcho(
