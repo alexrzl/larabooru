@@ -28,7 +28,7 @@ final class AdminFlaggedController extends Controller
         abort_unless($request->user()->can('moderation.view.queue'), 403);
 
         $flags = FlaggedPostDetail::query()
-            ->with(['post', 'user'])
+            ->with(['post.files', 'user'])
             ->where('is_resolved', false)
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)

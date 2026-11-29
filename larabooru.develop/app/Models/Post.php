@@ -251,6 +251,30 @@ class Post extends Model implements HasMedia
     }
 
     /**
+     * Связи для карточек и лент (B14/B17, волна 4).
+     *
+     * `PostResource` строит media-URL через `MediaUrl`, а `is_favorited` — через
+     * `favorites`: без предзагрузки это давало 1–3 запроса **на каждый пост**
+     * (на ленте из 40 постов — до 120 лишних запросов). Избранное грузим только
+     * для зрителя и только его записи.
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function scopeWithCardRelations(Builder $query, ?User $user): Builder
+    {
+        $query->with('files');
+
+        if ($user !== null) {
+            $query->with(['favorites' => static function (HasMany $relation) use ($user): void {
+                $relation->getQuery()->where('user_id', $user->getKey());
+            }]);
+        }
+
+        return $query;
+    }
+
+    /**
      * Коллекции медиа (ADR-0019): оригинал (один файл) и кадры анимаций.
      */
     public function registerMediaCollections(): void

@@ -91,11 +91,12 @@ final class MediaUrl
      */
     private static function versionedUrl(Post $post, string $type): ?string
     {
-        $files = $post->relationLoaded('files')
-            ? $post->files
-            : $post->files()->get();
+        // Ленивая загрузка связи — только если её не предзагрузили: иначе каждый
+        // вызов (preview/sample/original) делал отдельный запрос к `post_files`
+        // (B17, волна 4). `loadMissing` кэширует результат на модели.
+        $post->loadMissing('files');
 
-        $file = $files->firstWhere('type', $type);
+        $file = $post->files->firstWhere('type', $type);
 
         if (! $file instanceof PostFile || $file->path === '') {
             return null;

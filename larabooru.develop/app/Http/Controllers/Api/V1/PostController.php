@@ -51,6 +51,7 @@ final class PostController extends Controller
             ->guestSafe($request->user())
             ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
             ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
+            ->withCardRelations($request->user())
             ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id');
 
         $posts = StatementTimeout::run(fn () => $query->cursorPaginate($perPage, ['*'], 'cursor'));

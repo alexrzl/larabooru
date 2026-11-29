@@ -30,6 +30,7 @@ final class FavoriteController extends Controller
             ->active()
             ->whereHas('favorites', fn (Builder $query) => $query->where('user_id', $userId))
             ->with('user')
+            ->withCardRelations($request->user())
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE)
             ->withQueryString();

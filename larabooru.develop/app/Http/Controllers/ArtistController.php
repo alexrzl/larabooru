@@ -58,6 +58,7 @@ final class ArtistController extends Controller
         $query = $search->searchByTags([$artist->name])
             ->guestSafe($request->user())
             ->with('user')
+            ->withCardRelations($request->user())
             ->orderByDesc('id')
             ->limit(self::POSTS_LIMIT);
 

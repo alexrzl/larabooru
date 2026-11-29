@@ -123,6 +123,7 @@ final class AdminAnalyticsController extends Controller
             ),
             'topPosts' => Post::query()
                 ->where('status', Post::STATUS_ACTIVE)
+                ->with('files')
                 ->orderByDesc('score')
                 ->orderByDesc('id')
                 ->limit((int) config('analytics.dashboard.top_posts', 10))

@@ -79,6 +79,7 @@ final class TagController extends Controller
         $query = $search->searchByTags([$tag->name])
             ->guestSafe($request->user())
             ->with('user')
+            ->withCardRelations($request->user())
             ->orderByDesc('id')
             ->limit(self::POSTS_LIMIT);
 

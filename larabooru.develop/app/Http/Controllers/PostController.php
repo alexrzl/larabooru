@@ -676,7 +676,7 @@ final class PostController extends Controller
      */
     private function paginate(Builder $query): LengthAwarePaginator
     {
-        return $query->with('user')->paginate(self::PER_PAGE)->withQueryString();
+        return $query->with('user')->withCardRelations(request()->user())->paginate(self::PER_PAGE)->withQueryString();
     }
 
     /**
@@ -714,6 +714,7 @@ final class PostController extends Controller
         return app(PostSearchService::class)
             ->searchByTags($tags)
             ->guestSafe(request()->user())
+            ->withCardRelations(request()->user())
             ->whereKeyNot($post->getKey())
             ->limit(self::RELATED_LIMIT)
             ->get();

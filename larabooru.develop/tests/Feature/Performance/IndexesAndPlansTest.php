@@ -79,3 +79,43 @@ test('full text search uses the search vector index', function () {
 
     expect($plan)->toContain('posts_search_vector_gin');
 });
+
+/**
+ * B6 (волна 4): индексы под сортировки и фильтр ленты.
+ */
+test('sorting indexes are in place', function () {
+    $definitions = indexDefinitions();
+
+    expect($definitions)->toContain('posts_score_id_index')
+        ->and($definitions)->toContain('(score DESC, id DESC)')
+        ->and($definitions)->toContain('posts_favorites_count_id_index')
+        ->and($definitions)->toContain('(favorites_count DESC, id DESC)')
+        ->and($definitions)->toContain('posts_visibility_status_created_at_id_index')
+        ->and($definitions)->toContain('(visibility, status, created_at DESC, id DESC)');
+});
+
+test('score sorting uses its index instead of a full sort', function () {
+    DB::statement('SET enable_seqscan = off');
+
+    $plan = collect(DB::select(
+        'EXPLAIN SELECT id FROM posts ORDER BY score DESC, id DESC LIMIT 40'
+    ))->map(static fn ($row): string => (string) array_values((array) $row)[0])->implode("\n");
+
+    DB::statement('SET enable_seqscan = on');
+
+    expect($plan)->toContain('posts_score_id_index');
+});
+
+test('the listed feed plan uses the visibility/status/created_at index', function () {
+    DB::statement('SET enable_seqscan = off');
+
+    $plan = collect(DB::select(
+        "EXPLAIN SELECT id FROM posts WHERE visibility = 'public' AND status = 'active' ORDER BY created_at DESC, id DESC LIMIT 40"
+    ))->map(static fn ($row): string => (string) array_values((array) $row)[0])->implode("\n");
+
+    DB::statement('SET enable_seqscan = on');
+
+    expect($plan)->toContain('posts_visibility_status_created_at_id_index')
+        // Сортировка не нужна: индекс уже упорядочен.
+        ->and($plan)->not->toContain('Sort');
+});

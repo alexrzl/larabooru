@@ -63,7 +63,7 @@ final class PoolController extends Controller
             // Состав пула подчиняется видимости постов (Д3 пост-ревью): иначе
             // приватный пост утекал бы вместе с публичным пулом.
             'posts' => PostResource::collection(
-                $pool->posts()->visibleTo($user)->with('user')->get(),
+                $pool->posts()->visibleTo($user)->with('user')->withCardRelations($user)->get(),
             )->resolve(),
             'can' => [
                 'update' => (bool) $user?->can('update', $pool),
