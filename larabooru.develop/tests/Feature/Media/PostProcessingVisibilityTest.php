@@ -31,7 +31,7 @@ function uploadPng(string $visibility): UploadedFile
     return new UploadedFile($path, 'image.png', 'image/png', null, true);
 }
 
-test('upload redirects to the numeric post url', function () {
+test('upload redirects to the post address (ulid while processing)', function () {
     Bus::fake([ProcessUploadedPostJob::class]);
 
     $response = $this->actingAs($this->user)
@@ -39,7 +39,10 @@ test('upload redirects to the numeric post url', function () {
 
     $post = Post::query()->latest('id')->firstOrFail();
 
-    $response->assertRedirect('/posts/'.$post->id);
+    // Пока пост обрабатывается, он `unlisted`+`pending` — канонический адрес
+    // только ULID; числовой id непубличный пост не резолвит (D-1, волна 4).
+    expect($post->visibility)->toBe(Post::VISIBILITY_UNLISTED);
+    $response->assertRedirect('/posts/'.$post->ulid);
 });
 
 test('public upload is stored as unlisted while processing', function () {
