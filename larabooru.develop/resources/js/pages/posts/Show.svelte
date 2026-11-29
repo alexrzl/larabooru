@@ -17,6 +17,7 @@
     import { UserAvatar } from '@/components/users';
     import { dateTimeAttr, formatDateTime } from '@/lib/datetime';
     import { formatBytes } from '@/lib/format';
+    import { isCanonicalPostAddress, postAbsoluteUrl } from '@/lib/post-url';
     import { relativeTime } from '@/lib/relative-time';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import { Button } from '@/components/ui/button';
@@ -151,6 +152,14 @@
         tagNames === ''
             ? `${postLabel} #${post.id}`
             : `${postLabel} #${post.id} — ${tagNames}`,
+    );
+    /**
+     * Канонический адрес — только у публичного активного поста (D-1):
+     * у `unlisted`/`private`/скрытого каноников не бывает, а индексировать
+     * его нельзя (`noindex`).
+     */
+    const canonicalUrl = $derived(
+        isCanonicalPostAddress(post) ? postAbsoluteUrl(post) : null,
     );
     const slowProcessingHint = $derived(
         locale === 'en'
@@ -464,7 +473,11 @@
     }
 </script>
 
-<AppHead title={pageTitle} />
+<AppHead
+    title={pageTitle}
+    canonical={canonicalUrl}
+    noindex={canonicalUrl === null}
+/>
 
 <h1 class="sr-only">{pageTitle}</h1>
 

@@ -9,7 +9,7 @@
     type CommentRow = {
         ulid: string;
         post_id: number;
-        post_ulid: string | null;
+        post_url: string | null;
         body: string;
         is_spam: boolean;
         created_at: string | null;
@@ -81,10 +81,10 @@
                                 {comment.author?.name ?? '—'}
                             </td>
                             <td class="p-2">
-                                {#if comment.post_ulid}
+                                {#if comment.post_url}
                                     <a
                                         class="hover:underline"
-                                        href={`/posts/${comment.post_ulid}`}
+                                        href={comment.post_url}
                                     >
                                         {comment.body}
                                     </a>

@@ -3,6 +3,7 @@
 namespace App\Http\Resources\JsonApi;
 
 use App\Models\Comment;
+use App\Support\Posts\PostUrl;
 use Illuminate\Http\Request;
 
 /**
@@ -31,9 +32,13 @@ final class CommentResource extends JsonApiResource
         return [
             'ulid' => $comment->ulid,
             'post_id' => $comment->post_id,
-            // ULID поста для ссылок на страницах модерации (в API — relationship `post`).
-            // `post_id` — числовой ключ, маршрут `/posts/{post:ulid}` его не принимает.
+            // Гибридный адрес (D-1): у публичного активного поста ссылка — по
+            // числовому id, у остальных — по ULID. `post_url` — единственный
+            // источник ссылки для страниц модерации.
             'post_ulid' => $comment->relationLoaded('post') ? $comment->post?->ulid : null,
+            'post_url' => $comment->relationLoaded('post') && $comment->post !== null
+                ? PostUrl::path($comment->post)
+                : null,
             'body' => $comment->body,
             // Ответ на комментарий (один уровень вложенности): ULID родителя.
             'parent_ulid' => $comment->relationLoaded('parent') ? $comment->parent?->ulid : null,

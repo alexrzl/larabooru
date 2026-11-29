@@ -19,7 +19,7 @@
 
     type FlagRow = {
         id: number;
-        post_ulid: string | null;
+        post_url: string | null;
         post_preview: string | null;
         reason: string | null;
         reporter: string | null;
@@ -109,12 +109,12 @@
                                             class="h-10 w-10 rounded object-cover"
                                         />
                                     {/if}
-                                    {#if flag.post_ulid}
+                                    {#if flag.post_url}
                                         <Link
-                                            href={`/posts/${flag.post_ulid}`}
+                                            href={flag.post_url}
                                             class="font-mono text-xs hover:underline"
                                         >
-                                            {flag.post_ulid}
+                                            {flag.post_url}
                                         </Link>
                                     {:else}
                                         —

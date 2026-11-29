@@ -17,7 +17,9 @@
 
     type TopTag = { name: string; category: string; post_count: number };
     type TopPost = {
+        id: number;
         ulid: string;
+        url: string;
         score: number;
         rating: string;
         preview: string | null;
@@ -241,10 +243,10 @@
                                             />
                                         {/if}
                                         <Link
-                                            href={`/posts/${post.ulid}`}
+                                            href={post.url}
                                             class="font-mono text-xs hover:underline"
                                         >
-                                            {post.ulid}
+                                            #{post.id}
                                         </Link>
                                     </div>
                                 </td>

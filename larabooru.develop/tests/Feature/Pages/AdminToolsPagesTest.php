@@ -41,7 +41,7 @@ test('flagged page is staff-only and resolves reports', function () {
             ->where('stats.resolved_today', 0)
             ->where('can.resolve', true)
             ->has('flaggedPosts.data.0', fn (Assert $row) => $row->hasAll([
-                'id', 'post_ulid', 'post_preview', 'reason', 'reporter',
+                'id', 'post_ulid', 'post_url', 'post_preview', 'reason', 'reporter',
                 'is_resolved', 'resolved_at', 'created_at',
             ])));
 

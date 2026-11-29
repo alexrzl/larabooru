@@ -10,8 +10,16 @@
 export type CommentItem = {
     ulid: string;
     post_id: number;
-    /** ULID поста для ссылки `/posts/{ulid}` (числовой `post_id` маршрут не принимает). */
+    /**
+     * ULID поста для live-событий и старого API.
+     *
+     * Для ссылок используйте `post_url`: по решению D-1 у публичного активного
+     * поста канонический адрес — числовой `id`, у непубличного — ULID
+     * (`App\Support\Posts\PostUrl`, зеркало `lib/post-url.ts`).
+     */
     post_ulid: string | null;
+    /** Готовая ссылка на пост (`/posts/{id}` или `/posts/{ulid}`), если известна. */
+    post_url?: string | null;
     body: string;
     /** ULID родителя для ответов (один уровень вложенности) или `null`. */
     parent_ulid?: string | null;

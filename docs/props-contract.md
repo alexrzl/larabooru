@@ -76,7 +76,7 @@ interface Props {
 }
 ```
 
-**`PostResource` (краткий, для сетки):** `ulid`, `preview_url`, `sample_url`, `width`, `height`, `rating`, `score`, `tags` (string[]), `is_favorited` (bool), `file_ext` (для определения видео/картинки).
+**`PostResource` (краткий, для сетки):** `id`, `ulid`, `preview_url`, `sample_url`, `width`, `height`, `rating`, `score`, `tags` (string[]), `is_favorited` (bool), `file_ext` (для определения видео/картинки).
 
 #### `Posts/Show`
 
@@ -175,7 +175,7 @@ interface Props {
 }
 ```
 
-**`FlaggedPostResource`:** `id`, `post_ulid`, `post_preview` (URL превью), `reason`, `reporter` (имя), `created_at`, `is_resolved` (+ `resolved_at`; ссылки на пост — attributes для страницы, в API — relationship `post`).
+**`FlaggedPostResource`:** `id`, `post_ulid`, `post_url` (готовая ссылка по правилу гибридного адреса, D-1), `post_preview` (URL превью), `reason`, `reporter` (имя), `created_at`, `is_resolved` (+ `resolved_at`; ссылки на пост — attributes для страницы, в API — relationship `post`).
 
 #### `Admin/Jobs/Index`, `Admin/Analytics/Dashboard`, `Admin/Settings/Index` (AI-Фаза 7.11, 2026-11-21)
 
@@ -199,7 +199,7 @@ interface AdminAnalyticsDashboardProps {
     period_users: number; period_searches: number;
   };
   topTags: { name: string; category: string; post_count: number }[];       // топ-20 (analytics.dashboard.top_tags)
-  topPosts: { ulid: string; score: number; rating: string; preview: string | null; created_at: string | null }[];  // топ-10 по score
+  topPosts: { id: number; ulid: string; url: string; score: number; rating: string; preview: string | null; created_at: string | null }[];  // топ-10 по score; url — по правилу D-1
 }
 
 interface AdminSettingsIndexProps {
@@ -280,7 +280,9 @@ interface Props {
 >
 > **Автор в live-событиях (уточнение 2026-11-25, Н15 ревью 2026-11-23).** События публичных каналов `CommentPosted` и `ForumReplyPosted` отдают автора как `{handle, name}` без внутреннего `id` (ADR-0021 п. 8, 10): `posts/Show.svelte` и `forum/Show.svelte` добавляют такие элементы в локальный список, поэтому `CommentItem.author` в `types/comment.ts` допускает отсутствие `id` и наличие `handle`. Форма `CommentResource` для Inertia-props не менялась.
 >
-> **`post_ulid` в `CommentResource`/`NoteResource` (уточнение 2026-11-24).** Ссылки на пост со страниц модерации (`Comments/Index`, `Notes/Index`) строятся по `post_ulid`: числовой `post_id` маршрут `/posts/{post:ulid}` не принимает (вело на 404). Атрибут отдаётся, только когда связь `post` загружена; в API полные данные — через `?include=post`.
+> **Гибридный адрес поста (уточнение 2026-11-29, решение D-1).** У **публичного активного** поста канонический адрес — числовой `id` (`/posts/42`); у остальных (`unlisted`, `private`, `flagged`, `pending`) — **только ULID** (`/posts/{ulid}`). Числовой id непубличного поста маршрут **не резолвит** (404, без раскрытия существования). Правило живёт в одном месте: `App\Support\Posts\PostUrl` (PHP) и `resources/js/lib/post-url.ts` (TS, `postPath`/`postAbsoluteUrl`).
+>
+> Поэтому ссылки на пост со страниц модерации берутся из готового `post_url` в `CommentResource`/`NoteResource`/`FlaggedPostResource` (а не собираются из `post_ulid`/`post_id` на клиенте). `post_ulid` остаётся для live-событий (`CommentPosted`) и старого API. Поле `post_url` отдаётся, только когда связь `post` загружена; в API полные данные — через `?include=post`. `rel=canonical` ставится только на странице публичного активного поста, у остальных — `meta robots=noindex`.
 #### `Tags/Show`, `Tags/Aliases`, `Tags/Implications` (добавлены AI-Фазой 7.4, 2026-11-19)
 
 > **Модалки (2026-11-26).** `Tags/Edit` больше не страница: `GET /tags/{slug}/edit` редиректит на

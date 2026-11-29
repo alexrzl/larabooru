@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
+use App\Support\Posts\PostUrl;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Notification;
 
@@ -46,7 +47,9 @@ final class CommentReplyNotification extends Notification
                 'name' => $this->reply->user?->name,
             ],
             'excerpt' => mb_substr(trim(strip_tags((string) $this->reply->body)), 0, 140),
-            'url' => '/posts/'.$this->reply->post?->ulid,
+            'url' => $this->reply->post === null
+                ? '/posts'
+                : PostUrl::path($this->reply->post),
         ];
     }
 }

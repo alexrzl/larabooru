@@ -3,9 +3,15 @@
 
     let {
         title = '',
+        /** Абсолютный канонический адрес (только для публичных страниц). */
+        canonical,
+        /** Закрыть страницу от индексации (`meta robots=noindex`). */
+        noindex = false,
         children,
     }: {
         title?: string;
+        canonical?: string | null;
+        noindex?: boolean;
         children?: Snippet;
     } = $props();
 
@@ -15,5 +21,11 @@
 
 <svelte:head>
     <title>{fullTitle}</title>
+    {#if canonical}
+        <link rel="canonical" href={canonical} />
+    {/if}
+    {#if noindex}
+        <meta name="robots" content="noindex, nofollow" />
+    {/if}
     {@render children?.()}
 </svelte:head>

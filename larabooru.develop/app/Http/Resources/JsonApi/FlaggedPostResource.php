@@ -4,6 +4,7 @@ namespace App\Http\Resources\JsonApi;
 
 use App\Models\FlaggedPostDetail;
 use App\Support\Media\MediaUrl;
+use App\Support\Posts\PostUrl;
 use Illuminate\Http\Request;
 
 /**
@@ -27,8 +28,12 @@ final class FlaggedPostResource extends JsonApiResource
 
         return [
             'id' => $flag->id,
-            // Ссылка на пост для админ-страницы жалоб (в API — через relationship `post`).
+            // Гибридный адрес (D-1): ссылка на пост для админ-страницы жалоб
+            // (в API — через relationship `post`).
             'post_ulid' => $flag->relationLoaded('post') ? $flag->post?->ulid : null,
+            'post_url' => $flag->relationLoaded('post') && $flag->post !== null
+                ? PostUrl::path($flag->post)
+                : null,
             'post_preview' => $flag->relationLoaded('post') && $flag->post !== null
                 ? MediaUrl::preview($flag->post)
                 : null,

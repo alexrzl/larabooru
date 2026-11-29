@@ -29,6 +29,7 @@ use App\Services\Tags\RelatedTagsService;
 use App\Support\Inertia\PaginationProps;
 use App\Support\Media\MediaSettings;
 use App\Support\Media\MediaType;
+use App\Support\Posts\PostUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -98,10 +99,14 @@ final class PostController extends Controller
 
     public function show(string $post, Request $request, PostSearchService $search): Response
     {
-        // Маршрут принимает и числовой id, и ULID (старые ссылки).
+        // Гибридный адрес (решение D-1): числовой id резолвит только публичный
+        // активный пост, ULID — любой (дальше решает политика). Числовой id
+        // непубличного поста отдаёт 404 и не раскрывает факт существования.
         $post = ctype_digit($post)
-            ? Post::query()->findOrFail((int) $post)
-            : Post::query()->where('ulid', $post)->firstOrFail();
+            ? Post::query()->listed()->active()->whereKey((int) $post)->first()
+            : Post::query()->where('ulid', $post)->first();
+
+        abort_if($post === null, 404);
 
         // ADR-0020: невидимый пост не должен раскрывать факт своего существования,
         // поэтому 404, а не 403 (403 отвечал бы «пост есть, но вам нельзя»).
@@ -238,7 +243,7 @@ final class PostController extends Controller
     #[Authorize('update', 'post')]
     public function edit(Post $post): RedirectResponse
     {
-        return redirect()->route('posts.show', ['post' => $post->getKey(), 'modal' => 'edit']);
+        return redirect()->to(PostUrl::path($post).'?modal=edit');
     }
 
     #[Authorize('update', 'post')]
@@ -343,8 +348,10 @@ final class PostController extends Controller
             ProcessUploadedPostJob::dispatch($post->id, $tempPath, $tags, null, $restoreVisibility);
         }
 
+        // Во время обработки пост `unlisted`, поэтому редирект — по ULID
+        // (числовой id непубличный пост не резолвит, см. PostUrl/D-1).
         return redirect()
-            ->route('posts.show', ['post' => $post->getKey()])
+            ->to(PostUrl::path($post))
             ->with('success', __('common.upload_queued'));
     }
 

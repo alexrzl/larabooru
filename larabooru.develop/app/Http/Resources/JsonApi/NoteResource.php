@@ -3,6 +3,7 @@
 namespace App\Http\Resources\JsonApi;
 
 use App\Models\Note;
+use App\Support\Posts\PostUrl;
 use Illuminate\Http\Request;
 
 /**
@@ -26,8 +27,11 @@ final class NoteResource extends JsonApiResource
         return [
             'ulid' => $note->ulid,
             'post_id' => $note->post_id,
-            // ULID поста для ссылок на странице модерации заметок (в API — relationship `post`).
+            // Гибридный адрес (D-1): ссылка на пост для страницы модерации заметок.
             'post_ulid' => $note->relationLoaded('post') ? $note->post?->ulid : null,
+            'post_url' => $note->relationLoaded('post') && $note->post !== null
+                ? PostUrl::path($note->post)
+                : null,
             'version' => $note->version,
             'is_active' => (bool) $note->is_active,
             'type' => $note->type,

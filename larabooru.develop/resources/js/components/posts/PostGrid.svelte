@@ -1,5 +1,6 @@
 <script lang="ts">
     import { cn } from '@/lib/utils';
+    import { postPath } from '@/lib/post-url';
     import PostCard from './PostCard.svelte';
     import { EmptyState } from '@/components/ui/empty-state';
     import type { PostCardData } from '@/types/post';
@@ -12,7 +13,10 @@
         class: className = '',
     }: {
         posts: PostCardData[];
-        /** Куда ведёт карточка; по умолчанию — на страницу поста по ULID. */
+        /**
+         * Куда ведёт карточка. По умолчанию — гибридный адрес поста (D-1):
+         * `/posts/{id}` для публичного активного поста (см. `lib/post-url.ts`).
+         */
         href?: (post: PostCardData) => string;
         emptyTitle?: string;
         emptyDescription?: string;
@@ -22,9 +26,7 @@
     /** Первые карточки грузим сразу, остальные — лениво (TZ_AI.md 6.3). */
     const eagerCount = 8;
 
-    const link = $derived(
-        href ?? ((post: PostCardData): string => `/posts/${post.id}`),
-    );
+    const link = $derived(href ?? postPath);
 </script>
 
 {#if posts.length === 0 && emptyTitle}

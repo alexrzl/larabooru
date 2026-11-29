@@ -11,6 +11,7 @@ use App\Models\DmailThread;
 use App\Models\Post;
 use App\Models\User;
 use App\Notifications\CommentReplyNotification;
+use App\Support\Posts\PostUrl;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -117,7 +118,9 @@ final class StoreCommentAction
 
         $reply->loadMissing('post');
         $excerpt = mb_substr(trim(strip_tags((string) $reply->body)), 0, 200);
-        $url = url('/posts/'.$reply->post?->ulid);
+        $url = $reply->post === null
+            ? url('/posts')
+            : PostUrl::absolute($reply->post);
 
         $thread = DB::transaction(function () use ($author, $recipient, $excerpt, $url): Dmail {
             $thread = DmailThread::query()->create([

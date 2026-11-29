@@ -8,7 +8,7 @@
     type NoteRow = {
         ulid: string;
         post_id: number;
-        post_ulid: string | null;
+        post_url: string | null;
         version: number;
         is_active: boolean;
         type: string;
@@ -67,9 +67,9 @@
                     {#each notes.data as note (note.ulid)}
                         <tr class="border-t">
                             <td class="p-2">
-                                {#if note.post_ulid}
+                                {#if note.post_url}
                                     <Link
-                                        href={`/posts/${note.post_ulid}`}
+                                        href={note.post_url}
                                         class="hover:underline"
                                     >
                                         #{note.post_id}

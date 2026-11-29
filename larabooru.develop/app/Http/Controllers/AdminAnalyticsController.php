@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
 use App\Support\Media\MediaUrl;
+use App\Support\Posts\PostUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -127,7 +128,11 @@ final class AdminAnalyticsController extends Controller
                 ->limit((int) config('analytics.dashboard.top_posts', 10))
                 ->get()
                 ->map(static fn (Post $post): array => [
+                    'id' => (int) $post->getKey(),
                     'ulid' => (string) $post->ulid,
+                    // Гибридный адрес (D-1): публичный активный — по id,
+                    // непубличный — по ULID.
+                    'url' => PostUrl::path($post),
                     'score' => (int) $post->score,
                     'rating' => (string) $post->rating,
                     'preview' => MediaUrl::preview($post),

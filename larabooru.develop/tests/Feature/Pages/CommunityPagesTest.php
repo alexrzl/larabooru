@@ -166,10 +166,11 @@ test('comment moderation page is staff only and toggles spam', function () {
             ->component('comments/Index')
             ->hasAll(['comments.data', 'comments.meta', 'comments.links', 'can'])
             ->where('can.moderate', true)
-            // Ссылка на пост со страницы модерации строится по ULID: числовой
-            // `post_id` маршрут `/posts/{post:ulid}` не принимает (вёл на 404).
+            // Ссылка на пост со страницы модерации — готовая `post_url`
+            // по правилу D-1 (публичный активный пост — `/posts/{id}`).
             ->where('comments.data.0.post_id', $post->id)
-            ->where('comments.data.0.post_ulid', $post->ulid));
+            ->where('comments.data.0.post_ulid', $post->ulid)
+            ->where('comments.data.0.post_url', '/posts/'.$post->id));
 
     $this->actingAs($admin)->patch("/comments/{$comment->ulid}/moderate")->assertRedirect();
 
@@ -191,7 +192,8 @@ test('note moderation page is staff only', function () {
             ->component('notes/Index')
             ->hasAll(['notes.data', 'notes.meta', 'notes.links', 'can'])
             ->has('notes.data', 1)
-            // Ссылка на пост со страницы модерации — по ULID, а не по `post_id`.
+            // Ссылка на пост — готовая `post_url` (D-1), а не `post_id`.
             ->where('notes.data.0.post_id', $post->id)
-            ->where('notes.data.0.post_ulid', $post->ulid));
+            ->where('notes.data.0.post_ulid', $post->ulid)
+            ->where('notes.data.0.post_url', '/posts/'.$post->id));
 });
