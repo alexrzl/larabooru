@@ -76,6 +76,7 @@
     dirty={form.isDirty}
     submitLabel={mode === 'edit' ? $t('common.save') : $t('common.create')}
     formId="forum-topic-form"
+    errors={form.errors}
 >
     <form id="forum-topic-form" class="grid gap-4" onsubmit={submit}>
         <FormField

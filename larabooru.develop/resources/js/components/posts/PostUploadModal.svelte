@@ -12,6 +12,7 @@
         SelectTrigger,
     } from '@/components/ui/select';
     import { closeModal } from '@/lib/modals';
+    import { parseBytes } from '@/lib/format';
     import { t } from '@/stores/locale';
 
     /**
@@ -40,6 +41,17 @@
             .map((extension) => `.${extension}`)
             .join(','),
     );
+
+    /** Лимиты сервера строкой (`50M`, `500M`) → байты для проверки до отправки. */
+    const maxImageBytes = $derived(parseBytes(limits.image));
+    const maxVideoBytes = $derived(parseBytes(limits.video));
+
+    /** Ошибка выбора файла (размер) или ответа сервера — озвучивается через `role="alert"`. */
+    let fileError = $state<string | null>(null);
+
+    const visibleFileError = $derived(fileError ?? form.errors.file ?? null);
+
+    const progress = $derived(form.progress?.percentage ?? null);
 
     /** Подписи enum-значений: в триггере и в списке показываем перевод, не сырое значение. */
     const ratingLabels: Record<string, string> = $derived({
@@ -70,6 +82,8 @@
     dirty={form.isDirty}
     submitLabel={$t('posts.upload_title')}
     formId="post-upload-form"
+    errors={form.errors}
+    {progress}
 >
     <form
         id="post-upload-form"
@@ -79,7 +93,12 @@
         <div class="grid gap-3">
             <UploadZone
                 {accept}
+                {maxImageBytes}
+                {maxVideoBytes}
+                errorId="post-file-error"
+                onError={(message) => (fileError = message)}
                 onFile={(file) => {
+                    fileError = null;
                     form.file = file;
                 }}
             />
@@ -91,8 +110,15 @@
                 })}
             </p>
 
-            {#if form.errors.file}
-                <p class="text-destructive text-xs">{form.errors.file}</p>
+            {#if visibleFileError}
+                <!-- Озвучивается скринридером и связан с зоной через aria-describedby. -->
+                <p
+                    id="post-file-error"
+                    class="text-destructive text-xs"
+                    role="alert"
+                >
+                    {visibleFileError}
+                </p>
             {/if}
         </div>
 

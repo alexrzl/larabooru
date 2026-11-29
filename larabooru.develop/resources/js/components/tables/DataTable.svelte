@@ -13,6 +13,7 @@
         emptyDescription,
         emptyAction,
         cell,
+        rowKey = 'id',
         class: className = '',
     }: {
         columns: DataTableColumn[];
@@ -26,8 +27,16 @@
         cell?: Snippet<
             [{ row: Record<string, unknown>; column: DataTableColumn }]
         >;
+        /**
+         * Поле-идентификатор строки для `{#each … (key)}` (V10): ключ по индексу
+         * ломал identity при сортировке/фильтрации. Нет поля — падаем на индекс.
+         */
+        rowKey?: string;
         class?: string;
     } = $props();
+
+    const rowIdentity = (row: Record<string, unknown>, index: number): string =>
+        String(row[rowKey] ?? row.id ?? index);
 </script>
 
 <div
@@ -66,7 +75,7 @@
             </thead>
 
             <tbody>
-                {#each rows as row, index (index)}
+                {#each rows as row, index (rowIdentity(row, index))}
                     <DataTableRow {row} {columns} {cell} />
                 {/each}
             </tbody>

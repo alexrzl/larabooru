@@ -2,6 +2,7 @@
     import { Link } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import AppLogoIcon from '@/components/AppLogoIcon.svelte';
+    import SkipLink from '@/components/SkipLink.svelte';
     import { home } from '@/routes';
 
     let {
@@ -15,7 +16,11 @@
     } = $props();
 </script>
 
-<div
+<SkipLink />
+
+<main
+    id="main"
+    tabindex="-1"
     class="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
 >
     <div class="w-full max-w-sm">
@@ -44,4 +49,4 @@
             {@render children?.()}
         </div>
     </div>
-</div>
+</main>

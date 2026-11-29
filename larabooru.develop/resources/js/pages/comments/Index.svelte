@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { router } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
@@ -43,9 +44,6 @@
     function destroy(comment: CommentRow): void {
         router.delete(`/comments/${comment.ulid}`, { preserveScroll: true });
     }
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={$t('common.comments_moderation')} />

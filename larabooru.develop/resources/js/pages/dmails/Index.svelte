@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { Link, router, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
@@ -62,9 +63,6 @@
             },
         );
     }
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={$t('common.dmails')} />

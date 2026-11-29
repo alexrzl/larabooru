@@ -135,6 +135,11 @@ jobs:
       - name: Prettier (svelte)
         run: npm run format
 
+      # Контраст цветовых схем (V5/D-5, ADR-0022): текст >= 4.5:1, фокус-ринг
+      # и UI-границы >= 3:1. Дешёвый скрипт: парсит app.css и считает пары.
+      - name: Контраст тем (WCAG AA)
+        run: npm run contrast:check
+
       # Кэш PHPStan: tmpDir — build/phpstan (phpstan.neon). Ключ привязан к
       # composer.lock и конфигу анализа, чтобы не пересобирать кэш каждый прогон.
       - name: Кэш PHPStan

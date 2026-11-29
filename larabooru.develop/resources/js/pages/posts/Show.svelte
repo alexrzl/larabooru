@@ -2,6 +2,7 @@
     import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+    import Heart from '@lucide/svelte/icons/heart';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import {
@@ -14,6 +15,8 @@
     import { openModal, readModal } from '@/lib/modals';
     import { TagPill } from '@/components/tags';
     import { UserAvatar } from '@/components/users';
+    import { dateTimeAttr, formatDateTime } from '@/lib/datetime';
+    import { formatBytes } from '@/lib/format';
     import { relativeTime } from '@/lib/relative-time';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import { Button } from '@/components/ui/button';
@@ -128,23 +131,6 @@
     }: Props = $props();
 
     const page = usePage();
-
-    /** Размер файла в человеческом виде: 524 КБ / 2.43 МБ. */
-    function formatBytes(bytes: number | null | undefined): string {
-        if (bytes === null || bytes === undefined || bytes <= 0) {
-            return '—';
-        }
-
-        if (bytes < 1024) {
-            return `${bytes} Б`;
-        }
-
-        if (bytes < 1024 * 1024) {
-            return `${(bytes / 1024).toFixed(0)} КБ`;
-        }
-
-        return `${(bytes / (1024 * 1024)).toFixed(2)} МБ`;
-    }
 
     const locale = $derived(String(page.props.locale ?? 'ru'));
     const modal = $derived(readModal(page.url));
@@ -480,6 +466,8 @@
 
 <AppHead title={pageTitle} />
 
+<h1 class="sr-only">{pageTitle}</h1>
+
 <div class="flex flex-col gap-6" data-page="posts-show">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -488,7 +476,10 @@
                 {$t('common.status')}: {post.status}
             </span>
             <span class="text-muted-foreground">
-                {$t('common.created_at')}: {post.created_at ?? '—'}
+                {$t('common.created_at')}:
+                <time datetime={dateTimeAttr(post.created_at)}>
+                    {formatDateTime(post.created_at) || '—'}
+                </time>
             </span>
             <span class="text-muted-foreground">
                 {$t('posts.favorites_count')}: {post.favorites_count}
@@ -602,7 +593,12 @@
                 disabled={favoritePending}
                 onclick={toggleFavorite}
             >
-                {favorited ? '♥' : '♡'}
+                <!-- Иконка вместо «♥/♡»: текстовый символ зависел от шрифта/эмодзи-набора. -->
+                <Heart
+                    class="size-4"
+                    fill={favorited ? 'currentColor' : 'none'}
+                    aria-hidden="true"
+                />
             </Button>
         </div>
     {/if}
@@ -913,9 +909,12 @@
         <section class="grid gap-2">
             <h2 class="text-base font-semibold">{$t('posts.tag_history')}</h2>
             <ul class="grid gap-1 text-xs">
-                {#each tagHistory as entry, index (index)}
+                {#each tagHistory as entry (entry.created_at + '|' + (entry.user?.id ?? 'guest') + '|' + entry.tags_after.join(','))}
                     <li class="text-muted-foreground">
-                        {entry.user?.name ?? '—'} · {entry.created_at ?? ''}:
+                        {entry.user?.name ?? '—'} ·
+                        <time datetime={dateTimeAttr(entry.created_at)}>
+                            {formatDateTime(entry.created_at)}
+                        </time>:
                         {entry.tags_before.join(' ')} → {entry.tags_after.join(
                             ' ',
                         )}

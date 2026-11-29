@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { Link, router, useForm, usePage } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -140,17 +141,14 @@
             preserveScroll: true,
         });
     }
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={topic.title} />
 
 <div class="flex flex-col gap-5" data-page="forum-show">
     <header class="flex flex-wrap items-center justify-between gap-2">
-        <div class="grid gap-1">
-            <h1 class="text-lg font-semibold">{topic.title}</h1>
+        <div class="grid min-w-0 gap-1">
+            <h1 class="text-lg font-semibold break-words">{topic.title}</h1>
             <p class="text-muted-foreground text-sm">
                 {topic.creator_name ?? '—'} · {formatDate(topic.created_at)} ·
                 {$t('forum.replies')}: {topic.response_count}
@@ -284,7 +282,9 @@
                         </Dialog>
                     {/if}
                 </div>
-                <p class="mt-2 text-sm whitespace-pre-line">{post.body}</p>
+                <p class="mt-2 text-sm break-words whitespace-pre-line">
+                    {post.body}
+                </p>
             </div>
         {/snippet}
 

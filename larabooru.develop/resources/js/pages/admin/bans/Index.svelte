@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { Link, router, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import BanModal from '@/components/admin/BanModal.svelte';
@@ -40,9 +41,6 @@
     function unban(id: number): void {
         router.delete(`/admin/bans/${id}`, { preserveScroll: true });
     }
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={$t('common.admin_bans')} />

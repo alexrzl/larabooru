@@ -48,6 +48,18 @@
     const selected = $derived(value.split(/\s+/).filter((tag) => tag !== ''));
     const hasRoom = $derived(selected.length < max);
     const suggestionListId = $derived(id ? `${id}-suggestions` : undefined);
+    const limitHintId = $derived(id ? `${id}-limit` : undefined);
+
+    /** id варианта в listbox — по нему `aria-activedescendant` озвучивает активную подсказку. */
+    function optionId(suggestion: TagSuggestion): string {
+        return `${suggestionListId ?? 'tags'}-opt-${suggestion.id}`;
+    }
+
+    const activeOptionId = $derived(
+        activeIndex >= 0 && suggestions[activeIndex] !== undefined
+            ? optionId(suggestions[activeIndex])
+            : undefined,
+    );
 
     /** Приведение одного тега к формату БД (ADR-0010): нижний регистр, пробелы → `_`. */
     function normalize(raw: string): string {
@@ -289,7 +301,7 @@
 
 <div class={cn('grid gap-2', className)} data-slot="tag-input">
     <div
-        class="border-input focus-within:border-ring focus-within:ring-ring/50 flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
+        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
     >
         {#each selected as tag (tag)}
             <TagPill name={tag} removable onRemove={drop} />
@@ -305,8 +317,10 @@
                 if (suggestions.length > 0) open = true;
             }}
             onblur={() => {
-                // Клик по подсказке успевает сработать до закрытия списка.
-                setTimeout(() => (open = false), 150);
+                // Клик по подсказке не отнимает фокус (mousedown отменяется),
+                // поэтому список закрывается без таймера.
+                open = false;
+                activeIndex = -1;
             }}
             {placeholder}
             autocomplete="off"
@@ -314,8 +328,9 @@
             aria-expanded={open}
             aria-controls={suggestionListId}
             aria-autocomplete="list"
-            disabled={!hasRoom}
-            class="min-w-24 flex-1 bg-transparent text-sm outline-none disabled:cursor-not-allowed"
+            aria-activedescendant={activeOptionId}
+            aria-describedby={!hasRoom ? limitHintId : undefined}
+            class="min-w-24 flex-1 bg-transparent text-sm outline-none"
         />
 
         {#if selected.length > 0 && onclear}
@@ -359,34 +374,50 @@
         <input type="hidden" {name} value={selected.join(' ')} />
     {/if}
 
+    {#if !hasRoom}
+        <!-- Лимит не блокирует поле: теги можно удалять и продолжать печатать. -->
+        <p id={limitHintId} class="text-muted-foreground text-xs" role="status">
+            {$t('tags.tags_limit_reached', { max })}
+        </p>
+    {/if}
+
     {#if open}
         <ul
             id={suggestionListId}
             role="listbox"
             aria-label={$t('tags.tags_suggestions')}
             class="bg-popover z-50 max-h-64 overflow-y-auto rounded-md border shadow-md"
+            onmousedown={(event) => {
+                // Не даём полю потерять фокус до события click — иначе список
+                // закрывается в onblur и выбор не срабатывает.
+                event.preventDefault();
+            }}
         >
             {#each suggestions as suggestion, index (suggestion.id)}
-                <li role="option" aria-selected={index === activeIndex}>
-                    <button
-                        type="button"
-                        class={cn(
-                            'hover:bg-accent flex w-full items-center justify-between gap-2 px-2 py-1.5 text-left text-sm',
-                            index === activeIndex && 'bg-accent',
-                        )}
-                        onmousedown={(event) => {
-                            event.preventDefault();
-                            commit(suggestion.name);
-                        }}
-                    >
-                        <TagPill
-                            name={suggestion.name}
-                            category={suggestion.category}
-                        />
-                        <span class="text-muted-foreground text-xs">
-                            {suggestion.post_count}
-                        </span>
-                    </button>
+                <!-- role="option" без вложенных интерактивов (ARIA APG, V7):
+                     раньше внутри лежала `<button>`, клик и фокус конфликтовали.
+                     Клавиатура (стрелки/Enter) обрабатывается на самом combobox,
+                     поэтому отдельный keydown у option не нужен. -->
+                <!-- svelte-ignore a11y_click_events_have_key_events -->
+                <li
+                    id={optionId(suggestion)}
+                    role="option"
+                    aria-selected={index === activeIndex}
+                    tabindex="-1"
+                    class={cn(
+                        'hover:bg-accent flex cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-sm',
+                        index === activeIndex && 'bg-accent',
+                    )}
+                    onclick={() => commit(suggestion.name)}
+                    onmouseenter={() => (activeIndex = index)}
+                >
+                    <TagPill
+                        name={suggestion.name}
+                        category={suggestion.category}
+                    />
+                    <span class="text-muted-foreground text-xs">
+                        {suggestion.post_count}
+                    </span>
                 </li>
             {/each}
         </ul>

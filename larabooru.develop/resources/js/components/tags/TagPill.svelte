@@ -29,8 +29,13 @@
     const label = $derived(name.replace(/_/g, ' '));
 
     /**
-     * Цвет группы тега (категории) — назначает админ. Берём его для **текста**
-     * тега (согласовано 2026-11-27), точка-индикатор больше не рисуется.
+     * Цвет группы тега назначает админ (`TagCategoryColor`, HEX).
+     *
+     * V8: раньше он подставлялся как `color` текста поверх бейджа — светлый
+     * оттенок делал подпись нечитаемой, а в тёмной теме тот же HEX проваливался.
+     * Теперь цвет идёт через CSS-переменную `--tag-color` и красит **точку**
+     * слева от названия: контраст текста задают токены темы, а цвет группы
+     * остаётся видимым маркером.
      */
     const categoryColor = $derived(
         (page.props.tagColors as Record<string, string> | undefined)?.[
@@ -42,24 +47,27 @@
 <span
     class={cn('inline-flex items-center gap-1', className)}
     data-slot="tag-pill"
+    style={categoryColor ? `--tag-color: ${categoryColor}` : undefined}
 >
     {#if href}
         <!-- Inertia-переход: ссылки тегов больше не перезагружают документ (F10). -->
         <Link {href} class="decoration-dotted hover:underline">
-            <Badge
-                variant={category}
-                style={categoryColor ? `color: ${categoryColor}` : undefined}
-            >
-                {label}
-            </Badge>
+            {#if categoryColor}
+                <span
+                    class="bg-(--tag-color) mr-0.5 inline-block size-2 shrink-0 rounded-full align-middle"
+                    aria-hidden="true"
+                ></span>
+            {/if}
+            <Badge variant={category}>{label}</Badge>
         </Link>
     {:else}
-        <Badge
-            variant={category}
-            style={categoryColor ? `color: ${categoryColor}` : undefined}
-        >
-            {label}
-        </Badge>
+        {#if categoryColor}
+            <span
+                class="bg-(--tag-color) mr-0.5 inline-block size-2 shrink-0 rounded-full align-middle"
+                aria-hidden="true"
+            ></span>
+        {/if}
+        <Badge variant={category}>{label}</Badge>
     {/if}
 
     {#if postCount !== undefined}

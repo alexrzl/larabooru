@@ -30,8 +30,6 @@
 
 <AppHead title={$t('auth.settings_profile_breadcrumb')} />
 
-<h1 class="sr-only">{$t('auth.settings_profile_breadcrumb')}</h1>
-
 <div class="flex flex-col space-y-6">
     <Heading
         variant="small"

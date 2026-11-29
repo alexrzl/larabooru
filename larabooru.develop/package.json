@@ -14,6 +14,7 @@
         "tsc": "tsc --noEmit",
         "format": "prettier --check \"resources/js/**/*.svelte\"",
         "format:fix": "prettier --write \"resources/js/**/*.svelte\"",
+        "contrast:check": "node scripts/check-contrast.mjs",
         "e2e": "playwright test"
     },
     "dependencies": {

@@ -1,6 +1,7 @@
 <script lang="ts">
     import { router, useForm } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import { toast } from 'svelte-sonner';
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
     import { FormField } from '@/components/forms';
@@ -13,6 +14,12 @@
         SelectItem,
         SelectTrigger,
     } from '@/components/ui/select';
+    import {
+        Tabs,
+        TabsContent,
+        TabsList,
+        TabsTrigger,
+    } from '@/components/ui/tabs';
     import { closeModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
@@ -21,6 +28,11 @@
      * Модальная форма редактирования поста (`/posts/{ulid}?modal=edit`):
      * табы «Основное» и «Теги» (макет `docs/design/modals/04-post-edit.png`).
      * Удаление — отдельное подтверждение в футере.
+     *
+     * Табы — на `ui/tabs` (bits-ui): `role="tablist"`/`tab`/`tabpanel`,
+     * `aria-selected` и стрелки клавиатурой (F16). Ошибки 403/419/5xx
+     * показываются тостом, а подтверждение удаления закрывается в `onFinish`,
+     * иначе диалог «появлялся снова» после неудачного удаления.
      */
     type Post = {
         ulid: string;
@@ -43,13 +55,19 @@
         })),
     );
 
-    let tab = $state<'basic' | 'tags'>('basic');
+    let tab = $state('basic');
     let confirmDelete = $state(false);
     let deleting = $state(false);
 
     function submit(event: SubmitEvent): void {
         event.preventDefault();
-        form.patch(`/posts/${post.ulid}`, { preserveScroll: true });
+
+        form.patch(`/posts/${post.ulid}`, {
+            preserveScroll: true,
+            onHttpException: () => {
+                toast.error($t('common.request_failed'));
+            },
+        });
     }
 
     function destroy(): void {
@@ -58,9 +76,17 @@
         }
 
         deleting = true;
+
         router.delete(`/posts/${post.ulid}`, {
             preserveScroll: true,
-            onFinish: () => (deleting = false),
+            onHttpException: () => {
+                toast.error($t('common.request_failed'));
+            },
+            onFinish: () => {
+                deleting = false;
+                // Подтверждение не должно висеть после неудачного удаления.
+                confirmDelete = false;
+            },
         });
     }
 </script>
@@ -75,6 +101,7 @@
     dirty={form.isDirty}
     submitLabel={$t('common.save')}
     formId="post-edit-form"
+    errors={form.errors}
 >
     {#snippet danger()}
         {#if can.delete}
@@ -90,30 +117,26 @@
         {/if}
     {/snippet}
 
-    <div class="grid gap-4">
-        <div class="flex gap-4 border-b">
-            <button
-                type="button"
-                class="border-b-2 px-1 pb-2 text-sm font-medium {tab === 'basic'
-                    ? 'border-foreground'
-                    : 'text-muted-foreground border-transparent'}"
-                onclick={() => (tab = 'basic')}
+    <form id="post-edit-form" class="grid gap-4" onsubmit={submit}>
+        <Tabs bind:value={tab}>
+            <TabsList
+                class="w-full justify-start gap-3 rounded-none border-b bg-transparent p-0"
             >
-                {$t('posts.tab_basic')}
-            </button>
-            <button
-                type="button"
-                class="border-b-2 px-1 pb-2 text-sm font-medium {tab === 'tags'
-                    ? 'border-foreground'
-                    : 'text-muted-foreground border-transparent'}"
-                onclick={() => (tab = 'tags')}
-            >
-                {$t('common.tags')}
-            </button>
-        </div>
+                <TabsTrigger
+                    value="basic"
+                    class="rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                >
+                    {$t('posts.tab_basic')}
+                </TabsTrigger>
+                <TabsTrigger
+                    value="tags"
+                    class="rounded-none border-b-2 border-transparent bg-transparent px-1 pb-2 shadow-none data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                >
+                    {$t('common.tags')}
+                </TabsTrigger>
+            </TabsList>
 
-        <form id="post-edit-form" class="grid gap-4" onsubmit={submit}>
-            {#if tab === 'basic'}
+            <TabsContent value="basic" class="grid gap-4">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <FormField
                         label={$t('posts.rating')}
@@ -174,7 +197,9 @@
                         disabled={form.processing}
                     />
                 </FormField>
-            {:else}
+            </TabsContent>
+
+            <TabsContent value="tags">
                 <FormField
                     label={$t('common.tags')}
                     for="edit-tags"
@@ -188,9 +213,9 @@
                     />
                     <TagResolutionHint tags={form.tags} />
                 </FormField>
-            {/if}
-        </form>
-    </div>
+            </TabsContent>
+        </Tabs>
+    </form>
 </EntityModal>
 
 <ConfirmDialog

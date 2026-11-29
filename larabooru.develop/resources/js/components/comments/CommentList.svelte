@@ -1,5 +1,6 @@
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
+    import { dateTimeAttr, formatDateTime } from '@/lib/datetime';
     import { cn } from '@/lib/utils';
     import { TagPill } from '@/components/tags';
     import { UserAvatar } from '@/components/users';
@@ -24,9 +25,6 @@
         currentUserId?: number | null;
         class?: string;
     } = $props();
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 
     let editingUlid = $state<string | null>(null);
     let editBody = $state('');
@@ -99,7 +97,9 @@
                         {comment.author?.name ?? '—'}
                     </span>
                     <span class="text-muted-foreground text-xs">
-                        {formatDate(comment.created_at)}
+                        <time datetime={dateTimeAttr(comment.created_at)}>
+                            {formatDateTime(comment.created_at)}
+                        </time>
                     </span>
                     {#if comment.is_spam}
                         <TagPill name="spam" category="meta" />
@@ -149,7 +149,13 @@
                                         {reply.author?.name ?? '—'}
                                     </span>
                                     <span class="text-muted-foreground text-xs">
-                                        {formatDate(reply.created_at)}
+                                        <time
+                                            datetime={dateTimeAttr(
+                                                reply.created_at,
+                                            )}
+                                        >
+                                            {formatDateTime(reply.created_at)}
+                                        </time>
                                     </span>
                                     {#if reply.is_spam}
                                         <TagPill name="spam" category="meta" />

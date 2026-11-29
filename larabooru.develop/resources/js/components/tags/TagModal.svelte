@@ -65,6 +65,7 @@
     dirty={form.isDirty}
     submitLabel={$t('common.save')}
     formId="tag-form"
+    errors={form.errors}
 >
     <form id="tag-form" class="grid gap-4" onsubmit={submit}>
         <FormField

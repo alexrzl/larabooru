@@ -39,6 +39,7 @@
     dirty={form.isDirty}
     submitLabel={$t('common.send_message')}
     formId="dmail-form"
+    errors={form.errors}
 >
     <form id="dmail-form" class="grid gap-4" onsubmit={submit}>
         <FormField

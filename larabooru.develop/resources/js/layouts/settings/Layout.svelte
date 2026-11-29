@@ -29,6 +29,13 @@
 
 <!-- Отступы и ширина приходят из общего контейнера `AppLayout` (см. его комментарий). -->
 <div>
+    <!--
+        Заголовок первого уровня — здесь, а не в страницах (V1/§3.7): раньше
+        `Heading` рендерил `h2` раньше, чем страница выводила свой `sr-only h1`,
+        и документ начинался со второго уровня.
+    -->
+    <h1 class="sr-only">{$t('auth.settings_title')}</h1>
+
     <Heading
         title={$t('auth.settings_title')}
         description={$t('auth.settings_description')}
@@ -72,8 +79,8 @@
 
         <Separator class="my-6 lg:hidden" />
 
-        <div class="flex-1 md:max-w-2xl">
-            <section class="max-w-xl space-y-12">
+        <div class="min-w-0 flex-1 md:max-w-2xl">
+            <section class="max-w-xl min-w-0 space-y-12">
                 {@render children?.()}
             </section>
         </div>

@@ -166,42 +166,13 @@
     let rating = $state(untrack(() => filters.rating ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
 
-    /** Применяем отбор автоматически, когда меняется набор тегов (добавили/убрали чип). */
-    $effect(() => {
-        const next = tags;
-        const applied = filters.tags;
-
-        if (next === applied) {
-            return;
-        }
-
-        const timer = setTimeout(() => {
-            const params: Record<string, string> = {};
-
-            if (next.trim() !== '') {
-                params.tags = next.trim();
-            }
-
-            if (rating !== 'any') {
-                params.rating = rating;
-            }
-
-            if (sort !== 'newest') {
-                params.sort = sort;
-            }
-
-            if (filters.period) {
-                params.period = filters.period;
-            }
-
-            router.get('/posts', params, {
-                preserveState: true,
-                preserveScroll: true,
-            });
-        }, 350);
-
-        return () => clearTimeout(timer);
-    });
+    /**
+     * Один путь применения отбора (V12.3): все поля — в GET-форме ниже,
+     * отправка по кнопке «Применить». Раньше рядом жил `$effect` с debounce,
+     * который сам делал `router.get` при вводе тегов (и при этом молча
+     * применял ещё не отправленные `rating`/`sort`) — пользователь не понимал,
+     * когда отбор сработает, а кнопка выглядела лишней.
+     */
 
     // Поля фильтра живут в локальном состоянии (TagInput/Select), поэтому при
     // навигации по ссылкам сайдбара их нужно подтягивать из props — иначе чипы

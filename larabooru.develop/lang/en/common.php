@@ -29,10 +29,12 @@ return [
     'close' => 'Close',
     'confirm' => 'Confirm',
     'empty' => 'Nothing here yet',
+    'loading' => 'Loading…',
 
     'yes' => 'Yes',
     'no' => 'No',
     'error' => 'Error',
+    'request_failed' => 'The request failed. Please try again.',
     'success' => 'Done',
     'account_banned' => 'Your account has been banned.',
     'ip_banned_notice' => 'Access from your IP address is blocked.',
@@ -215,6 +217,7 @@ return [
 
     // Interface chrome (V17) and the unread badge (V14).
     'navigation' => 'Navigation',
+    'skip_to_content' => 'Skip to content',
     'toggle_sidebar' => 'Toggle sidebar',
     'breadcrumb' => 'Breadcrumb',
     'preview' => 'Preview',
@@ -222,5 +225,7 @@ return [
     'notifications_unread' => 'Notifications, unread: :count',
 
     'footer' => '© :year Larabooru',
+    'repository' => 'Repository',
+    'documentation' => 'Documentation',
 
 ];

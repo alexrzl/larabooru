@@ -2,6 +2,7 @@
     import { page } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import type { Snippet } from 'svelte';
+    import SkipLink from '@/components/SkipLink.svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import { useAuth } from '@/composables/useAuth';
     import { subscribeEcho } from '@/composables/useEcho';
@@ -120,6 +121,7 @@
     });
 </script>
 
+<SkipLink />
 <AppLayout {breadcrumbs}>
     <!--
         Единый контейнер приложения: боковые отступы и максимальная ширина задаются

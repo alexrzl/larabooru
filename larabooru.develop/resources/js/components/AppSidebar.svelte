@@ -107,13 +107,13 @@
 
     const footerNavItems: NavItem[] = [
         {
-            title: 'Repository',
+            title: 'common.repository',
             href: 'https://github.com/alexrzl/larabooru',
             icon: FolderGit2,
         },
         {
-            title: 'Documentation',
-            href: 'https://laravel.com/docs',
+            title: 'common.documentation',
+            href: 'https://github.com/alexrzl/larabooru/tree/main/docs',
             icon: BookOpen,
         },
     ];
@@ -238,7 +238,7 @@
                                 {#if item.icon}
                                     <item.icon class="size-4" />
                                 {/if}
-                                <span>{item.title}</span>
+                                <span>{$t(item.title)}</span>
                             </a>
                         {/snippet}
                     </SidebarMenuButton>

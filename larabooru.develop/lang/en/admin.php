@@ -58,6 +58,7 @@ return [
     'media_keep_original_images' => 'Keep original images',
     'media_keep_original_videos' => 'Keep original videos',
     'per_page' => 'Posts per page',
+    'account_settings' => 'My settings',
     'default_image_size' => 'Default image size',
     'media_size' => [
         'sample' => 'Sample',

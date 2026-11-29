@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { Link } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import { Button } from '@/components/ui/button';
@@ -22,9 +23,6 @@
     }
 
     let { job, can }: Props = $props();
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={$t('common.jobs')} />

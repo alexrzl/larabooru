@@ -67,11 +67,11 @@
 <div class="flex flex-col gap-5" data-page="tags-show">
     <header class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-            <TagPill
-                name={tag.name}
-                category={tag.category}
-                postCount={tag.post_count}
-            />
+            <!-- Имя тега — заголовок страницы (V1): раньше первый заголовок
+                 документа был `h2` ниже, иерархия начиналась со второго уровня. -->
+            <h1 class="text-xl font-semibold tracking-tight">
+                {tag.name.replace(/_/g, ' ')}
+            </h1>
             <span class="text-muted-foreground text-sm">
                 {$t(`common.tag_category.${tag.category}`)} · {$t(
                     'common.posts_count',

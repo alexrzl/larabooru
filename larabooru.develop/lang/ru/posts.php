@@ -10,6 +10,8 @@ return [
     'upload' => 'Загрузить',
     'upload_drop_hint' => 'Перетащите файл сюда или нажмите, чтобы выбрать',
     'upload_limits' => 'Изображения: до :image · видео: до :video',
+    'upload_too_large' => 'Файл больше допустимого размера (:size).',
+    'upload_progress' => 'Загрузка: :percent%',
     'upload_submit' => 'Загрузить',
     'source' => 'Источник',
     'rating' => 'Рейтинг',

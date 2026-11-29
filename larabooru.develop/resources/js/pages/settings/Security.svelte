@@ -34,8 +34,6 @@
 
 <AppHead title={$t('auth.settings_security_breadcrumb')} />
 
-<h1 class="sr-only">{$t('auth.settings_security_breadcrumb')}</h1>
-
 <div class="space-y-6">
     <Heading
         variant="small"

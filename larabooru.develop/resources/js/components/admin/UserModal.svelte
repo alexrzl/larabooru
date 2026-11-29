@@ -6,6 +6,7 @@
     import { UserAvatar } from '@/components/users';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
+    import { formatDate, formatDateTime } from '@/lib/datetime';
     import {
         Select,
         SelectContent,
@@ -87,6 +88,7 @@
     dirty={canUpdateRole && (roleForm.isDirty || banForm.isDirty)}
     submitLabel={canUpdateRole ? $t('users.change_role') : $t('common.close')}
     formId="user-modal-form"
+    errors={{ ...roleForm.errors, ...banForm.errors }}
 >
     <form id="user-modal-form" class="grid gap-4" onsubmit={submit}>
         <div class="flex items-center gap-3">
@@ -113,7 +115,7 @@
                         : $t('users.status_active')}
                     {#if user.banned_until}
                         <span class="text-muted-foreground text-xs">
-                            ({user.banned_until})
+                            ({formatDateTime(user.banned_until)})
                         </span>
                     {/if}
                 </dd>
@@ -123,7 +125,7 @@
                     <dt class="text-muted-foreground">
                         {$t('common.registered_at')}:
                     </dt>
-                    <dd>{user.created_at}</dd>
+                    <dd>{formatDate(user.created_at)}</dd>
                 </div>
             {/if}
             {#if user.bio}

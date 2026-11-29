@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UpdateAllSettingsRequest;
 use App\Http\Requests\UpdatePlatformSettingsRequest;
 use App\Http\Requests\UpdateUserSettingsRequest;
 use App\Models\AppSetting;
@@ -62,8 +63,45 @@ final class AdminSettingsController extends Controller
 
     public function updatePlatform(UpdatePlatformSettingsRequest $request): RedirectResponse
     {
+        $this->applyPlatformSettings($request, $request->validated());
+
+        return back()->with('success', __('common.saved'));
+    }
+
+    /**
+     * Одна форма на странице настроек (V12.4): личные настройки и настройки
+     * платформы сохраняются вместе, чтобы правка в одной секции не терялась
+     * при нажатии «Сохранить» в другой.
+     */
+    public function updateAll(UpdateAllSettingsRequest $request): RedirectResponse
+    {
+        $user = $request->user();
         $data = $request->validated();
 
+        $user->settings()->updateOrCreate(
+            ['user_id' => $user->getKey()],
+            [
+                'per_page' => $data['per_page'],
+                'default_image_size' => $data['default_image_size'],
+                'show_samples' => $request->boolean('show_samples'),
+                'hide_ads' => $request->boolean('hide_ads'),
+                'receive_dmails' => $request->boolean('receive_dmails'),
+                'comment_filter' => $data['comment_filter'] ?? null,
+            ],
+        );
+
+        $this->applyPlatformSettings($request, $data);
+
+        return back()->with('success', __('common.saved'));
+    }
+
+    /**
+     * Запись настроек платформы и медиа в `app_settings`.
+     *
+     * @param  array<string, mixed>  $data  прошедшие валидацию данные
+     */
+    private function applyPlatformSettings(Request $request, array $data): void
+    {
         AppSetting::set('home_mode', (string) $data['home_mode']);
         AppSetting::set('sidebar_tags_popular', $request->boolean('sidebar_tags_popular') ? '1' : '0');
 
@@ -77,8 +115,6 @@ final class AdminSettingsController extends Controller
         AppSetting::set('media_keep_original_videos', $request->boolean('media_keep_original_videos') ? '1' : '0');
         AppSetting::set('media_image_limit', strtoupper((string) $data['media_image_limit']));
         AppSetting::set('media_video_limit', strtoupper((string) $data['media_video_limit']));
-
-        return back()->with('success', __('common.saved'));
     }
 
     public function update(UpdateUserSettingsRequest $request): RedirectResponse

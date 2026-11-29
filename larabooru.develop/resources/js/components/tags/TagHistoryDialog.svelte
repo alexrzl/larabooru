@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { router } from '@inertiajs/svelte';
     import { Button } from '@/components/ui/button';
     import {
@@ -43,9 +44,6 @@
     let open = $state(false);
     let loading = $state(false);
     let payload = $state<Payload | null>(null);
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 
     const fieldLabel = (field: string): string =>
         ({

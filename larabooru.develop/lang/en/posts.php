@@ -10,6 +10,8 @@ return [
     'upload' => 'Upload',
     'upload_drop_hint' => 'Drop a file here or click to choose',
     'upload_limits' => 'Images: up to :image · video: up to :video',
+    'upload_too_large' => 'The file exceeds the allowed size (:size).',
+    'upload_progress' => 'Uploading: :percent%',
     'upload_submit' => 'Upload',
     'source' => 'Source',
     'rating' => 'Rating',

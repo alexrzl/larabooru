@@ -25,13 +25,100 @@
         children?: Snippet;
     } = $props();
 
-    const { isMobile, state, openMobile, setOpenMobile } = getContext<SidebarContext>(SIDEBAR_CONTEXT);
+    const {
+        isMobile,
+        state: sidebarState,
+        openMobile,
+        setOpenMobile,
+    } = getContext<SidebarContext>(SIDEBAR_CONTEXT);
+
+    let panel = $state<HTMLDivElement | null>(null);
+    let reduceMotion = $state(false);
+
+    const FOCUSABLE =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    /**
+     * Мобильная панель — модальный диалог (V15):
+     * `role="dialog"`/`aria-modal`, Escape, фокус-ловушка, блокировка скролла
+     * страницы и возврат фокуса на кнопку-триггер после закрытия.
+     */
+    $effect(() => {
+        if (!$isMobile || !$openMobile) {
+            return;
+        }
+
+        reduceMotion = window.matchMedia(
+            '(prefers-reduced-motion: reduce)',
+        ).matches;
+
+        const previouslyFocused =
+            document.activeElement instanceof HTMLElement
+                ? document.activeElement
+                : null;
+        const previousOverflow = document.body.style.overflow;
+
+        document.body.style.overflow = 'hidden';
+
+        // Панель рендерится в этом же тике — фокусируем после отрисовки.
+        const timer = setTimeout(() => {
+            panel?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+        }, 0);
+
+        return () => {
+            clearTimeout(timer);
+            document.body.style.overflow = previousOverflow;
+            previouslyFocused?.focus?.();
+        };
+    });
+
+    /** Escape закрывает панель, Tab не выходит за её пределы. */
+    function onWindowKeydown(event: KeyboardEvent): void {
+        if (!($openMobile && $isMobile)) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            setOpenMobile(false);
+
+            return;
+        }
+
+        if (event.key !== 'Tab' || panel === null) {
+            return;
+        }
+
+        const items: HTMLElement[] = Array.from(
+            panel.querySelectorAll<HTMLElement>(FOCUSABLE),
+        ).filter((item) => item.offsetParent !== null);
+
+        if (items.length === 0) {
+            return;
+        }
+
+        const first = items[0];
+        const last = items[items.length - 1];
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+        }
+    }
 </script>
+
+<svelte:window onkeydown={onWindowKeydown} />
 
 {#if collapsible === 'none'}
     <div
         data-slot="sidebar"
-        class={cn('bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col', className)}
+        class={cn(
+            'bg-sidebar text-sidebar-foreground flex h-full w-(--sidebar-width) flex-col',
+            className,
+        )}
     >
         {@render children?.()}
     </div>
@@ -41,21 +128,32 @@
             <button
                 type="button"
                 class="fixed inset-0 bg-black/50"
-                aria-label={$t('common.close')}
+                tabindex="-1"
+                aria-hidden="true"
                 onclick={() => setOpenMobile(false)}
-                transition:fade={{ duration: 200 }}
+                transition:fade={{ duration: reduceMotion ? 0 : 200 }}
             ></button>
             <div
+                bind:this={panel}
                 data-sidebar="sidebar"
                 data-slot="sidebar"
                 data-mobile="true"
+                role="dialog"
+                aria-modal="true"
+                aria-label={$t('common.navigation')}
                 class={cn(
-                    'fixed inset-y-0 bg-sidebar text-sidebar-foreground h-svh w-(--sidebar-width) p-0',
-                    side === 'left' ? 'left-0 border-r' : 'right-0 border-l',
+                    'bg-sidebar text-sidebar-foreground fixed inset-y-0 h-svh w-(--sidebar-width) p-0',
+                    side === 'left' ? 'border-r' : 'border-l',
+                    side === 'left' ? 'left-0' : 'right-0',
                     className,
                 )}
                 style={`--sidebar-width: ${SIDEBAR_WIDTH_MOBILE};`}
-                transition:fly={{ x: side === 'left' ? -320 : 320, duration: 300, opacity: 1, easing: cubicOut }}
+                transition:fly={{
+                    x: side === 'left' ? -320 : 320,
+                    duration: reduceMotion ? 0 : 300,
+                    opacity: 1,
+                    easing: cubicOut,
+                }}
             >
                 <div class="flex h-full w-full flex-col">
                     {@render children?.()}
@@ -67,8 +165,8 @@
     <div
         class="group peer text-sidebar-foreground hidden md:block"
         data-slot="sidebar"
-        data-state={$state}
-        data-collapsible={$state === 'collapsed' ? collapsible : ''}
+        data-state={$sidebarState}
+        data-collapsible={$sidebarState === 'collapsed' ? collapsible : ''}
         data-variant={variant}
         data-side={side}
     >

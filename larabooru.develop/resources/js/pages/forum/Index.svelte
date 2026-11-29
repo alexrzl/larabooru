@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
     import ForumTopicModal from '@/components/forum/ForumTopicModal.svelte';
@@ -36,9 +37,6 @@
 
     const page = usePage();
     const modal = $derived(readModal(page.url));
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={$t('common.forum')} />

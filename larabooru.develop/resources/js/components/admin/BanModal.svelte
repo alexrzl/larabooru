@@ -30,6 +30,7 @@
     dirty={form.isDirty}
     submitLabel={$t('admin.ban_user')}
     formId="ban-form"
+    errors={form.errors}
 >
     <form id="ban-form" class="grid gap-4" onsubmit={submit}>
         <FormField

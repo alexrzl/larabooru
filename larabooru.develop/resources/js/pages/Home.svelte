@@ -82,11 +82,12 @@
     });
 </script>
 
-<AppHead title={$t('common.dashboard')} />
+<AppHead title={$t('common.home')} />
 
 <div class="mx-auto grid w-full max-w-3xl gap-6 py-6" data-page="home-counter">
     <header class="grid gap-1 text-center">
-        <h1 class="text-2xl font-semibold">Larabooru</h1>
+        <!-- Имя приложения — из shared props, а не литералом (V10). -->
+        <h1 class="text-2xl font-semibold">{page.props.name ?? 'Larabooru'}</h1>
         <p class="text-muted-foreground text-sm">{$t('home.tagline')}</p>
     </header>
 
@@ -100,6 +101,7 @@
             name="tags"
             bind:value={query}
             placeholder={$t('home.search_placeholder')}
+            aria-label={$t('common.search')}
             autocomplete="off"
         />
         <Button type="submit">{$t('common.search')}</Button>

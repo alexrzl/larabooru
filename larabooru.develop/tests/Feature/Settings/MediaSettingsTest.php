@@ -102,6 +102,86 @@ test('media settings validation rejects out-of-range values', function () {
         ->assertSessionHasErrors(['media_preview_size', 'media_full_quality', 'media_full_formats.0', 'media_image_limit']);
 });
 
+/**
+ * V12.4 ревью 2026-11-28: на странице настроек была одна форма-ловушка —
+ * правка в первой секции терялась при сохранении второй. Теперь обе секции
+ * уходят одним запросом `PATCH /admin/settings/all`.
+ */
+test('combined settings form saves personal and platform sections together', function () {
+    $this->actingAs($this->admin)
+        ->patch('/admin/settings/all', [
+            'per_page' => 42,
+            'default_image_size' => 'preview',
+            'show_samples' => true,
+            'hide_ads' => true,
+            'receive_dmails' => false,
+            'comment_filter' => 'spam',
+            'home_mode' => 'counter',
+            'sidebar_tags_popular' => true,
+            'media_preview_size' => 320,
+            'media_preview_square' => true,
+            'media_full_quality' => 70,
+            'media_full_formats' => ['png', 'webp'],
+            'media_video_formats' => ['webm'],
+            'media_keep_original_images' => false,
+            'media_keep_original_videos' => false,
+            'media_image_limit' => '60M',
+            'media_video_limit' => '600M',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $settings = $this->admin->settings()->firstOrFail();
+
+    expect((int) $settings->per_page)->toBe(42)
+        ->and($settings->default_image_size)->toBe('preview')
+        ->and((bool) $settings->hide_ads)->toBeTrue()
+        ->and((bool) $settings->receive_dmails)->toBeFalse()
+        ->and($settings->comment_filter)->toBe('spam')
+        ->and(AppSetting::get('home_mode'))->toBe('counter')
+        ->and(MediaSettings::previewSize())->toBe(320)
+        ->and(MediaSettings::fullQuality())->toBe(70)
+        ->and(MediaSettings::imageLimit())->toBe('60M')
+        ->and(MediaSettings::videoLimit())->toBe('600M');
+});
+
+test('combined settings form validates both sections', function () {
+    $this->actingAs($this->admin)
+        ->patch('/admin/settings/all', [
+            'per_page' => 5,
+            'default_image_size' => 'huge',
+            'home_mode' => 'nope',
+            'media_preview_size' => 10,
+            'media_full_quality' => 200,
+            'media_image_limit' => 'много',
+            'media_video_limit' => '500M',
+        ])
+        ->assertSessionHasErrors([
+            'per_page',
+            'default_image_size',
+            'home_mode',
+            'media_preview_size',
+            'media_full_quality',
+            'media_image_limit',
+        ]);
+});
+
+test('combined settings form is forbidden for regular users', function () {
+    $user = User::factory()->create(['email_verified_at' => now()]);
+
+    $this->actingAs($user)
+        ->patch('/admin/settings/all', [
+            'per_page' => 42,
+            'default_image_size' => 'preview',
+            'home_mode' => 'counter',
+            'media_preview_size' => 320,
+            'media_full_quality' => 70,
+            'media_image_limit' => '60M',
+            'media_video_limit' => '600M',
+        ])
+        ->assertForbidden();
+});
+
 test('preview size setting is applied to generated preview', function () {
     AppSetting::set('media_preview_size', '220');
 

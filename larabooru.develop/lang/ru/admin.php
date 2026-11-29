@@ -58,6 +58,7 @@ return [
     'media_keep_original_images' => 'Сохранять оригиналы изображений',
     'media_keep_original_videos' => 'Сохранять оригиналы видео',
     'per_page' => 'Постов на страницу',
+    'account_settings' => 'Мои настройки',
     'default_image_size' => 'Размер изображения по умолчанию',
     'media_size' => [
         'sample' => 'Сэмпл',

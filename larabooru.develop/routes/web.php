@@ -293,6 +293,8 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::get('settings', [AdminSettingsController::class, 'index'])->name('settings.index');
     Route::patch('settings', [AdminSettingsController::class, 'update'])->name('settings.update');
     Route::patch('settings/platform', [AdminSettingsController::class, 'updatePlatform'])->name('settings.platform');
+    // V12.4: одна форма на странице настроек — сохраняем оба блока разом.
+    Route::patch('settings/all', [AdminSettingsController::class, 'updateAll'])->name('settings.update_all');
 });
 
 // Документация API: в prod — только админ (Scribe заменён генератором из маршрутов).

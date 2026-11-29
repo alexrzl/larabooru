@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDateTime as formatDate } from '@/lib/datetime';
     import { page, router, useForm } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import { toast } from 'svelte-sonner';
@@ -60,9 +61,6 @@
             },
         });
     }
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleString();
 </script>
 
 <AppHead title={thread.subject} />

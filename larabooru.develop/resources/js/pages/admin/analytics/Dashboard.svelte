@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatDate } from '@/lib/datetime';
     import { Link, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
@@ -85,9 +86,6 @@
     const maxTagCount = $derived(
         Math.max(1, ...topTags.map((tag) => tag.post_count)),
     );
-
-    const formatDate = (value: string | null): string =>
-        value === null ? '' : new Date(value).toLocaleDateString();
 </script>
 
 <AppHead title={$t('admin.analytics')} />

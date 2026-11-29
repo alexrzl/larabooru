@@ -2,6 +2,7 @@
     import { Link, page } from '@inertiajs/svelte';
     import Ban from '@lucide/svelte/icons/ban';
     import ChartLine from '@lucide/svelte/icons/chart-line';
+    import ChevronDown from '@lucide/svelte/icons/chevron-down';
     import Flag from '@lucide/svelte/icons/flag';
     import ListChecks from '@lucide/svelte/icons/list-checks';
     import Settings from '@lucide/svelte/icons/settings';
@@ -111,14 +112,16 @@
                     {#snippet children(props)}
                         <button
                             type="button"
-                            class="text-muted-foreground hover:bg-accent hover:text-foreground rounded-md px-2.5 py-1.5 text-sm font-medium"
+                            class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-medium"
                             data-test="moderation-menu"
                             aria-haspopup={props['aria-haspopup']}
                             aria-expanded={props['aria-expanded']}
                             data-state={props['data-state']}
                             onclick={props.onclick}
                         >
-                            {$t('common.moderation')} ▾
+                            {$t('common.moderation')}
+                            <!-- Иконка вместо текстового «▾» (V10). -->
+                            <ChevronDown class="size-3.5" aria-hidden="true" />
                         </button>
                     {/snippet}
                 </DropdownMenuTrigger>

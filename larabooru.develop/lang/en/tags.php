@@ -13,6 +13,8 @@ return [
     'clear_tags' => 'Clear tags',
     'tags_suggestions' => 'Tag suggestions',
     'tags_copy' => 'Copy tag list',
+    'tags_limit_reached' => 'Tag limit reached: :max. Remove a tag to add another one.',
+    'color_invalid' => 'The color must be HEX (#rrggbb).',
     'colors_title' => 'Tag group colors',
     'colors_hint' => 'The color applies to every tag of the group. Pick it or type HEX/RGB.',
     'colors_group' => 'Group',
