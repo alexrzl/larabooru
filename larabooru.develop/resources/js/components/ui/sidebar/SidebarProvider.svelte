@@ -66,7 +66,10 @@
     };
 
     onMount(() => {
-        const media = window.matchMedia('(max-width: 768px)');
+        // Строго < md (767.98px): на ровно 768px стационарный сайдбар уже видим
+        // (`md:block`), и мобильная шторка не должна существовать одновременно
+        // с ним (SPEC адаптивной вёрстки, §5.1).
+        const media = window.matchMedia('(max-width: 767.98px)');
         const update = (): void => {
             mobile = media.matches;
         };
