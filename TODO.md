@@ -6,14 +6,16 @@
 
 ## Высокий приоритет
 
-- [ ] **CI: обновить базовый образ и убрать `-dev`-пакеты из prod-слоя.** Job «Сборка
-      образа» падает на Trivy: 7 CVE (1 CRITICAL) в базовом `debian:12` (`libpam*`,
-      `libzstd*`, `linux-libc-dev`). Нужен свежий digest `php:8.4-fpm-bookworm`,
-      security-апдейты отдельным слоем (кэш GHA переиспользует старый `apt-get upgrade`),
-      purge dev-пакетов и обновление `nginx`/`mailpit` — план 5.5 (`D15`, `D17`).
+- [x] **CI: обновить базовый образ и убрать `-dev`-пакеты из prod-слоя.** Закрыто волной 5
+      (`68d8a37`): security-слой `dist-upgrade` с `SECURITY_UPDATE_EPOCH` (CI — раз в сутки),
+      nginx 1.29.8, mailpit 1.34.0; `docker build --target prod` + Trivy — **0 HIGH/CRITICAL**
+      (было 7: 6 HIGH + 1 CRITICAL). Остаток: полное разделение builder/runtime для
+      транзитивных `-dev`-пакетов — отдельная задача, на Trivy не влияет.
 - [ ] **HTTPS для lb.antipin.net.** Установить certbot, выпустить сертификат Let's Encrypt,
-      включить редирект с HTTP, обновить `APP_URL=https://…`, `VITE_REVERB_SCHEME=wss`,
-      `REVERB_ALLOWED_ORIGINS`. Файлы: nginx-конфиг, `.env`, пересборка ассетов.
+      включить редирект с HTTP, обновить `APP_URL=https://…`, `REVERB_SCHEME=https`,
+      `SESSION_SECURE_COOKIE` (не задавать — включится сам), `REVERB_ALLOWED_ORIGINS`.
+      WS-адрес клиента теперь runtime (`REVERB_PUBLIC_*` пусто = тот же origin), пересборка
+      ассетов для смены схемы не нужна.
 - [ ] **Уведомления: отдельная страница.** Сейчас только колокольчик с последними 10.
       Нужен `/notifications` со списком, фильтром «непрочитанные», пагинацией
       (`NotificationController`, страница `notifications/Index.svelte`).
