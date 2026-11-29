@@ -223,6 +223,143 @@ jobs:
           ignore-unfixed: true
           exit-code: '1'
 
+  # Playwright E2E (Dev-Фаза 11): поднимает РАБОТАЮЩЕЕ приложение на :8000 и гоняет
+  # tests/e2e/*. Запускается независимо от `tests` (не `needs:`) — каждый job на своём
+  # раннере, чтобы медиа-обработка (Imagick/ffmpeg) не мешала Pest-прогону.
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: larabooru_develop
+          POSTGRES_USER: larabooru
+          POSTGRES_PASSWORD: secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U larabooru -d larabooru_develop"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_DATABASE: larabooru_develop_e2e
+      DB_USERNAME: larabooru
+      DB_PASSWORD: secret
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: 6379
+      # CI-редис без пароля (как в job `tests`): пустое значение отключает AUTH.
+      REDIS_PASSWORD: ''
+      # Обработка загруженных постов — синхронно в запросе (`ProcessUploadedPostJob`
+      # и `ProcessUploadedVideoJob` через ShouldQueue::dispatch), фоновый queue:work
+      # не нужен. Reverb выключен: `realtime.spec.ts` остаётся fixme, а комментарии/
+      # DMail тесты при отсутствии WS перезагружают страницу (см. support/actions.ts).
+      QUEUE_CONNECTION: sync
+      BROADCAST_CONNECTION: 'null'
+      # E2E регистрирует ~6 пользователей с одного IP (127.0.0.1), боевой лимит
+      # `SECURITY_REGISTER_PER_HOUR=3` блокировал бы прогон (FortifyServiceProvider).
+      SECURITY_REGISTER_PER_HOUR: 100
+      # Браузер ходит на тот же loopback, где слушает `php artisan serve`.
+      E2E_BASE_URL: 'http://127.0.0.1:8000'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          # `redis` (phpredis) нужен для SESSION_DRIVER=redis/CACHE_STORE=redis из
+          # .env.example; imagick/gd/intl/pgsql — как в job `tests`.
+          extensions: mbstring, exif, fileinfo, gd, intl, zip, pdo_pgsql, imagick, pcntl, posix, redis
+          tools: composer:v2
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: larabooru.develop/package-lock.json
+
+      # ffmpeg/ffprobe (video.spec.ts → VideoService/ProcessUploadedVideoJob). imagick
+      # уже даёт ImageMagick через setup-php; ffmpeg на ubuntu-latest не предустановлен.
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Create e2e database
+        env:
+          PGPASSWORD: secret
+        run: createdb -h 127.0.0.1 -U larabooru larabooru_develop_e2e
+
+      # DatabaseSeeder даёт роли/права, канонические теги, админа `test@example.com`
+      # (role admin при APP_ENV=local) и демо-аккаунты (`raziel@example.com` admin).
+      # Они нужны moderation/posts-flow/entity-modals/pools-modal/post-upload-modal.
+      - name: Run migrations and seeders
+        run: php artisan migrate --force --seed
+
+      - name: Install and build frontend
+        run: |
+          npm ci
+          npm run build
+          php artisan storage:link
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright e2e
+        run: |
+          php artisan serve --host=127.0.0.1 --port=8000 > storage/logs/serve.log 2>&1 &
+          SERVER_PID=$!
+
+          ready=0
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:8000/health > /dev/null 2>&1; then
+              ready=1
+              echo "Server ready after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "${ready}" != "1" ]; then
+            echo "Server did not become ready; last serve.log lines:" >&2
+            tail -n 100 storage/logs/serve.log >&2 || true
+            kill "${SERVER_PID}" 2>/dev/null || true
+            exit 1
+          fi
+
+          npx playwright test
+          status=$?
+          kill "${SERVER_PID}" 2>/dev/null || true
+          exit ${status}
+
   # 1.2.4 Автодеплой на staging — ЗАГОТОВКА.
   # Хостинг ещё не выбран (ADR-0015), поэтому job выключен: включим на Фазе 12,
   # когда появятся сервер и секреты STAGING_HOST / STAGING_USER / STAGING_SSH_KEY.
