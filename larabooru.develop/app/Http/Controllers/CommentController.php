@@ -8,10 +8,13 @@ use App\Http\Requests\UpdateCommentRequest;
 use App\Http\Resources\JsonApi\CommentResource;
 use App\Models\Comment;
 use App\Models\Post;
+use App\Services\Comments\CommentThreads;
 use App\Support\Inertia\PaginationProps;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,6 +43,26 @@ final class CommentController extends Controller
             'comments' => PaginationProps::wrap($comments, CommentResource::class),
             'can' => ['moderate' => (bool) $request->user()?->can('comments.moderate')],
         ]);
+    }
+
+    /**
+     * Следующая страница комментариев поста для кнопки «Показать ещё» (B1).
+     *
+     * Отдаётся JSON, а не Inertia-страница: список нужно **дописать** к уже
+     * отрисованному, не теряя прокрутку и live-комментарии из WS.
+     */
+    public function page(Request $request, Post $post): JsonResponse
+    {
+        // Та же видимость, что у страницы поста (ADR-0020: 404, а не 403).
+        abort_if(Gate::denies('view', $post), 404);
+
+        return response()->json(
+            app(CommentThreads::class)->page(
+                $post,
+                $request->user(),
+                $request->query('cursor') === null ? null : (string) $request->query('cursor'),
+            ),
+        );
     }
 
     #[Authorize('create', Comment::class)]

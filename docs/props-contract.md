@@ -83,7 +83,9 @@ interface Props {
 ```typescript
 interface Props {
   post: PostDetailResource;
+  // B1 (2026-11-29): первая страница комментариев — 50 корней + их ответы.
   comments: CommentResource[];
+  commentsMeta: { total: number; has_more: boolean; next_cursor: string | null };
   notes: NoteResource[];
   relatedPosts: PostResource[];
   tagHistory: PostTagHistoryResource[];
@@ -98,6 +100,8 @@ interface Props {
   };
 }
 ```
+
+> **Пагинация комментариев (2026-11-29, B1).** `comments` — только первая страница: 50 **корневых** комментариев и все их ответы (пагинация по корням, чтобы ответ не остался без родителя на границе). Остальное догружается `GET /posts/{post:ulid}/comments?cursor=…` — публичный JSON `{ data: CommentResource[], meta: { total, has_more, next_cursor } }`; страница дописывает элементы, не теряя прокрутку и WS-комментарии. В API (`/api/v1/posts/{post}/comments`) — `cursorPaginate` с `meta`/`links`.
 
 **`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `my_vote` (1 | -1 | 0 — голос текущего пользователя, AI-Фаза 6.1), `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
 

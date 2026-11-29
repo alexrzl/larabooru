@@ -53,7 +53,7 @@ test('post page renders detail props for a public post', function () {
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('posts/Show')
-            ->hasAll(['post', 'comments', 'notes', 'relatedPosts', 'tagHistory', 'can'])
+            ->hasAll(['post', 'comments', 'commentsMeta', 'notes', 'relatedPosts', 'tagHistory', 'can'])
             ->where('post.ulid', $post->ulid)
             ->where('post.visibility', Post::VISIBILITY_PUBLIC)
             ->has('comments', 1)

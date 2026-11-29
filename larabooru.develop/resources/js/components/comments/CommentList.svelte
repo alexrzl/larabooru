@@ -54,8 +54,29 @@
 
     /** Ответы — один уровень: под корнем плоский список по времени. */
     const roots = $derived(comments.filter((comment) => !comment.parent_ulid));
+
+    /**
+     * B1: ответы группируются один раз ($derived-Map), а не пересчитываются
+     * `filter()` на каждый корень при каждом рендере (было O(n²) на 1000+).
+     */
+    const repliesByParent = $derived.by(() => {
+        const map = new Map<string, CommentItem[]>();
+
+        for (const comment of comments) {
+            if (!comment.parent_ulid) {
+                continue;
+            }
+
+            const bucket = map.get(comment.parent_ulid) ?? [];
+            bucket.push(comment);
+            map.set(comment.parent_ulid, bucket);
+        }
+
+        return map;
+    });
+
     const repliesOf = (root: CommentItem): CommentItem[] =>
-        comments.filter((comment) => comment.parent_ulid === root.ulid);
+        repliesByParent.get(root.ulid) ?? [];
 </script>
 
 {#snippet commentBody(comment: CommentItem)}

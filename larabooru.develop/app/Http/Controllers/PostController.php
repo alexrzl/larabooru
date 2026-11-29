@@ -10,7 +10,6 @@ use App\Http\Requests\StoreFlagRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Requests\VotePostRequest;
-use App\Http\Resources\JsonApi\CommentResource;
 use App\Http\Resources\JsonApi\NoteResource;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
@@ -24,6 +23,7 @@ use App\Models\Note;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Comments\CommentThreads;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Support\Inertia\PaginationProps;
@@ -117,13 +117,9 @@ final class PostController extends Controller
 
         $neighbors = $this->neighbors($post, $request, $search);
 
-        // Спам видят только модераторы (CommentPolicy::view), а список отдаётся
-        // массивом, поэтому фильтруем запрос, а не каждый ресурс.
-        $comments = $post->comments()->with(['user', 'parent'])->oldest();
-
-        if (! $request->user()?->can('comments.moderate')) {
-            $comments->where('is_spam', false);
-        }
+        // B1: первые 50 комментариев (корни + их ответы), остальное — по курсору
+        // через `GET /posts/{post}/comments?cursor=…` (кнопка «Показать ещё»).
+        $comments = app(CommentThreads::class)->page($post, $request->user());
 
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
@@ -133,7 +129,8 @@ final class PostController extends Controller
             'searchLabel' => $this->searchLabel($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
             'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true, $request->user()),
-            'comments' => CommentResource::collection($comments->get())->resolve(),
+            'comments' => $comments['data'],
+            'commentsMeta' => $comments['meta'],
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
             'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
             'tagHistory' => PostTagHistoryResource::collection($post->tagHistories)->resolve(),

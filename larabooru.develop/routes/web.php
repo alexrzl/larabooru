@@ -70,6 +70,12 @@ Route::get('posts/{post}', [PostController::class, 'show'])
     ->where('post', '[0-9]+|[0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{26}')
     ->name('posts.show');
 
+// B1: следующая страница комментариев для «Показать ещё» (JSON, курсор).
+// Публичная, как и страница поста; видимость проверяется политикой (404).
+Route::get('posts/{post:ulid}/comments', [CommentController::class, 'page'])
+    ->whereUlid('post')
+    ->name('comments.page');
+
 Route::middleware(['auth', 'verified'])->group(function (): void {
     // Сводка для стаффа: Dashboard остаётся, но не как заглушка и не для всех
     // (решение владельца 2026-11-28, доступ проверяет DashboardController).

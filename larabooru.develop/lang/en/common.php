@@ -29,6 +29,7 @@ return [
     'close' => 'Close',
     'confirm' => 'Confirm',
     'empty' => 'Nothing here yet',
+    'show_more' => 'Show more',
     'loading' => 'Loading…',
 
     'yes' => 'Yes',

@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Gate;
  */
 final class CommentController extends Controller
 {
+    /** B1/ADR-0009: курсорная пагинация вместо `->get()` всего списка. */
+    private const PER_PAGE = 50;
+
     public function index(Request $request, Post $post): JsonResponse
     {
         // Д3 пост-ревью: комментарии приватного или неактивного поста не отдаются
@@ -36,13 +39,22 @@ final class CommentController extends Controller
             ->when(! $isStaff, function (Builder $query): void {
                 $query->where('is_spam', false);
             })
-            ->oldest()
-            ->get();
+            ->orderBy('id')
+            ->cursorPaginate(self::PER_PAGE);
 
         return response()->json([
-            'data' => $comments
+            'data' => collect($comments->items())
                 ->map(fn (Comment $comment): array => (new CommentResource($comment))->resolve())
                 ->all(),
+            // ADR-0009: meta/links с курсором, а не «весь список».
+            'meta' => [
+                'per_page' => self::PER_PAGE,
+                'next_cursor' => $comments->nextCursor()?->encode(),
+                'has_more' => $comments->hasMorePages(),
+            ],
+            'links' => [
+                'next' => $comments->nextPageUrl(),
+            ],
         ]);
     }
 

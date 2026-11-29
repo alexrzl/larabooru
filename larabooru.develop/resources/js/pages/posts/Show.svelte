@@ -91,6 +91,12 @@
             created_at: string | null;
         };
         comments: CommentItem[];
+        /** B1: постраничная выдача комментариев (первые 50 корней + их ответы). */
+        commentsMeta: {
+            total: number;
+            has_more: boolean;
+            next_cursor: string | null;
+        };
         notes: NoteData[];
         relatedPosts: PostCardData[];
         tagHistory: {
@@ -123,6 +129,7 @@
     let {
         post,
         comments,
+        commentsMeta,
         notes,
         relatedPosts,
         tagHistory,
@@ -185,12 +192,32 @@
     let notesOpen = $state(false);
     /** Ответ на комментарий: ULID родителя и подпись автора для плашки над формой. */
     let replyTo = $state<{ ulid: string; authorName: string } | null>(null);
+    /** B1: курсор следующей страницы комментариев («Показать ещё»). */
+    let nextCursor = $state<string | null>(
+        untrack(() => commentsMeta.next_cursor),
+    );
+    let commentsLoading = $state(false);
+
+    /** Комментарии в хронологическом порядке: props, догруженные страницы и WS. */
+    function byCreatedAt(a: CommentItem, b: CommentItem): number {
+        const left = a.created_at ?? '';
+        const right = b.created_at ?? '';
+
+        return left === right
+            ? a.ulid.localeCompare(b.ulid)
+            : left.localeCompare(right);
+    }
+
+    /** Сколько ещё не загружено — для подписи кнопки. */
+    const remainingComments = $derived(
+        Math.max(0, commentsMeta.total - liveComments.length),
+    );
 
     // `router.post` сохраняет состояние компонента (`preserveState: true`),
     // поэтому после редиректа формы `comments` в props новые, а `liveComments`
     // старые. WS-событие может не дойти (broadcast выключен в тестах, приватные
     // посты его не шлют) — синхронизируем список по ULID, не теряя комментарии,
-    // которые уже пришли по WS и ещё не попали в props.
+    // которые уже пришли по WS или догружены кнопкой «Показать ещё».
     let knownComments = untrack(() =>
         comments.map((item) => item.ulid).join('|'),
     );
@@ -207,13 +234,55 @@
 
         const propUlids = new Set(next.map((item) => item.ulid));
 
-        // Props — источник истины для уже известных комментариев; дописываем
-        // в конец только те, что пришли по WS и ещё не попали в props.
+        // Props — источник истины для своей страницы; WS-добавления и уже
+        // догруженные страницы дописываем, сохраняя хронологию.
         liveComments = [
             ...next,
             ...liveComments.filter((item) => !propUlids.has(item.ulid)),
-        ];
+        ].sort(byCreatedAt);
     });
+
+    /**
+     * «Показать ещё»: следующая страница комментариев по курсору.
+     *
+     * Отдельный JSON-запрос, а не Inertia-перезагрузка: список нужно дополнить,
+     * не теряя прокрутку и комментарии, пришедшие по WS.
+     */
+    async function loadMoreComments(): Promise<void> {
+        if (nextCursor === null || commentsLoading) {
+            return;
+        }
+
+        commentsLoading = true;
+
+        try {
+            const response = await fetch(
+                `/posts/${post.ulid}/comments?cursor=${encodeURIComponent(nextCursor)}`,
+                { headers: { Accept: 'application/json' } },
+            );
+
+            if (!response.ok) {
+                return;
+            }
+
+            const payload = (await response.json()) as {
+                data?: CommentItem[];
+                meta?: { next_cursor?: string | null };
+            };
+
+            const known = new Set(liveComments.map((item) => item.ulid));
+            const incoming = (payload.data ?? []).filter(
+                (item) => !known.has(item.ulid),
+            );
+
+            liveComments = [...liveComments, ...incoming].sort(byCreatedAt);
+            nextCursor = payload.meta?.next_cursor ?? null;
+        } catch {
+            // Сеть недоступна — кнопка остаётся, пользователь повторит.
+        } finally {
+            commentsLoading = false;
+        }
+    }
 
     const video = $derived(isVideoPost(post));
     const media = $derived(
@@ -908,6 +977,24 @@
                     authorName: comment.author?.name ?? '',
                 })}
         />
+        {#if nextCursor !== null}
+            <div>
+                <Button
+                    variant="outline"
+                    type="button"
+                    loading={commentsLoading}
+                    onclick={loadMoreComments}
+                    data-test="comments-more"
+                >
+                    {$t('common.show_more')}
+                    {#if remainingComments > 0}
+                        <span class="text-muted-foreground">
+                            ({remainingComments})
+                        </span>
+                    {/if}
+                </Button>
+            </div>
+        {/if}
         {#if can.comment}
             <CommentForm
                 postUlid={post.ulid}
