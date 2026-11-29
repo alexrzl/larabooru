@@ -368,7 +368,7 @@
                             data-test="sidebar-tag-group"
                         >
                             <AccordionTrigger
-                                class="text-muted-foreground hover:text-foreground min-h-8 rounded px-1 py-1 text-[11px] uppercase sm:min-h-0 sm:py-0.5"
+                                class="text-muted-foreground hover:text-foreground min-h-8 rounded px-1 py-1 text-[11px] uppercase sm:min-h-0"
                                 data-test="sidebar-tag-group-toggle"
                             >
                                 <span class="min-w-0 flex-1 truncate">
