@@ -105,6 +105,11 @@
         );
     }
 
+    /**
+     * Фокус на поле с ошибкой 422. У `TagInput` имя живёт на hidden-поле,
+     * а сам ввод — на `id="…-tags"`, поэтому ищем по имени, затем по id
+     * и его суффиксу; если ничего не нашли — фокусируем первое поле формы.
+     */
     function focusField(name: string): void {
         if (bodyEl === null) {
             return;
@@ -112,9 +117,28 @@
 
         const escaped =
             typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(name) : name;
-        const field = bodyEl.querySelector<HTMLElement>(`[name="${escaped}"]`);
 
-        field?.focus();
+        const candidates = [
+            `[name="${escaped}"]`,
+            `#${escaped}`,
+            `[id$="-${escaped}"]`,
+        ];
+
+        for (const selector of candidates) {
+            const field = bodyEl.querySelector<HTMLElement>(selector);
+
+            if (
+                field !== null &&
+                field.offsetParent !== null &&
+                !field.hasAttribute('disabled')
+            ) {
+                field.focus();
+
+                return;
+            }
+        }
+
+        focusableFields(bodyEl)[0]?.focus();
     }
 
     function requestClose(): void {

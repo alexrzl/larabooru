@@ -95,7 +95,7 @@
                 {accept}
                 {maxImageBytes}
                 {maxVideoBytes}
-                errorId="post-file-error"
+                errorId={visibleFileError ? 'post-file-error' : undefined}
                 onError={(message) => (fileError = message)}
                 onFile={(file) => {
                     fileError = null;
