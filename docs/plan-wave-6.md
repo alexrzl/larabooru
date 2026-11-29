@@ -7,8 +7,8 @@
 
 | Роль | Инструмент | Задачи |
 |---|---|---|
-| DeepSeek-V4.1-Pro | `pro_worker` | SPEC стандарта, триаж аудита, ревью батчей, разбор Reverb-доставки |
-| DeepSeek-V4.1-Flash | `subagent` (наследует Flash) | B23, D19, T10, параллельное сканирование, внесение фиксов |
+| DeepSeek-V4.1-Pro | `subagent` (`provider: deepseek-account`, `model: deepseek-v4-pro`) | SPEC стандарта, триаж аудита, ревью батчей, разбор Reverb-доставки |
+| DeepSeek-V4.1-Flash | `subagent` (без provider/model — наследует Flash) | B23, D19, T10, параллельное сканирование, внесение фиксов |
 | Локальный агент | `local_worker` (preset `local-ops`) | записи в `docs/PROGRESS.md`/`TODO.md`/план, коммиты (1 батч = 1 коммит), мелкие чистки |
 
 Правила: один батч = один коммит; `Pro` ревьюит каждый код-батч; никто из детей не пушит и
