@@ -6,7 +6,8 @@
 ### ФАЗА 12. Production deployment
 
 - [ ] Multi-stage Docker-образ (без dev-зависимостей, PHP 8.3+, с медиа-бинарниками)
-- [ ] Nginx: gzip/brotli, WebSocket-proxy, кэш статики
+- [x] Nginx: gzip/brotli, WebSocket-proxy, кэш статики — gzip включён в `docker/nginx/default.conf`
+      (волна 5); на VPS-стенде — отдельный чек-лист ниже
 - [ ] Supervisor: Horizon + Reverb + queue workers
 - [ ] **Backup PostgreSQL:** `pg_dump` ежедневно + WAL-архивация (или managed PG с авто-бэкапами)
 - [ ] Backup `storage/app/media` — rsync / rclone
@@ -31,9 +32,9 @@
   решение «оставить так или перейти на Supervisor» — за владельцем);
 - медиа — том `media` (в проде заменяется на диск/сетевой том).
 
-**Осталось по фазе:** очистка `-dev`-пакетов и пиннинг образов (батч 3.4), gzip/brotli и кэш статики
-в nginx (батч 3.3), Sentry-алерты, SSL, бэкапы PG и медиа по расписанию, деплой из CI и
-«staging идентичен prod» — после решения по хостингу (ADR-0015).
+**Осталось по фазе:** Sentry-алерты, SSL, бэкапы PG и медиа по расписанию, деплой из CI и
+«staging идентичен prod» — после решения по хостингу (ADR-0015). Пиннинг образов, security-слой
+Debian и gzip в Docker-контуре закрыты волной 5 (2026-11-29, `68d8a37`), Trivy — 0 HIGH/CRITICAL.
 
 ---
 
@@ -46,10 +47,17 @@
 - [x] Supervisor: Horizon (очереди) + Reverb (WebSocket), cron `schedule:run`
 - [x] Nginx: PHP-FPM, `client_max_body_size 520M`, `location ^~ /media/` на Laravel, WebSocket-proxy `/app/` → Reverb (CSP `connect-src 'self'` не пускает внешний порт)
 - [x] Health-check: `/up` (Laravel) и `/health` (JSON без деталей); smoke-проверка в деплой-скрипте
-- [x] Домен `lb.antipin.net`: `server_name` в nginx, `APP_URL`, `VITE_REVERB_HOST/PORT/SCHEME`, `REVERB_ALLOWED_ORIGINS`, пересборка ассетов
+- [x] Домен `lb.antipin.net`: `server_name` в nginx, `APP_URL`, `REVERB_ALLOWED_ORIGINS`, пересборка ассетов; клиентский WS-адрес с волны 5 — runtime (`meta name="reverb-config"`), `VITE_REVERB_*` больше не нужны
 - [x] Приватный репозиторий + read-only deploy key (`/root/.ssh/larabooru_deploy`), деплой: `git reset --hard` → `npm ci && npm run build` → `composer install --no-dev` → `artisan optimize` → тесты до отключения dev-зависимостей → smoke
 - [x] **Волны 0–3 ревью 2026-11-28 выложены на стенд (2026-11-29, `9bb5b97`)**: бэкап `/var/backups/larabooru/db-20261129T062955Z.dump`, миграция индекса жалоб применена, build + `artisan optimize`, рестарт Horizon/Reverb/FPM; smoke и Playwright — в `docs/PROGRESS.md`. Скрипт деплоя — `/root/deploy-rev03.sh` (maintenance → reset → composer → npm ci → build → migrate → optimize → restarts → up)
 - [ ] SSL (Let's Encrypt) — в [`TODO.md`](../TODO.md), высокий приоритет
+- [ ] **Волна 5 на стенд:** `git reset --hard 68d8a37` → `composer install --no-dev -o` →
+      `npm ci && npm run build` → `artisan optimize` → рестарт FPM/Horizon/Reverb. В `.env`
+      стенда добавить `ASSET_URL=/` и `APP_VERSION=<sha>` (проверка — `curl /health`).
+- [ ] **gzip на VPS-nginx:** в `server {}` — `gzip on; gzip_vary on; gzip_min_length 1024;
+      gzip_types text/css application/javascript application/json image/svg+xml;` →
+      `nginx -t && systemctl reload nginx`; проверка — `curl -H 'Accept-Encoding: gzip' -D - -o /dev/null
+      http://lb.antipin.net/build/assets/app-*.js | grep -i content-encoding`
 - [ ] Бэкапы PostgreSQL и медиа — вне задачи стенда
 - [ ] Sentry и алерты — вне задачи стенда
 
