@@ -25,7 +25,7 @@ beforeEach(function () {
     ]);
 });
 
-test('sidebar tag link keeps current selection and appends a tag', function () {
+test('sidebar tags mark the current selection', function () {
     $props = $this->get('/posts?tags=alpha')->viewData('page')['props'];
 
     $tags = collect($props['sidebarTags']['page'])->flatMap(fn (array $group): array => $group['tags']);
@@ -33,36 +33,36 @@ test('sidebar tag link keeps current selection and appends a tag', function () {
     $alpha = $tags->firstWhere('name', 'alpha');
     $beta = $tags->firstWhere('name', 'beta');
 
-    expect($alpha['selected'])->toBeTrue();
-    // Клик по выбранному тегу убирает его из отбора.
-    expect($alpha['href'])->toBe('/posts');
+    expect($alpha['selected'])->toBeTrue()
+        ->and($alpha['excluded'])->toBeFalse();
 
-    expect($beta['selected'])->toBeFalse();
-    expect(urldecode($beta['href']))->toContain('tags=alpha beta');
+    expect($beta['selected'])->toBeFalse()
+        ->and($beta['excluded'])->toBeFalse();
 });
 
-test('tag carries only, include and exclude links', function () {
+test('sidebar tag exposes only its state, not prebuilt links', function () {
     $props = $this->get('/posts?tags=alpha')->viewData('page')['props'];
 
     $beta = collect($props['sidebarTags']['page'])
         ->flatMap(fn (array $group): array => $group['tags'])
         ->firstWhere('name', 'beta');
 
-    expect(urldecode($beta['only_href']))->toBe('/posts?tags=beta');
-    expect(urldecode($beta['include_href']))->toBe('/posts?tags=alpha beta');
-    expect(urldecode($beta['exclude_href']))->toBe('/posts?tags=alpha -beta');
-    expect($beta['excluded'])->toBeFalse();
+    // F5 (волна 4): ссылки собирает клиент из `page.props.filters` и локального
+    // отбора; серверные `*_href` были мёртвым выводом и удалены.
+    expect($beta)->not->toHaveKey('only_href')
+        ->and($beta)->not->toHaveKey('include_href')
+        ->and($beta)->not->toHaveKey('exclude_href')
+        ->and($beta['selected'])->toBeFalse();
 });
 
-test('excluded tag is flagged and its exclude link brings it back', function () {
+test('excluded tag is flagged and stays in the sidebar', function () {
     $props = $this->get('/posts?tags=alpha -beta')->viewData('page')['props'];
 
     $tags = collect($props['sidebarTags']['page'])->flatMap(fn (array $group): array => $group['tags']);
     $beta = $tags->firstWhere('name', 'beta');
 
-    expect($beta['excluded'])->toBeTrue();
-    expect($beta['selected'])->toBeFalse();
-    expect(urldecode($beta['exclude_href']))->toBe('/posts?tags=alpha');
+    expect($beta['excluded'])->toBeTrue()
+        ->and($beta['selected'])->toBeFalse();
 });
 
 test('negative tag removes matching posts from the list', function () {
@@ -77,7 +77,7 @@ test('negative tag removes matching posts from the list', function () {
         ->assertInertia(fn ($page) => $page->has('posts.data', 1));
 });
 
-test('popular block also carries href and selected', function () {
+test('popular block also carries the selection state', function () {
     AppSetting::set('sidebar_tags_popular', '1');
 
     $props = $this->get('/posts?tags=alpha')->viewData('page')['props'];

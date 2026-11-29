@@ -4,8 +4,9 @@ namespace App\Http\Middleware;
 
 use App\Models\AppSetting;
 use App\Models\Dmail;
-use App\Models\Tag;
 use App\Models\TagCategoryColor;
+use App\Services\Search\PostSearchService;
+use App\Services\Tags\SidebarTagsBuilder;
 use App\Support\Media\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -86,7 +87,10 @@ class HandleInertiaRequests extends Middleware
     /**
      * Блок «популярные теги» для сайдбара: включается настройкой `sidebar_tags_popular`.
      *
-     * @return array{popular: list<array{name: string, slug: string, count: int, category: string, href: string, selected: bool}>, show_popular: bool}
+     * Сами данные и счётчики (гостю — `safe_post_count`) считает
+     * `SidebarTagsBuilder` — тот же сервис, что и для тегов страницы (4.5).
+     *
+     * @return array{popular: list<array<string, mixed>>, show_popular: bool}
      */
     protected function sidebarTagsGlobal(Request $request): array
     {
@@ -95,29 +99,13 @@ class HandleInertiaRequests extends Middleware
             return ['popular' => [], 'show_popular' => false];
         }
 
-        $user = $request->user();
-
-        // Гостю показываем только `safe`-посты, поэтому и счётчики — без скрытых
-        // (готовый `tags.safe_post_count` поддерживает `RecomputeAllCountersJob`).
-        /** @var list<array{name: string, slug: string, count: int, category: string, href: string, selected: bool}> $popular */
-        $popular = Tag::query()
-            ->where('is_disabled', false)
-            ->orderByDesc($user === null ? 'safe_post_count' : 'post_count')
-            ->orderBy('name')
-            ->limit(30)
-            ->get(['name', 'slug', 'category', 'post_count', 'safe_post_count'])
-            ->map(fn (Tag $tag): array => [
-                'name' => (string) $tag->name,
-                'slug' => (string) $tag->slug,
-                'category' => (string) $tag->category,
-                'count' => $user === null
-                    ? (int) $tag->safe_post_count
-                    : (int) $tag->post_count,
-                ...$this->tagLink($request, (string) $tag->name),
-            ])
-            ->all();
-
-        return ['popular' => $popular, 'show_popular' => true];
+        return [
+            'popular' => app(SidebarTagsBuilder::class)->popular(
+                app(PostSearchService::class)->parseTagList((string) $request->query('tags', '')),
+                $request->user(),
+            ),
+            'show_popular' => true,
+        ];
     }
 
     /**
@@ -148,47 +136,6 @@ class HandleInertiaRequests extends Middleware
         return [
             'unread' => $user->unreadNotifications()->count(),
             'items' => $items,
-        ];
-    }
-
-    /**
-     * Ссылка «добавить/убрать тег» для блока популярных тегов.
-     *
-     * Собирается на сервере, чтобы клик по второму тегу не терял первый.
-     *
-     * @return array{href: string, selected: bool}
-     */
-    protected function tagLink(Request $request, string $name): array
-    {
-        $current = (string) $request->query('tags', '');
-        $selected = array_values(array_filter(
-            preg_split('/\s+/', trim(mb_strtolower($current))) ?: [],
-            static fn (string $value): bool => $value !== '',
-        ));
-
-        $isSelected = in_array(mb_strtolower($name), $selected, true);
-
-        $next = $isSelected
-            ? array_values(array_filter($selected, static fn (string $value): bool => $value !== mb_strtolower($name)))
-            : [...$selected, mb_strtolower($name)];
-
-        $params = [];
-
-        if ($next !== []) {
-            $params['tags'] = implode(' ', $next);
-        }
-
-        foreach (['rating', 'sort', 'period'] as $key) {
-            $value = $request->query($key);
-
-            if (is_string($value) && $value !== '' && ! ($key === 'sort' && $value === 'newest')) {
-                $params[$key] = $value;
-            }
-        }
-
-        return [
-            'href' => '/posts'.($params === [] ? '' : '?'.http_build_query($params)),
-            'selected' => $isSelected,
         ];
     }
 

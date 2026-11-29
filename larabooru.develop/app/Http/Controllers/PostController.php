@@ -17,15 +17,15 @@ use App\Http\Resources\JsonApi\PostTagHistoryResource;
 use App\Http\Resources\JsonApi\TagResource;
 use App\Jobs\ProcessUploadedPostJob;
 use App\Jobs\ProcessUploadedVideoJob;
-use App\Models\AppSetting;
 use App\Models\Comment;
 use App\Models\Note;
 use App\Models\Post;
 use App\Models\Tag;
-use App\Models\User;
 use App\Services\Comments\CommentThreads;
+use App\Services\Posts\PostNeighborsService;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
+use App\Services\Tags\SidebarTagsBuilder;
 use App\Support\Inertia\PaginationProps;
 use App\Support\Media\MediaSettings;
 use App\Support\Media\MediaType;
@@ -65,13 +65,13 @@ final class PostController extends Controller
     public function index(SearchPostsRequest $request, PostSearchService $search, RelatedTagsService $related): Response
     {
         $filters = $this->filters($request);
-        $tags = $this->tagList($filters['tags']);
+        $tags = $search->parseTagList($filters['tags']);
 
         $query = ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
             ->guestSafe($request->user());
 
         // Быстрые фильтры главной: свежее / лучшее за неделю / за месяц.
-        $query = $this->byPeriod($query, $filters['period']);
+        $query = $search->byPeriod($query, $filters['period']);
 
         // Фильтр по рейтингу (safe/questionable/explicit) — раньше не применялся.
         if ($filters['rating'] !== null) {
@@ -80,10 +80,20 @@ final class PostController extends Controller
 
         $paginator = $this->paginate($this->sorted($query, $filters['sort']));
 
+        // Сайдбар: теги постов текущей страницы (4.5 — вынесено в сервис).
+        $sidebar = app(SidebarTagsBuilder::class);
+
         return Inertia::render('posts/Index', [
             'posts' => PaginationProps::wrap($paginator, PostResource::class),
             'filters' => $filters,
-            'sidebarTags' => $this->sidebarTags($this->collectTags($paginator->getCollection()), $tags, $filters, false, $request->user()),
+            'sidebarTags' => [
+                'page' => $sidebar->page(
+                    $sidebar->namesFromPosts($paginator->getCollection()),
+                    $tags,
+                    false,
+                    $request->user(),
+                ),
+            ],
             'relatedTags' => $this->relatedTags($related, $tags),
             'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
             'limits' => [
@@ -97,7 +107,7 @@ final class PostController extends Controller
         ]);
     }
 
-    public function show(string $post, Request $request, PostSearchService $search): Response
+    public function show(string $post, Request $request, PostSearchService $search, PostNeighborsService $neighborsService): Response
     {
         // Гибридный адрес (решение D-1): числовой id резолвит только публичный
         // активный пост, ULID — любой (дальше решает политика). Числовой id
@@ -115,8 +125,6 @@ final class PostController extends Controller
         // user.profile нужен для аватара автора в блоке информации.
         $post->load(['user.profile', 'files', 'tagHistories.user']);
 
-        $neighbors = $this->neighbors($post, $request, $search);
-
         // B1: первые 50 комментариев (корни + их ответы), остальное — по курсору
         // через `GET /posts/{post}/comments?cursor=…` (кнопка «Показать ещё»).
         $comments = app(CommentThreads::class)->page($post, $request->user());
@@ -124,11 +132,18 @@ final class PostController extends Controller
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
-            // Переходы «предыдущий/следующий» в рамках текущего поиска (2026-11-27).
-            'neighbors' => $neighbors,
-            'searchLabel' => $this->searchLabel($post, $request),
+            // Переходы «предыдущий/следующий» в рамках текущего поиска (4.5 — сервис).
+            'neighbors' => $neighborsService->neighbors($post, $request),
+            'searchLabel' => $neighborsService->searchLabel($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
-            'sidebarTags' => $this->sidebarTags(array_map('strval', $post->tags_array ?? []), [], [], true, $request->user()),
+            'sidebarTags' => [
+                'page' => app(SidebarTagsBuilder::class)->page(
+                    array_map('strval', $post->tags_array ?? []),
+                    [],
+                    true,
+                    $request->user(),
+                ),
+            ],
             'comments' => $comments['data'],
             'commentsMeta' => $comments['meta'],
             'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
@@ -136,97 +151,6 @@ final class PostController extends Controller
             'tagHistory' => PostTagHistoryResource::collection($post->tagHistories)->resolve(),
             'can' => $this->abilities($post),
         ]);
-    }
-
-    /**
-     * Соседние посты в рамках текущего поиска (теги, рейтинг, сортировка).
-     *
-     * «Предыдущий» — выше по списку, «следующий» — ниже. Если фильтров нет,
-     * идём по всей ленте в порядке текущей сортировки.
-     *
-     * @return array{prev: array{ulid: string}|null, next: array{ulid: string}|null}
-     */
-    private function neighbors(Post $post, Request $request, PostSearchService $search): array
-    {
-        $tags = $this->tagList((string) $request->query('tags', ''));
-        $rating = $request->query('rating');
-
-        // Без явных фильтров пейджинг работает в рамках рейтинга самого поста.
-        if ($tags === [] && ! is_string($rating)) {
-            $rating = $post->rating;
-        }
-        $sort = (string) $request->query('sort', 'newest');
-        $period = (string) $request->query('period', '');
-        $period = in_array($period, ['week', 'month'], true) ? $period : null;
-
-        $base = ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
-            ->guestSafe($request->user());
-        $base = $this->byPeriod($base, $period);
-
-        if (is_string($rating) && $rating !== '') {
-            $base->where('rating', $rating);
-        }
-
-        $column = $sort === 'score' ? 'score' : 'created_at';
-        $value = $sort === 'score' ? (int) $post->score : (string) $post->created_at;
-
-        $prev = (clone $base)
-            ->whereRaw("($column, id) > (?, ?)", [$value, $post->getKey()])
-            ->orderBy($column)
-            ->orderBy('id')
-            // `id` обязателен: ссылка строится через `getKey()` (канонический
-            // адрес — числовой id, гибрид D-1). Без него получался `/posts/?…`.
-            ->first(['id', 'ulid']);
-
-        $next = (clone $base)
-            ->whereRaw("($column, id) < (?, ?)", [$value, $post->getKey()])
-            ->orderByDesc($column)
-            ->orderByDesc('id')
-            ->first(['id', 'ulid']);
-
-        // Ссылки несут текущий поиск, иначе при листании контекст теряется.
-        $query = $request->getQueryString();
-
-        if ($query === null || $query === '') {
-            $query = 'rating='.urlencode((string) $post->rating);
-        }
-
-        $suffix = '?'.$query;
-
-        return [
-            'prev' => $prev === null ? null : [
-                'ulid' => (string) $prev->ulid,
-                'url' => '/posts/'.$prev->getKey().$suffix,
-            ],
-            'next' => $next === null ? null : [
-                'ulid' => (string) $next->ulid,
-                'url' => '/posts/'.$next->getKey().$suffix,
-            ],
-        ];
-    }
-
-    /** Подпись текущего поиска для полосы переходов: «Поиск: safe» / «1girl solo». */
-    private function searchLabel(Post $post, Request $request): string
-    {
-        $tags = trim((string) $request->query('tags', ''));
-        $rating = $request->query('rating');
-
-        // Прямая ссылка на пост: показываем поиск по его рейтингу.
-        if ($tags === '' && ! is_string($rating)) {
-            $rating = $post->rating;
-        }
-
-        $parts = [];
-
-        if ($tags !== '') {
-            $parts[] = $tags;
-        }
-
-        if (is_string($rating) && $rating !== '') {
-            $parts[] = $rating;
-        }
-
-        return $parts === [] ? '' : __('common.search').': '.implode(' · ', $parts);
     }
 
     /**
@@ -386,275 +310,6 @@ final class PostController extends Controller
             'sort' => $sort,
             'period' => $period,
         ];
-    }
-
-    /**
-     * Ограничение по дате для «Лучшее за неделю/месяц».
-     *
-     * @param  Builder<Post>  $query
-     * @return Builder<Post>
-     */
-    private function byPeriod(Builder $query, ?string $period): Builder
-    {
-        return match ($period) {
-            'week' => $query->where('created_at', '>=', now()->subDays(7)),
-            'month' => $query->where('created_at', '>=', now()->subDays(30)),
-            default => $query,
-        };
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function tagList(string $tags): array
-    {
-        $parsed = preg_split('/\s+/', trim(mb_strtolower($tags))) ?: [];
-
-        return array_values(array_filter($parsed, static fn (string $tag): bool => $tag !== ''));
-    }
-
-    /**
-     * Ссылки тега в сайдбаре: «только этот тег», «добавить», «исключить».
-     *
-     * Собираются на сервере: клиент не всегда видит свежие props сайдбара,
-     * и склейка отбора на клиенте теряла предыдущие теги.
-     *
-     * Отрицательные теги приходят в отборе как `-tag` (см. `PostSearchService::parseTags`).
-     *
-     * @param  list<string>  $selected
-     * @param  array{rating?: string|null, sort?: string, period?: string|null}  $filters
-     * @return array{href: string, only_href: string, include_href: string, exclude_href: string, selected: bool, excluded: bool}
-     */
-    private function tagLink(string $name, array $selected, array $filters): array
-    {
-        $normalize = static function (string $value): string {
-            return str_replace(' ', '_', ltrim(trim(mb_strtolower($value)), '+'));
-        };
-
-        $positive = [];
-        $negative = [];
-
-        foreach ($selected as $raw) {
-            $value = $normalize((string) $raw);
-
-            if ($value === '') {
-                continue;
-            }
-
-            if (str_starts_with($value, '-')) {
-                $negative[] = ltrim($value, '-');
-            } elseif (! in_array($value, $positive, true)) {
-                $positive[] = $value;
-            }
-        }
-
-        $positive = array_values(array_unique($positive));
-        $negative = array_values(array_unique($negative));
-
-        $isSelected = in_array($name, $positive, true);
-        $isExcluded = in_array($name, $negative, true);
-
-        $url = function (array $positives, array $negatives) use ($filters): string {
-            $tags = [
-                ...$positives,
-                ...array_map(static fn (string $tag): string => '-'.$tag, $negatives),
-            ];
-
-            $params = [];
-
-            if ($tags !== []) {
-                $params['tags'] = implode(' ', $tags);
-            }
-
-            if (! empty($filters['rating'])) {
-                $params['rating'] = (string) $filters['rating'];
-            }
-
-            if (! empty($filters['sort']) && $filters['sort'] !== 'newest') {
-                $params['sort'] = (string) $filters['sort'];
-            }
-
-            if (! empty($filters['period'])) {
-                $params['period'] = (string) $filters['period'];
-            }
-
-            return '/posts'.($params === [] ? '' : '?'.http_build_query($params));
-        };
-
-        $without = static fn (array $values): array => array_values(array_filter(
-            $values,
-            static fn (string $value): bool => $value !== $name,
-        ));
-
-        return [
-            // Клик по названию — только этот тег (остальные теги сбрасываются).
-            'only_href' => $url([$name], []),
-            // «+» — добавить к текущему набору (и убрать из исключённых).
-            'include_href' => $url([...$without($positive), $name], $without($negative)),
-            // «−» — исключить; повторный клик возвращает тег в набор.
-            'exclude_href' => $isExcluded
-                ? $url($positive, $without($negative))
-                : $url($without($positive), [...$without($negative), $name]),
-            // Совместимость с прежним поведением «переключить».
-            'href' => $isSelected
-                ? $url($without($positive), $negative)
-                : $url([...$positive, $name], $without($negative)),
-            'selected' => $isSelected,
-            'excluded' => $isExcluded,
-        ];
-    }
-
-    /**
-     * Имена исключённых тегов из строки отбора (`alpha -beta` → `['beta']`).
-     *
-     * @param  list<string>  $selected
-     * @return list<string>
-     */
-    private function excludedTagNames(array $selected): array
-    {
-        $names = [];
-
-        foreach ($selected as $raw) {
-            $value = str_replace(' ', '_', ltrim(trim(mb_strtolower((string) $raw)), '+'));
-
-            if (str_starts_with($value, '-') && strlen($value) > 1) {
-                $names[] = ltrim($value, '-');
-            }
-        }
-
-        return array_values(array_unique($names));
-    }
-
-    /**
-     * Теги постов страницы с частотой (для сайдбара) и «популярные за всё время».
-     *
-     * Порядок групп: copyright → character → artist → general → meta
-     * (согласовано 2026-11-27). Второй блок включается настройкой
-     * `sidebar_tags_popular` в админке.
-     *
-     * @param  list<string>  $names
-     * @param  list<string>  $selectedTags
-     * @param  array{rating?: string|null, sort?: string, period?: string|null}  $filters
-     * @return SidebarTags
-     */
-    private function sidebarTags(array $names, array $selectedTags = [], array $filters = [], bool $globalCounts = false, ?User $user = null): array
-    {
-        $counts = array_count_values($names);
-
-        $order = [
-            Tag::CATEGORY_COPYRIGHT,
-            Tag::CATEGORY_CHARACTER,
-            Tag::CATEGORY_ARTIST,
-            Tag::CATEGORY_GENERAL,
-            Tag::CATEGORY_META,
-        ];
-
-        $byCategory = [];
-
-        if ($counts !== []) {
-            $tags = Tag::query()
-                ->whereIn('name', array_keys($counts))
-                ->where('is_disabled', false)
-                // Для страницы поста — живой счётчик по всем постам.
-                // Гостю считаем только `safe`-посты (готовый `safe_post_count`).
-                ->when($globalCounts && $user !== null, static fn (Builder $builder): Builder => $builder->withCount('posts'))
-                ->get(['name', 'slug', 'category', 'post_count', 'safe_post_count']);
-
-            foreach ($tags as $tag) {
-                $name = (string) $tag->name;
-
-                $byCategory[(string) $tag->category][] = [
-                    'name' => $name,
-                    'slug' => (string) $tag->slug,
-                    // $globalCounts — статистика по всем постам (страница поста), иначе частота на странице.
-                    'count' => $globalCounts
-                        ? (int) ($user === null ? $tag->safe_post_count : ($tag->posts_count ?? $tag->post_count))
-                        : (int) ($counts[$name] ?? 0),
-                    ...$this->tagLink($name, $selectedTags, $filters),
-                ];
-            }
-        }
-
-        // Исключённые теги по определению отсутствуют в выдаче, но остаются
-        // в сайдбаре — иначе «−» было бы необратимым (согласовано 2026-11-27).
-        foreach ($this->excludedTagNames($selectedTags) as $name) {
-            if (isset($counts[$name])) {
-                continue;
-            }
-
-            $tag = Tag::query()
-                ->where('name', $name)
-                ->where('is_disabled', false)
-                ->first(['name', 'slug', 'category', 'post_count']);
-
-            if ($tag === null) {
-                continue;
-            }
-
-            $byCategory[(string) $tag->category][] = [
-                'name' => (string) $tag->name,
-                'slug' => (string) $tag->slug,
-                'count' => (int) $tag->post_count,
-                ...$this->tagLink((string) $tag->name, $selectedTags, $filters),
-            ];
-        }
-
-        $groups = [];
-
-        foreach ($order as $category) {
-            $group = $byCategory[$category] ?? [];
-
-            if ($group === []) {
-                continue;
-            }
-
-            usort($group, static fn (array $a, array $b): int => [$b['count'], $a['name']] <=> [$a['count'], $b['name']]);
-
-            $groups[] = [
-                'category' => $category,
-                'label' => (string) __('common.tag_category.'.$category),
-                'tags' => $group,
-            ];
-        }
-
-        $showPopular = AppSetting::bool('sidebar_tags_popular', false);
-        $popular = [];
-
-        if ($showPopular) {
-            /** @var list<SidebarTag> $popular */
-            $popular = Tag::query()
-                ->where('is_disabled', false)
-                ->orderByDesc('post_count')
-                ->orderBy('name')
-                ->limit(30)
-                ->get(['name', 'slug', 'post_count'])
-                ->map(fn (Tag $tag): array => [
-                    'name' => (string) $tag->name,
-                    'slug' => (string) $tag->slug,
-                    'count' => (int) $tag->post_count,
-                    ...$this->tagLink((string) $tag->name, $selectedTags, $filters),
-                ])
-                ->all();
-        }
-
-        return ['page' => $groups, 'popular' => $popular, 'show_popular' => $showPopular];
-    }
-
-    /**
-     * @param  Collection<int, Post>  $posts
-     * @return list<string>
-     */
-    private function collectTags(Collection $posts): array
-    {
-        $names = [];
-
-        foreach ($posts as $post) {
-            foreach (($post->tags_array ?? []) as $name) {
-                $names[] = (string) $name;
-            }
-        }
-
-        return $names;
     }
 
     /**

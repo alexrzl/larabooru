@@ -94,6 +94,36 @@ final class PostSearchService
     }
 
     /**
+     * Разбор строки тегов в список: `" alpha -beta "` → `['alpha', '-beta']`.
+     *
+     * Чистая нормализация без семантики — её применяет `parseTags()`;
+     * используется контроллером ленты и соседями поста (4.5).
+     *
+     * @return list<string>
+     */
+    public function parseTagList(string $tags): array
+    {
+        $parsed = preg_split('/\s+/', trim(mb_strtolower($tags))) ?: [];
+
+        return array_values(array_filter($parsed, static fn (string $tag): bool => $tag !== ''));
+    }
+
+    /**
+     * Быстрые фильтры ленты: `week` / `month` (иначе без ограничения).
+     *
+     * @param  Builder<Post>  $query
+     * @return Builder<Post>
+     */
+    public function byPeriod(Builder $query, ?string $period): Builder
+    {
+        return match ($period) {
+            'week' => $query->where('created_at', '>=', now()->subDays(7)),
+            'month' => $query->where('created_at', '>=', now()->subDays(30)),
+            default => $query,
+        };
+    }
+
+    /**
      * Разбор пользовательских тегов: `-тег` — исключить, остальные — обязательны.
      *
      * @param  list<string>  $tags

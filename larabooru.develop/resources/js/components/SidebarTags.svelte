@@ -18,15 +18,7 @@
         slug: string;
         count: number;
         category?: string;
-        /** Ссылка «только этот тег» (сервер). */
-        only_href?: string;
-        /** Ссылка «добавить тег» (сервер). */
-        include_href?: string;
-        /** Ссылка «исключить тег» (сервер). */
-        exclude_href?: string;
-        /** Совместимость: переключение тега. */
-        href?: string;
-        /** Тег уже в отборе. */
+        /** Тег уже в отборе (сервер отдаёт состояние, ссылки строит клиент). */
         selected?: boolean;
         /** Тег исключён из отбора (`-tag`). */
         excluded?: boolean;
@@ -46,7 +38,7 @@
         },
     );
 
-    /** Цвет группы тега: им красим текст тега (согласовано 2026-11-27). */
+    /** Цвет группы тега: точка-маркер через `--tag-color` (V8, как в TagPill). */
     const tagColors = $derived(
         (page.props.tagColors as Record<string, string> | undefined) ?? {},
     );
@@ -189,6 +181,9 @@
               ? 'bg-destructive/10 text-destructive'
               : 'hover:bg-accent'}"
         data-slot="sidebar-tag"
+        style={colorOf(category)
+            ? `--tag-color: ${colorOf(category)}`
+            : undefined}
     >
         <button
             type="button"
@@ -225,9 +220,6 @@
             class="min-w-0 flex-1 truncate text-left {isExcluded
                 ? 'line-through'
                 : ''}"
-            style={colorOf(category)
-                ? `color: ${colorOf(category)}`
-                : undefined}
             aria-current={isSelected ? 'true' : undefined}
             aria-label={isSelected || isExcluded
                 ? $t('tags.remove_from_filter', {
@@ -237,6 +229,12 @@
             data-test="sidebar-tag-name"
             onclick={() => onlyTag(tag.name)}
         >
+            {#if colorOf(category)}
+                <span
+                    class="bg-(--tag-color) mr-1 inline-block size-2 rounded-full align-middle"
+                    aria-hidden="true"
+                ></span>
+            {/if}
             {#if isSelected}
                 <span class="mr-1">✓</span>
             {/if}
