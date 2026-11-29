@@ -9,6 +9,11 @@
 
         @fonts
 
+        {{-- Reverb: runtime-конфиг вместо запечённых VITE_* (D9 ревью 2026-11-28).
+             Мета-тег, а не inline-скрипт: CSP `script-src 'self'` в prod
+             блокирует встроенные скрипты. --}}
+        <meta name="reverb-config" content="{{ json_encode(\App\Support\Realtime\ReverbClient::payload()) }}">
+
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>

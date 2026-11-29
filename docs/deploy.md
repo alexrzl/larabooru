@@ -30,6 +30,16 @@
    chmod 600 .env.production
    ```
    Без `DB_PASSWORD`/`REDIS_PASSWORD` контур **не стартует** — так задумано (`${VAR:?}`).
+   Ключи Reverb генерируются один раз на окружение (D12 ревью 2026-11-28):
+   ```bash
+   openssl rand -hex 16   # REVERB_APP_ID
+   openssl rand -hex 16   # REVERB_APP_KEY
+   openssl rand -hex 32   # REVERB_APP_SECRET
+   ```
+   Пустой `REVERB_APP_KEY` при `BROADCAST_CONNECTION=reverb` останавливает entrypoint
+   с понятным сообщением: раньше Reverb молча завершался и real-time не работал.
+   `REVERB_PUBLIC_*` оставьте пустыми — клиент подключается к тому же origin
+   (nginx проксирует `/app/`); отдельный WS-домен задаётся явно.
 3. **Сборка и запуск:**
    ```bash
    docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
@@ -44,9 +54,13 @@
    ```bash
    docker compose --env-file .env.production -f docker-compose.prod.yml ps   # все healthy
    curl -fsS "http://localhost:${APP_PORT:-8001}/up"      # liveness Laravel
-   curl -fsS "http://localhost:${APP_PORT:-8001}/health"  # БД/Redis/диск/очередь
+   curl -fsS "http://localhost:${APP_PORT:-8001}/health"  # БД/Redis/диск/очередь + версия
+   curl -fsS -H 'Accept-Encoding: gzip' -D - -o /dev/null \
+     "http://localhost:${APP_PORT:-8001}/build/manifest.json" | grep -i content-encoding  # gzip
    docker compose --env-file .env.production -f docker-compose.prod.yml logs app | head -40
    ```
+   `ASSET_URL=/` в `.env.production` даёт корне-относительные ссылки на ассеты:
+   страница не теряет CSS/JS при открытии по IP или другому домену (D13).
    В логах `app` должны быть строки `[entrypoint]`: ожидание БД → `применяем миграции` →
    `собираем кэши` → `запускаем: php-fpm`.
 5. **Один раз после первого старта — базовые справочники и первый администратор**
@@ -89,7 +103,13 @@ Entrypoint применит новые миграции и пересоберё�
 
 ## TLS, домен, real-time
 
-- `APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`, `REVERB_SCHEME=https`, `VITE_REVERB_SCHEME=https`.
+- `APP_URL=https://…`, `REVERB_SCHEME=https`. **`SESSION_SECURE_COOKIE`:** в бою
+  переменную не задавайте — `config/session.php` включит `Secure` сам при
+  `APP_ENV=production`; явный `false` допустим только для локального http-контура
+  (`:8001`), иначе браузер не сохранит куку и вход не пройдёт (D11).
+- Клиентский адрес WS не собирается на этапе `npm run build`: сервер отдаёт его
+  в `<meta name="reverb-config">` из `REVERB_PUBLIC_*` (D9), поэтому один образ
+  годится для dev и prod. Пустые значения — тот же origin, nginx проксирует `/app/`.
 - Reverb наружу не публикуется: WebSocket идёт через nginx (`location /app/` в `docker/nginx/default.conf`).
 - При внешнем TLS-терминаторе приложение уже доверяет прокси (`trustProxies(at: '*')` в `bootstrap/app.php`)
   и получает клиентский IP из `X-Forwarded-For`, который nginx прокидывает в FastCGI (батч 3.3);
@@ -101,9 +121,42 @@ Entrypoint применит новые миграции и пересоберё�
   (или `verify-full`) в `.env.production`; иначе миграции упадут с
   `server does not support SSL, but SSL was required`.
 
+## Версия и стейл-образ (D3)
+
+Сборка не должна «незаметно» отставать от `main`. В `.env.production` задавайте
+`APP_VERSION` (git sha или тег) — он виден в `GET /health` и в подвале страниц:
+
+```bash
+APP_VERSION=$(git rev-parse --short HEAD)
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+curl -fsS "http://localhost:${APP_PORT:-8001}/health" | jq .version
+```
+
+Если `version` не совпадает с ожидаемым коммитом — образ собран из старого
+дерева/кэша: пересоберите `--no-cache --pull` или запустите образ по digest
+(`APP_IMAGE=…@sha256:…`). CI публикует образ только из тега/коммита.
+
+## Redis: цикл рестартов после жёсткой остановки (D1)
+
+`redis` с `appendonly yes` не стартует на повреждённом AOF и уходит в
+`Restarting`, из-за чего не поднимаются app/horizon/reverb. В dev AOF отключён
+(сессии/кэш/очередь эфемерны), в prod — `appendfsync everysec` и
+`stop_grace_period: 30s`. Если цикл всё же случился:
+
+```bash
+docker compose -f docker-compose.prod.yml stop app horizon reverb
+docker run --rm -i -v larabooru-prod_redis-data:/data redis:7 \
+  sh -c "printf 'y\n' | redis-check-aof --fix /data/appendonlydir/appendonly.aof.manifest"
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d
+```
+
+Перед выключением Docker Desktop сначала `docker compose stop`, потом закрывать
+Desktop — иначе запись AOF обрывается.
+
 ## Наблюдаемость
 
-- `/up` — liveness (используется healthcheck'ом nginx), `/health` — БД/Redis/диск/очередь.
+- `/up` — liveness (используется healthcheck'ом nginx), `/health` — БД/Redis/диск/очередь
+  и `version` (`APP_VERSION`).
 - `docker compose … ps` — состояние healthcheck'ов; `logs -f app|horizon|reverb`.
 - Horizon UI — только стаффу (`/horizon`, гейт `viewHorizon`).
 - Sentry: `SENTRY_LARAVEL_DSN` в `.env.production` (алерты и трассировка — после выбора хостинга).
@@ -126,3 +179,9 @@ Entrypoint применит новые миграции и пересоберё�
 | Письма не уходят | `MAIL_*` в `.env.production`, для локальной проверки — `MAIL_MAILER=log` |
 | Очереди стоят | `horizon` unhealthy: `REDIS_PASSWORD`, логи `horizon` |
 | «The environment file is invalid!» | `.env.production` скопирован из шаблона с пустыми значениями, где нужны кавычки |
+| Страница без CSS/JS, в консоли CSP про `build/assets` | ссылки на ассеты абсолютные, а страница открыта по другому хосту. В `.env.production` — `ASSET_URL=/` (D13), затем `optimize` |
+| `REVERB_APP_KEY пуст…` в логах `app` | сгенерируйте ключи Reverb (`openssl rand -hex 16`) и перезапустите контур (D12) |
+| Real-time не работает, в консоли CSP `connect-src` | CSP не разрешил WS-origin. В prod клиент идёт на тот же origin (`/app/`), проверьте `nginx` и `REVERB_ALLOWED_ORIGINS`; для отдельного WS задайте `REVERB_PUBLIC_*` (D10) |
+| `redis` в `Restarting` | повреждён AOF — см. раздел «Redis: цикл рестартов» (D1) |
+| Счётчики тегов нулевые, ночью ничего не происходит | не запущен `scheduler`-сервис: `docker compose … logs scheduler`, `php artisan schedule:list` (D2) |
+| `version` в `/health` старее ожидаемого | стейл-образ: пересобрать `--no-cache --pull` или запустить по digest (D3) |

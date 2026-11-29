@@ -22,6 +22,10 @@ x-app-environment: &app-environment
     APP_ENV: ${APP_ENV:-local}
     APP_DEBUG: 'true'
     APP_URL: http://localhost:8000
+    # D6/D7 ревью 2026-11-28: Xdebug по умолчанию выключен (было
+    # develop,debug,coverage — вне тестов coverage не нужен). Для отладки:
+    # `XDEBUG_MODE=debug docker compose up -d app`.
+    XDEBUG_MODE: ${XDEBUG_MODE:-off}
     DB_CONNECTION: pgsql
     DB_HOST: postgres
     DB_PORT: 5432
@@ -38,6 +42,12 @@ x-app-environment: &app-environment
     BROADCAST_CONNECTION: reverb
     REVERB_HOST: reverb
     REVERB_PORT: 8080
+    # D9: адрес WS для браузера отдаёт сервер (мета-тег `reverb-config`).
+    # Пусто — тот же origin: nginx проксирует `/app/`. Чтобы браузер шёл
+    # напрямую на :8080, задайте REVERB_PUBLIC_* в `.env`.
+    REVERB_PUBLIC_HOST: ${REVERB_PUBLIC_HOST:-}
+    REVERB_PUBLIC_PORT: ${REVERB_PUBLIC_PORT:-}
+    REVERB_PUBLIC_SCHEME: ${REVERB_PUBLIC_SCHEME:-}
     # Креды приложения Reverb. В `.env` они есть, но без явной передачи в
     # контейнеры сервер стартовал с пустыми app_id/key/secret и не принимал
     # подключения, а приложение не могло подписать broadcasting-события
@@ -49,6 +59,21 @@ x-app-environment: &app-environment
     # бинарники медиа внутри контейнера (в .env на хосте Windows-пути)
     FFMPEG_PATH: /usr/bin/ffmpeg
     FFPROBE_PATH: /usr/bin/ffprobe
+
+# D6 ревью 2026-11-28: vendor и рантайм-каталоги — в томах, а не на bind-mount
+# Windows (тысячи stat/read на запрос). Код остаётся на bind-mount (hot reload).
+x-app-volumes: &app-volumes
+    - .:/var/www/html
+    - vendor:/var/www/html/vendor
+    - bootstrap-cache:/var/www/html/bootstrap/cache
+    - storage-framework:/var/www/html/storage/framework
+
+x-vite-volumes: &vite-volumes
+    - .:/var/www/html
+    - vendor:/var/www/html/vendor
+    - node_modules:/var/www/html/node_modules
+    - bootstrap-cache:/var/www/html/bootstrap/cache
+    - storage-framework:/var/www/html/storage/framework
 
 # Ротация логов Docker (С28): без неё json-логи контейнеров растут без ограничений.
 x-logging: &default-logging
@@ -66,9 +91,10 @@ services:
         image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
-        volumes:
-            # bind проекта — hot reload без пересборки образа
-            - .:/var/www/html
+        # umask 022: файлы, созданные FPM/задачами, читаемы www-data и nginx
+        # (D18); `vendor` и рантайм-кэши — в томах (D6).
+        command: sh /usr/local/bin/dev-init.sh php-fpm
+        volumes: *app-volumes
         environment:
             <<: *app-environment
         logging: *default-logging
@@ -91,7 +117,7 @@ services:
                 condition: service_healthy
 
     nginx:
-        image: nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+        image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
         restart: unless-stopped
         ports:
             - '127.0.0.1:8000:80'
@@ -124,9 +150,8 @@ services:
         # umask 022: медиа-файлы должны быть читаемы php-fpm (www-data),
         # иначе horizon создаёт их с правами 600/700 и /media отдаёт 404/500.
         # `-d memory_limit`: воркеру видео нужен запас над memory=1024 в config/horizon.php (С31).
-        command: sh -c "umask 022 && php -d memory_limit=1536M artisan horizon"
-        volumes:
-            - .:/var/www/html
+        command: sh /usr/local/bin/dev-init.sh php -d memory_limit=1536M artisan horizon
+        volumes: *app-volumes
         environment:
             <<: *app-environment
         logging: *default-logging
@@ -144,6 +169,27 @@ services:
             redis:
                 condition: service_healthy
 
+        # D2 ревью 2026-11-28: без планировщика ночные задачи (пересчёт счётчиков,
+        # аналитика, чистка медиа) не выполнялись ни разу — счётчики тегов были нулевыми.
+    scheduler:
+        build:
+            context: .
+            dockerfile: Dockerfile
+            target: dev
+        image: larabooru-app:dev
+        restart: unless-stopped
+        working_dir: /var/www/html
+        command: sh /usr/local/bin/dev-init.sh php artisan schedule:work
+        volumes: *app-volumes
+        environment:
+            <<: *app-environment
+        logging: *default-logging
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
     reverb:
         build:
             context: .
@@ -152,13 +198,12 @@ services:
         image: larabooru-app:dev
         restart: unless-stopped
         working_dir: /var/www/html
-        command: php artisan reverb:start --host=0.0.0.0 --port=8080
+        command: sh /usr/local/bin/dev-init.sh php artisan reverb:start --host=0.0.0.0 --port=8080
         ports:
             # Наружу — только loopback: браузер разработчика ходит на localhost,
             # в prod Reverb вообще не публикуется (см. docker-compose.prod.yml).
             - '127.0.0.1:8080:8080'
-        volumes:
-            - .:/var/www/html
+        volumes: *app-volumes
         environment:
             <<: *app-environment
             REVERB_HOST: 0.0.0.0
@@ -195,22 +240,36 @@ services:
         working_dir: /var/www/html
         # Vite dev-сервер запускается в том же dev-образе, что и app: vite-плагин
         # Wayfinder выполняет `php artisan wayfinder:generate` и требует PHP
-        # с расширениями медиа-стека. `npm ci` (не install) — чтобы контейнер
-        # не переписывал package-lock.json на хосте.
-        command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+        # с расширениями медиа-стека.
+        # D4 ревью 2026-11-28: `npm ci` выполнялся при каждом старте (1–2 мин
+        # на bind-mount). Теперь зависимости уже в образе/томе; установка — только
+        # если том пуст (первый запуск или `make deps`).
+        command: sh -c "[ -f node_modules/.package-lock.json ] || npm ci; exec sh /usr/local/bin/dev-init.sh npm run dev -- --host 0.0.0.0"
         ports:
             - '127.0.0.1:5173:5173'
-        volumes:
-            - .:/var/www/html
-            # node_modules — отдельный анонимный том, чтобы контейнер не перезаписал
-            # Windows-зависимости на хосте
-            - /var/www/html/node_modules
+        volumes: *vite-volumes
         environment:
             # Ручной переключатель polling для Vite (С37 пост-ревью): в WSL он
             # включается автоматически (`vite.config.ts`), в остальных случаях —
             # через `VITE_USE_POLLING=true` в `.env`.
             VITE_USE_POLLING: ${VITE_USE_POLLING:-false}
+            XDEBUG_MODE: 'off'
         logging: *default-logging
+        healthcheck:
+            # Vite был единственным сервисом без healthcheck: контейнер «Up»,
+            # но dev-сервер ещё не отвечает (D4).
+            test:
+                [
+                    'CMD-SHELL',
+                    'curl -fsS http://127.0.0.1:5173/@vite/client > /dev/null || exit 1',
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 10
+            start_period: 60s
+        depends_on:
+            app:
+                condition: service_healthy
 
     postgres:
         image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
@@ -245,11 +304,16 @@ services:
         image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
         restart: unless-stopped
         # Пароль обязателен (Д7): в Redis лежат сессии, кэш, очередь и состояние Horizon.
+        # D1 ревью 2026-11-28: в dev персистентность не нужна — после жёсткого
+        # завершения Docker повреждённый AOF уводил Redis в вечный `Restarting`
+        # и стек не поднимался. Сессии/кэш/очередь эфемерны.
         command:
             [
                 'redis-server',
                 '--appendonly',
-                'yes',
+                'no',
+                '--save',
+                '',
                 '--requirepass',
                 '${REDIS_PASSWORD:-larabooru-local-redis}',
             ]
@@ -274,7 +338,7 @@ services:
     # а видны в браузере. Альтернатива файловой ловушке (`MAIL_MAILER=file`).
     # Доступ только с loopback; аутентификация не отключается (Д7).
     mailpit:
-        image: axllent/mailpit:v1.21@sha256:81370195cd4a0eab9604d17c2617a7525b0486f9365555253b6c5376c6350f1a
+        image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
         restart: unless-stopped
         ports:
             - '127.0.0.1:1025:1025' # SMTP для приложения
@@ -292,3 +356,9 @@ services:
 volumes:
     postgres-data:
     redis-data:
+    # D6: зависимости и рантайм-кэши не читаются с bind-mount Windows.
+    # Наполняются из образа; после смены composer.lock/package-lock — `make deps`.
+    vendor:
+    node_modules:
+    bootstrap-cache:
+    storage-framework:

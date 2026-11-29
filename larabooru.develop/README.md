@@ -26,17 +26,23 @@
 # из корня репозитория (стек и БД живут в WSL/WSL2)
 cd larabooru.develop
 cp .env.example .env                 # если файла .env ещё нет: без него APP_KEY останется пустым
-docker compose up -d                 # app, nginx (8000), postgres, redis, reverb, horizon, vite, mailpit
+docker compose up -d                 # app, nginx (8000), postgres, redis, horizon, reverb, scheduler, vite, mailpit
 docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate --seed   # TestDataSeeder: 10 пользователей, 50 постов, 20 тегов
 ```
 
 Приложение: <http://localhost:8000> · Mailpit (письма): <http://localhost:8025> · Vite: 5173 · Reverb: 8080.
 
+`vendor`, `node_modules` и рантайм-кэши живут в томах (D6 ревью 2026-11-28: bind-mount
+Windows давал 5–17 с на страницу). После изменения `composer.lock`/`package-lock.json`
+переустановите их: `make deps`. Планировщик — сервис `scheduler` (`php artisan schedule:work`).
+
 Письма по умолчанию уходят в `file` (`.eml` в `storage/app/mail`). Чтобы смотреть их в Mailpit,
 поставьте `MAIL_MAILER=mailpit` в `.env` и перезапустите сервис: `docker compose restart app`.
 
-Для сборки prod-образа ассеты собираются заранее (`npm ci && npm run build`) — образ копирует `public/build`.
+Prod-образ собирается из чистого клона: ассеты собирает стадия `assets` внутри `docker build`,
+заранее `npm run build` не нужен. Клиентский Reverb-конфиг приходит с сервера
+(`<meta name="reverb-config">`), а не запекается в бандл — один образ для dev и prod.
 
 Порты стека опубликованы **только на loopback** (`127.0.0.1`): nginx 8000, Vite 5173, Reverb 8080,
 Mailpit 8025/1025, Redis 6379 (с паролем `REDIS_PASSWORD`), БД — `${DB_PORT_HOST:-5433}`

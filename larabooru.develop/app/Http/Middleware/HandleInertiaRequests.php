@@ -48,6 +48,9 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // D3 ревью 2026-11-28: версия выкладки видна в подвале — стейл-образ
+            // (старый код в контейнере) замечается сразу, а не по багу.
+            'version' => (string) config('app.version', 'dev'),
             'auth' => [
                 'user' => $this->currentUser($request),
             ],

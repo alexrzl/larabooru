@@ -21,6 +21,7 @@ declare module '@inertiajs/core' {
     export interface InertiaConfig {
         sharedPageProps: {
             name: string;
+            version: string;
             auth: Auth;
             flash: FlashMessages;
             sidebarOpen: boolean;
@@ -32,6 +33,18 @@ declare module '@inertiajs/core' {
 }
 
 declare global {
+    /**
+     * Клиентский конфиг Reverb: сервер кладёт его в `<meta name="reverb-config">`
+     * при рендере `app.blade.php` (D9 ревью 2026-11-28). `null` — real-time
+     * не настроен; `host`/`port`/`scheme` = null — тот же origin, что у страницы.
+     */
+    interface ReverbRuntimeConfig {
+        key: string;
+        host: string | null;
+        port: number | null;
+        scheme: 'http' | 'https' | null;
+    }
+
     interface Window {
         /** Laravel Echo: создаётся в `app.ts`; `null`, если Reverb не настроен. */
         Echo?: Echo<'reverb'> | null;

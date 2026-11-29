@@ -5,13 +5,14 @@
 
 DC = docker compose
 
-.PHONY: help up down restart build rebuild ps logs shell migrate fresh seed test pint stan tsc npm-dev npm-build pg-extensions
+.PHONY: help up down restart build rebuild ps logs shell migrate fresh seed test pint stan tsc npm-dev npm-build pg-extensions deps
 
 help:
 	@echo "make up            — поднять окружение (docker compose up -d)"
 	@echo "make down          — остановить окружение"
 	@echo "make build         — собрать образы"
 	@echo "make rebuild       — пересобрать образы без кэша"
+	@echo "make deps          — переустановить vendor/node_modules в томах (после смены lock-файлов)"
 	@echo "make ps            — статус контейнеров"
 	@echo "make logs          — логи всех сервисов"
 	@echo "make shell         — bash внутри контейнера app"
@@ -39,6 +40,12 @@ build:
 
 rebuild:
 	$(DC) build --no-cache
+
+# D6 ревью 2026-11-28: vendor/node_modules живут в томах и не обновляются сами
+# при пересборке образа. После правки composer.lock/package-lock.json — `make deps`.
+deps:
+	$(DC) run --rm --no-deps app composer install --no-interaction --prefer-dist
+	$(DC) run --rm --no-deps vite npm ci
 
 ps:
 	$(DC) ps

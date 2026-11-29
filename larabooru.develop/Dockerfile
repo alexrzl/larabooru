@@ -23,6 +23,18 @@ ENV DEBIAN_FRONTEND=noninteractive \
     COMPOSER_ALLOW_SUPERUSER=1 \
     COMPOSER_HOME=/composer
 
+# D15/D17 ревью 2026-11-28: security-обновления Debian — отдельным слоем.
+# `apt-get upgrade` внутри общего RUN кэшировался вместе с медиа-стеком: пока
+# digest базового образа не менялся, GitHub Actions переиспользовал старый слой
+# и Trivy находил уже исправленные CVE (libpam, libzstd, linux-libc-dev).
+# Отдельный слой пересобирается сменой SECURITY_UPDATE_EPOCH — без пересборки
+# imagick/ffmpeg.
+ARG SECURITY_UPDATE_EPOCH=2026-11-29
+RUN apt-get update \
+    && apt-get -y dist-upgrade \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # Системные зависимости (TZ_DEVELOPER.md 1.4.1):
 #   imagemagick (AVIF/HEIC/CMYK/ICC), ffmpeg + ffprobe, libvips, exiftool
 # Плюс библиотеки и dev-заголовки для сборки PHP-расширений.
@@ -63,7 +75,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && docker-php-ext-enable redis \
     && cd / \
     && rm -rf /tmp/imagick /tmp/redis /tmp/imagick.tar.gz /tmp/redis.tar.gz \
-    && apt-get -y upgrade \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -83,23 +94,47 @@ WORKDIR /var/www/html
 
 # ------------------------------------------------------------------------------
 # dev: Xdebug для локальной отладки
+#
+# D6/D7/D8 ревью 2026-11-28: dev-стенд читал vendor и node_modules с bind-mount
+# Windows (тысячи stat/read → 5–17 с на страницу, Pest 24 мин). Зависимости
+# ставятся в образ, а compose монтирует их отдельными томами: правки кода
+# остаются на bind-mount (hot reload), а обход vendor идёт по ФС контейнера.
 # ------------------------------------------------------------------------------
 FROM base AS dev
 
-RUN pecl install xdebug && docker-php-ext-enable xdebug
+# Версия Xdebug пиннуется (D17): `pecl install xdebug` без версии зависел от
+# канала pecl.php.net и делал образ невоспроизводимым. `xdebug.mode` без
+# coverage — вне тестов она не нужна; `XDEBUG_MODE=off` по умолчанию в compose.
+ARG XDEBUG_VERSION=3.5.3
+RUN pecl install "xdebug-${XDEBUG_VERSION}" && docker-php-ext-enable xdebug
 
 # Node.js нужен Vite dev-серверу: vite-плагин Wayfinder вызывает
 # `php artisan wayfinder:generate`, то есть требует полноценного PHP-окружения
-# (расширения, platform_check.php composer'а).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        curl \
-        ca-certificates \
-    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
-    && apt-get install -y --no-install-recommends nodejs \
+# (расширения, platform_check.php composer'а). Копируем из официального образа,
+# а не `curl … | bash` (D17).
+COPY --from=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb /usr/local /usr/local
+
+# procps: без `ps` диагностика процессов внутри контейнера невозможна (D5).
+RUN apt-get update && apt-get install -y --no-install-recommends procps \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
+# Зависимости для томов `vendor`/`node_modules` (D6): Docker наполняет named
+# volume содержимым образа при первом создании. `--no-scripts` — в образе нет
+# `.env`; `package:discover` выполнится при первом запросе/команде.
+COPY composer.json composer.lock ./
+RUN composer install --no-interaction --prefer-dist --no-scripts --optimize-autoloader
+
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
+
 COPY docker/php/conf.d/dev.ini /usr/local/etc/php/conf.d/zz-dev.ini
+COPY docker/php/conf.d/dev-opcache.ini /usr/local/etc/php/conf.d/zz-dev-opcache.ini
+
+# Создаёт рантайм-каталоги в томах и ставит umask (D6/D18): `storage/framework`
+# и `bootstrap/cache` смонтированы томами, у пустого тома нет подкаталогов.
+COPY docker/php/dev-init.sh /usr/local/bin/dev-init.sh
+RUN chmod +x /usr/local/bin/dev-init.sh
 
 # ------------------------------------------------------------------------------
 # assets: сборка фронтенда внутри сборки образа

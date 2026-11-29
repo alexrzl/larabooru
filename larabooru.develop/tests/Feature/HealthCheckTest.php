@@ -7,10 +7,13 @@ test('health check returns ok with all checks', function () {
     $this->get(route('health'))
         ->assertOk()
         ->assertJsonPath('status', 'ok')
+        // D3: версия выкладки видна снаружи — стейл-образ заметен сразу.
+        ->assertJsonPath('version', config('app.version'))
         ->assertJsonPath('checks.database.ok', true)
         ->assertJsonPath('checks.disk.ok', true)
         ->assertJsonStructure([
             'status',
+            'version',
             'checks' => ['database', 'redis', 'disk', 'queue'],
         ]);
 });

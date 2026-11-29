@@ -2,35 +2,68 @@ import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 
 /**
+ * Клиентский конфиг из `<meta name="reverb-config">` (см. `app.blade.php`).
+ * Мета-тег выбран вместо inline-скрипта: CSP `script-src 'self'` запрещает
+ * встроенные скрипты, и такой скрипт в prod не выполнился бы.
+ */
+function readRuntimeConfig(): ReverbRuntimeConfig | null {
+    const meta = document.querySelector<HTMLMetaElement>(
+        'meta[name="reverb-config"]',
+    );
+
+    if (meta === null || meta.content === '') {
+        return null;
+    }
+
+    try {
+        return JSON.parse(meta.content) as ReverbRuntimeConfig | null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Инициализация Laravel Echo для Reverb (TZ_DEVELOPER.md 6, ADR-0003).
  *
  * Reverb говорит на протоколе Pusher, поэтому клиент — `pusher-js` с `wsHost`
- * и портами из `VITE_REVERB_*` (`.env.example`). Настройка самого сервера
- * Reverb (Docker, nginx `/app/*`, TLS, Redis pub/sub) — Фаза 5.5 разработчика.
+ * и портами. Конфиг приходит с сервера в `<meta name="reverb-config">` и
+ * **не запекается в бандл** (D9 ревью 2026-11-28): стадия `assets` собирает
+ * образ из `.env.example`, и `VITE_REVERB_*` давали prod-бандлу dev-ключ и
+ * `ws://localhost:8080`. Теперь один образ годится для всех окружений.
  *
- * Без `VITE_REVERB_APP_KEY` (CI, пустой `.env`) Echo не создаётся: страницы
- * не должны падать из-за отсутствия real-time, как и при выключенном Sentry.
+ * Если `host`/`port`/`scheme` не заданы, клиент подключается к тому же origin,
+ * что и страница: nginx проксирует `/app/` в Reverb. Отдельный WS-сервер
+ * задаётся через `REVERB_PUBLIC_HOST/PORT/SCHEME` (см. `config/reverb.php`).
+ *
+ * Без ключа (CI, пустой `.env`) Echo не создаётся: страницы не должны падать
+ * из-за отсутствия real-time, как и при выключенном Sentry.
  */
 export function createEcho(): Echo<'reverb'> | null {
-    const key = import.meta.env.VITE_REVERB_APP_KEY;
+    const runtime = readRuntimeConfig();
+    const key = runtime?.key;
 
     if (typeof key !== 'string' || key === '') {
         return null;
     }
 
-    const scheme = String(import.meta.env.VITE_REVERB_SCHEME ?? 'https');
-    const port = Number(
-        import.meta.env.VITE_REVERB_PORT ?? (scheme === 'https' ? 443 : 80),
-    );
+    const secure = window.location.protocol === 'https:';
+    const scheme = runtime?.scheme ?? (secure ? 'https' : 'http');
+    const host = runtime?.host ?? window.location.hostname;
+
+    const port =
+        runtime?.port ??
+        (window.location.port !== ''
+            ? Number(window.location.port)
+            : scheme === 'https'
+              ? 443
+              : 80);
 
     (window as Window & { Pusher?: typeof Pusher }).Pusher = Pusher;
 
     return new Echo({
         broadcaster: 'reverb',
         key,
-        wsHost: String(
-            import.meta.env.VITE_REVERB_HOST ?? window.location.hostname,
-        ),
+        wsHost: host,
         wsPort: port,
         wssPort: port,
         forceTLS: scheme === 'https',

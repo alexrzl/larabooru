@@ -15,6 +15,7 @@ test('guests receive null auth user and global props', function () {
         ->where('flash.error', null)
         ->where('flash.info', null)
         ->has('name')
+        ->where('version', config('app.version'))
         ->has('locale')
         ->has('translations')
     );

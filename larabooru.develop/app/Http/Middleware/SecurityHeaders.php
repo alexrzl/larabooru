@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Realtime\ReverbClient;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,7 +25,7 @@ final class SecurityHeaders
             $response->headers->set((string) $name, (string) $value, true);
         }
 
-        $csp = $this->contentSecurityPolicy();
+        $csp = $this->contentSecurityPolicy($request);
 
         if ($csp !== '') {
             $header = (bool) config('security.csp.report_only', false)
@@ -47,7 +48,7 @@ final class SecurityHeaders
         return $response;
     }
 
-    private function contentSecurityPolicy(): string
+    private function contentSecurityPolicy(Request $request): string
     {
         /** @var array<string, list<string>> $directives */
         $directives = (array) config('security.csp.directives', []);
@@ -63,6 +64,14 @@ final class SecurityHeaders
                 ]));
             }
         }
+
+        // D10 ревью 2026-11-28: Reverb живёт на отдельном origin/порту, и
+        // `connect-src 'self'` блокировал WebSocket. Источник считается из
+        // runtime-конфига клиента (тот же, что уходит в мета-тег `reverb-config`).
+        $directives['connect-src'] = array_values(array_unique([
+            ...($directives['connect-src'] ?? []),
+            ...ReverbClient::connectSources($request),
+        ]));
 
         $parts = [];
 

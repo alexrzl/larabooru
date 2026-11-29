@@ -43,6 +43,9 @@ class HealthController extends Controller
 
         return response()->json([
             'status' => $healthy ? 'ok' : 'fail',
+            // D3 ревью 2026-11-28: версия выкладки (git sha/тег из APP_VERSION),
+            // чтобы стейл-образ было видно без входа в админку.
+            'version' => (string) config('app.version', 'dev'),
             'checks' => array_map(
                 static fn (array $check): array => ['ok' => $check['ok']],
                 $checks,

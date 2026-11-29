@@ -36,6 +36,7 @@ interface GlobalProps {
     info?: string;
   };
   locale: string;
+  version: string;            // APP_VERSION (git sha/тег) — подвал и /health, D3
   translations: Record<string, string>;
   analytics: {
     enabled: boolean;         // config('analytics.external.enabled') && app()->isProduction()

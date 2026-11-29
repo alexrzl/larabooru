@@ -19,6 +19,8 @@
     } = $props();
 
     const appName = $derived(page.props.name ?? '');
+    // D3: версия выкладки (APP_VERSION) — стейл-образ видно в подвале.
+    const appVersion = $derived(page.props.version ?? '');
     const year = new Date().getFullYear();
 
     const { user } = useAuth();
@@ -137,5 +139,8 @@
     >
         © {year}
         {appName}
+        {#if appVersion !== ''}
+            <span class="text-muted-foreground/70">· v{appVersion}</span>
+        {/if}
     </footer>
 </AppLayout>

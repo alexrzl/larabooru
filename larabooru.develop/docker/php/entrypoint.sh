@@ -14,6 +14,9 @@
 # ==============================================================================
 set -e
 
+# D18 ревью 2026-11-28: файлы рантайма не должны быть group/world-writable.
+umask 022
+
 PUBLIC_SHARED="${PUBLIC_SHARED:-/var/www/html/public-shared}"
 
 log() {
@@ -23,6 +26,7 @@ log() {
 # Каталоги рантайма: `config/view.php` использует realpath(storage/framework/views),
 # поэтому каталог обязан существовать до первого рендера Blade (Н22 пост-ревью).
 mkdir -p storage/framework/views storage/framework/cache/data storage/framework/sessions storage/logs bootstrap/cache 2>/dev/null || true
+chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
 
 wait_for_database() {
     log "ждём PostgreSQL ${DB_HOST:-postgres}:${DB_PORT:-5432}/${DB_DATABASE:-}"
@@ -71,6 +75,13 @@ publish_public() {
 }
 
 if [ "${RUN_MIGRATIONS:-false}" = "true" ]; then
+    # D12 ревью 2026-11-28: пустые ключи Reverb раньше давали «молча не
+    # работающий» real-time — сервер Reverb завершался сразу после старта.
+    if [ "${BROADCAST_CONNECTION:-}" = "reverb" ] && [ -z "${REVERB_APP_KEY:-}" ]; then
+        log "REVERB_APP_KEY пуст: Reverb не запустится. Сгенерируйте ключи (openssl rand -hex 16) — см. docs/deploy.md"
+        exit 1
+    fi
+
     wait_for_database
 
     log "применяем миграции"

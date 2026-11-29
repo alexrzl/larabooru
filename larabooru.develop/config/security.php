@@ -30,6 +30,9 @@ return [
         'local' => [
             'script-src' => ['http://localhost:5173', "'unsafe-inline'"],
             'style-src' => ['http://localhost:5173'],
+            // V20 ревью 2026-11-28: шрифты Vite-плагина идут с :5173 и без
+            // этой директивы браузер откатывался на системный шрифт.
+            'font-src' => ['http://localhost:5173'],
             'connect-src' => ['ws://localhost:5173', 'ws://localhost:8080', 'http://localhost:5173'],
         ],
     ],

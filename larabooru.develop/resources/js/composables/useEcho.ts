@@ -46,7 +46,7 @@ function subscriptionKey(kind: ChannelKind, channel: string): string {
  * (TZ_DEVELOPER.md 6, ADR-0021). Возвращает функцию отписки — её удобно
  * возвращать из `$effect`, чтобы подписка пересоздавалась при смене данных.
  *
- * Если Reverb не сконфигурирован (`VITE_REVERB_APP_KEY` пуст), возвращается
+ * Если Reverb не сконфигурирован (нет `reverb-config`), возвращается
  * пустая отписка: страницы не должны падать без real-time.
  */
 export function subscribeEcho<K extends BroadcastEventName>(

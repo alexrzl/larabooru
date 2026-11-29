@@ -53,8 +53,8 @@ void createInertiaApp({
 });
 
 // Laravel Echo (Reverb) — real-time-подписки (TZ_DEVELOPER.md 6, ADR-0003).
-// Без VITE_REVERB_APP_KEY (CI, пустой .env) `createEcho()` вернёт null:
-// приложение работает, просто без живых обновлений.
+// Конфиг приходит с сервера (мета-тег `reverb-config`); без него `createEcho()`
+// вернёт null: приложение работает, просто без живых обновлений.
 window.Echo = createEcho();
 
 // This will set light / dark mode on page load...
