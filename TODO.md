@@ -6,6 +6,11 @@
 
 ## Высокий приоритет
 
+- [ ] **CI: обновить базовый образ и убрать `-dev`-пакеты из prod-слоя.** Job «Сборка
+      образа» падает на Trivy: 7 CVE (1 CRITICAL) в базовом `debian:12` (`libpam*`,
+      `libzstd*`, `linux-libc-dev`). Нужен свежий digest `php:8.4-fpm-bookworm`,
+      security-апдейты отдельным слоем (кэш GHA переиспользует старый `apt-get upgrade`),
+      purge dev-пакетов и обновление `nginx`/`mailpit` — план 5.5 (`D15`, `D17`).
 - [ ] **HTTPS для lb.antipin.net.** Установить certbot, выпустить сертификат Let's Encrypt,
       включить редирект с HTTP, обновить `APP_URL=https://…`, `VITE_REVERB_SCHEME=wss`,
       `REVERB_ALLOWED_ORIGINS`. Файлы: nginx-конфиг, `.env`, пересборка ассетов.
