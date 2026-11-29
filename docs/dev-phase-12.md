@@ -48,6 +48,7 @@
 - [x] Health-check: `/up` (Laravel) и `/health` (JSON без деталей); smoke-проверка в деплой-скрипте
 - [x] Домен `lb.antipin.net`: `server_name` в nginx, `APP_URL`, `VITE_REVERB_HOST/PORT/SCHEME`, `REVERB_ALLOWED_ORIGINS`, пересборка ассетов
 - [x] Приватный репозиторий + read-only deploy key (`/root/.ssh/larabooru_deploy`), деплой: `git reset --hard` → `npm ci && npm run build` → `composer install --no-dev` → `artisan optimize` → тесты до отключения dev-зависимостей → smoke
+- [x] **Волны 0–3 ревью 2026-11-28 выложены на стенд (2026-11-29, `9bb5b97`)**: бэкап `/var/backups/larabooru/db-20261129T062955Z.dump`, миграция индекса жалоб применена, build + `artisan optimize`, рестарт Horizon/Reverb/FPM; smoke и Playwright — в `docs/PROGRESS.md`. Скрипт деплоя — `/root/deploy-rev03.sh` (maintenance → reset → composer → npm ci → build → migrate → optimize → restarts → up)
 - [ ] SSL (Let's Encrypt) — в [`TODO.md`](../TODO.md), высокий приоритет
 - [ ] Бэкапы PostgreSQL и медиа — вне задачи стенда
 - [ ] Sentry и алерты — вне задачи стенда
