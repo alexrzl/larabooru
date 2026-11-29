@@ -11,6 +11,11 @@
       nginx 1.29.8, mailpit 1.34.0; `docker build --target prod` + Trivy — **0 HIGH/CRITICAL**
       (было 7: 6 HIGH + 1 CRITICAL). Остаток: полное разделение builder/runtime для
       транзитивных `-dev`-пакетов — отдельная задача, на Trivy не влияет.
+- [ ] **Reverb: события не доходят до подписчиков.** WS-соединение и подписка работают,
+      `broadcast` возвращает 2xx, но кадр события клиенту не приходит; `tests/e2e/realtime.spec.ts`
+      — `fixme`. Внимание: Pro-диагноз «нет `config/broadcasting.php` → NullBroadcaster» —
+      **опровергнут** (Laravel подгружает базовый конфиг фреймворка, `config('broadcasting.default')='reverb'`).
+      Нужно перерасследовать (сверка имени канала/события, ключи Reverb, сервер→Reverb push, лог Reverb).
 - [ ] **HTTPS для lb.antipin.net.** Установить certbot, выпустить сертификат Let's Encrypt,
       включить редирект с HTTP, обновить `APP_URL=https://…`, `REVERB_SCHEME=https`,
       `SESSION_SECURE_COOKIE` (не задавать — включится сам), `REVERB_ALLOWED_ORIGINS`.
@@ -20,9 +25,10 @@
       Нужен `/notifications` со списком, фильтром «непрочитанные», пагинацией
       (`NotificationController`, страница `notifications/Index.svelte`).
 - [ ] **Мобильная адаптация поста и ручной прогон по брейкпоинтам (V11 ревью 2026-11-28).**
-      Блок информации, полоса переходов и «Опции» на узких экранах; проверить 375/768/1024/1440,
-      альбомную ориентацию видео-поста (`max-h-[80vh]`), тултипы/диалоги, горизонтальный скролл.
-      В волне 3 закрыто только очевидное по разметке (`break-words` форума, `min-w-0` колонок).
+      Создан стандарт `docs/design/responsive/SPEC.md` + аудит `docs/design/responsive/AUDIT.md`,
+      внесён батч фиксов (тач-цели 44px, motion-reduce, overflow, медиа) — коммит `5032fce`.
+      Осталось: полный Playwright-прогон 375/768/1024/1440 по списку страниц (§4 SPEC) и
+      добить оставшиеся `low`-пункты аудита (PostGrid/ColorSchemeTabs 2-up — осознанно оставлены).
 - [ ] **Тесты на стенде валят Postgres (2 ГБ).** `RefreshDatabase` роняет соединение при
       параллельной работе. Варианты: отдельная БД `larabooru_testing` с меньшим объёмом,
       `statement_timeout`, запуск тестов только в CI.
