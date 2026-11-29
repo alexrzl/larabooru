@@ -172,13 +172,15 @@ final class PostController extends Controller
             ->whereRaw("($column, id) > (?, ?)", [$value, $post->getKey()])
             ->orderBy($column)
             ->orderBy('id')
-            ->first(['ulid']);
+            // `id` обязателен: ссылка строится через `getKey()` (канонический
+            // адрес — числовой id, гибрид D-1). Без него получался `/posts/?…`.
+            ->first(['id', 'ulid']);
 
         $next = (clone $base)
             ->whereRaw("($column, id) < (?, ?)", [$value, $post->getKey()])
             ->orderByDesc($column)
             ->orderByDesc('id')
-            ->first(['ulid']);
+            ->first(['id', 'ulid']);
 
         // Ссылки несут текущий поиск, иначе при листании контекст теряется.
         $query = $request->getQueryString();

@@ -117,16 +117,34 @@ test('post props contain author and tag-aware search label', function () {
 });
 
 test('neighbor links keep the search query', function () {
-    infoPost('safe');
+    $first = infoPost('safe');
     $middle = infoPost('safe');
-    infoPost('safe');
+    $last = infoPost('safe');
 
     $props = $this->get("/posts/{$middle->ulid}?rating=safe&sort=newest")->viewData('page')['props'];
 
     foreach ([$props['neighbors']['prev'], $props['neighbors']['next']] as $neighbor) {
         expect($neighbor)->not->toBeNull();
         expect($neighbor['url'])->toContain('rating=safe');
+        // Регресс 2026-11-29: `first(['ulid'])` не выбирал `id`, и `getKey()`
+        // давал пустую строку — ссылка вела на `/posts/?rating=safe` (список),
+        // а не на соседний пост.
+        expect($neighbor['url'])->toMatch('#^/posts/\d+\?#');
     }
+
+    $targets = array_values(array_filter([
+        $props['neighbors']['prev']['url'] ?? null,
+        $props['neighbors']['next']['url'] ?? null,
+    ]));
+
+    // Соседи — именно крайние посты, а не список и не сам текущий пост.
+    $allowed = ['/posts/'.$first->getKey(), '/posts/'.$last->getKey()];
+
+    foreach ($targets as $url) {
+        expect($allowed)->toContain(explode('?', $url)[0]);
+    }
+
+    expect($targets)->toHaveCount(2);
 });
 
 test('post page keeps sidebar tag statistics global', function () {
