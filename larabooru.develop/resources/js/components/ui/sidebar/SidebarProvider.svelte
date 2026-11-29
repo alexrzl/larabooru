@@ -1,6 +1,5 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
-    import { derived, readable, writable } from 'svelte/store';
     import { onMount, setContext } from 'svelte';
     import { cn } from '@/lib/utils';
     import { TooltipProvider } from '@/components/ui/tooltip';
@@ -24,31 +23,28 @@
         children?: Snippet;
     } = $props();
 
-    const initialOpen = () => {
+    const initialOpen = (): boolean => {
         if (typeof document === 'undefined') return defaultOpen;
         const hasCookie = document.cookie.includes(`${SIDEBAR_COOKIE_NAME}=false`);
         return hasCookie ? false : defaultOpen;
     };
 
-    const open = writable(initialOpen());
-    const openMobile = writable(false);
+    // F8 (волна 4): состояние — руны, а не writable-сторы. Наружу контекст
+    // отдаёт функции-геттеры: чтение внутри шаблона остаётся реактивным,
+    // а подписки `$open`/`$isMobile` в компонентах больше не нужны.
+    let open = $state(initialOpen());
+    let openMobile = $state(false);
+    let mobile = $state(false);
 
-    const isMobile = readable(false, (set) => {
-        if (typeof window === 'undefined') {
-            return () => {};
-        }
+    // Имя `state` занято rune-ом `$state`, поэтому локальная переменная —
+    // `sidebarState`, наружу отдаём геттер с прежним именем.
+    const sidebarState = $derived<'expanded' | 'collapsed'>(
+        open ? 'expanded' : 'collapsed',
+    );
 
-        const media = window.matchMedia('(max-width: 768px)');
-        const update = () => set(media.matches);
-        update();
-        media.addEventListener('change', update);
-        return () => media.removeEventListener('change', update);
-    });
+    const setOpen = (value: boolean): void => {
+        open = value;
 
-    const state = derived(open, ($open) => ($open ? 'expanded' : 'collapsed'));
-
-    const setOpen = (value: boolean) => {
-        open.set(value);
         if (typeof document !== 'undefined') {
             // Н10 пост-ревью 2026-11-23: cookie писался без SameSite/Secure.
             const secure =
@@ -57,36 +53,51 @@
         }
     };
 
-    const setOpenMobile = (value: boolean) => {
-        openMobile.set(value);
+    const setOpenMobile = (value: boolean): void => {
+        openMobile = value;
     };
 
-    const toggleSidebar = () => {
-        if ($isMobile) {
-            setOpenMobile(!$openMobile);
+    const toggleSidebar = (): void => {
+        if (mobile) {
+            setOpenMobile(!openMobile);
         } else {
-            setOpen(!$open);
+            setOpen(!open);
         }
     };
 
     onMount(() => {
-        const handler = (event: KeyboardEvent) => {
-            if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+        const media = window.matchMedia('(max-width: 768px)');
+        const update = (): void => {
+            mobile = media.matches;
+        };
+
+        update();
+        media.addEventListener('change', update);
+
+        const handler = (event: KeyboardEvent): void => {
+            if (
+                event.key === SIDEBAR_KEYBOARD_SHORTCUT &&
+                (event.metaKey || event.ctrlKey)
+            ) {
                 event.preventDefault();
                 toggleSidebar();
             }
         };
 
         window.addEventListener('keydown', handler);
-        return () => window.removeEventListener('keydown', handler);
+
+        return () => {
+            media.removeEventListener('change', update);
+            window.removeEventListener('keydown', handler);
+        };
     });
 
     const context: SidebarContext = {
-        state,
-        open,
+        state: () => sidebarState,
+        open: () => open,
         setOpen,
-        isMobile,
-        openMobile,
+        isMobile: () => mobile,
+        openMobile: () => openMobile,
         setOpenMobile,
         toggleSidebar,
     };

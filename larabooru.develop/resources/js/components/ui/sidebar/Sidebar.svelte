@@ -31,6 +31,7 @@
         openMobile,
         setOpenMobile,
     } = getContext<SidebarContext>(SIDEBAR_CONTEXT);
+    const sidebarCollapsed = (): boolean => sidebarState() === 'collapsed';
 
     let panel = $state<HTMLDivElement | null>(null);
     let reduceMotion = $state(false);
@@ -44,7 +45,7 @@
      * страницы и возврат фокуса на кнопку-триггер после закрытия.
      */
     $effect(() => {
-        if (!$isMobile || !$openMobile) {
+        if (!isMobile() || !openMobile()) {
             return;
         }
 
@@ -74,7 +75,7 @@
 
     /** Escape закрывает панель, Tab не выходит за её пределы. */
     function onWindowKeydown(event: KeyboardEvent): void {
-        if (!($openMobile && $isMobile)) {
+        if (!(openMobile() && isMobile())) {
             return;
         }
 
@@ -122,8 +123,8 @@
     >
         {@render children?.()}
     </div>
-{:else if $isMobile}
-    {#if $openMobile}
+{:else if isMobile()}
+    {#if openMobile()}
         <div class="fixed inset-0 z-50">
             <button
                 type="button"
@@ -165,8 +166,8 @@
     <div
         class="group peer text-sidebar-foreground hidden md:block"
         data-slot="sidebar"
-        data-state={$sidebarState}
-        data-collapsible={$sidebarState === 'collapsed' ? collapsible : ''}
+        data-state={sidebarState()}
+        data-collapsible={sidebarCollapsed() ? collapsible : ''}
         data-variant={variant}
         data-side={side}
     >

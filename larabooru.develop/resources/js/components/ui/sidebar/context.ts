@@ -1,11 +1,10 @@
-import type { Readable, Writable } from 'svelte/store';
-
 export type SidebarContext = {
-    state: Readable<'expanded' | 'collapsed'>;
-    open: Writable<boolean>;
+    /** 'expanded' | 'collapsed' — вычисляется из `open`. */
+    state: () => 'expanded' | 'collapsed';
+    open: () => boolean;
     setOpen: (value: boolean) => void;
-    isMobile: Readable<boolean>;
-    openMobile: Writable<boolean>;
+    isMobile: () => boolean;
+    openMobile: () => boolean;
     setOpenMobile: (value: boolean) => void;
     toggleSidebar: () => void;
 };

@@ -72,7 +72,7 @@
         // Читаем URL: эффект должен срабатывать на переход, а не на открытие.
         const navigationTarget = currentUrl;
 
-        if (navigationTarget !== '' && $isMobile) {
+        if (navigationTarget !== '' && isMobile()) {
             setOpenMobile(false);
         }
     });

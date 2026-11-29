@@ -45,7 +45,7 @@
 </script>
 
 {#if tooltip}
-    <Tooltip disabled={$state !== 'collapsed' || $isMobile}>
+    <Tooltip disabled={state() !== 'collapsed' || isMobile()}>
         <TooltipTrigger>
             {#snippet child({ props: triggerProps })}
                 {#if asChild}

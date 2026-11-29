@@ -19,7 +19,7 @@
     class={cn('h-7 w-7', className)}
     onclick={toggleSidebar}
 >
-    {#if $isMobile || $state === 'collapsed'}
+    {#if isMobile() || state() === 'collapsed'}
         <PanelLeftOpen class="size-4" />
     {:else}
         <PanelLeftClose class="size-4" />
