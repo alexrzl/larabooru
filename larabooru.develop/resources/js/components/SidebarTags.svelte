@@ -1,6 +1,13 @@
 <script lang="ts">
     import { page, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
+    import ChevronDown from '@lucide/svelte/icons/chevron-down';
+    import {
+        Accordion,
+        AccordionContent,
+        AccordionItem,
+        AccordionTrigger,
+    } from '@/components/ui/accordion';
     import { t } from '@/stores/locale';
 
     /**
@@ -9,6 +16,9 @@
      * - клик по названию — отбор **только по этому тегу** (остальные сбрасываются);
      * - «+» — добавить тег к текущему набору;
      * - «−» — исключить тег из отбора (отрицательный `-tag`), повторный клик возвращает.
+     * - группы категорий — аккордеон (2026-11-29): по умолчанию открыты, свёрнутые
+     *   запоминаются в localStorage; группа с тегом из отбора раскрывается сама
+     *   и показывает бейдж с числом выбранных.
      *
      * Первый блок — теги постов текущей страницы (`sidebarTags`), второй —
      * «популярные за всё время» (`sidebarTagsGlobal`, включается настройкой).
@@ -27,6 +37,27 @@
 
     type PageTags = { page: Group[] };
     type GlobalTags = { popular: SidebarTag[]; show_popular: boolean };
+
+    /** Свёрнутые группы — настройка устройства, как тема (не на сервере). */
+    const CLOSED_GROUPS_KEY = 'sidebar_tags_closed_v1';
+
+    function readClosedGroups(): string[] {
+        try {
+            const raw = localStorage.getItem(CLOSED_GROUPS_KEY);
+            const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+
+            return Array.isArray(parsed)
+                ? parsed.filter(
+                      (value): value is string => typeof value === 'string',
+                  )
+                : [];
+        } catch {
+            return [];
+        }
+    }
+
+    // svelte-ignore state_referenced_locally
+    let closedGroups = $state<string[]>(readClosedGroups());
 
     const pageTags = $derived(
         (page.props.sidebarTags as PageTags | undefined) ?? { page: [] },
@@ -87,6 +118,76 @@
 
     const selectedNow = $derived(positives(currentTags));
     const excludedNow = $derived(negatives(currentTags));
+
+    /** Категории, которые сейчас на странице (порядок сервера сохраняем). */
+    const pageCategories = $derived(
+        pageTags.page.map((group) => group.category),
+    );
+
+    /** Открытые группы = все категории страницы минус свёрнутые пользователем. */
+    const openGroups = $derived(
+        pageCategories.filter((category) => !closedGroups.includes(category)),
+    );
+
+    const selectedInGroup = (group: Group): number =>
+        group.tags.filter((tag) => selectedNow.includes(tag.name)).length;
+
+    function persistClosedGroups(): void {
+        try {
+            localStorage.setItem(
+                CLOSED_GROUPS_KEY,
+                JSON.stringify(closedGroups),
+            );
+        } catch {
+            // Приватный режим/квота — состояние просто не запомнится.
+        }
+    }
+
+    /** Пользователь свернул/развернул группу: запоминаем и сохраняем. */
+    function handleOpenChange(next: string[]): void {
+        closedGroups = pageCategories.filter(
+            (category) => !next.includes(category),
+        );
+        persistClosedGroups();
+    }
+
+    /**
+     * Авто-раскрытие: если в отборе появился тег из свёрнутой группы, группа
+     * открывается (иначе выбранный тег «спрятан»). Срабатывает на смену отбора,
+     * а не на каждый рендер — вручную свёрнутую группу это не «открывает обратно».
+     */
+    // Пустая подпись — чтобы первый проход эффекта сработал и раскрыл группы
+    // с уже выбранными тегами (например, при заходе по ссылке `?tags=1girl`).
+    let selectionSignature = '';
+
+    $effect(() => {
+        const signature = selectedNow.join('|');
+
+        if (signature === selectionSignature) {
+            return;
+        }
+
+        selectionSignature = signature;
+
+        const forced = pageTags.page
+            .filter((group) =>
+                group.tags.some((tag) => selectedNow.includes(tag.name)),
+            )
+            .map((group) => group.category);
+
+        if (forced.length === 0) {
+            return;
+        }
+
+        const next = closedGroups.filter(
+            (category) => !forced.includes(category),
+        );
+
+        if (next.length !== closedGroups.length) {
+            closedGroups = next;
+            persistClosedGroups();
+        }
+    });
 
     /** Переход на `/posts` с новым набором тегов и сохранением остальных фильтров. */
     function apply(nextPositive: string[], nextNegative: string[]): void {
@@ -255,19 +356,48 @@
                     {$t('home.tags_on_page')}
                 </h3>
 
-                {#each pageTags.page as group (group.category)}
-                    <div class="grid gap-0.5">
-                        <span
-                            class="text-muted-foreground px-1 text-[11px] uppercase"
+                <Accordion
+                    value={openGroups}
+                    onValueChange={handleOpenChange}
+                    class="gap-0.5"
+                >
+                    {#each pageTags.page as group (group.category)}
+                        <AccordionItem
+                            value={group.category}
+                            class="border-none"
+                            data-test="sidebar-tag-group"
                         >
-                            {group.label}
-                        </span>
+                            <AccordionTrigger
+                                class="text-muted-foreground hover:text-foreground min-h-8 rounded px-1 py-1 text-[11px] uppercase sm:min-h-0 sm:py-0.5"
+                                data-test="sidebar-tag-group-toggle"
+                            >
+                                <span class="min-w-0 flex-1 truncate">
+                                    {group.label}
+                                </span>
 
-                        {#each group.tags as tag (tag.name)}
-                            {@render tagRow(tag, group.category)}
-                        {/each}
-                    </div>
-                {/each}
+                                {#if selectedInGroup(group) > 0}
+                                    <span
+                                        class="bg-primary text-primary-foreground ml-1 rounded-full px-1.5 text-[10px] leading-4"
+                                        data-test="sidebar-tag-group-selected"
+                                    >
+                                        {selectedInGroup(group)}
+                                    </span>
+                                {/if}
+
+                                <ChevronDown
+                                    class="ml-1 size-3 shrink-0 transition-transform duration-150 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+                                    aria-hidden="true"
+                                />
+                            </AccordionTrigger>
+
+                            <AccordionContent class="grid gap-0.5 pt-0.5">
+                                {#each group.tags as tag (tag.name)}
+                                    {@render tagRow(tag, group.category)}
+                                {/each}
+                            </AccordionContent>
+                        </AccordionItem>
+                    {/each}
+                </Accordion>
             </section>
         {/if}
 
