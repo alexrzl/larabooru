@@ -23,9 +23,7 @@ export function isCanonicalPostAddress(post: PostAddress): boolean {
 
 /** Путь поста по правилу гибридного адреса: `/posts/42` или `/posts/{ulid}`. */
 export function postPath(post: PostAddress): string {
-    return `/posts/${
-        isCanonicalPostAddress(post) ? post.id : post.ulid
-    }`;
+    return `/posts/${isCanonicalPostAddress(post) ? post.id : post.ulid}`;
 }
 
 /** Абсолютный адрес (для `rel=canonical`). */

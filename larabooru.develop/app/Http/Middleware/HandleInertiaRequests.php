@@ -9,7 +9,9 @@ use App\Models\TagCategoryColor;
 use App\Support\Media\MediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -54,12 +56,15 @@ class HandleInertiaRequests extends Middleware
                 'info' => fn (): ?string => $request->session()->get('info'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
-            'notifications' => fn (): array => $this->notifications($request),
-            'dmails' => fn (): array => ['unread' => $this->unreadDmails($request)],
+            // B2: шапка не должна задерживать первый рендер — уведомления и
+            // счётчик ЛС приходят отдельным отложенным запросом (`defer`).
+            'notifications' => Inertia::defer(fn (): array => $this->notifications($request), 'header'),
+            'dmails' => Inertia::defer(fn (): array => ['unread' => $this->unreadDmails($request)], 'header'),
             // Цвета групп тегов: категория => HEX, для бейджей TagPill.
-            'tagColors' => fn (): array => TagCategoryColor::query()
+            // Кэш навсегда: меняются только из админки (модель сбрасывает кэш).
+            'tagColors' => fn (): array => Cache::rememberForever('tag_colors', static fn (): array => TagCategoryColor::query()
                 ->pluck('color', 'category')
-                ->all(),
+                ->all()),
             // Сайдбар: глобальный блок «популярные теги» (виден на любой странице).
             'sidebarTagsGlobal' => fn (): array => $this->sidebarTagsGlobal($request),
             'locale' => app()->getLocale(),
@@ -242,14 +247,42 @@ class HandleInertiaRequests extends Middleware
      * Отсутствующие в текущей локали ключи подставляются из fallback-локали
      * (TZ_DEVELOPER.md 10.2, TZ_AI 1.3). Значения из lang/{locale}/*.php.
      *
+     * Кэшируется навсегда (B2): словарь читается с диска и раскладывается в
+     * сотни ключей на каждом запросе. Ключ включает отпечаток файлов `lang/`
+     * (имена + mtime), поэтому после правки перевода или деплоя кэш
+     * пересобирается сам — без `cache:clear`.
+     *
      * @return array<string, string>
      */
     protected function translations(string $locale): array
     {
-        return [
+        $key = 'translations:'.$locale.':'.$this->translationsVersion();
+
+        /** @var array<string, string> $translations */
+        $translations = Cache::rememberForever($key, fn (): array => [
             ...$this->loadTranslations((string) config('app.fallback_locale', 'en')),
             ...$this->loadTranslations($locale),
-        ];
+        ]);
+
+        return $translations;
+    }
+
+    /** Отпечаток каталога `lang/`: имена файлов + mtime (дешёвое чтение метаданных). */
+    protected function translationsVersion(): string
+    {
+        $parts = [];
+
+        foreach ([lang_path((string) config('app.fallback_locale', 'en')), lang_path(app()->getLocale())] as $path) {
+            if (! is_dir($path)) {
+                continue;
+            }
+
+            foreach (File::files($path) as $file) {
+                $parts[] = $file->getFilename().':'.$file->getMTime();
+            }
+        }
+
+        return md5(implode('|', $parts));
     }
 
     /**

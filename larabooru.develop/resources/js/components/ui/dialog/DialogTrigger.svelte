@@ -1,13 +1,26 @@
 <script lang="ts">
     import { Dialog as DialogPrimitive } from 'bits-ui';
     import type { Snippet } from 'svelte';
+    import { cn } from '@/lib/utils';
 
+    /**
+     * Триггер диалога.
+     *
+     * F18 (волна 4): раньше компонент не принимал `class` и `...rest`, поэтому
+     * `<DialogTrigger class="…" data-test="…">` компилировался, но атрибуты
+     * никуда не попадали, а `disabled` не отключал открытие. Теперь класс
+     * мёржится с классом bits-ui, остальные атрибуты пробрасываются примитиву.
+     */
     let {
         asChild = false,
+        class: className = '',
         children,
+        ...rest
     }: {
         asChild?: boolean;
+        class?: string;
         children?: Snippet<[Record<string, unknown>]>;
+        [key: string]: unknown;
     } = $props();
 </script>
 
@@ -17,11 +30,18 @@
          есть локальный `asChild`. -->
     <DialogPrimitive.Trigger>
         {#snippet child({ props })}
-            {@render children?.(props)}
+            {@render children?.({
+                ...props,
+                ...rest,
+                class: cn(
+                    className,
+                    typeof props.class === 'string' ? props.class : undefined,
+                ),
+            })}
         {/snippet}
     </DialogPrimitive.Trigger>
 {:else}
-    <DialogPrimitive.Trigger>
+    <DialogPrimitive.Trigger {...rest} class={className}>
         {@render children?.({})}
     </DialogPrimitive.Trigger>
 {/if}

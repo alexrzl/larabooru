@@ -11,6 +11,12 @@
         | 'outline'
         | 'link';
     type Size = 'default' | 'sm' | 'lg' | 'icon';
+    /**
+     * F7: строгий тип здесь невозможен — `asChild` рендерит не только
+     * `<button>`, но и `<Link>` (Inertia): его `onclick` принимает другой
+     * набор аргументов, и любой узкий тип ломает все ссылки-кнопки.
+     * Опечатки в `variant`/`size` ловит сам `Variant`/`Size`.
+     */
     type AsChildProps = {
         class?: string;
         onClick?: (event: MouseEvent) => void;
