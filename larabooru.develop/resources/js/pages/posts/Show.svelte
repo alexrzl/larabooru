@@ -844,7 +844,11 @@
         </dl>
     </section>
 
-    <section class="grid gap-1" data-slot="post-options">
+    <!--
+        Кнопки/ссылки — по ширине текста, а не всей колонки (grid-элементы
+        растягивались на всю ячейку, и клик/ховер срабатывал в пустом месте).
+    -->
+    <section class="flex flex-col items-start gap-1" data-slot="post-options">
         <h2 class="text-base font-semibold">{$t('posts.options')}</h2>
 
         {#if can.edit}
