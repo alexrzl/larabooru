@@ -69,9 +69,36 @@
 
 ## Формат ответа
 
-Атрибуты — через `App\Http\Resources\JsonApi\*` (TZ_DEVELOPER.md 7.3): `ulid`/`id`,
-поля ресурса, связи по требованию (`?include=`). Ошибки — стандартный Laravel JSON
-(`message`, `errors`), 401 без токена, 403 без ability, 404 для скрытых сущностей.
+**Плоский JSON, не JSON:API** — осознанное отклонение от ADR-0009 (решение владельца
+**D-6**, ревью 2026-11-28, замечание B18). Зафиксировано в [ADR-0024](adr/0024-api-v1-format-deviation.md);
+миграция на `JsonApiCollection` — отдельной задачей.
+
+- Одиночный ресурс: `{ "data": { …поля… } }`; список: `{ "data": [ … ] }`.
+- Поля — через `App\Http\Resources\JsonApi\*` (TZ_DEVELOPER.md 7.3): `id`/`ulid`,
+  поля ресурса; связи — через `?include=` там, где у ресурса объявлены relationships.
+- `id` поста — числовой (канонический адрес публичного поста, гибрид D-1); непубличные
+  адресуются только ULID, поэтому API-эндпоинты, принимающие пост, используют `{ulid}`.
+- Ошибки — стандартный Laravel JSON (`message`, `errors`), 401 без токена,
+  403 без ability, 404 для скрытых сущностей (не 403 — ADR-0020).
+  Валидация — 422 с `errors` по полям; лимиты — 429 с `Retry-After`.
+
+### Пагинация
+
+| Список | Тип | Ответ |
+|---|---|---|
+| `GET /api/v1/posts` | **cursor** | `meta: {per_page, next_cursor, prev_cursor}`, `links.next` |
+| `GET /api/v1/posts/{ulid}/comments` | **cursor** | `meta: {per_page, next_cursor, has_more}`, `links.next` |
+| `tags`, `tag-aliases`, `tag-implications`, `dmails`, `users`, `admin/*`, `pools`, `artists`, `forum_topics` | offset | `data` + `meta`/`links` Laravel-пагинатора |
+
+Курсор передаётся как `?cursor=…` (URL из `links.next`). Курсорные списки
+**детерминированы**: `posts?sort=score` сортирует `score DESC, id DESC` (§3.6 ревью
+2026-11-28), поэтому между страницами нет потерь и дублей.
+
+### Версионирование и маршруты
+
+Весь API объявлен одной группой `Route::prefix('v1')` (`routes/api.php`, B8); порядок
+«статические пути (`posts/search`, `tags/autocomplete`) до динамических» сохраняется.
+Спецификация — `GET /api/v1/openapi.json`; HTML-каталог — `/docs`.
 
 ## Тесты
 

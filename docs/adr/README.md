@@ -30,6 +30,8 @@
 | [0020](0020-post-visibility.md) | Видимость поста: `public` / `unlisted` / `private` (private — автор и стафф, остальным 404) | Требование при планировании Фазы 3 (медиа) |
 | [0021](0021-realtime-event-payloads.md) | Real-time: эталон — 13 событий таблицы раздела 6 + payload'ы `broadcastWith()`; `PostUploaded`/`PostProcessed` не создаются, на публичных каналах нет broadcast для `private`-постов | Стоп-вопрос перед Фазой 5 (расхождение ADR-0003 п. 5 с разделом 6) |
 | [0022](0022-themes-and-color-schemes.md) | Темы: `appearance` (день/ночь) + `data-theme` (7 палитр: Nord, Dracula, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine + базовая), cookie/localStorage, Blade без мигания | Новая фича (запрошено 2026-11-18) |
+| [0023](0023-user-handles.md) | Публичный `handle` пользователя (уникальный, 3–32 символа) для поиска получателя и упоминаний; внутренний `id` в публичных событиях не отдаётся | Нужен для DMail/упоминаний (AI-Фаза 7) |
+| [0024](0024-api-v1-format-deviation.md) | API v1: плоский JSON `{data}` вместо JSON:API-документов (отклонение от ADR-0009, решение D-6); курсорная пагинация «горячих» списков, детерминированная сортировка (`score DESC, id DESC`), одна группа `v1` | Ревью 2026-11-28, B18/B8, решение владельца D-6 |
 
 ## Связанные документы
 

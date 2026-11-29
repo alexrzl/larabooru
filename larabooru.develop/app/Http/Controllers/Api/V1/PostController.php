@@ -45,6 +45,11 @@ final class PostController extends Controller
         // и фильтр молча отдавал пустой список) — передаём литерал PostgreSQL.
         $tags = $this->tagsArray((string) $request->query('tags', ''));
 
+        // §3.6 ревью 2026-11-28: курсор по неуникальной `score` без tie-breaker
+        // давал недетерминированный порядок и потерю/дубли постов между
+        // страницами (ADR-0009 требует детерминизма). Второй ключ — `id`.
+        $sort = (string) $request->query('sort', 'id');
+
         $query = Post::query()
             ->where('status', Post::STATUS_ACTIVE)
             ->where('visibility', Post::VISIBILITY_PUBLIC)
@@ -52,7 +57,8 @@ final class PostController extends Controller
             ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
             ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
             ->withCardRelations($request->user())
-            ->orderByDesc((string) $request->query('sort', 'id') === 'score' ? 'score' : 'id');
+            ->orderByDesc($sort === 'score' ? 'score' : 'id')
+            ->when($sort === 'score', static fn ($query) => $query->orderByDesc('id'));
 
         $posts = StatementTimeout::run(fn () => $query->cursorPaginate($perPage, ['*'], 'cursor'));
 
