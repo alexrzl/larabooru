@@ -21,7 +21,10 @@
 
 <tr
     data-slot="data-table-row"
-    class={cn('hover:bg-muted/50 border-b transition-colors', className)}
+    class={cn(
+        'hover:bg-muted/50 border-b transition-colors motion-reduce:transition-none',
+        className,
+    )}
 >
     {#each columns as column (column.key)}
         <td class={cn('px-3 py-2 align-middle', column.class)}>

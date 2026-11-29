@@ -70,9 +70,9 @@
             <h2 class="text-sm font-semibold">{$t('common.artist_urls')}</h2>
             <ul class="grid gap-1 text-sm">
                 {#each urls as url (url.id)}
-                    <li>
+                    <li class="min-w-0">
                         <a
-                            class="underline-offset-2 hover:underline"
+                            class="break-all underline-offset-2 hover:underline"
                             href={url.url}
                             rel="noreferrer noopener"
                             target="_blank"

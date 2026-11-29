@@ -118,6 +118,7 @@
     <Button
         variant={vote === 1 ? 'default' : 'outline'}
         size="sm"
+        class="min-h-11 min-w-11"
         aria-pressed={vote === 1}
         aria-label={$t('posts.vote_up')}
         disabled={disabled || pending}
@@ -137,6 +138,7 @@
     <Button
         variant={vote === -1 ? 'default' : 'outline'}
         size="sm"
+        class="min-h-11 min-w-11"
         aria-pressed={vote === -1}
         aria-label={$t('posts.vote_down')}
         disabled={disabled || pending}

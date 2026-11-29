@@ -28,7 +28,7 @@
 
     const cardClass = $derived(
         cn(
-            'group relative block overflow-hidden rounded-lg border bg-muted/30 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            'group relative block overflow-hidden rounded-lg border bg-muted/30 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none',
             className,
         ),
     );
@@ -88,7 +88,9 @@
             class="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap gap-1 bg-gradient-to-t from-black/60 to-transparent p-1.5"
         >
             {#each post.tags.slice(0, 4) as tag (tag)}
-                <span class="truncate text-[10px] text-white/90">
+                <span
+                    class="min-w-0 max-w-full truncate text-[10px] text-white/90"
+                >
                     {tag.replace(/_/g, ' ')}
                 </span>
             {/each}

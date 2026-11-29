@@ -11,6 +11,6 @@
     } = $props();
 </script>
 
-<h3 data-slot="card-title" class={cn('leading-none font-semibold', className)}>
+<h3 data-slot="card-title" class={cn('min-w-0 leading-none font-semibold', className)}>
     {@render children?.()}
 </h3>

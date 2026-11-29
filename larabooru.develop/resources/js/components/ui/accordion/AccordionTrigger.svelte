@@ -22,7 +22,7 @@
 <AccordionPrimitive.Trigger
     data-slot="accordion-trigger"
     class={cn(
-        'group flex w-full items-center gap-1 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:opacity-50',
+        'group flex w-full items-center gap-1 text-left outline-none transition-colors motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:opacity-50',
         className,
     )}
     {...rest}

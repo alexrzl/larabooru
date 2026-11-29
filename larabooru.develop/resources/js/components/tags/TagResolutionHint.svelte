@@ -59,7 +59,7 @@
 
 {#if hasChanges && data}
     <div
-        class="text-muted-foreground grid gap-0.5 text-xs"
+        class="text-muted-foreground grid min-w-0 gap-0.5 text-xs"
         data-slot="tag-resolution"
     >
         {#if data.aliases.length > 0}
@@ -77,14 +77,18 @@
         {#if data.implications.length > 0}
             <div>
                 {$t('tags.resolution_added')}:
-                <span class="font-mono">{data.implications.join(', ')}</span>
+                <span class="font-mono break-words">
+                    {data.implications.join(', ')}
+                </span>
             </div>
         {/if}
 
         {#if data.unknown.length > 0}
             <div>
                 {$t('tags.resolution_new')}:
-                <span class="font-mono">{data.unknown.join(', ')}</span>
+                <span class="font-mono break-words">
+                    {data.unknown.join(', ')}
+                </span>
             </div>
         {/if}
     </div>

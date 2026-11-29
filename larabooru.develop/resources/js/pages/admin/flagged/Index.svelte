@@ -106,7 +106,7 @@
                                         <img
                                             src={flag.post_preview}
                                             alt=""
-                                            class="h-10 w-10 rounded object-cover"
+                                            class="h-10 w-10 max-w-full rounded object-cover"
                                         />
                                     {/if}
                                     {#if flag.post_url}

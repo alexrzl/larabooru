@@ -85,7 +85,7 @@
         </div>
         <button
             type="submit"
-            class="bg-primary text-primary-foreground h-9 rounded-md px-4 text-sm font-medium"
+            class="bg-primary text-primary-foreground h-11 rounded-md px-4 text-sm font-medium"
         >
             {$t('common.apply')}
         </button>

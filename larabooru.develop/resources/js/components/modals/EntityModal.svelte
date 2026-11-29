@@ -271,7 +271,7 @@
                             })}
                         >
                             <div
-                                class="bg-primary h-full transition-[width] duration-150"
+                                class="bg-primary h-full transition-[width] duration-150 motion-reduce:transition-none"
                                 style={`width: ${Math.round(progress)}%`}
                             ></div>
                         </div>

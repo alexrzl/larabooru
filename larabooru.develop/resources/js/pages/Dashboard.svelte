@@ -54,7 +54,7 @@
         <p class="text-muted-foreground text-sm">{$t('dashboard.subtitle')}</p>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>
             <CardHeader>
                 <CardTitle>{$t('dashboard.posts')}</CardTitle>
@@ -123,7 +123,7 @@
             <CardHeader>
                 <CardTitle>{$t('dashboard.flags')}</CardTitle>
             </CardHeader>
-            <CardContent class="flex flex-col gap-1 text-sm">
+            <CardContent class="flex flex-col items-start gap-1 text-sm">
                 <span class="text-2xl font-semibold">{stats.flags}</span>
                 <Link
                     href="/admin/flagged"
@@ -138,9 +138,9 @@
             <CardHeader>
                 <CardTitle>{$t('dashboard.queue')}</CardTitle>
             </CardHeader>
-            <CardContent class="flex flex-col gap-1 text-sm">
+            <CardContent class="flex flex-col items-start gap-1 text-sm">
                 <span class="text-2xl font-semibold">{queueLabel}</span>
-                <div class="flex flex-col gap-0.5">
+                <div class="flex flex-col items-start gap-0.5">
                     <Link
                         href="/admin/jobs"
                         class="text-primary text-sm underline-offset-4 hover:underline"

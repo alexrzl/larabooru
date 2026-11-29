@@ -69,7 +69,7 @@
             <Button
                 variant="ghost"
                 size="icon"
-                class="group relative h-9 w-9 cursor-pointer"
+                class="group relative h-11 w-11 cursor-pointer"
                 data-test="notifications-bell"
                 aria-label={notifications.unread > 0
                     ? $t('common.notifications_unread', {
@@ -88,7 +88,10 @@
         {/snippet}
     </DropdownMenuTrigger>
 
-    <DropdownMenuContent align="end" class="w-80">
+    <DropdownMenuContent
+        align="end"
+        class="w-80 max-w-[min(20rem,calc(100vw-1rem))]"
+    >
         <DropdownMenuLabel class="flex items-center justify-between gap-2">
             <span>{$t('common.notifications')}</span>
             {#if notifications.unread > 0}

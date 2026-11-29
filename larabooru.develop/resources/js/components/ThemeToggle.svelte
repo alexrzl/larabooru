@@ -19,7 +19,7 @@
 >
     <button
         type="button"
-        class="rounded px-1.5 py-1 transition-colors {appearance.value ===
+        class="inline-flex items-center justify-center rounded p-3.5 transition-colors motion-reduce:transition-none {appearance.value ===
         'light'
             ? 'bg-background text-foreground shadow-sm'
             : 'text-muted-foreground hover:text-foreground'}"
@@ -32,7 +32,7 @@
     </button>
     <button
         type="button"
-        class="rounded px-1.5 py-1 transition-colors {appearance.value ===
+        class="inline-flex items-center justify-center rounded p-3.5 transition-colors motion-reduce:transition-none {appearance.value ===
         'dark'
             ? 'bg-background text-foreground shadow-sm'
             : 'text-muted-foreground hover:text-foreground'}"

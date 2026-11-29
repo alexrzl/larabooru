@@ -22,7 +22,7 @@
         <!-- Кнопка закрытия есть у всех диалогов: иначе на тач-экранах
              единственным способом закрыть окно остаётся клик по подложке. -->
         <DialogPrimitive.Close
-            class="ring-offset-background focus:ring-ring absolute top-3 right-3 rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none"
+            class="ring-offset-background focus:ring-ring absolute top-3 right-3 flex size-11 items-center justify-center rounded-sm opacity-70 transition-opacity motion-reduce:transition-none hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none"
             aria-label={$t('common.close')}
             data-test="dialog-close"
         >

@@ -32,7 +32,7 @@
 >
     <Button
         variant="outline"
-        size="sm"
+        size="default"
         disabled={disabled || !canGoPrev}
         onclick={() => meta.prev_cursor !== null && onPrev(meta.prev_cursor)}
     >
@@ -42,7 +42,7 @@
 
     <Button
         variant="outline"
-        size="sm"
+        size="default"
         disabled={disabled || !canGoNext}
         onclick={() => meta.next_cursor !== null && onNext(meta.next_cursor)}
     >

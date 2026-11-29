@@ -30,7 +30,7 @@
             onclick={() => updateColorScheme(value)}
             aria-pressed={scheme.value === value}
             class={cn(
-                'flex items-center gap-2 rounded-lg border p-2 text-left transition-colors',
+                'flex items-center gap-2 rounded-lg border p-2 text-left transition-colors motion-reduce:transition-none',
                 scheme.value === value
                     ? 'border-primary bg-accent/60'
                     : 'hover:bg-accent/40',

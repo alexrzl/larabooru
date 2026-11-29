@@ -264,7 +264,7 @@
 {/snippet}
 
 {#snippet fields()}
-    <div class="grid w-72 gap-3">
+    <div class="grid w-72 max-w-full gap-3">
         <Input placeholder="Input" />
         <Input value="Со значением" />
         <Input disabled value="disabled" />
@@ -349,7 +349,7 @@
 {/snippet}
 
 {#snippet feedback()}
-    <div class="grid w-96 gap-3">
+    <div class="grid w-96 max-w-full gap-3">
         <Alert>
             <AlertTitle>Alert</AlertTitle>
             <AlertDescription>Обычное сообщение</AlertDescription>
@@ -378,7 +378,7 @@
 {/snippet}
 
 {#snippet cardsAndTabs()}
-    <Card class="w-72">
+    <Card class="w-72 max-w-full">
         <CardHeader>
             <CardTitle>Card</CardTitle>
             <CardDescription>Описание карточки</CardDescription>
@@ -386,7 +386,7 @@
         <CardContent>Содержимое</CardContent>
     </Card>
 
-    <Tabs bind:value={tabValue} class="w-72">
+    <Tabs bind:value={tabValue} class="w-72 max-w-full">
         <TabsList>
             <TabsTrigger value="general">general</TabsTrigger>
             <TabsTrigger value="artist">artist</TabsTrigger>
@@ -414,7 +414,7 @@
     <EmptyState
         title="Ничего не найдено"
         description="Пустое состояние с описанием"
-        class="w-96"
+        class="w-96 max-w-full"
     />
 {/snippet}
 
@@ -452,7 +452,7 @@
 {/snippet}
 
 {#snippet tagInputs()}
-    <div class="grid w-96 gap-3">
+    <div class="grid w-96 max-w-full gap-3">
         <TagInput bind:value={tagValue} placeholder="Добавить тег…" />
         <TagInput
             value=""

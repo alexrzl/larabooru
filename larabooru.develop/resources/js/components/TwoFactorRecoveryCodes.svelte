@@ -86,7 +86,7 @@
             {/if}
         </div>
         <div
-            class="relative overflow-hidden transition-all duration-300 {isRecoveryCodesVisible
+            class="relative overflow-hidden transition-all duration-300 motion-reduce:transition-none {isRecoveryCodesVisible
                 ? 'h-auto opacity-100'
                 : 'h-0 opacity-0'}"
         >
@@ -104,7 +104,7 @@
                             <div class="space-y-2">
                                 {#each { length: 8 } as _, n (n)}
                                     <div
-                                        class="h-4 animate-pulse rounded bg-muted-foreground/20"
+                                        class="h-4 animate-pulse rounded bg-muted-foreground/20 motion-reduce:animate-none"
                                     ></div>
                                 {/each}
                             </div>

@@ -77,7 +77,7 @@
     {#if removable}
         <button
             type="button"
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-full p-0.5 focus-visible:ring-2 focus-visible:outline-none"
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
             aria-label={$t('tags.tags_remove', { name: label })}
             onclick={() => onRemove?.(name)}
         >

@@ -81,7 +81,7 @@
 </script>
 
 <header
-    class="border-sidebar-border/70 flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12"
+    class="border-sidebar-border/70 flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 motion-reduce:transition-none"
 >
     <SidebarTrigger class="-ml-1" />
 
@@ -188,7 +188,7 @@
                         <Button
                             variant="ghost"
                             size="icon"
-                            class="focus-within:ring-primary relative size-9 rounded-full p-0.5 focus-within:ring-2"
+                            class="focus-within:ring-primary relative size-11 rounded-full p-0.5 focus-within:ring-2"
                             aria-haspopup={props['aria-haspopup']}
                             aria-expanded={props['aria-expanded']}
                             data-state={props['data-state']}

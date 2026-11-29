@@ -672,6 +672,7 @@
             <Button
                 variant="outline"
                 size="icon"
+                class="size-11"
                 data-test="post-favorite"
                 aria-pressed={favorited}
                 aria-label={$t(
@@ -682,7 +683,7 @@
             >
                 <!-- Иконка вместо «♥/♡»: текстовый символ зависел от шрифта/эмодзи-набора. -->
                 <Heart
-                    class="size-4"
+                    class="size-5"
                     fill={favorited ? 'currentColor' : 'none'}
                     aria-hidden="true"
                 />

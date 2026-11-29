@@ -336,7 +336,7 @@
         {#if selected.length > 0 && onclear}
             <button
                 type="button"
-                class="text-destructive hover:text-destructive/80 focus-visible:ring-ring rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none"
+                class="text-destructive hover:text-destructive/80 focus-visible:ring-ring rounded-md p-2.5 focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={$t('tags.clear_tags')}
                 title={$t('tags.clear_tags')}
                 data-test="tags-clear"
@@ -349,7 +349,7 @@
         {#if selected.length > 0}
             <button
                 type="button"
-                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md p-1 focus-visible:ring-2 focus-visible:outline-none"
+                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md p-2.5 focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={$t('tags.tags_copy')}
                 title={copied ? $t('tags.tags_copied') : $t('tags.tags_copy')}
                 data-test="tags-copy"

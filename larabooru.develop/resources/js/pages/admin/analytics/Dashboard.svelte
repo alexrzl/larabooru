@@ -239,7 +239,7 @@
                                             <img
                                                 src={post.preview}
                                                 alt=""
-                                                class="h-10 w-10 rounded object-cover"
+                                                class="h-10 w-10 max-w-full rounded object-cover"
                                             />
                                         {/if}
                                         <Link

@@ -127,7 +127,7 @@
 
 <div class="flex flex-col gap-3">
     <div
-        class="hover:border-primary/60 flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-sidebar-border p-8 text-center transition-colors"
+        class="hover:border-primary/60 flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-sidebar-border p-8 text-center transition-colors motion-reduce:transition-none"
         class:border-primary={dragging}
         role="button"
         tabindex="0"
@@ -157,13 +157,16 @@
         <div class="flex flex-col items-center gap-2">
             {#if isVideo}
                 <!-- svelte-ignore a11y_media_has_caption (превью локального файла) -->
-                <video src={previewUrl} class="max-h-64 rounded-lg" controls
+                <video
+                    src={previewUrl}
+                    class="max-h-64 max-w-full rounded-lg h-auto"
+                    controls
                 ></video>
             {:else}
                 <img
                     src={previewUrl}
                     alt={$t('common.preview')}
-                    class="max-h-64 rounded-lg"
+                    class="max-h-64 max-w-full rounded-lg"
                 />
             {/if}
             <p class="text-muted-foreground text-sm">{selected?.name}</p>

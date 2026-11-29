@@ -288,7 +288,7 @@
     >
         <button
             type="button"
-            class="text-muted-foreground hover:text-foreground w-4 shrink-0 text-center leading-none"
+            class="text-muted-foreground hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center text-xs leading-none"
             aria-label={$t('tags.add_to_filter', {
                 name: tag.name.replace(/_/g, ' '),
             })}
@@ -303,7 +303,7 @@
 
         <button
             type="button"
-            class="text-muted-foreground hover:text-destructive w-4 shrink-0 text-center leading-none"
+            class="text-muted-foreground hover:text-destructive inline-flex size-11 shrink-0 items-center justify-center text-xs leading-none"
             aria-label={$t('tags.exclude_from_filter', {
                 name: tag.name.replace(/_/g, ' '),
             })}

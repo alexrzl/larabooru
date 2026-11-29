@@ -169,7 +169,7 @@
                         >
                             {#if !twoFactorAuth.state.qrCodeSvg}
                                 <div
-                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background"
+                                    class="absolute inset-0 z-10 flex aspect-square h-auto w-full animate-pulse items-center justify-center bg-background motion-reduce:animate-none"
                                 >
                                     <Spinner class="size-6" />
                                 </div>
@@ -236,7 +236,7 @@
                                             twoFactorAuth.state
                                                 .manualSetupKey || '',
                                         )}
-                                    class="relative block h-auto border-l border-border px-3 hover:bg-muted"
+                                    class="relative inline-flex h-auto min-w-11 items-center justify-center border-l border-border p-2.5 hover:bg-muted"
                                 >
                                     {#if copied}
                                         <Check class="w-4 text-green-500" />

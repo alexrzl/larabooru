@@ -133,7 +133,7 @@
 
     {#if open && query.trim().length >= 2}
         <ul
-            class="bg-popover absolute z-50 mt-1 max-h-56 w-full overflow-auto rounded-md border p-1 shadow"
+            class="bg-popover absolute z-50 mt-1 max-h-56 w-full overflow-x-hidden overflow-y-auto rounded-md border p-1 shadow"
         >
             {#if loading && results.length === 0}
                 <li class="text-muted-foreground px-2 py-1 text-xs">

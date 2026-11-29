@@ -151,7 +151,7 @@
             <InputError message={form.errors.type} />
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="grid gap-1">
                 <label class="text-xs" for="note-x">x</label>
                 <input
@@ -182,7 +182,7 @@
     </div>
 
     {#if form.type === 'rectangle'}
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div class="grid gap-1">
                 <label class="text-xs" for="note-w">w</label>
                 <input
