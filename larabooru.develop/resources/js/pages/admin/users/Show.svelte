@@ -146,7 +146,7 @@
                         id="ban-expires"
                         type="datetime-local"
                         bind:value={banForm.expires_at}
-                        class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                        class="border-input h-11 rounded-md border bg-transparent px-3 text-sm"
                     />
                     <InputError message={banForm.errors.expires_at} />
                 </div>

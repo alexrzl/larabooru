@@ -71,7 +71,7 @@
                 name="search"
                 bind:value={search}
                 placeholder={$t('common.artist_search_placeholder')}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                class="border-input h-11 rounded-md border bg-transparent px-3 text-sm"
             />
         </div>
         <Button type="submit">{$t('common.apply')}</Button>

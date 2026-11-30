@@ -93,7 +93,7 @@
 
             <input
                 type="color"
-                class="border-input h-9 w-14 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
+                class="border-input h-11 w-14 shrink-0 cursor-pointer rounded-md border bg-transparent p-0.5"
                 value={hex}
                 oninput={(event) =>
                     (values[category.value] = (

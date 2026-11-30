@@ -98,7 +98,7 @@
             <Link
                 href={item.href}
                 aria-current={isActive ? 'page' : undefined}
-                class="hover:bg-accent rounded-md px-2.5 py-1.5 text-sm font-medium {isActive
+                class="hover:bg-accent inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium {isActive
                     ? activeItemStyles
                     : ''}"
             >
@@ -112,7 +112,7 @@
                     {#snippet children(props)}
                         <button
                             type="button"
-                            class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-sm font-medium"
+                            class="text-muted-foreground hover:bg-accent hover:text-foreground inline-flex min-h-11 items-center gap-1 rounded-md px-2.5 text-sm font-medium"
                             data-test="moderation-menu"
                             aria-haspopup={props['aria-haspopup']}
                             aria-expanded={props['aria-expanded']}

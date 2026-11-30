@@ -16,7 +16,7 @@
     data-slot="sidebar-trigger"
     variant="ghost"
     size="icon"
-    class={cn('size-11', className)}
+    class={cn('size-11 shrink-0', className)}
     onclick={toggleSidebar}
 >
     {#if isMobile() || state() === 'collapsed'}

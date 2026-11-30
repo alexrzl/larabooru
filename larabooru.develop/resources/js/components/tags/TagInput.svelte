@@ -301,7 +301,7 @@
 
 <div class={cn('grid gap-2', className)} data-slot="tag-input">
     <div
-        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
+        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-11 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
     >
         {#each selected as tag (tag)}
             <TagPill name={tag} removable onRemove={drop} />

@@ -39,7 +39,7 @@
             />
             <Input
                 bind:value={query}
-                class="h-9 pl-8 text-sm"
+                class="h-11 pl-8 text-sm"
                 placeholder={$t('home.search_placeholder_short')}
                 aria-label={$t('common.search')}
                 autocomplete="off"

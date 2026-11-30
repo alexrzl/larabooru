@@ -119,7 +119,7 @@
                 <input
                     type="date"
                     bind:value={from}
-                    class="border-input h-8 rounded-md border bg-transparent px-2 text-xs"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-xs"
                 />
             </label>
             <label class="grid gap-0.5 text-[10px]">
@@ -127,7 +127,7 @@
                 <input
                     type="date"
                     bind:value={to}
-                    class="border-input h-8 rounded-md border bg-transparent px-2 text-xs"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-xs"
                 />
             </label>
             <Button size="sm" variant="outline" onclick={applyCustomRange}>

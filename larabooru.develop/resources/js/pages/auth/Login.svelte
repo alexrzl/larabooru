@@ -61,7 +61,10 @@
                 <div class="flex items-center justify-between">
                     <Label for="password">{$t('auth.password')}</Label>
                     {#if canResetPassword}
-                        <TextLink href={request()} class="text-sm">
+                        <TextLink
+                            href={request()}
+                            class="inline-flex min-h-11 items-center text-sm"
+                        >
                             {$t('auth.forgot_link')}
                         </TextLink>
                     {/if}

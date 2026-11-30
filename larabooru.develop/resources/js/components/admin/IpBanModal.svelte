@@ -66,7 +66,7 @@
                 type="datetime-local"
                 bind:value={form.expires_at}
                 disabled={form.processing}
-                class="border-input h-9 rounded-md border bg-transparent px-3 text-sm"
+                class="border-input h-11 rounded-md border bg-transparent px-3 text-sm"
             />
         </FormField>
     </form>

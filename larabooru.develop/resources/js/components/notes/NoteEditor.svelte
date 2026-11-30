@@ -162,7 +162,7 @@
                     max="1"
                     bind:value={form.geometry.x}
                     {disabled}
-                    class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
             <div class="grid gap-1">
@@ -175,7 +175,7 @@
                     max="1"
                     bind:value={form.geometry.y}
                     {disabled}
-                    class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
         </div>
@@ -193,7 +193,7 @@
                     max="1"
                     bind:value={form.geometry.w}
                     {disabled}
-                    class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
             <div class="grid gap-1">
@@ -206,7 +206,7 @@
                     max="1"
                     bind:value={form.geometry.h}
                     {disabled}
-                    class="border-input h-9 rounded-md border bg-transparent px-2 text-sm"
+                    class="border-input h-11 rounded-md border bg-transparent px-2 text-sm"
                 />
             </div>
         </div>
