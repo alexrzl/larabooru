@@ -20,14 +20,6 @@ test('real-time: комментарий виден второму клиенту
     browser,
     request,
 }) => {
-    test.fixme(
-        true,
-        'Realtime не доставляется: WS-соединение и подписка на `post.{ulid}` работают ' +
-            '(connection_established + subscription_succeeded, ошибка Origin 4009 исправлена), ' +
-            'broadcast в Reverb возвращает 2xx, но событие не доходит до подписчика. ' +
-            'Нужен разбор внутри Reverb — см. docs/PROGRESS.md, «Dev-Фаза 11».',
-    );
-
     const tag = uniqueTag('e2e_rt');
     const authorContext = await browser.newContext();
     const readerContext = await browser.newContext();

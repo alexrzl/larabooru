@@ -107,7 +107,7 @@
         action="/tags"
         class="grid gap-3 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
     >
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="tag-search">
                 {$t('tags.search')}
             </label>
@@ -119,7 +119,7 @@
             />
         </div>
 
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="tag-category">
                 {$t('tags.category_column')}
             </label>
@@ -142,7 +142,7 @@
             />
         </div>
 
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="tag-sort">{$t('common.sort')}</label>
             <Select bind:value={sort}>
                 <SelectTrigger id="tag-sort" class="w-full">

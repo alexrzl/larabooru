@@ -265,7 +265,7 @@
         action="/posts"
         class="grid gap-3 rounded-lg border p-3 sm:grid-cols-[2fr_1fr_1fr_auto] sm:items-end"
     >
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="filter-tags">{$t('common.tags')}</label>
             <TagInput
                 id="filter-tags"
@@ -276,7 +276,7 @@
             />
         </div>
 
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="filter-rating">
                 {$t('posts.rating')}
             </label>
@@ -299,7 +299,7 @@
             />
         </div>
 
-        <div class="grid gap-1">
+        <div class="grid min-w-0 gap-1">
             <label class="text-xs" for="filter-sort">{$t('common.sort')}</label>
             <Select bind:value={sort}>
                 <SelectTrigger id="filter-sort" class="w-full">
@@ -329,7 +329,7 @@
              период. Передаём активный быстрый фильтр вместе остальным отбором. -->
         <input type="hidden" name="period" value={filters.period ?? ''} />
 
-        <div class="flex items-end gap-2">
+        <div class="flex flex-wrap items-end gap-2">
             <Button type="submit">{$t('common.apply')}</Button>
             <Button
                 type="button"
