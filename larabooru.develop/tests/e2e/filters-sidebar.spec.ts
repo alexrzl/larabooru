@@ -26,6 +26,26 @@ const excludedRows = (page: import('@playwright/test').Page) =>
     );
 
 test.describe('сайдбар: подсветка отбора синхронна с фильтром', () => {
+    test('«Очистить теги» снимает только теги, остальные фильтры сохраняются', async ({
+        page,
+    }) => {
+        // Гость тоже может отбирать: важен только URL-набор фильтров.
+        await page.goto(
+            '/posts?tags=definitely_not_a_tag&rating=safe&sort=score&period=week',
+        );
+        await page.waitForSelector('main', {
+            state: 'attached',
+            timeout: 120_000,
+        });
+
+        await page.locator('[data-test="tags-clear"]').first().click();
+
+        await expect(page).toHaveURL(
+            /\/posts\?(?=.*rating=safe)(?=.*sort=score)(?=.*period=week)(?!.*tags=)/,
+            { timeout: 60_000 },
+        );
+    });
+
     test('«Очистить теги» и «Сбросить всё» снимают подсветку', async ({
         browser,
         request,
