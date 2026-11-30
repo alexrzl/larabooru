@@ -72,8 +72,8 @@ CI-джобу e2e, T10).
 | Где | Было | Стало |
 |---|---|---|
 | `ui/input/Input.svelte` (база) | `h-9` = 36px | `h-11` (44px); заодно `SidebarSearch`, `TagInput` (`min-h-11`), поля поиска в `artists/Index`, `admin/users`, `BanModal`, `IpBanModal`, `UserModal`, `NoteEditor`, `TagColorsPanel`, `admin/analytics/Dashboard` |
-| `SidebarTags` — заголовок группы | 25px (`min-h-8` + `sm:min-h-0`) | `min-h-11` (44px) |
-| `SidebarTags` — название тега | 20px | `min-h-11` внутри строки, где `+`/`−` уже 44×44 (зона = вся строка, вид не менялся) |
+| `SidebarTags` — заголовок группы | 25px (`min-h-8` + `sm:min-h-0`) | `min-h-8` (32px) — оставлен компактным по решению владельца |
+| `SidebarTags` — строка тега (`+`/`−` и название) | `+`/`−` 44×44, название 20px | `+`/`−` **24×24**, название `min-h-6`: 44px-строки признаны «слишком много воздуха» (решение владельца 2026-11-30) |
 | `SidebarTrigger` | 33×44 (сжимался flex) | 44×44 (`shrink-0`) |
 | Кнопки `size="sm"` (быстрые фильтры, «Войти») | 32px | **исключение, закреплено в SPEC §2.6** |
 
