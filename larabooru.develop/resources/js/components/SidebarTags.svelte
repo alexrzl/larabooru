@@ -101,20 +101,40 @@
     const negatives = (tags: string[]): string[] =>
         tags.filter((tag) => tag.startsWith('-')).map((tag) => tag.slice(1));
 
-    // svelte-ignore state_referenced_locally
-    let currentTags = $state<string[]>(
+    /**
+     * Отбор тегов: единственный источник истины — сервер (`props.filters.tags`).
+     *
+     * Раньше здесь лежал локальный `$state`, который синхронизировался эффектом.
+     * Если отбор менялся в обход сайдбара (крестик «Очистить теги», «Сбросить всё»,
+     * переход по ссылке, HMR), подсветка могла остаться от прошлого отбора.
+     * Теперь состояние выводится из props, а `optimistic` живёт только до ответа
+     * сервера и сбрасывается на любую смену страницы.
+     */
+    const serverTags = $derived(
         splitTags((page.props.filters as { tags?: string } | undefined)?.tags),
     );
 
+    /** Оптимистичный отбор: обновляется сразу при клике по «+»/«−»/названию. */
+    let optimistic = $state<string[] | null>(null);
+
+    /** Отпечаток последнего ответа сервера: по нему сбрасываем оптимистичный отбор. */
+    let lastServerSignature = '';
+
     $effect(() => {
-        const next = splitTags(
-            (page.props.filters as { tags?: string } | undefined)?.tags,
-        );
+        const signature = `${page.url}|${serverTags.join(' ')}`;
+
+        if (signature === lastServerSignature) {
+            return;
+        }
+
+        lastServerSignature = signature;
 
         untrack(() => {
-            currentTags = next;
+            optimistic = null;
         });
     });
+
+    const currentTags = $derived(optimistic ?? serverTags);
 
     const selectedNow = $derived(positives(currentTags));
     const excludedNow = $derived(negatives(currentTags));
@@ -193,7 +213,8 @@
     function apply(nextPositive: string[], nextNegative: string[]): void {
         const tags = [...nextPositive, ...nextNegative.map((tag) => `-${tag}`)];
 
-        currentTags = tags;
+        // Оптимистично до ответа сервера: быстрые клики по «+»/«−» не теряются.
+        optimistic = tags;
 
         const filters = (page.props.filters ?? {}) as {
             rating?: string | null;
