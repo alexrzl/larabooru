@@ -54,7 +54,7 @@
              живут в одном чипе, без отдельной кнопки и зазора-пустышки.
              Зона нажатия крестика — 44×44 невидимым расширением (`before:-inset-3`):
              визуал 20px, но попасть по нему легко и на телефоне. -->
-        <Badge variant={category} class="gap-1 pr-0.5">
+        <Badge variant={category} class="gap-1 py-1 pr-1">
             {#if categoryColor}
                 <span
                     class="bg-(--tag-color) inline-block size-2 shrink-0 rounded-full"

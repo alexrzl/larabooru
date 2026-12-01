@@ -309,11 +309,12 @@
 </script>
 
 <div class={cn('grid gap-2', className)} data-slot="tag-input">
-    <!-- Плотность (2026-12-01): 36px вместо 44px — вокруг чипов был воздух
-         при `min-h-11`. Крестик чипа при этом сохраняет зону 44px
-         (невидимое расширение в `TagPill`), фокус ставит клик по контейнеру. -->
+    <!-- Единый стандарт блока фильтров (решение владельца 2026-12-01): все
+         контролы одной высоты — 44px, как `Input`/`Select`/`Button` (SPEC §2.6).
+         Чтобы поле не выглядело пустым, сам чип вырос до 30px (крестик внутри
+         овала, см. `TagPill`). -->
     <div
-        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 focus-within:ring-[3px]"
+        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-11 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
     >
         {#each selected as tag (tag)}
             <TagPill name={tag} removable onRemove={drop} />
