@@ -81,7 +81,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
     // (решение владельца 2026-11-28, доступ проверяет DashboardController).
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Уведомления в интерфейсе: отметка «прочитано» (список — shared-prop).
+    // Уведомления в интерфейсе: страница со списком (волна 7) + отметка
+    // «прочитано»; краткий список для шапки — shared-prop `notifications`.
+    Route::get('notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])
         ->name('notifications.read-all');
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read'])

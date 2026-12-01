@@ -124,9 +124,19 @@
                             <div class="grid gap-0.5">
                                 <span class="text-sm">
                                     {item.data.author.name ?? '—'}
-                                    <span class="text-muted-foreground">
-                                        {$t('common.comment_reply_to')}
-                                    </span>
+                                    {#if item.data.type === 'forum_reply'}
+                                        <span class="text-muted-foreground">
+                                            {$t(
+                                                'common.notification_forum_reply',
+                                            )}
+                                        </span>
+                                    {:else if item.data.type === 'comment_reply'}
+                                        <span class="text-muted-foreground">
+                                            {$t(
+                                                'common.notification_comment_reply',
+                                            )}
+                                        </span>
+                                    {/if}
                                 </span>
                                 <span
                                     class="text-muted-foreground line-clamp-2 text-xs"
@@ -144,5 +154,21 @@
                 </DropdownMenuItem>
             {/each}
         {/if}
+
+        <!-- Волна 7: полный список с пагинацией и фильтром «Непрочитанные». -->
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+            {#snippet children(props)}
+                <Link
+                    class={props.class}
+                    href="/notifications"
+                    role={props.role}
+                    onclick={props.onclick}
+                    data-test="notifications-all"
+                >
+                    {$t('common.notifications_all')}
+                </Link>
+            {/snippet}
+        </DropdownMenuItem>
     </DropdownMenuContent>
 </DropdownMenu>

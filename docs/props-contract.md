@@ -469,6 +469,33 @@ interface DmailsCreateProps { /* статических props нет */ }
 > **`avatar` — готовый URL** (`/media/avatars/{md5}.{ext}`), а не путь из `user_profiles`: страницы получают его через `MediaUrl::forPath()`. Загрузка аватара работает (файл кладётся как есть, старый удаляется); **ресайз/конвертация — Фаза 6 (медиа)**.
 > **`DmailResource.from_name`** (уточнение 2026-11-21, по образцу `creator_name`); `DmailThreadResource` не отдаёт последнее сообщение — список показывает тему, дату и число непрочитанных.
 
+#### `Notifications/Index` (добавлена волной 7, 2026-12-01)
+
+```typescript
+interface NotificationsIndexProps {
+  notifications: {
+    data: NotificationResource[];
+    meta: PaginationMeta;
+    links: PaginationLinks;
+  };
+  filters: { filter: 'all' | 'unread' };
+  unread: number;   // всего непрочитанных — бейдж в шапке и кнопка «Прочитать все»
+}
+```
+
+**`NotificationResource` (Inertia-props):** `id` (UUID уведомления), `data` (payload из `toArray()`:
+`type` — `comment_reply` | `forum_reply`, `author {handle, name}`, `excerpt`, `url`), `read_at`,
+`created_at`. Форма намеренно совпадает с элементами shared-prop `notifications` (колокольчик),
+отдельного атрибута `type` нет — тип живёт в `data.type`, чтобы не путать его с JSON:API-типом
+ресурса (`notifications`).
+
+> **Страница уведомлений (2026-12-01).** `/notifications` — под `auth` + `verified`; 20 на страницу,
+> `?filter=unread` оставляет только непрочитанные, `?page=` — пагинация (`withQueryString` сохраняет
+> фильтр). Отметка «прочитано» — `POST /notifications/{id}/read`, «прочитать все» —
+> `POST /notifications/read-all` (оба существовали для колокольчика). Колокольчик получил подвал
+> «Все уведомления»; тип уведомления в списке и в колокольчике подписывается по `data.type`
+> (`common.notification_comment_reply` / `common.notification_forum_reply`).
+
 #### `Admin/*` (добавлены AI-Фазой 7.11, 2026-11-21)
 
 ```typescript
