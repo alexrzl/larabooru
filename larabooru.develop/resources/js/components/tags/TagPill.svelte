@@ -75,13 +75,17 @@
     {/if}
 
     {#if removable}
+        <!-- Плотность (2026-12-01): визуал 24px под глиф 14px, зона нажатия
+             остаётся 44×44 невидимым расширением (`before:-inset-2.5`). Раньше
+             кнопка была 44×44 при глифе 12px — вокруг крестика был пустой квадрат. -->
         <button
             type="button"
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring inline-flex size-11 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring relative inline-flex size-6 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:content-[''] focus-visible:ring-2 focus-visible:outline-none"
             aria-label={$t('tags.tags_remove', { name: label })}
+            data-test="tag-pill-remove"
             onclick={() => onRemove?.(name)}
         >
-            <XIcon class="size-3" />
+            <XIcon class="size-3.5" />
         </button>
     {/if}
 </span>

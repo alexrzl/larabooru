@@ -20,6 +20,7 @@
         debounce = 200,
         class: className = '',
         onclear,
+        onremove,
     }: {
         /** `tags_string` — теги через пробел (ADR-0010), как в `StorePostRequest`. */
         value?: string;
@@ -33,6 +34,11 @@
         class?: string;
         /** Кнопка «очистить теги»: показывается, когда есть хотя бы один тег. */
         onclear?: () => void;
+        /**
+         * Снятие чипа (крестик или Backspace) — новое значение списка.
+         * В фильтрах по нему сразу применяют отбор (решение владельца 2026-12-01).
+         */
+        onremove?: (value: string) => void;
     } = $props();
 
     let query = $state('');
@@ -150,7 +156,10 @@
     }
 
     function drop(tag: string): void {
-        value = selected.filter((item) => item !== tag).join(' ');
+        const next = selected.filter((item) => item !== tag).join(' ');
+
+        value = next;
+        onremove?.(next);
     }
 
     /** Копирует список в формате БД: через пробел, с подчёркиваниями. */
@@ -300,8 +309,11 @@
 </script>
 
 <div class={cn('grid gap-2', className)} data-slot="tag-input">
+    <!-- Плотность (2026-12-01): 36px вместо 44px — вокруг чипов был воздух
+         при `min-h-11`. Крестик чипа при этом сохраняет зону 44px
+         (невидимое расширение в `TagPill`), фокус ставит клик по контейнеру. -->
     <div
-        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-11 flex-wrap items-center gap-1 rounded-md border px-2 py-1 focus-within:ring-[3px]"
+        class="border-input focus-within:border-ring focus-within:ring-ring flex min-h-9 flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 focus-within:ring-[3px]"
     >
         {#each selected as tag (tag)}
             <TagPill name={tag} removable onRemove={drop} />
@@ -336,7 +348,7 @@
         {#if selected.length > 0 && onclear}
             <button
                 type="button"
-                class="text-destructive hover:text-destructive/80 focus-visible:ring-ring rounded-md p-2.5 focus-visible:ring-2 focus-visible:outline-none"
+                class="text-destructive hover:text-destructive/80 focus-visible:ring-ring rounded-md p-2 focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={$t('tags.clear_tags')}
                 title={$t('tags.clear_tags')}
                 data-test="tags-clear"
@@ -349,7 +361,7 @@
         {#if selected.length > 0}
             <button
                 type="button"
-                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md p-2.5 focus-visible:ring-2 focus-visible:outline-none"
+                class="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-md p-2 focus-visible:ring-2 focus-visible:outline-none"
                 aria-label={$t('tags.tags_copy')}
                 title={copied ? $t('tags.tags_copied') : $t('tags.tags_copy')}
                 data-test="tags-copy"

@@ -65,13 +65,18 @@
      * сохранённый `posts_quick` и «очистка» не сработает.
      */
     /**
-     * «Очистить теги»: убирает только теги, сохраняя рейтинг, сортировку
-     * и быстрый фильтр (period). Клик сразу применяет отбор.
+     * Применяет отбор тегов, сохраняя рейтинг, сортировку и быстрый фильтр.
+     *
+     * Один путь для «Очистить теги» и для снятия чипа (решение владельца
+     * 2026-12-01): удаление чипа применяет отбор сразу, а не только по кнопке
+     * «Применить». Добавление тега по-прежнему идёт через форму (V12.3).
      */
-    function clearTags(): void {
-        tags = '';
-
+    function applyTags(nextTags: string): void {
         const params: Record<string, string> = {};
+
+        if (nextTags !== '') {
+            params.tags = nextTags;
+        }
 
         if (rating !== 'any') {
             params.rating = rating;
@@ -86,6 +91,15 @@
         }
 
         router.get('/posts', params, { preserveScroll: true });
+    }
+
+    /**
+     * «Очистить теги»: убирает только теги, сохраняя рейтинг, сортировку
+     * и быстрый фильтр (period). Клик сразу применяет отбор.
+     */
+    function clearTags(): void {
+        tags = '';
+        applyTags('');
     }
 
     function resetFilters(): void {
@@ -273,6 +287,7 @@
                 bind:value={tags}
                 placeholder={$t('posts.tags_placeholder')}
                 onclear={clearTags}
+                onremove={applyTags}
             />
         </div>
 

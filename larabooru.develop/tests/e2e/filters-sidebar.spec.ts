@@ -46,6 +46,52 @@ test.describe('сайдбар: подсветка отбора синхронн�
         );
     });
 
+    test('снятие чипа применяет отбор сразу, остальные фильтры сохраняются', async ({
+        page,
+    }) => {
+        await page.goto(
+            '/posts?tags=definitely_not_a_tag&rating=safe&sort=score&period=week',
+        );
+        await page.waitForSelector('main', {
+            state: 'attached',
+            timeout: 120_000,
+        });
+
+        await page.locator('[data-test="tag-pill-remove"]').first().click();
+
+        await expect(page).toHaveURL(
+            /\/posts\?(?=.*rating=safe)(?=.*sort=score)(?=.*period=week)(?!.*tags=)/,
+            { timeout: 60_000 },
+        );
+        await expect(page.locator('[data-test="tag-pill-remove"]')).toHaveCount(
+            0,
+        );
+    });
+
+    test('Backspace в поле снимает последний чип и применяет отбор', async ({
+        page,
+    }) => {
+        await page.goto('/posts?tags=definitely_not_a_tag another_not_a_tag');
+        await page.waitForSelector('main', {
+            state: 'attached',
+            timeout: 120_000,
+        });
+        await expect(page.locator('[data-test="tag-pill-remove"]')).toHaveCount(
+            2,
+        );
+
+        await page.locator('#filter-tags').focus();
+        await page.keyboard.press('Backspace');
+
+        await expect(page).toHaveURL(
+            /\/posts\?tags=definitely_not_a_tag$|tags=definitely_not_a_tag&/,
+            { timeout: 60_000 },
+        );
+        await expect(page.locator('[data-test="tag-pill-remove"]')).toHaveCount(
+            1,
+        );
+    });
+
     test('«Очистить теги» и «Сбросить всё» снимают подсветку', async ({
         browser,
         request,
