@@ -277,6 +277,12 @@ jobs:
       SECURITY_REGISTER_PER_HOUR: 100
       # Браузер ходит на тот же loopback, где слушает `php artisan serve`.
       E2E_BASE_URL: 'http://127.0.0.1:8000'
+      # Страницы открываются по 127.0.0.1, а APP_URL в .env.example — `localhost`.
+      # Без этого `@vite` строил ссылки на ассеты абсолютными (localhost:8000),
+      # CSP `script-src 'self'` их блокировал, и Svelte не монтировался — страница
+      # пустая (все спеки падали на первом селекторе). Тот же origin + относительные ассеты.
+      APP_URL: 'http://127.0.0.1:8000'
+      ASSET_URL: '/'
 
     steps:
       - name: Checkout code
@@ -351,6 +357,10 @@ jobs:
           # Диагностика для «страницы не отрисовались»: снимок страницы Playwright
           # кладёт в test-results/*/error-context.md, логи приложения — рядом.
           dump_diagnostics() {
+            echo "=== asset URLs в /login ==="
+            grep -oE '(src|href)="[^"]*(build|assets)[^"]*"' /tmp/login.html 2>/dev/null | head -n 10 || true
+            echo "=== CSP /login ==="
+            curl -sS -D - -o /dev/null http://127.0.0.1:8000/login 2>/dev/null | grep -i '^content-security-policy' || true
             echo "=== serve.log (tail 120) ==="
             tail -n 120 storage/logs/serve.log || true
             echo "=== laravel.log (tail 200) ==="
@@ -384,8 +394,12 @@ jobs:
             exit 1
           fi
 
+          # GitHub запускает шаг как `bash -e`: без `set +e` падение Playwright
+          # оборвало бы скрипт ДО диагностики и kill сервера.
+          set +e
           npx playwright test
           status=$?
+          set -e
 
           if [ "${status}" -ne 0 ]; then
             dump_diagnostics || true
