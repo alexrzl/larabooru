@@ -98,6 +98,12 @@ mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8
   (не `overflow-auto` — он допускает горизонтальный скролл).
 - `overflow-x-auto` — только для осознанных случаев (таблица данных, блок кода) и в ограниченном контейнере с `min-w-0`.
 - Внешние контейнеры приложения — `overflow-x-clip` (страховка, уже в `AppContent`).
+- **Скроллбары — в тон теме (2026-12-01, замечание владельца):** тонкие (10px, thumb 6px
+  с отступом 2px и скруглением), трек прозрачный, цвет thumb — `--muted-foreground` 40%
+  (hover 65%), поэтому работает во всех палитрах. Chromium/Safari — `::-webkit-scrollbar`
+  (на Windows 11 именно это принудительно делает скроллбар обычным и узким вместо
+  Fluent-оверлея), Firefox — `scrollbar-width: thin` + `scrollbar-color` под
+  `@supports not selector(::-webkit-scrollbar)`. Системный толстый скроллбар не оставляем.
 
 ### 2.5 Медиа
 
