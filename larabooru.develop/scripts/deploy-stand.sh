@@ -23,7 +23,7 @@
 set -Eeuo pipefail
 
 # ---------------------------------------------------------------- конфигурация
-APP_DIR="${APP_DIR:-/var/www/larabooru}"
+APP_DIR="${APP_DIR:-/var/www/larabooru/larabooru.develop}"
 BRANCH="${BRANCH:-main}"
 APP_USER="${APP_USER:-www-data}"
 PHP_BIN="${PHP_BIN:-php}"
@@ -175,6 +175,12 @@ while (($# > 0)); do
 
     shift
 done
+
+# Стенд держит git-репозиторий в /var/www/larabooru, а Laravel — во вложенном
+# larabooru.develop. Если APP_DIR указал на корень репозитория — спускаемся внутрь.
+if [[ ! -f "$APP_DIR/artisan" && -f "$APP_DIR/larabooru.develop/artisan" ]]; then
+    APP_DIR="${APP_DIR}/larabooru.develop"
+fi
 
 # ------------------------------------------------------------------ шапка
 if ((!DRY_RUN)); then

@@ -10,7 +10,7 @@
 |---|---|
 | Адрес | `http://lb.antipin.net` (IP `195.208.94.21`), HTTPS пока нет |
 | ОС | Ubuntu 26.04, 1 vCPU / 2 ГБ RAM / 20 ГБ SSD, **без Docker** |
-| Код | `/var/www/larabooru`, пользователь `www-data` |
+| Код | git-репозиторий `/var/www/larabooru`, приложение (Laravel) — `/var/www/larabooru/larabooru.develop`, пользователь `www-data` |
 | Стек | PHP-FPM 8.5, PostgreSQL 16, Redis 8, nginx, ImageMagick 7, ffmpeg |
 | Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
 | Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
@@ -67,9 +67,10 @@ bash /root/deploy-stand.sh             # 2) выкладка origin/main
 | `--skip-backup` | без `pg_dump` (только для репетиции) |
 | `--skip-npm-ci` | не переустанавливать node_modules (если уже стоят) |
 
-Переопределяемые переменные: `APP_DIR`, `BRANCH`, `TARGET_REF`, `BASE_URL`, `APP_USER`,
-`PHP_BIN`, `PHP_FPM_SERVICE`, `BACKUP_DIR`, `KEEP_BACKUPS`, `NODE_HEAP_MB`,
-`REVERB_PROGRAM`, `HORIZON_PROGRAM`, `DEPLOY_KEY`.
+Переопределяемые переменные: `APP_DIR` (по умолчанию `/var/www/larabooru/larabooru.develop`;
+если указать корень репозитория — скрипт сам спустится во вложенный каталог), `BRANCH`,
+`TARGET_REF`, `BASE_URL`, `APP_USER`, `PHP_BIN`, `PHP_FPM_SERVICE`, `BACKUP_DIR`,
+`KEEP_BACKUPS`, `NODE_HEAP_MB`, `REVERB_PROGRAM`, `HORIZON_PROGRAM`, `DEPLOY_KEY`.
 
 ## 5. Что делает скрипт
 
