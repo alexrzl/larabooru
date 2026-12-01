@@ -348,15 +348,49 @@ jobs:
             sleep 1
           done
 
+          # Диагностика для «страницы не отрисовались»: снимок страницы Playwright
+          # кладёт в test-results/*/error-context.md, логи приложения — рядом.
+          dump_diagnostics() {
+            echo "=== serve.log (tail 120) ==="
+            tail -n 120 storage/logs/serve.log || true
+            echo "=== laravel.log (tail 200) ==="
+            tail -n 200 storage/logs/laravel.log || true
+            echo "=== error-context.md (первые 140 строк, до 3 файлов) ==="
+            find test-results -name 'error-context.md' 2>/dev/null | head -n 3 | while read -r file; do
+              echo "--- ${file}"
+              sed -n '1,140p' "${file}" || true
+            done
+          }
+
           if [ "${ready}" != "1" ]; then
             echo "Server did not become ready; last serve.log lines:" >&2
-            tail -n 100 storage/logs/serve.log >&2 || true
+            dump_diagnostics >&2
+            kill "${SERVER_PID}" 2>/dev/null || true
+            exit 1
+          fi
+
+          # Быстрый смоук страниц: /health не грузит ни Blade, ни Inertia, поэтому
+          # «сервер готов» ещё не значит «страницы рендерятся». Если /login не 200,
+          # падаем сразу с телом ответа и логами, а не ждём 20 минут таймаутов.
+          login_code=$(curl -sS -o /tmp/login.html -w '%{http_code}' http://127.0.0.1:8000/login || echo "000")
+          echo "GET /login -> ${login_code}"
+
+          if [ "${login_code}" != "200" ]; then
+            echo "=== /login body (первые 3000 байт) ===" >&2
+            head -c 3000 /tmp/login.html >&2 || true
+            echo "" >&2
+            dump_diagnostics >&2
             kill "${SERVER_PID}" 2>/dev/null || true
             exit 1
           fi
 
           npx playwright test
           status=$?
+
+          if [ "${status}" -ne 0 ]; then
+            dump_diagnostics || true
+          fi
+
           kill "${SERVER_PID}" 2>/dev/null || true
           exit ${status}
 
