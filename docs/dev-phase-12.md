@@ -51,9 +51,12 @@ Debian и gzip в Docker-контуре закрыты волной 5 (2026-11-2
 - [x] Приватный репозиторий + read-only deploy key (`/root/.ssh/larabooru_deploy`), деплой: `git reset --hard` → `npm ci && npm run build` → `composer install --no-dev` → `artisan optimize` → тесты до отключения dev-зависимостей → smoke
 - [x] **Волны 0–3 ревью 2026-11-28 выложены на стенд (2026-11-29, `9bb5b97`)**: бэкап `/var/backups/larabooru/db-20261129T062955Z.dump`, миграция индекса жалоб применена, build + `artisan optimize`, рестарт Horizon/Reverb/FPM; smoke и Playwright — в `docs/PROGRESS.md`. Скрипт деплоя — `/root/deploy-rev03.sh` (maintenance → reset → composer → npm ci → build → migrate → optimize → restarts → up)
 - [ ] SSL (Let's Encrypt) — в [`TODO.md`](../TODO.md), высокий приоритет
-- [ ] **Волна 5 на стенд:** `git reset --hard 68d8a37` → `composer install --no-dev -o` →
-      `npm ci && npm run build` → `artisan optimize` → рестарт FPM/Horizon/Reverb. В `.env`
-      стенда добавить `ASSET_URL=/` и `APP_VERSION=<sha>` (проверка — `curl /health`).
+- [ ] **Волны 4–7 на стенд (подготовлено 2026-12-01):** runbook —
+      [`docs/deploy-stand.md`](deploy-stand.md), скрипт —
+      `larabooru.develop/scripts/deploy-stand.sh` (`--dry-run` → боевой запуск: бэкап БД/.env/sha,
+      maintenance, `git reset`, `composer install --no-dev`, `npm ci` + build с `NODE_OPTIONS`,
+      `migrate --force`, `ASSET_URL`/`APP_VERSION`, `optimize`, рестарты Horizon/Reverb/FPM, smoke).
+      Проверен на моке, **на живом VPS ещё не запускался**; откат — `--ref <prev-sha>`.
 - [ ] **gzip на VPS-nginx:** в `server {}` — `gzip on; gzip_vary on; gzip_min_length 1024;
       gzip_types text/css application/javascript application/json image/svg+xml;` →
       `nginx -t && systemctl reload nginx`; проверка — `curl -H 'Accept-Encoding: gzip' -D - -o /dev/null

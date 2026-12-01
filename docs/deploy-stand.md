@@ -1,0 +1,183 @@
+# Выкладка на стенд `lb.antipin.net`
+
+> Стенд для проверки правок владельцем: VPS без Docker (`docs/dev-phase-12.md`).
+> Скрипт — [`larabooru.develop/scripts/deploy-stand.sh`](../larabooru.develop/scripts/deploy-stand.sh).
+> Журнал выкладок — в конце файла; состояние работ — `docs/PROGRESS.md`.
+
+## 1. Что за контур
+
+| Что | Значение |
+|---|---|
+| Адрес | `http://lb.antipin.net` (IP `195.208.94.21`), HTTPS пока нет |
+| ОС | Ubuntu 26.04, 1 vCPU / 2 ГБ RAM / 20 ГБ SSD, **без Docker** |
+| Код | `/var/www/larabooru`, пользователь `www-data` |
+| Стек | PHP-FPM 8.5, PostgreSQL 16, Redis 8, nginx, ImageMagick 7, ffmpeg |
+| Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
+| Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
+| Бэкапы | `/var/backups/larabooru/` — `db-<ts>.dump`, `env-<ts>`, `prev-sha-<ts>`, `migrate-status-<ts>.log`, `deploy-<ts>.log` |
+| Текущее состояние | код `9bb5b97` — **волны 0–3**; волны 4–7 не выложены |
+
+## 2. Что войдёт в ближайший заход (волны 4–7)
+
+| Волна | Содержание | Миграции |
+|---|---|---|
+| 4 | пагинация комментариев, `Inertia::defer` для шапки, N+1, индексы, `SidebarTagsBuilder`/`PostNeighborsService`, гибридный адрес поста, API v1 | **одна** — `2026_11_29_010000_add_sorting_indexes_to_posts` (индексы сортировки; данные не меняет) |
+| 5 | runtime-конфиг Reverb (`<meta reverb-config>`), CSP, gzip (Docker), права, Docker-DX, `ASSET_URL`/`APP_VERSION` | нет |
+| 6 | realtime e2e, адаптивная вёрстка по SPEC, тач-цели, плотность сайдбара | нет |
+| 7 | плотность чипов и мгновенное применение отбора, страница `/notifications`, PHPStan-фикс | нет |
+
+Новых переменных окружения волны 4–7 не требуют. Скрипт сам проставляет в `.env`
+`ASSET_URL=/` и `APP_VERSION=<sha>` (долг волны 5); до этого стенд жил без них.
+
+## 3. Preflight (вручную, ~10 минут)
+
+- [ ] Никто не выкладывает параллельно: `ls -l /var/lock/larabooru-deploy.lock` (блокировка у скрипта), `ps aux | grep deploy-stand`
+- [ ] Место на диске ≥ 2 ГБ: `df -h /var/www` (скрипт проверит сам)
+- [ ] `cd /var/www/larabooru && git status` — нет локальных правок кода (`.env` не в счёт)
+- [ ] `supervisorctl status` — Horizon и Reverb `RUNNING`
+- [ ] `.env` стенда: `APP_ENV=production`, `APP_KEY`, `DB_*`, `REDIS_*`, `REVERB_*`, `APP_URL=http://lb.antipin.net`, `SESSION_SECURE_COOKIE=false` (стенд на http — иначе вход не работает)
+- [ ] Свежий бэкап делается скриптом; для репетиции — `--dry-run`, затем `--skip-backup` (без БД)
+- [ ] Окно 3–6 минут: стенд в maintenance, `npm ci + build` на 2 ГБ — самая долгая часть
+- [ ] Предупредить, если кто-то смотрит стенд в этот момент
+
+## 4. Запуск
+
+```bash
+cd /var/www/larabooru
+
+# 1) обновить скрипт из origin (git reset его же и перезапишет — поэтому копия в /root)
+git fetch origin main
+git show origin/main:larabooru.develop/scripts/deploy-stand.sh > /root/deploy-stand.sh
+chmod 700 /root/deploy-stand.sh
+```
+
+> Скрипт сам копирует себя в `/root` и перезапускается оттуда, если запущен из клона:
+> иначе `git reset --hard` оборвал бы выполнение на середине.
+
+```bash
+bash /root/deploy-stand.sh --dry-run   # 1) план без изменений
+bash /root/deploy-stand.sh --help      # флаги
+bash /root/deploy-stand.sh             # 2) выкладка origin/main
+```
+
+| Флаг | Смысл |
+|---|---|
+| `--dry-run` | печатает шаги, ничего не меняет |
+| `--ref <sha\|ветка>` | выложить конкретный коммит (откат или воспроизведение) |
+| `--skip-backup` | без `pg_dump` (только для репетиции) |
+| `--skip-npm-ci` | не переустанавливать node_modules (если уже стоят) |
+
+Переопределяемые переменные: `APP_DIR`, `BRANCH`, `TARGET_REF`, `BASE_URL`, `APP_USER`,
+`PHP_BIN`, `PHP_FPM_SERVICE`, `BACKUP_DIR`, `KEEP_BACKUPS`, `NODE_HEAP_MB`,
+`REVERB_PROGRAM`, `HORIZON_PROGRAM`, `DEPLOY_KEY`.
+
+## 5. Что делает скрипт
+
+| Шаг | Действие | Проверка |
+|---|---|---|
+| 1 | preflight: root, каталоги, бинарники, место, `APP_ENV`, блокировка, `ls-remote` | падает до любых изменений |
+| 2 | бэкап: `pg_dump -Fc` + `pg_restore --list`, `.env`, `prev-sha`, `migrate:status` | дамп непустой и читаемый |
+| 3 | `artisan down --retry=60` → `git fetch` → `reset --hard` → `git clean` → восстановление каталогов каркаса | показывает старый/новый sha |
+| 4 | `composer install --no-dev -o` (`COMPOSER_MEMORY_LIMIT=-1`) | код возврата |
+| 5 | `npm ci` → `rm -rf public/build` → `npm run build` (`NODE_OPTIONS=1536`) | `public/build/manifest.json` непустой |
+| 6 | `artisan migrate --force` | код возврата |
+| 7 | `.env`: `ASSET_URL=/`, `APP_VERSION=<sha>` (идемпотентно) | значения в `.env` |
+| 8 | `artisan optimize:clear` → `optimize` | код возврата |
+| 9 | `chown/chmod` на `storage` и `bootstrap/cache`, `horizon:terminate`, `supervisorctl restart reverb`, `systemctl reload php8.5-fpm`, `artisan up` | каталоги на месте |
+| 10 | smoke по `BASE_URL` (таблица ниже) + `version` из `/health` + `supervisorctl status` | любой не-код → exit 2 |
+
+При любой ошибке: скрипт печатает инструкцию отката, путь к бэкапу БД и **снимает
+maintenance-режим**, чтобы стенд не отдавал 503. Код возврата: `1` — сбой шага, `2` — smoke.
+
+## 6. Проверка после выкладки
+
+Автоматически (smoke в шаге 10):
+
+| Путь | Ожидание |
+|---|---|
+| `/up` | 200 |
+| `/health` | 200, `version` = новый sha |
+| `/login` | 200 |
+| `/posts` | 200 |
+| `/notifications` | 302 (гость → вход) |
+| `/api/v1/posts` | 200 |
+| `/build/manifest.json` | 200 |
+| `/media/nosuch.png` | 404 |
+
+Вручную (5 минут):
+
+1. Вход под `raziel@example.com` / `password` (или своим админом).
+2. `/posts` — фильтр «Теги»: чип с ✕ внутри овала, снятие чипа сразу применяет отбор; высота
+   поля = высоте `Рейтинг`/`Сортировка`.
+3. Колокольчик → «Все уведомления» → `/notifications`: фильтр «Непрочитанные», «Отметить прочитанным».
+4. Пост: комментарий появляется без F5 (realtime), соседи «Предыдущий/Следующий» работают.
+5. Мобильный вид 375px: нет горизонтального скролла.
+6. Read-only прогон вёрстки против стенда:
+   `E2E_BASE_URL=http://lb.antipin.net npx playwright test tests/e2e/responsive.spec.ts`
+   (спек только читает страницы; данные не создаёт).
+
+Логи при проблемах:
+
+```bash
+tail -n 100 /var/backups/larabooru/deploy-<ts>.log     # шаги скрипта
+tail -n 100 /var/www/larabooru/storage/logs/laravel.log
+supervisorctl status
+journalctl -u php8.5-fpm -n 50
+```
+
+## 7. Откат
+
+1. **Код** — тем же скриптом на предыдущий коммит (бэкап БД при этом тоже снимется):
+   ```bash
+   bash /root/deploy-stand.sh --ref <prev-sha>
+   ```
+   Вручную то же самое: `git reset --hard <prev-sha>` → `composer install --no-dev -o` →
+   `npm ci && npm run build` (`NODE_OPTIONS=1536`) → `artisan optimize` →
+   `horizon:terminate` → `supervisorctl restart reverb` → `systemctl reload php8.5-fpm`.
+2. **Миграции** — единственная новая миграция добавляет индексы
+   (`add_sorting_indexes_to_posts`), данные не меняет; при откате кода индексы можно
+   оставить (код их не замечает) или снять:
+   `php artisan migrate:rollback --step=1`.
+3. **`.env`** — вернуть из бэкапа: `cp -p /var/backups/larabooru/env-<ts> /var/www/larabooru/.env`
+   (права `600`), затем `php artisan optimize:clear && php artisan optimize`.
+4. **БД из дампа** — только если данные испорчены:
+   `pg_restore --clean --if-exists -d <db> /var/backups/larabooru/db-<ts>.dump`
+   (⚠ стирает текущее содержимое; перед этим сделайте свежий дамп).
+5. После отката — тот же smoke и ручная проверка из §6.
+
+## 8. Вне скрипта
+
+- **gzip на VPS-nginx** (долг волны 5): в `server {}` —
+  `gzip on; gzip_vary on; gzip_min_length 1024; gzip_types text/css application/javascript application/json image/svg+xml;`
+  → `nginx -t && systemctl reload nginx`; проверка —
+  `curl -H 'Accept-Encoding: gzip' -D - -o /dev/null http://lb.antipin.net/build/assets/<любой>.js | grep -i content-encoding`.
+- **HTTPS (certbot)** — `TODO.md`, высокий приоритет: сертификат, редирект с HTTP,
+  `APP_URL=https://…`, `SESSION_SECURE_COOKIE` не задавать (включится сам),
+  `REVERB_ALLOWED_ORIGINS`.
+- **Бэкапы медиа** (`storage/app/media`) — вне задачи стенда: `rsync` на отдельный диск.
+- **Тесты на стенде не запускать**: `RefreshDatabase` роняет Postgres на 2 ГБ
+  (`TODO.md`); тесты — локально/в CI.
+
+## 9. Известные грабли
+
+| Симптом | Причина / что делать |
+|---|---|
+| `npm run build` падает по памяти | 2 ГБ RAM; в скрипте `NODE_OPTIONS=--max-old-space-size=1536`, желателен swap |
+| Вход «не работает» после выкладки | `SESSION_SECURE_COOKIE=true` на http-стенде — должно быть `false` |
+| Страница без CSS/JS | нет `ASSET_URL=/` (скрипт ставит) — иначе ассеты привязаны к `APP_URL` |
+| `version` в `/health` старее ожидаемого | сборка не прошла (скрипт падает на манифесте) или `optimize` не выполнился |
+| Real-time молчит | `supervisorctl status reverb`, `REVERB_ALLOWED_ORIGINS`, WS через nginx `/app/` |
+| Очередь стоит | `supervisorctl status horizon`, `artisan horizon:status` |
+| `git clean` удалил пустые каталоги каркаса | скрипт восстанавливает `storage/*` и `bootstrap/cache` после clean |
+| Две выкладки одновременно | блокировка `/var/lock/larabooru-deploy.lock` (flock) — вторая упадёт сразу |
+
+## 10. Журнал выкладок
+
+| Дата (MSK) | Коммит | Бэкап | Что |
+|---|---|---|---|
+| 2026-11-29 09:36 | `9bb5b97` | `db-20261129T062955Z.dump` | волны 0–3, миграция индекса жалоб |
+| — | — | — | волны 4–7 (скрипт `scripts/deploy-stand.sh` подготовлен 2026-12-01) |
+
+> Скрипт проверен на моке (полный прогон с заглушками команд в WSL: все 10 шагов,
+> smoke, откат при сбое, идемпотентность `.env`), но **на живом VPS ещё не запускался** —
+> первый боевой запуск делать с `--dry-run`, затем без флагов.
