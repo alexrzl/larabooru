@@ -49,9 +49,42 @@
     data-slot="tag-pill"
     style={categoryColor ? `--tag-color: ${categoryColor}` : undefined}
 >
-    {#if href}
-        <!-- Inertia-переход: ссылки тегов больше не перезагружают документ (F10). -->
-        <Link {href} class="decoration-dotted hover:underline">
+    {#if removable}
+        <!-- Крестик — часть овала (решение владельца 2026-12-01): подпись и ✕
+             живут в одном чипе, без отдельной кнопки и зазора-пустышки.
+             Зона нажатия крестика — 44×44 невидимым расширением (`before:-inset-3`):
+             визуал 20px, но попасть по нему легко и на телефоне. -->
+        <Badge variant={category} class="gap-1 pr-0.5">
+            {#if categoryColor}
+                <span
+                    class="bg-(--tag-color) inline-block size-2 shrink-0 rounded-full"
+                    aria-hidden="true"
+                ></span>
+            {/if}
+            <span class="min-w-0 truncate">{label}</span>
+            <button
+                type="button"
+                class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-full text-current opacity-70 before:absolute before:-inset-3 before:content-[''] hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                aria-label={$t('tags.tags_remove', { name: label })}
+                data-test="tag-pill-remove"
+                onclick={() => onRemove?.(name)}
+            >
+                <XIcon class="size-3.5" />
+            </button>
+        </Badge>
+    {:else}
+        {#if href}
+            <!-- Inertia-переход: ссылки тегов больше не перезагружают документ (F10). -->
+            <Link {href} class="decoration-dotted hover:underline">
+                {#if categoryColor}
+                    <span
+                        class="bg-(--tag-color) mr-0.5 inline-block size-2 shrink-0 rounded-full align-middle"
+                        aria-hidden="true"
+                    ></span>
+                {/if}
+                <Badge variant={category}>{label}</Badge>
+            </Link>
+        {:else}
             {#if categoryColor}
                 <span
                     class="bg-(--tag-color) mr-0.5 inline-block size-2 shrink-0 rounded-full align-middle"
@@ -59,33 +92,10 @@
                 ></span>
             {/if}
             <Badge variant={category}>{label}</Badge>
-        </Link>
-    {:else}
-        {#if categoryColor}
-            <span
-                class="bg-(--tag-color) mr-0.5 inline-block size-2 shrink-0 rounded-full align-middle"
-                aria-hidden="true"
-            ></span>
         {/if}
-        <Badge variant={category}>{label}</Badge>
-    {/if}
 
-    {#if postCount !== undefined}
-        <span class="text-muted-foreground text-[10px]">{postCount}</span>
-    {/if}
-
-    {#if removable}
-        <!-- Плотность (2026-12-01): визуал 24px под глиф 14px, зона нажатия
-             остаётся 44×44 невидимым расширением (`before:-inset-2.5`). Раньше
-             кнопка была 44×44 при глифе 12px — вокруг крестика был пустой квадрат. -->
-        <button
-            type="button"
-            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring relative inline-flex size-6 shrink-0 items-center justify-center rounded-full before:absolute before:-inset-2.5 before:content-[''] focus-visible:ring-2 focus-visible:outline-none"
-            aria-label={$t('tags.tags_remove', { name: label })}
-            data-test="tag-pill-remove"
-            onclick={() => onRemove?.(name)}
-        >
-            <XIcon class="size-3.5" />
-        </button>
+        {#if postCount !== undefined}
+            <span class="text-muted-foreground text-[10px]">{postCount}</span>
+        {/if}
     {/if}
 </span>
