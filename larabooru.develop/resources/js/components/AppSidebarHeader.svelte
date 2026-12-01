@@ -81,7 +81,7 @@
 </script>
 
 <header
-    class="border-sidebar-border/70 flex h-16 shrink-0 items-center gap-2 border-b px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 motion-reduce:transition-none"
+    class="border-sidebar-border/70 flex h-16 shrink-0 items-center gap-1 border-b px-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 sm:gap-2 sm:px-4 motion-reduce:transition-none"
 >
     <SidebarTrigger class="-ml-1" />
 
@@ -154,7 +154,7 @@
         {/if}
     </nav>
 
-    <div class="ml-auto flex items-center gap-2">
+    <div class="ml-auto flex items-center gap-1 sm:gap-2">
         <ThemeToggle />
 
         {#if auth.user}

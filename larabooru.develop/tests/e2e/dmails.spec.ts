@@ -27,15 +27,20 @@ test('DMail: отправка → получение', async ({ browser }) => {
 
         const subject = `E2E тема ${Date.now()}`;
 
-        await sender.goto('/dmails/create', { waitUntil: 'domcontentloaded' });
+        // Отправка — модалка на списке (`/dmails?modal=create`), батч 2
+        // редизайна модальных форм; отдельной страницы `/dmails/create` больше нет.
+        await sender.goto('/dmails?modal=create', {
+            waitUntil: 'domcontentloaded',
+        });
+        await expect(sender.locator('#dmail-form')).toBeVisible();
+
         const picker = sender.locator('[data-slot="user-picker"]');
         await picker.locator('input').fill(recipientUser.handle);
         await picker.locator('ul li button').first().click();
         await sender.fill('#dmail-subject', subject);
         await sender.fill('#dmail-body', 'Сообщение из E2E-теста');
-        await sender
-            .locator('form[data-page="dmails-create"] button[type=submit]')
-            .click();
+        // Кнопка отправки живёт в футере модалки и связана с формой через `form=`.
+        await sender.locator('button[type=submit][form="dmail-form"]').click();
 
         // После отправки контроллер ведёт на страницу треда (`dmails.show`).
         await expect(sender).toHaveURL(/\/dmails\/[^/]+$/, { timeout: 30_000 });

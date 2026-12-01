@@ -15,7 +15,15 @@ const fixture = (name: string): string =>
 /**
  * Dev-Фаза 11, сценарий 2: real-time — комментарий появляется у второго клиента
  * без перезагрузки (Reverb, публичный канал `post.{ulid}`, ADR-0021).
+ *
+ * В CI Reverb не поднят (`BROADCAST_CONNECTION=null`, см. env джобы) — там
+ * сценарий пропускается: живой WS проверяется локально и на стенде.
  */
+test.skip(
+    (process.env.BROADCAST_CONNECTION ?? '') === 'null',
+    'Reverb не запущен в этом окружении (BROADCAST_CONNECTION=null)',
+);
+
 test('real-time: комментарий виден второму клиенту без перезагрузки', async ({
     browser,
     request,
