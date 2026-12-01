@@ -206,7 +206,11 @@ elif [[ "${EUID}" -ne 0 ]]; then
     die "Нужен root: sudo bash scripts/deploy-stand.sh"
 fi
 
-[[ -d "$APP_DIR/.git" ]] || die "Нет git-репозитория: ${APP_DIR}"
+# Репозиторий может быть выше APP_DIR (на стенде git — /var/www/larabooru,
+# Laravel — во вложенном larabooru.develop): спрашиваем корень у git.
+REPO_DIR="$(git -C "$APP_DIR" rev-parse --show-toplevel 2>/dev/null || true)"
+
+[[ -n "$REPO_DIR" ]] || die "Нет git-репозитория для ${APP_DIR}"
 [[ -f "$APP_DIR/artisan" ]] || die "Нет ${APP_DIR}/artisan"
 [[ -f "$APP_DIR/.env" ]] || die "Нет ${APP_DIR}/.env"
 [[ -f "$APP_DIR/package-lock.json" ]] || die "Нет package-lock.json — npm ci не выполнить"
@@ -286,9 +290,8 @@ else
     info "Бэкап .env: ${ENV_BACKUP}"
 fi
 
-printf '%s\n' "$PREV_SHA" >"${BACKUP_DIR}/prev-sha-${TS}" 2>/dev/null || true
-
-if ((!DRY_RUN)) && [[ -n "$DUMP_FILE" && -f "$DUMP_FILE" ]]; then
+if ((!DRY_RUN)); then
+    printf '%s\n' "$PREV_SHA" >"${BACKUP_DIR}/prev-sha-${TS}"
     artisan migrate:status >"${BACKUP_DIR}/migrate-status-${TS}.log" 2>&1 || true
     info "Статус миграций до захода: ${BACKUP_DIR}/migrate-status-${TS}.log"
 
@@ -306,7 +309,13 @@ log "3/10 Maintenance mode + подтягиваю ${TARGET_REF}"
 
 artisan down --retry=60 || warn "artisan down не сработал — продолжаю, но стенд будет отдавать ошибки"
 
-run git -C "$APP_DIR" fetch --prune origin
+# fetch выполняем и в dry-run: иначе целевой коммит считается по устаревшему origin/main.
+info "git -C ${APP_DIR} fetch --prune origin"
+if ((DRY_RUN)); then
+    git -C "$APP_DIR" fetch --prune origin
+else
+    run git -C "$APP_DIR" fetch --prune origin
+fi
 NEW_SHA="$(git -C "$APP_DIR" rev-parse "${TARGET_REF}^{commit}")"
 info "Целевой коммит: ${NEW_SHA}"
 
