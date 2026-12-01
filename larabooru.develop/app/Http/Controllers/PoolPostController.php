@@ -36,6 +36,7 @@ final class PoolPostController extends Controller
         DB::transaction(function () use ($pool, $post, $counters): void {
             // `lockForUpdate` — `exists()` и `max(sequence)` читаются под блокировкой
             // строки пула, чтобы параллельные добавления не разъезжались по `sequence`.
+            /** @var Pool $locked */
             $locked = Pool::query()->lockForUpdate()->findOrFail($pool->getKey());
 
             // Повторное добавление не меняет состав пула и не трогает счётчик.
@@ -82,6 +83,7 @@ final class PoolPostController extends Controller
 
         DB::transaction(function () use ($pool, $postIds): void {
             // Блокировка строки пула на время пересчёта порядка (ревью 2026-11-28).
+            /** @var Pool $locked */
             $locked = Pool::query()->lockForUpdate()->findOrFail($pool->getKey());
 
             foreach ($postIds as $index => $postId) {
