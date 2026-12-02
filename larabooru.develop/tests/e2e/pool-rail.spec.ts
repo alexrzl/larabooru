@@ -96,8 +96,14 @@ test('полоса пула: позиция, переход, скрытие и �
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-slot="post-rail"]')).toHaveCount(0);
 
-    // Возврат полосы из «Опций».
-    await page.locator('[data-test="rail-show"]').click();
+    // Возврат полосы — строкой на её же месте, без прокрутки к «Опциям»
+    // (замечание владельца 2026-12-02). Пункта в «Опциях» больше нет.
+    const restore = page.locator('[data-test="rail-restore"]');
+    await expect(restore).toBeVisible();
+    await expect(restore).toBeInViewport();
+    await expect(page.locator('[data-test="rail-show"]')).toHaveCount(0);
+
+    await restore.click();
     await expect(page.locator('[data-slot="post-rail"]')).toBeVisible();
 
     // Мобильный вид: свёрнутая строка, «▾» раскрывает ленту.

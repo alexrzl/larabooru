@@ -697,6 +697,25 @@
         onhide={hideRail}
     />
 
+    <!-- Возврат полосы на её же месте: пункт в «Опциях» ниже медиа не виден
+         без прокрутки (замечание владельца 2026-12-02). -->
+    {#if railHidden && hasRail}
+        <div
+            class="text-muted-foreground flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed px-3 py-2 text-xs"
+            data-slot="post-rail-restore"
+        >
+            <span role="status">{$t('posts.rail_hidden_hint')}</span>
+            <button
+                type="button"
+                class="text-primary text-xs hover:underline"
+                data-test="rail-restore"
+                onclick={showRail}
+            >
+                {$t('posts.rail_show')}
+            </button>
+        </div>
+    {/if}
+
     <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
          контента, по центру. Без принудительного 16:9: для «портретных» роликов
          он давал огромный чёрный бокс вокруг маленького видео.
@@ -945,17 +964,6 @@
     -->
     <section class="flex flex-col items-start gap-1" data-slot="post-options">
         <h2 class="text-base font-semibold">{$t('posts.options')}</h2>
-
-        {#if railHidden && hasRail}
-            <button
-                type="button"
-                class="text-primary text-left text-sm hover:underline"
-                data-test="rail-show"
-                onclick={showRail}
-            >
-                {$t('posts.rail_show')}
-            </button>
-        {/if}
 
         {#if can.edit}
             <button

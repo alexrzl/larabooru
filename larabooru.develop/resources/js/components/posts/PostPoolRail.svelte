@@ -97,14 +97,13 @@
     }
 </script>
 
-{#snippet thumb(item: RailThumb, size: string, tag?: string)}
+{#snippet thumb(item: RailThumb, size: string)}
     {#if item.is_current}
         <span
             class={cn(
                 'relative inline-flex shrink-0 overflow-hidden rounded-md border border-primary ring-2 ring-primary ring-offset-1 ring-offset-background',
                 size,
             )}
-            role="listitem"
             aria-current="page"
             aria-label={thumbLabel(item)}
             data-slot="rail-thumb-current"
@@ -124,13 +123,6 @@
                     #{item.id}
                 </span>
             {/if}
-            {#if tag}
-                <span
-                    class="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] leading-4 text-white"
-                >
-                    {tag}
-                </span>
-            {/if}
         </span>
     {:else}
         <Link
@@ -139,7 +131,6 @@
                 'relative inline-flex shrink-0 overflow-hidden rounded-md border bg-muted/30 transition-shadow hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none',
                 size,
             )}
-            role="listitem"
             aria-label={thumbLabel(item)}
             data-slot="rail-thumb"
         >
@@ -159,15 +150,30 @@
                     #{item.id}
                 </span>
             {/if}
-            {#if tag}
-                <span
-                    class="absolute inset-x-0 bottom-0 truncate bg-black/70 px-1 text-[9px] leading-4 text-white"
-                >
-                    {tag}
-                </span>
-            {/if}
         </Link>
     {/if}
+{/snippet}
+
+{#snippet kinThumb(
+    item: RailThumb,
+    size: string,
+    caption: string,
+    parent = false,
+)}
+    <!-- Подпись — отдельной строкой под миниатюрой: в 48 px оверлей 9 px
+         не читался (замечание владельца 2026-12-02). -->
+    <div class="flex flex-col items-center gap-1">
+        {@render thumb(item, size)}
+        <span
+            class={cn(
+                'text-[10px] leading-none whitespace-nowrap',
+                parent ? 'text-primary font-medium' : 'text-muted-foreground',
+            )}
+            data-slot="rail-caption"
+        >
+            {caption}
+        </span>
+    </div>
 {/snippet}
 
 {#snippet hideButton()}
@@ -252,8 +258,6 @@
     {#if pool !== null}
         <div
             class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1"
-            role="list"
-            aria-label={$t('posts.rail_pool_aria')}
             data-slot="rail-pool-strip"
         >
             {#each pool.posts as item (item.id)}
@@ -266,15 +270,19 @@
 {#snippet kinshipThumbs(size: string)}
     {#if kinship !== null}
         <div
-            class="flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
-            role="list"
+            class="flex min-w-0 flex-1 flex-wrap items-start gap-2"
             aria-label={$t('posts.rail_related')}
         >
             {#if kinship.parent}
-                {@render thumb(kinship.parent, size, $t('posts.rail_parent'))}
+                {@render kinThumb(
+                    kinship.parent,
+                    size,
+                    $t('posts.rail_parent_tag'),
+                    true,
+                )}
             {/if}
             {#each kinship.children as child (child.id)}
-                {@render thumb(child, size, $t('posts.rail_child'))}
+                {@render kinThumb(child, size, $t('posts.rail_child_tag'))}
             {/each}
         </div>
     {/if}
