@@ -1,11 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-import {
-    login,
-    uniqueTag,
-    uploadPost,
-    waitForPost,
-} from './support/actions';
+import { login, uniqueTag, uploadPost, waitForPost } from './support/actions';
 
 const fixture = (name: string): string =>
     fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url));
