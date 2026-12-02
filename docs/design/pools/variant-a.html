@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Вариант A — двухрядная полоса пула</title>
+<style>
+    :root {
+        --bg: #0a0a0a; --card: #111111; --muted: #18181b; --border: #262626;
+        --fg: #fafafa; --muted-fg: #a1a1aa; --primary: #f97316; --ring: #f97316;
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0; background: var(--bg); color: var(--fg);
+        font: 14px/1.4 "Segoe UI", Roboto, Arial, sans-serif;
+    }
+    .app { display: flex; min-height: 520px; }
+    .sidebar { width: 240px; border-right: 1px solid var(--border); padding: 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background: var(--primary); }
+    .search { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--muted-fg); background: var(--card); }
+    .side-title { margin-top: 18px; color: var(--muted-fg); font-size: 12px; letter-spacing: .04em; }
+    .content { flex: 1; padding: 18px 24px; }
+    .nav { display: flex; gap: 18px; color: var(--muted-fg); font-size: 13px; }
+    .nav b { color: var(--fg); }
+    .post-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 12px; }
+    .badges { display: flex; gap: 12px; align-items: center; color: var(--muted-fg); font-size: 13px; }
+    .chip { border-radius: 999px; padding: 2px 8px; background: #14532d; color: #bbf7d0; font-size: 11px; text-transform: uppercase; }
+    .btn { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--card); color: var(--fg); font-size: 13px; }
+
+    /* ===== полоса пула ===== */
+    .rail { border: 1px solid var(--border); border-radius: 10px; background: var(--card); overflow: hidden; }
+    .rail-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+    .rail-row + .rail-row { border-top: 1px solid var(--border); }
+    .rail-title { min-width: 190px; }
+    .rail-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-fg); }
+    .rail-name { font-weight: 600; }
+    .rail-name a { color: var(--fg); text-decoration: none; border-bottom: 1px dotted #52525b; }
+    .rail-pos { color: var(--muted-fg); font-size: 12px; margin-top: 2px; }
+    .thumbs { display: flex; gap: 6px; overflow: hidden; flex: 1; }
+    .thumb { position: relative; width: 64px; height: 64px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); flex: 0 0 auto; cursor: pointer; }
+    .thumb .fill { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+    .t1 { background: linear-gradient(135deg, #be123c, #7f1d1d); }
+    .t2 { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
+    .t3 { background: linear-gradient(135deg, #047857, #064e3b); }
+    .t4 { background: linear-gradient(135deg, #7c3aed, #4c1d95); }
+    .t5 { background: linear-gradient(135deg, #b45309, #78350f); }
+    .thumb.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .thumb.current::after { content: "3"; position: absolute; left: 3px; top: 3px; background: var(--primary); color: #1c1917; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 0 4px; }
+    .thumb.small { width: 48px; height: 48px; }
+    .thumb .tag { position: absolute; left: 3px; bottom: 3px; background: rgb(0 0 0 / .65); color: #fff; border-radius: 4px; font-size: 10px; padding: 0 4px; }
+    .rail-actions { display: flex; align-items: center; gap: 6px; }
+    .icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--muted); color: var(--fg); display: grid; place-items: center; font-size: 14px; cursor: pointer; }
+    .link-btn { border: 0; background: transparent; color: var(--primary); font-size: 12px; cursor: pointer; padding: 4px 2px; }
+    .hide-btn { border: 0; background: transparent; color: var(--muted-fg); cursor: pointer; font-size: 12px; }
+    .media { margin-top: 14px; height: 300px; border: 1px solid var(--border); border-radius: 10px; background:
+        repeating-linear-gradient(45deg, #171717, #171717 12px, #1f1f1f 12px, #1f1f1f 24px);
+        display: grid; place-items: center; color: var(--muted-fg); font-size: 12px; }
+    .note { margin-top: 10px; color: var(--muted-fg); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><span class="brand-mark"></span>Larabooru</div>
+        <div class="search">Поиск по тегам…</div>
+        <div class="side-title">ПОПУЛЯРНЫЕ ТЕГИ</div>
+        <div class="search" style="border:0;background:transparent;padding:0;color:var(--muted-fg);font-size:13px;line-height:1.9">+ − 1girl 15<br>+ − long hair 12<br>+ − scenery 9<br>+ − solo 8</div>
+    </aside>
+
+    <main class="content">
+        <div class="nav"><b>Главная</b><span>Посты</span><span>Теги</span><span>Форум</span><span>Пулы</span></div>
+
+        <div class="post-head">
+            <div class="badges">
+                <span class="chip">safe</span>
+                <span>Статус: active</span>
+                <span>Создан: 2 декабря 2026, 18:03</span>
+                <span>Избранное: 2</span>
+            </div>
+            <div><button class="btn">← Назад</button></div>
+        </div>
+
+        <!-- ВАРИАНТ A: два ряда, всегда видны -->
+        <section class="rail" aria-label="Пул и родственные посты">
+            <div class="rail-row">
+                <div class="rail-title">
+                    <div class="rail-label">Пул</div>
+                    <div class="rail-name"><a href="#">Нацуна в ванной</a></div>
+                    <div class="rail-pos">3 из 12 · порядок в пуле</div>
+                </div>
+                <div class="thumbs">
+                    <div class="thumb"><div class="fill t1">1</div></div>
+                    <div class="thumb"><div class="fill t2">2</div></div>
+                    <div class="thumb current"><div class="fill t3">3</div></div>
+                    <div class="thumb"><div class="fill t4">4</div></div>
+                    <div class="thumb"><div class="fill t5">5</div></div>
+                    <div class="thumb"><div class="fill t1">6</div></div>
+                    <div class="thumb"><div class="fill t2">7</div></div>
+                    <div class="thumb"><div class="fill t3">8</div></div>
+                </div>
+                <div class="rail-actions">
+                    <button class="icon-btn" aria-label="Предыдущий пост пула">‹</button>
+                    <button class="icon-btn" aria-label="Следующий пост пула">›</button>
+                    <button class="link-btn">Открыть пул</button>
+                    <button class="hide-btn" aria-label="Скрыть полосу">×</button>
+                </div>
+            </div>
+
+            <div class="rail-row">
+                <div class="rail-title">
+                    <div class="rail-label">Родственные</div>
+                    <div class="rail-name">Родительский пост</div>
+                    <div class="rail-pos">#1204 · ещё 2 дочерних</div>
+                </div>
+                <div class="thumbs">
+                    <div class="thumb small"><div class="fill t2">P</div><span class="tag">родитель</span></div>
+                    <div class="thumb small"><div class="fill t4">C</div><span class="tag">дочерний</span></div>
+                    <div class="thumb small"><div class="fill t5">C</div><span class="tag">дочерний</span></div>
+                </div>
+                <div class="rail-actions"><button class="link-btn">Все варианты</button></div>
+            </div>
+        </section>
+
+        <div class="media">медиа поста (без изменений: max-height 80vh)</div>
+        <p class="note">Вариант A: полоса под шапкой поста, над медиа. Два ряда фиксированной высоты, каждый сворачивается своей «×» (состояние помнится).</p>
+    </main>
+</div>
+</body>
+</html>

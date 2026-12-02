@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Мобильный шаблон (гибрид: свёрнутая строка + раскрытие)</title>
+<style>
+    :root {
+        --bg: #0a0a0a; --card: #111111; --muted: #18181b; --border: #262626;
+        --fg: #fafafa; --muted-fg: #a1a1aa; --primary: #f97316;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #171717; font: 13px/1.4 "Segoe UI", Roboto, Arial, sans-serif; display: flex; gap: 18px; padding: 18px; }
+    .phone { width: 375px; background: var(--bg); color: var(--fg); border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px rgb(0 0 0 / .5); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .burger { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); display: grid; place-items: center; color: var(--muted-fg); }
+    .nav { display: flex; gap: 12px; color: var(--muted-fg); font-size: 12px; }
+    .nav b { color: var(--fg); }
+    .content { padding: 12px; }
+    .post-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--muted-fg); font-size: 12px; margin-bottom: 10px; }
+    .chip { border-radius: 999px; padding: 1px 7px; background: #14532d; color: #bbf7d0; font-size: 10px; text-transform: uppercase; }
+
+    /* свёрнутая строка */
+    .bar { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 6px 8px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); flex: 0 0 auto; }
+    .label { color: var(--muted-fg); font-size: 11px; white-space: nowrap; }
+    .strong { font-weight: 600; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 110px; }
+    .pos { color: var(--muted-fg); font-size: 11px; }
+    .mini { display: flex; gap: 3px; }
+    .mini i { width: 22px; height: 22px; border-radius: 4px; display: inline-block; }
+    .g1 { background: linear-gradient(135deg, #be123c, #7f1d1d); }
+    .g2 { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
+    .g3 { background: linear-gradient(135deg, #047857, #064e3b); }
+    .g4 { background: linear-gradient(135deg, #7c3aed, #4c1d95); }
+    .g5 { background: linear-gradient(135deg, #b45309, #78350f); }
+    .mini .cur { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .grow { flex: 1; }
+    .chev { border: 1px solid var(--border); background: var(--muted); color: var(--fg); border-radius: 8px; padding: 4px 7px; font-size: 11px; }
+    .x { border: 0; background: transparent; color: var(--muted-fg); font-size: 13px; padding: 0 2px; }
+
+    .media { margin-top: 10px; height: 300px; border: 1px solid var(--border); border-radius: 10px; background:
+        repeating-linear-gradient(45deg, #171717, #171717 10px, #1f1f1f 10px, #1f1f1f 20px);
+        display: grid; place-items: center; color: var(--muted-fg); font-size: 11px; }
+
+    /* раскрытая лента */
+    .expanded { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 8px; }
+    .exp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .exp-title { font-size: 11px; color: var(--muted-fg); }
+    .strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .thumb { position: relative; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; flex: 0 0 auto; }
+    .thumb .fill { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 11px; }
+    .thumb.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .thumb .tag { position: absolute; left: 1px; bottom: 1px; background: rgb(0 0 0 / .65); border-radius: 3px; font-size: 8px; padding: 0 2px; }
+    .badges { display: flex; gap: 6px; margin-top: 8px; }
+    .badge { border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; font-size: 10px; color: var(--muted-fg); }
+    .badge b { color: var(--fg); }
+    .caption { color: var(--muted-fg); font-size: 11px; margin: 6px 2px 0; }
+</style>
+</head>
+<body>
+<div class="phone">
+    <div class="topbar">
+        <div class="burger">☰</div>
+        <div class="nav"><b>Главная</b><span>Посты</span><span>Теги</span></div>
+        <div style="width:32px"></div>
+    </div>
+
+    <div class="content">
+        <div class="post-head">
+            <span class="chip">safe</span>
+            <span>active</span>
+            <span>2 декабря, 18:03</span>
+        </div>
+
+        <!-- свёрнутая строка: так выглядит полоса по умолчанию на телефоне -->
+        <div class="bar">
+            <span class="dot"></span>
+            <span class="label">Пул</span>
+            <span class="strong">Нацуна в ванной</span>
+            <span class="pos">3/12</span>
+            <div class="mini">
+                <i class="g1"></i><i class="g2"></i><i class="g3 cur"></i>
+            </div>
+            <span class="grow"></span>
+            <button class="chev">▾</button>
+            <button class="x">×</button>
+        </div>
+
+        <div class="media">медиа поста</div>
+
+        <!-- раскрытое состояние -->
+        <div class="expanded">
+            <div class="exp-head">
+                <span class="exp-title">ПУЛ · НАЦУНА В ВАННОЙ · 3 ИЗ 12</span>
+                <span class="exp-title">‹ ›</span>
+            </div>
+            <div class="strip">
+                <div class="thumb"><div class="fill g1">1</div></div>
+                <div class="thumb"><div class="fill g2">2</div></div>
+                <div class="thumb current"><div class="fill g3">3</div></div>
+                <div class="thumb"><div class="fill g4">4</div></div>
+                <div class="thumb"><div class="fill g5">5</div></div>
+                <div class="thumb"><div class="fill g1">6</div></div>
+                <div class="thumb"><div class="fill g2">7</div></div>
+                <div class="thumb"><div class="fill g3">8</div></div>
+            </div>
+            <div class="badges">
+                <span class="badge">родитель: <b>#1204</b></span>
+                <span class="badge">дочерних: <b>2</b></span>
+                <span class="badge">ещё вариантов: <b>3</b></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="phone" style="width:375px">
+    <div class="content" style="padding-top:18px">
+        <p class="caption" style="font-size:13px;color:#e5e5e5">Как ведёт себя на 375 px:</p>
+        <ul style="color:#d4d4d4;font-size:12.5px;line-height:1.7;padding-left:18px;margin:8px 0">
+            <li>по умолчанию — одна строка <b>44 px</b>: «● Пул · название · 3/12» + три миниатюры + «▾» + «×»;</li>
+            <li>тап по «▾» раскрывает ленту <b>44×44</b> с горизонтальным скроллом, текущая обведена и стоит по центру;</li>
+            <li>родственные — бейджи «родитель / дочерних / ещё вариантов», без второго ряда;</li>
+            <li>«×» прячет строку целиком (состояние помнится); «Открыть пул» — в меню поста, чтобы не теснить строку;</li>
+            <li>родственные бейджи видны даже когда пул свёрнут — родство не прячем.</li>
+        </ul>
+        <p class="caption" style="font-size:13px;color:#e5e5e5;margin-top:16px">Почему гибрид:</p>
+        <ul style="color:#d4d4d4;font-size:12.5px;line-height:1.7;padding-left:18px;margin:8px 0">
+            <li>на 375 px двухрядная полоса съедает ~120 px у картинки — медиа становится маленьким;</li>
+            <li>свёрнутая строка оставляет Danbooru-контекст (пул виден сразу), но экономит высоту;</li>
+            <li>на десктопе остаётся вариант A — полоса всегда развёрнута.</li>
+        </ul>
+    </div>
+</div>
+</body>
+</html>

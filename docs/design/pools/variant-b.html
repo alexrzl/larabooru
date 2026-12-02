@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<title>Вариант B — компактная строка с раскрытием</title>
+<style>
+    :root {
+        --bg: #0a0a0a; --card: #111111; --muted: #18181b; --border: #262626;
+        --fg: #fafafa; --muted-fg: #a1a1aa; --primary: #f97316;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.4 "Segoe UI", Roboto, Arial, sans-serif; }
+    .app { display: flex; min-height: 520px; }
+    .sidebar { width: 240px; border-right: 1px solid var(--border); padding: 12px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+    .brand-mark { width: 22px; height: 22px; border-radius: 5px; background: var(--primary); }
+    .search { margin-top: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; color: var(--muted-fg); background: var(--card); }
+    .side-title { margin-top: 18px; color: var(--muted-fg); font-size: 12px; letter-spacing: .04em; }
+    .content { flex: 1; padding: 18px 24px; }
+    .nav { display: flex; gap: 18px; color: var(--muted-fg); font-size: 13px; }
+    .nav b { color: var(--fg); }
+    .post-head { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 12px; }
+    .badges { display: flex; gap: 12px; align-items: center; color: var(--muted-fg); font-size: 13px; }
+    .chip { border-radius: 999px; padding: 2px 8px; background: #14532d; color: #bbf7d0; font-size: 11px; text-transform: uppercase; }
+    .btn { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; background: var(--card); color: var(--fg); font-size: 13px; }
+
+    /* ===== вариант B: свёрнутая строка ===== */
+    .bar { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 8px 12px; }
+    .bar .summary { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); flex: 0 0 auto; }
+    .sum-label { color: var(--muted-fg); font-size: 12px; white-space: nowrap; }
+    .sum-strong { font-weight: 600; white-space: nowrap; }
+    .sep { width: 1px; height: 20px; background: var(--border); }
+    .mini { display: flex; gap: 4px; }
+    .mini i { width: 24px; height: 24px; border-radius: 5px; display: inline-block; }
+    .g1 { background: linear-gradient(135deg, #be123c, #7f1d1d); }
+    .g2 { background: linear-gradient(135deg, #1d4ed8, #1e3a8a); }
+    .g3 { background: linear-gradient(135deg, #047857, #064e3b); }
+    .g4 { background: linear-gradient(135deg, #7c3aed, #4c1d95); }
+    .g5 { background: linear-gradient(135deg, #b45309, #78350f); }
+    .mini .cur { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .bar .actions { display: flex; align-items: center; gap: 6px; }
+    .expand { border: 1px solid var(--border); background: var(--muted); color: var(--fg); border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+    .hide { border: 0; background: transparent; color: var(--muted-fg); cursor: pointer; font-size: 12px; }
+
+    /* раскрытое состояние */
+    .expanded { margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 10px 12px; display: none; }
+    .expanded.open { display: block; }
+    .exp-row { display: flex; align-items: center; gap: 12px; }
+    .exp-row + .exp-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .exp-title { min-width: 150px; }
+    .label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-fg); }
+    .name { font-weight: 600; font-size: 13px; }
+    .pos { color: var(--muted-fg); font-size: 12px; }
+    .thumbs { display: flex; gap: 6px; flex: 1; overflow: hidden; }
+    .thumb { position: relative; width: 52px; height: 52px; border-radius: 6px; border: 1px solid var(--border); overflow: hidden; flex: 0 0 auto; }
+    .thumb .fill { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: #fff; font-size: 12px; }
+    .thumb.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .thumb .tag { position: absolute; left: 2px; bottom: 2px; background: rgb(0 0 0 / .6); border-radius: 4px; font-size: 9px; padding: 0 3px; }
+    .media { margin-top: 14px; height: 300px; border: 1px solid var(--border); border-radius: 10px; background:
+        repeating-linear-gradient(45deg, #171717, #171717 12px, #1f1f1f 12px, #1f1f1f 24px);
+        display: grid; place-items: center; color: var(--muted-fg); font-size: 12px; }
+    .note { margin-top: 10px; color: var(--muted-fg); font-size: 12px; }
+    .caption { margin-top: 6px; color: var(--muted-fg); font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar">
+        <div class="brand"><span class="brand-mark"></span>Larabooru</div>
+        <div class="search">Поиск по тегам…</div>
+        <div class="side-title">ПОПУЛЯРНЫЕ ТЕГИ</div>
+        <div class="search" style="border:0;background:transparent;padding:0;color:var(--muted-fg);font-size:13px;line-height:1.9">+ − 1girl 15<br>+ − long hair 12<br>+ − scenery 9<br>+ − solo 8</div>
+    </aside>
+
+    <main class="content">
+        <div class="nav"><b>Главная</b><span>Посты</span><span>Теги</span><span>Форум</span><span>Пулы</span></div>
+
+        <div class="post-head">
+            <div class="badges">
+                <span class="chip">safe</span>
+                <span>Статус: active</span>
+                <span>Создан: 2 декабря 2026, 18:03</span>
+                <span>Избранное: 2</span>
+            </div>
+            <div><button class="btn">← Назад</button></div>
+        </div>
+
+        <!-- ВАРИАНТ B: строка-сводка, по клику раскрывается -->
+        <div class="bar" aria-label="Пул и родственные посты">
+            <div class="summary">
+                <span class="dot"></span>
+                <span class="sum-label">Пул</span>
+                <span class="sum-strong">Нацуна в ванной</span>
+                <span class="pos">3 / 12</span>
+                <span class="sep"></span>
+                <span class="mini"><i class="g1"></i><i class="g2"></i><i class="g3 cur"></i><i class="g4"></i><i class="g5"></i></span>
+                <span class="sep"></span>
+                <span class="sum-label">родитель</span>
+                <span class="mini"><i class="g2"></i></span>
+                <span class="sum-label">2 дочерних</span>
+                <span class="mini"><i class="g4"></i><i class="g5"></i></span>
+            </div>
+            <div class="actions">
+                <button class="expand" aria-expanded="false">Показать полосу ▾</button>
+                <button class="hide" aria-label="Скрыть строку">×</button>
+            </div>
+        </div>
+
+        <!-- раскрытое состояние (в мокапе показано ниже для наглядности) -->
+        <div class="expanded open">
+            <div class="exp-row">
+                <div class="exp-title">
+                    <div class="label">Пул</div>
+                    <div class="name">Нацуна в ванной</div>
+                    <div class="pos">3 из 12</div>
+                </div>
+                <div class="thumbs">
+                    <div class="thumb"><div class="fill g1">1</div></div>
+                    <div class="thumb"><div class="fill g2">2</div></div>
+                    <div class="thumb current"><div class="fill g3">3</div></div>
+                    <div class="thumb"><div class="fill g4">4</div></div>
+                    <div class="thumb"><div class="fill g5">5</div></div>
+                    <div class="thumb"><div class="fill g1">6</div></div>
+                    <div class="thumb"><div class="fill g2">7</div></div>
+                    <div class="thumb"><div class="fill g3">8</div></div>
+                    <div class="thumb"><div class="fill g4">9</div></div>
+                    <div class="thumb"><div class="fill g5">10</div></div>
+                </div>
+                <button class="expand">‹ ›</button>
+            </div>
+            <div class="exp-row">
+                <div class="exp-title">
+                    <div class="label">Родственные</div>
+                    <div class="name">Есть родитель</div>
+                    <div class="pos">и 2 дочерних поста</div>
+                </div>
+                <div class="thumbs">
+                    <div class="thumb"><div class="fill g2">P</div><span class="tag">родитель</span></div>
+                    <div class="thumb"><div class="fill g4">C</div><span class="tag">дочерний</span></div>
+                    <div class="thumb"><div class="fill g5">C</div><span class="tag">дочерний</span></div>
+                </div>
+                <button class="expand">Все варианты</button>
+            </div>
+        </div>
+
+        <div class="media">медиа поста</div>
+        <p class="note">Вариант B: по умолчанию — одна строка-сводка (~40px) с мини-превью и счётчиками; «Показать полосу» раскрывает полную полосу с подписями. Экономит высоту, но прячет контекст за кликом.</p>
+        <p class="caption">В мокапе раскрытое состояние показано сразу — чтобы видеть оба вида.</p>
+    </main>
+</div>
+</body>
+</html>
