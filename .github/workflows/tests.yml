@@ -91,6 +91,18 @@ jobs:
           cache: npm
           cache-dependency-path: larabooru.develop/package-lock.json
 
+      # Кэш пакетов Composer (TODO: «CI: кэш composer/npm»). npm уже кэширует
+      # `setup-node` по `package-lock.json`; composer до этого скачивался заново
+      # на каждом прогоне. Ключ — по `composer.lock`, чтобы смена зависимостей
+      # инвалидировала кэш.
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('larabooru.develop/composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-
+
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
@@ -310,6 +322,15 @@ jobs:
       # уже даёт ImageMagick через setup-php; ffmpeg на ubuntu-latest не предустановлен.
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      # Кэш Composer — общий с job `tests` (тот же ключ по `composer.lock`).
+      - name: Cache Composer packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ runner.os }}-${{ hashFiles('larabooru.develop/composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
