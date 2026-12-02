@@ -2,6 +2,8 @@
 
 > Согласовано 2026-12-02 (владелец): гибрид «A на десктопе, свёрнутая строка на
 > мобильном», чипы пулов, окно ±12, скрытие помнится навсегда.
+> **Статус:** 9.1–9.3 закрыты 2026-12-02 (Pest 849 passed, PHPStan 0, Pint 648,
+> гейты фронта и браузер зелёные); **9.4 (e2e) — не начат**.
 > Шаблоны и правила — `docs/design/pools/SPEC.md` (мокапы: `variant-a.png`,
 > `variant-b.png`, `mobile.png`). Этот файл — порядок работ; код ещё не писали.
 
@@ -21,9 +23,9 @@
 
 | ID | Что | Файлы | Приёмка |
 |---|---|---|---|
-| **9.1** | **Данные и контракт props.** Сервис строит: выбранный пул (окно ±12, `position`/`total` по видимым, `prev`/`next`), список пулов поста для чипов, родство (`parent`, `children[]`, `siblings_count`). Выбор пула: `?pool={ulid}`, если он среди доступных, иначе первый. Видимость — те же правила, что у ленты: `visibleTo($user)->guestSafe($user)->active()`; приватные пулы — по `Gate::view`. | `app/Services/Posts/PostRailService.php` (новый), `app/Http/Controllers/PostController.php` (`show()` — eager-load и props), `tests/Feature/Posts/PostRailTest.php` | Pest: props для поста в пуле (позиция/окно/соседи), гость не видит скрытых постов пула и скрытых детей, `?pool=` приоритет, пост без пула/родства → `null`, число запросов на страницу ≤ N (тест по `DB::listen`); PHPStan L7 |
-| **9.2** | **Компонент полосы.** `PostPoolRail.svelte`: desk — двухрядная полоса (пул + родственные), mobile — свёрнутая строка 44 px с раскрытием; чипы пулов; лента миниатюр с обведённой текущей; ‹ ›; «Открыть пул»; «×» → `localStorage` `post_rail_hidden_v1`; пункт «Показать полосу» в меню поста. Ключи переводов ru/en. | `resources/js/components/posts/PostPoolRail.svelte` (+ `RailThumb.svelte` при необходимости), `resources/js/lib/rail-hidden.ts`, `lang/{ru,en}/posts.php` | svelte-check 0/0, tsc 0, Prettier, `vp check`, build; клавиатура (Tab/Enter), `aria-current="page"`, `aria-expanded`; после reload скрытие помнится |
-| **9.3** | **Интеграция на страницу.** Полоса между шапкой поста и медиа; ссылки миниатюр с `?pool=`; центрирование текущей (`scrollIntoView({inline:'center'})`); `data-slot="post-rail"`; обновление `docs/props-contract.md` и `interface Props` в `posts/Show.svelte`. | `resources/js/pages/posts/Show.svelte`, `docs/props-contract.md` | `assertInertia` по новым ключам; визуальная проверка 1280/375; `responsive.spec.ts` 4/4 (полоса не ломает вёрстку) |
+| **9.1** ✅ `d431402` | **Данные и контракт props.** Сервис строит: выбранный пул (окно ±12, `position`/`total` по видимым, `prev`/`next`), список пулов поста для чипов, родство (`parent`, `children[]`, `siblings_count`). Выбор пула: `?pool={ulid}`, если он среди доступных, иначе первый. Видимость — те же правила, что у ленты: `visibleTo($user)->guestSafe($user)->active()`; приватные пулы — по `Gate::view`. | `app/Services/Posts/PostRailService.php` (новый), `app/Http/Controllers/PostController.php` (`show()` — eager-load и props), `tests/Feature/Posts/PostRailTest.php` | Pest: props для поста в пуле (позиция/окно/соседи), гость не видит скрытых постов пула и скрытых детей, `?pool=` приоритет, пост без пула/родства → `null`, число запросов на страницу ≤ N (тест по `DB::listen`); PHPStan L7 |
+| **9.2** ✅ `9aad1ef` | **Компонент полосы.** `PostPoolRail.svelte`: desk — двухрядная полоса (пул + родственные), mobile — свёрнутая строка 44 px с раскрытием; чипы пулов; лента миниатюр с обведённой текущей; ‹ ›; «Открыть пул»; «×» → `localStorage` `post_rail_hidden_v1`; пункт «Показать полосу» в меню поста. Ключи переводов ru/en. | `resources/js/components/posts/PostPoolRail.svelte` (+ `RailThumb.svelte` при необходимости), `resources/js/lib/rail-hidden.ts`, `lang/{ru,en}/posts.php` | svelte-check 0/0, tsc 0, Prettier, `vp check`, build; клавиатура (Tab/Enter), `aria-current="page"`, `aria-expanded`; после reload скрытие помнится |
+| **9.3** ✅ `52f91d8` | **Интеграция на страницу.** Полоса между шапкой поста и медиа; ссылки миниатюр с `?pool=`; центрирование текущей (`scrollIntoView({inline:'center'})`); `data-slot="post-rail"`; обновление `docs/props-contract.md` и `interface Props` в `posts/Show.svelte`. | `resources/js/pages/posts/Show.svelte`, `docs/props-contract.md` | `assertInertia` по новым ключам; визуальная проверка 1280/375; `responsive.spec.ts` 4/4 (полоса не ломает вёрстку) |
 | **9.4** | **E2E и документы.** Новый `tests/e2e/pool-rail.spec.ts` (пул виден, текущая обведена, клик ведёт с `?pool=`, ‹ ›, «×» после reload, мобильное раскрытие, родство). Обновить `PROGRESS.md` (раздел «В работе» → волна 9), статус `docs/design/pools/SPEC.md` → «реализовано». | `tests/e2e/pool-rail.spec.ts`, `docs/PROGRESS.md`, `docs/design/pools/SPEC.md` | Playwright зелёный; полный Pest; Pint; PHPStan; переводы; гейты фронта |
 
 ### Уточнение контракта к 9.1
@@ -34,8 +36,12 @@
 ```ts
 pool: { ulid, name, position, total, posts: RailThumb[], prev, next } | null;
 pools: { ulid: string; name: string }[];
-kinship: { parent: RailThumb | null; children: RailThumb[]; siblings_count: number } | null;
+kinship: { parent: RailThumb | null; children: RailThumb[]; children_total: number; siblings_count: number } | null;
 ```
+
+`RailThumb` = `{ id, ulid, url, preview_url, rating, is_current }`; `url` — канонический
+адрес по правилу D-1 (числовой для публичного, ULID для остальных), чтобы миниатюра
+`unlisted`/`private` не вела на 404. `prev`/`next` = `{ id, ulid, url } | null`.
 
 ## 2. Порядок
 
