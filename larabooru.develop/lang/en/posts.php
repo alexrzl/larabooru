@@ -70,5 +70,23 @@ return [
     'favorites_count' => 'Favorites',
     'job_progress_toast' => 'Processing (:type): :progress%',
     'search_too_many_terms' => 'Too many search conditions: :max maximum.',
+    // Волна 9: полоса пула и родственных постов.
+    'rail_pool' => 'Pool',
+    'rail_related' => 'Related',
+    'rail_position' => ':current of :total',
+    'rail_open_pool' => 'Open pool',
+    'rail_prev' => 'Previous post in pool',
+    'rail_next' => 'Next post in pool',
+    'rail_hide' => 'Hide strip',
+    'rail_show' => 'Show pool strip',
+    'rail_parent' => 'Parent post',
+    'rail_child' => 'Child post',
+    'rail_children' => 'Children: :count',
+    'rail_siblings' => 'More variants: :count',
+    'rail_all_variants' => 'All variants',
+    'rail_thumb' => 'Post #:id, rating :rating',
+    'rail_pool_aria' => 'Posts in the pool',
+    'rail_chips_aria' => 'Pools containing this post',
+    'rail_expand' => 'Show strip',
 
 ];

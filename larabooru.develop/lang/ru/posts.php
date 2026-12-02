@@ -70,5 +70,23 @@ return [
     'favorites_count' => 'В избранном',
     'job_progress_toast' => 'Обработка (:type): :progress%',
     'search_too_many_terms' => 'Слишком много условий поиска: максимум :max.',
+    // Волна 9: полоса пула и родственных постов.
+    'rail_pool' => 'Пул',
+    'rail_related' => 'Родственные',
+    'rail_position' => ':current из :total',
+    'rail_open_pool' => 'Открыть пул',
+    'rail_prev' => 'Предыдущий пост пула',
+    'rail_next' => 'Следующий пост пула',
+    'rail_hide' => 'Скрыть полосу',
+    'rail_show' => 'Показать полосу пула',
+    'rail_parent' => 'Родительский пост',
+    'rail_child' => 'Дочерний пост',
+    'rail_children' => 'Дочерних: :count',
+    'rail_siblings' => 'Ещё вариантов: :count',
+    'rail_all_variants' => 'Все варианты',
+    'rail_thumb' => 'Пост #:id, рейтинг :rating',
+    'rail_pool_aria' => 'Посты пула',
+    'rail_chips_aria' => 'Пулы этого поста',
+    'rail_expand' => 'Показать полосу',
 
 ];
