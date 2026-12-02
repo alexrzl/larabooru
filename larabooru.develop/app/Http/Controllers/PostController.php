@@ -280,6 +280,9 @@ final class PostController extends Controller
      * Фильтры списка. Если `period`/`sort` не переданы в URL, берём выбор из
      * cookie `posts_quick` (`fresh` | `week` | `month`) — так последний быстрый
      * фильтр запоминается и для гостя, и для авторизованного (согласовано 2026-11-27).
+     * Рейтинг запоминается так же, в cookie `posts_rating` (2026-12-02): пустое
+     * значение `rating` в URL («Любой») — это явный сброс, cookie не применяется.
+     * Гостю cookie не читаем: он видит только `safe` (`guestSafe`).
      *
      * @return array{tags: string, rating: string|null, sort: string, period: string|null}
      */
@@ -302,10 +305,21 @@ final class PostController extends Controller
             $sort = $period === null ? 'newest' : 'score';
         }
 
+        // Рейтинг: приоритет у явного параметра в URL (даже пустого), иначе —
+        // сохранённый выбор из cookie. Гостю cookie не применяем: он и так видит
+        // только `safe` (`guestSafe`), а сохранённый `explicit` дал бы пустой
+        // список, который нечем сбросить (ревью 8.2, 2026-12-02).
+        $rating = (string) $request->query('rating', '');
+
+        if ($request->user() !== null && ! $request->query->has('rating')) {
+            $ratingCookie = $request->cookie('posts_rating', '');
+            $rating = is_string($ratingCookie) ? $ratingCookie : '';
+        }
+
         return [
             'tags' => (string) $request->query('tags', ''),
-            'rating' => in_array($request->query('rating'), ['safe', 'questionable', 'explicit'], true)
-                ? (string) $request->query('rating')
+            'rating' => in_array($rating, ['safe', 'questionable', 'explicit'], true)
+                ? $rating
                 : null,
             'sort' => $sort,
             'period' => $period,

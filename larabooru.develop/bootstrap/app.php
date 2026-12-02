@@ -67,7 +67,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // `posts_quick` тоже не шифруется: её пишет JS (`document.cookie`) после
         // выбора быстрого фильтра, а сервер читает `$request->cookie()` (V12.7).
         // Значение не конфиденциально — только `fresh` | `week` | `month`.
-        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme', 'posts_quick']);
+        // `posts_rating` — тот же приём для фильтра рейтинга (2026-12-02):
+        // значение `safe` | `questionable` | `explicit` | `any`, секрета нет.
+        $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'color_scheme', 'posts_quick', 'posts_rating']);
 
         // Алиасы: `not-banned` — блокировка забаненных пользователей (TZ_DEVELOPER.md 2.1, 6.5);
         // `ip-not-banned` — блокировка по `ip_bans` (С2 пост-ревью, middleware подключён

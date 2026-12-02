@@ -14,6 +14,7 @@
         SelectTrigger,
     } from '@/components/ui/select';
     import { openModal, readModal } from '@/lib/modals';
+    import { useAuth } from '@/composables/useAuth';
     import { t } from '@/stores/locale';
     import type { PostCardData } from '@/types/post';
     import type { TagSuggestion } from '@/types/tag';
@@ -49,6 +50,7 @@
 
     const page = usePage();
     const modal = $derived(readModal(page.url));
+    const { isAuthenticated } = useAuth();
 
     // Фильтры — локальное состояние, инициализируется из props (`untrack`: берём именно начальные значения).
     let tags = $state(untrack(() => filters.tags));
@@ -56,6 +58,11 @@
     /** Запоминаем выбранный быстрый фильтр в cookie `posts_quick` (год). */
     function rememberQuick(period: 'week' | 'month' | null): void {
         document.cookie = `posts_quick=${period ?? 'fresh'}; Path=/; Max-Age=31536000; SameSite=Lax`;
+    }
+
+    /** Запоминаем фильтр рейтинга в cookie `posts_rating` (год, 2026-12-02). */
+    function rememberRating(value: string | null): void {
+        document.cookie = `posts_rating=${value ?? 'any'}; Path=/; Max-Age=31536000; SameSite=Lax`;
     }
 
     /**
@@ -80,6 +87,10 @@
 
         if (rating !== 'any') {
             params.rating = rating;
+        } else {
+            // «Любой» — явный сброс (как скрытое поле формы): иначе сервер
+            // подхватит сохранённый cookie, и отбор вернётся после снятия чипа.
+            rememberRating(null);
         }
 
         if (sort !== 'newest') {
@@ -107,6 +118,7 @@
         rating = 'any';
         sort = 'newest';
         rememberQuick(null);
+        rememberRating(null);
         router.get('/posts', {}, { preserveScroll: true });
     }
 
@@ -179,6 +191,23 @@
 
     let rating = $state(untrack(() => filters.rating ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
+
+    /**
+     * Рейтинг запоминается в cookie так же, как быстрый фильтр (2026-12-02).
+     *
+     * Пишем из эффекта, а не из обработчика формы: props после ответа сервера —
+     * единственный источник истины, поэтому покрыты и «Применить», и снятие
+     * тегов, и прямой заход по ссылке с `?rating=`. «Любой» сохраняется как
+     * `any` и снимает отбор.
+     *
+     * Только для авторизованного: гостю сервер cookie не читает (он видит лишь
+     * `safe`), а чужая подсказка всплыла бы после входа на другом аккаунте.
+     */
+    $effect(() => {
+        if (isAuthenticated()) {
+            rememberRating(filters.rating);
+        }
+    });
 
     /**
      * Один путь применения отбора (V12.3): все поля — в GET-форме ниже,
