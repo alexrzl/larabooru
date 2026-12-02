@@ -7,6 +7,7 @@ return [
     'search_placeholder_short' => 'Search tags…',
     'search_placeholder' => 'Tags separated by spaces: blue_sky 1girl',
     'latest_posts' => 'Latest posts',
+    'counter_label' => 'Images in posts',
     'hidden_posts' => 'Hidden posts',
     'tags_on_page' => 'Tags on this page',
     'popular_tags' => 'Popular tags',

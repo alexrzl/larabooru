@@ -1,14 +1,15 @@
 <script lang="ts">
     import { Link, usePage } from '@inertiajs/svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import PostsCounter from '@/components/home/PostsCounter.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
-    import { useAuth } from '@/composables/useAuth';
     import { t } from '@/stores/locale';
 
     /**
-     * Главная в режиме «счётчик» (`home_mode = counter`): цифры постов/тегов,
-     * строка поиска и кнопка загрузки. Режим переключается в админке.
+     * Главная в режиме «счётчик» (`home_mode = counter`): картинный счётчик
+     * изображений в постах, строка поиска и кнопка загрузки. Режим
+     * переключается в админке.
      */
     let {
         counters,
@@ -26,60 +27,9 @@
     } = $props();
 
     const page = usePage();
-    const { can: hasPermission } = useAuth();
     let query = $state(
         (page.props.filters as { tags?: string } | undefined)?.tags ?? '',
     );
-
-    /**
-     * Ссылки только на доступные страницы: гость не должен получать 403 по
-     * клику на «Пользователи»/«Скрытые», а не-стафф — видеть объём скрытого.
-     */
-    const rows = $derived.by(() => {
-        const items = [
-            {
-                key: 'posts',
-                label: $t('common.posts'),
-                value: counters.posts,
-                href: '/posts',
-            },
-            {
-                key: 'tags',
-                label: $t('common.tags'),
-                value: counters.tags,
-                href: '/tags',
-            },
-            {
-                key: 'comments',
-                label: $t('common.comments'),
-                value: counters.comments,
-                href: null,
-            },
-        ];
-
-        if (hasPermission('users.view')) {
-            items.push({
-                key: 'users',
-                label: $t('common.users'),
-                value: counters.users,
-                href: '/admin/users',
-            });
-        }
-
-        if (
-            hasPermission('moderation.view.queue') &&
-            counters.hidden !== null
-        ) {
-            items.push({
-                key: 'hidden',
-                label: $t('home.hidden_posts'),
-                value: counters.hidden,
-                href: '/admin/flagged',
-            });
-        }
-
-        return items;
-    });
 </script>
 
 <AppHead title={$t('common.home')} />
@@ -116,22 +66,15 @@
         {/if}
     </form>
 
-    <dl class="grid grid-cols-2 gap-3 sm:grid-cols-5" data-slot="home-counters">
-        {#each rows as row (row.key)}
-            <div class="rounded-lg border p-3 text-center">
-                <dt class="text-muted-foreground text-xs">{row.label}</dt>
-                <dd class="text-xl font-semibold">
-                    {#if row.href}
-                        <Link href={row.href} class="hover:underline">
-                            {row.value}
-                        </Link>
-                    {:else}
-                        {row.value}
-                    {/if}
-                </dd>
-            </div>
-        {/each}
-    </dl>
+    <section
+        class="grid justify-items-center gap-1"
+        data-slot="home-posts-counter"
+    >
+        <PostsCounter value={counters.posts} />
+        <p class="text-muted-foreground text-xs">
+            {$t('home.counter_label')}
+        </p>
+    </section>
 
     <p class="text-muted-foreground text-center text-sm">
         <Link href="/posts" class="underline-offset-2 hover:underline">

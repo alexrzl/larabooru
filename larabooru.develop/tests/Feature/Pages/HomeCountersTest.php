@@ -14,6 +14,20 @@ beforeEach(function () {
     AppSetting::set('home_mode', 'counter');
 });
 
+test('guest counter counts only active safe posts', function () {
+    Post::factory()->create(['rating' => 'safe']);
+    Post::factory()->create(['rating' => 'explicit']);
+    Post::factory()->pending()->create();
+
+    // Счётчик главной — «изображений в постах»: гость видит только active+safe
+    // (guestSafe), поэтому и число совпадает с тем, что он может открыть.
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->component('Home')
+            ->where('counters.posts', 1));
+});
+
 test('guest does not get the hidden counter', function () {
     Post::factory()->pending()->create();
     Post::factory()->create();
