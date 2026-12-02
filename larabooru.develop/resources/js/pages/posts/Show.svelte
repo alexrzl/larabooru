@@ -21,6 +21,7 @@
     import { relativeTime } from '@/lib/relative-time';
     import { tickingNow } from '@/lib/ticking-now.svelte';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
+    import PostPoolRail from '@/components/posts/PostPoolRail.svelte';
     import { Button } from '@/components/ui/button';
     import {
         Dialog,
@@ -45,6 +46,12 @@
         type PostCardData,
     } from '@/types/post';
     import type { TagCategory } from '@/types/tag';
+    import type {
+        RailKinship,
+        RailPool,
+        RailPoolChip,
+    } from '@/types/post-rail';
+    import { isRailHidden, setRailHidden } from '@/lib/rail-hidden';
 
     type TagWithCategory = {
         name: string;
@@ -130,6 +137,11 @@
         };
         /** Подпись текущего поиска, например «Поиск: safe». */
         searchLabel?: string;
+        /** Волна 9: окно пула (docs/design/pools/SPEC.md §6). */
+        pool: RailPool | null;
+        pools: RailPoolChip[];
+        /** Родитель/дети/«ещё варианты». */
+        kinship: RailKinship | null;
     }
 
     let {
@@ -142,6 +154,9 @@
         can,
         neighbors = { prev: null, next: null },
         searchLabel = '',
+        pool,
+        pools,
+        kinship,
     }: Props = $props();
 
     const page = usePage();
@@ -205,6 +220,29 @@
         untrack(() => commentsMeta.next_cursor),
     );
     let commentsLoading = $state(false);
+
+    /**
+     * Полоса пула скрыта («×» на полосе). Выбор помнится в localStorage
+     * (`lib/rail-hidden.ts`); читаем его после монтирования, чтобы не
+     * расходиться с серверным рендером.
+     */
+    let railHidden = $state(false);
+
+    $effect(() => {
+        railHidden = isRailHidden();
+    });
+
+    const hasRail = $derived(pool !== null || kinship !== null);
+
+    function hideRail(): void {
+        railHidden = true;
+        setRailHidden(true);
+    }
+
+    function showRail(): void {
+        railHidden = false;
+        setRailHidden(false);
+    }
 
     /** Комментарии в хронологическом порядке: props, догруженные страницы и WS. */
     function byCreatedAt(a: CommentItem, b: CommentItem): number {
@@ -650,6 +688,15 @@
         </div>
     {/if}
 
+    <!-- Волна 9: полоса пула и родственных постов — над медиа, как в Danbooru. -->
+    <PostPoolRail
+        {pool}
+        {pools}
+        {kinship}
+        hidden={railHidden}
+        onhide={hideRail}
+    />
+
     <!-- Медиа: единый стандарт — высота не больше 80vh, ширина по пропорциям
          контента, по центру. Без принудительного 16:9: для «портретных» роликов
          он давал огромный чёрный бокс вокруг маленького видео.
@@ -898,6 +945,17 @@
     -->
     <section class="flex flex-col items-start gap-1" data-slot="post-options">
         <h2 class="text-base font-semibold">{$t('posts.options')}</h2>
+
+        {#if railHidden && hasRail}
+            <button
+                type="button"
+                class="text-primary text-left text-sm hover:underline"
+                data-test="rail-show"
+                onclick={showRail}
+            >
+                {$t('posts.rail_show')}
+            </button>
+        {/if}
 
         {#if can.edit}
             <button
