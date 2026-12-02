@@ -23,6 +23,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Services\Comments\CommentThreads;
 use App\Services\Posts\PostNeighborsService;
+use App\Services\Posts\PostRailService;
 use App\Services\Search\PostSearchService;
 use App\Services\Tags\RelatedTagsService;
 use App\Services\Tags\SidebarTagsBuilder;
@@ -107,7 +108,7 @@ final class PostController extends Controller
         ]);
     }
 
-    public function show(string $post, Request $request, PostSearchService $search, PostNeighborsService $neighborsService): Response
+    public function show(string $post, Request $request, PostSearchService $search, PostNeighborsService $neighborsService, PostRailService $rail): Response
     {
         // Гибридный адрес (решение D-1): числовой id резолвит только публичный
         // активный пост, ULID — любой (дальше решает политика). Числовой id
@@ -129,12 +130,19 @@ final class PostController extends Controller
         // через `GET /posts/{post}/comments?cursor=…` (кнопка «Показать ещё»).
         $comments = app(CommentThreads::class)->page($post, $request->user());
 
+        // Волна 9: полоса пула (±12 вокруг поста) и родство (родитель/дети).
+        $railPool = $rail->pool($post, $request);
+
         // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
         return Inertia::render('posts/Show', [
             'post' => (new PostDetailResource($post))->resolve(),
             // Переходы «предыдущий/следующий» в рамках текущего поиска (4.5 — сервис).
             'neighbors' => $neighborsService->neighbors($post, $request),
             'searchLabel' => $neighborsService->searchLabel($post, $request),
+            // Полоса пула и родственные посты (docs/design/pools/SPEC.md §6).
+            'pool' => $railPool['pool'],
+            'pools' => $railPool['pools'],
+            'kinship' => $rail->kinship($post, $request),
             // На странице поста показываем статистику по всем постам (не по текущему).
             'sidebarTags' => [
                 'page' => app(SidebarTagsBuilder::class)->page(

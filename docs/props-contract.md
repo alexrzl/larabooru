@@ -90,6 +90,10 @@ interface Props {
   notes: NoteResource[];
   relatedPosts: PostResource[];
   tagHistory: PostTagHistoryResource[];
+  // Волна 9 (2026-12-02): полоса пула и родственные посты.
+  pool: RailPool | null;
+  pools: RailPoolChip[];
+  kinship: RailKinship | null;
   can: {
     edit: boolean;
     delete: boolean;
@@ -103,6 +107,8 @@ interface Props {
 ```
 
 > **Пагинация комментариев (2026-11-29, B1).** `comments` — только первая страница: 50 **корневых** комментариев и все их ответы (пагинация по корням, чтобы ответ не остался без родителя на границе). Остальное догружается `GET /posts/{post:ulid}/comments?cursor=…` — публичный JSON `{ data: CommentResource[], meta: { total, has_more, next_cursor } }`; страница дописывает элементы, не теряя прокрутку и WS-комментарии. В API (`/api/v1/posts/{post}/comments`) — `cursorPaginate` с `meta`/`links`.
+
+> **Полоса пула (2026-12-02, волна 9).** `pool` — выбранный пул с окном ±12 вокруг текущего поста: `{ ulid, name, position (1-based среди видимых), total (видимых), posts: [{ id, ulid, preview_url, rating, is_current }], prev/next: { id, ulid } | null }`. `pools` — все доступные пулы поста для чипов: `{ ulid, name }[]`. `kinship` — `{ parent: RailThumb | null, children: RailThumb[], children_total, siblings_count } | null`. `pool`/`kinship` равны `null`, если поста нет в пуле / у него нет родства. Видимость — та же, что у страницы пула (`Post::visibleTo()`: гостю только `safe` и `active`, приватные посты исключены; стаффу — всё); приватные пулы отсекает `PoolPolicy::view`. Выбор пула — `?pool={ulid}`. Шаблоны и правила — `docs/design/pools/SPEC.md`.
 
 **`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `my_vote` (1 | -1 | 0 — голос текущего пользователя, AI-Фаза 6.1), `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
 
