@@ -19,6 +19,7 @@
     import { formatBytes } from '@/lib/format';
     import { isCanonicalPostAddress, postAbsoluteUrl } from '@/lib/post-url';
     import { relativeTime } from '@/lib/relative-time';
+    import { tickingNow } from '@/lib/ticking-now.svelte';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import { Button } from '@/components/ui/button';
     import {
@@ -30,6 +31,11 @@
         DialogTrigger,
     } from '@/components/ui/dialog';
     import { Textarea } from '@/components/ui/textarea';
+    import {
+        Popover,
+        PopoverContent,
+        PopoverTrigger,
+    } from '@/components/ui/popover';
     import { subscribeEcho } from '@/composables/useEcho';
     import { t } from '@/stores/locale';
     import { channels } from '@/types/events';
@@ -142,6 +148,8 @@
 
     const locale = $derived(String(page.props.locale ?? 'ru'));
     const modal = $derived(readModal(page.url));
+    /** «2 часа назад» пересчитывается раз в минуту, пока вкладка видима. */
+    const clock = tickingNow();
 
     /** Подпись поста для `alt` и заголовка вкладки (отдельного ключа в словаре нет). */
     const postLabel = $derived(locale === 'en' ? 'Post' : 'Пост');
@@ -547,6 +555,19 @@
     }
 </script>
 
+<!-- Полный список тегов поста: один сниппет для поповера (≥md) и диалога (<md). -->
+{#snippet allTags()}
+    <div class="flex flex-wrap gap-1">
+        {#each post.tags as tag (tag.name)}
+            <TagPill
+                name={tag.name}
+                category={tag.category}
+                href={`/posts?tags=${tag.name}`}
+            />
+        {/each}
+    </div>
+{/snippet}
+
 <AppHead
     title={pageTitle}
     canonical={canonicalUrl}
@@ -734,7 +755,7 @@
                 </span>
             {/if}
             <span class="text-muted-foreground text-sm">
-                · {relativeTime(post.created_at, locale)}
+                · {relativeTime(post.created_at, locale, clock.now)}
             </span>
         </div>
 
@@ -754,7 +775,7 @@
                     {#if post.user?.handle}<span class="text-muted-foreground">
                             (@{post.user.handle})
                         </span>{/if},
-                    {relativeTime(post.created_at, locale)}
+                    {relativeTime(post.created_at, locale, clock.now)}
                 </dd>
             </div>
             <div class="flex gap-2">
@@ -813,36 +834,57 @@
                         {/each}
 
                         {#if post.tags.length > 4}
-                            <Dialog>
-                                <DialogTrigger asChild>
-                                    {#snippet children(triggerProps)}
-                                        <button
-                                            type="button"
-                                            class="text-muted-foreground text-xs underline-offset-2 hover:underline"
-                                            data-test="post-tags-all"
-                                            {...triggerProps}
-                                        >
-                                            {$t('posts.all_tags', {
-                                                count: post.tags.length,
-                                            })}
-                                        </button>
-                                    {/snippet}
-                                </DialogTrigger>
-                                <DialogContent class="sm:max-w-[520px]">
-                                    <DialogTitle>
-                                        {$t('common.tags')}
-                                    </DialogTitle>
-                                    <div class="flex flex-wrap gap-1">
-                                        {#each post.tags as tag (tag.name)}
-                                            <TagPill
-                                                name={tag.name}
-                                                category={tag.category}
-                                                href={`/posts?tags=${tag.name}`}
-                                            />
-                                        {/each}
-                                    </div>
-                                </DialogContent>
-                            </Dialog>
+                            <!-- ≥md: поповер рядом со ссылкой (решение владельца
+                                 2026-12-02), <md: прежняя модалка снизу — на
+                                 телефоне длинный список тегов удобнее в листе. -->
+                            <span class="hidden md:inline-flex">
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        {#snippet children(triggerProps)}
+                                            <button
+                                                type="button"
+                                                class="text-muted-foreground text-xs underline-offset-2 hover:underline"
+                                                data-test="post-tags-all"
+                                                {...triggerProps}
+                                            >
+                                                {$t('posts.all_tags', {
+                                                    count: post.tags.length,
+                                                })}
+                                            </button>
+                                        {/snippet}
+                                    </PopoverTrigger>
+                                    <PopoverContent
+                                        data-test="post-tags-popover"
+                                    >
+                                        {@render allTags()}
+                                    </PopoverContent>
+                                </Popover>
+                            </span>
+
+                            <span class="md:hidden">
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        {#snippet children(triggerProps)}
+                                            <button
+                                                type="button"
+                                                class="text-muted-foreground text-xs underline-offset-2 hover:underline"
+                                                data-test="post-tags-all-mobile"
+                                                {...triggerProps}
+                                            >
+                                                {$t('posts.all_tags', {
+                                                    count: post.tags.length,
+                                                })}
+                                            </button>
+                                        {/snippet}
+                                    </DialogTrigger>
+                                    <DialogContent class="sm:max-w-[520px]">
+                                        <DialogTitle>
+                                            {$t('common.tags')}
+                                        </DialogTitle>
+                                        {@render allTags()}
+                                    </DialogContent>
+                                </Dialog>
+                            </span>
                         {/if}
                     </dd>
                 </div>

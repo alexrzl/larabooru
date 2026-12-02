@@ -27,16 +27,24 @@
 {#if asChild}
     <!-- `child`-снипет bits-ui отдаёт готовые пропсы (onclick в нижнем регистре,
          aria-expanded, data-state). Прокидываем их в снипет потребителя — это и
-         есть локальный `asChild`. -->
+         есть локальный `asChild`.
+         `class` добавляем только когда его есть что мержить: пустая строка из
+         `cn('')` перекрыла бы класс самой кнопки (спред идёт после `class`). -->
     <DialogPrimitive.Trigger>
         {#snippet child({ props })}
             {@render children?.({
                 ...props,
                 ...rest,
-                class: cn(
-                    className,
-                    typeof props.class === 'string' ? props.class : undefined,
-                ),
+                ...(className || props.class
+                    ? {
+                          class: cn(
+                              className,
+                              typeof props.class === 'string'
+                                  ? props.class
+                                  : undefined,
+                          ),
+                      }
+                    : {}),
             })}
         {/snippet}
     </DialogPrimitive.Trigger>

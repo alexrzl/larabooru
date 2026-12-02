@@ -3,8 +3,15 @@
  *
  * Использует Intl.RelativeTimeFormat, поэтому текст локализуется без отдельных
  * ключей перевода. Порядок: минуты → часы → дни → месяцы → годы.
+ *
+ * `now` передаётся извне (`tickingNow`), чтобы подпись обновлялась по таймеру:
+ * без него функция считается от текущего момента и замирает до перезагрузки.
  */
-export function relativeTime(iso: string | null, locale = 'ru'): string {
+export function relativeTime(
+    iso: string | null,
+    locale = 'ru',
+    now = Date.now(),
+): string {
     if (iso === null || iso === '') {
         return '';
     }
@@ -15,7 +22,7 @@ export function relativeTime(iso: string | null, locale = 'ru'): string {
         return '';
     }
 
-    const diffSeconds = Math.round((date.getTime() - Date.now()) / 1000);
+    const diffSeconds = Math.round((date.getTime() - now) / 1000);
     const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 
     const steps: { unit: Intl.RelativeTimeFormatUnit; seconds: number }[] = [
