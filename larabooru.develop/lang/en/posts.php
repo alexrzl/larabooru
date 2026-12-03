@@ -87,6 +87,9 @@ return [
     'rail_parent_tag' => 'parent',
     'rail_child_tag' => 'child',
     'rail_hidden_hint' => 'Pool strip is hidden',
+    'rail_parent_open' => 'Open parent post #:id',
+    'rail_children_open' => 'Children: :count — show',
+    'rail_siblings_open' => 'Open parent post: more variants :count',
     // Волна 10: управление родителем/дочерними.
     'parent_post_field' => 'Parent post',
     'parent_post_hint' => 'Post ID or ULID; empty — no parent',

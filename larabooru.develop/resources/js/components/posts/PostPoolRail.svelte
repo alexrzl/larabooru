@@ -65,8 +65,8 @@
                 kinship.siblings_count > 0),
     );
     const visible = $derived(!hidden && (hasPool || hasKinship));
-    const currentPostId = $derived(
-        pool?.posts.find((item) => item.is_current)?.id ?? null,
+    const currentPostUrl = $derived(
+        pool?.posts.find((item) => item.is_current)?.url ?? null,
     );
 
     /** Три миниатюры вокруг текущего — для свёрнутой строки на телефоне. */
@@ -91,9 +91,11 @@
     }
 
     function chipHref(ulid: string): string {
-        return currentPostId === null
+        // Адрес текущего поста — канонический (D-1): unlisted/private живут на ULID,
+        // числовой адрес для них дал бы 404 при переключении пула.
+        return currentPostUrl === null
             ? '/posts'
-            : `/posts/${currentPostId}?pool=${ulid}`;
+            : `${currentPostUrl}?pool=${ulid}`;
     }
 </script>
 
@@ -219,7 +221,7 @@
         <div class="flex shrink-0 items-center gap-1">
             {#if pool.prev}
                 <Link
-                    href={`/posts/${pool.prev.id}?pool=${pool.ulid}`}
+                    href={`${pool.prev.url}?pool=${pool.ulid}`}
                     class="inline-flex size-11 items-center justify-center rounded-md border text-base hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:size-8"
                     aria-label={$t('posts.rail_prev')}
                 >
@@ -236,7 +238,7 @@
 
             {#if pool.next}
                 <Link
-                    href={`/posts/${pool.next.id}?pool=${pool.ulid}`}
+                    href={`${pool.next.url}?pool=${pool.ulid}`}
                     class="inline-flex size-11 items-center justify-center rounded-md border text-base hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none md:size-8"
                     aria-label={$t('posts.rail_next')}
                 >
@@ -354,7 +356,7 @@
                         </div>
                         {#if kinship.parent}
                             <Link
-                                href={`/posts/${kinship.parent.id}`}
+                                href={kinship.parent.url}
                                 class="block truncate font-semibold hover:underline"
                             >
                                 {$t('posts.rail_parent')}
@@ -380,7 +382,7 @@
                     <div class="flex shrink-0 items-center gap-2">
                         {#if kinship.parent && kinship.siblings_count > 0}
                             <Link
-                                href={`/posts/${kinship.parent.id}`}
+                                href={kinship.parent.url}
                                 class="text-primary text-xs hover:underline"
                             >
                                 {$t('posts.rail_all_variants')}
@@ -452,26 +454,47 @@
                     class="text-muted-foreground flex flex-wrap items-center gap-1 px-1 text-[11px]"
                 >
                     {#if kinship.parent}
+                        <!-- Все три чипа — действия (решение владельца 2026-12-03):
+                             родитель → его страница, «Дочерних» → раскрыть ленту,
+                             «Ещё вариантов» → родитель, где видны все варианты. -->
                         <Link
-                            href={`/posts/${kinship.parent.id}`}
-                            class="rounded-full border px-2 py-0.5 hover:bg-muted"
+                            href={kinship.parent.url}
+                            class="inline-flex min-h-11 items-center rounded-full border px-2.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            aria-label={$t('posts.rail_parent_open', {
+                                id: kinship.parent.id,
+                            })}
                         >
                             {$t('posts.rail_parent')} #{kinship.parent.id}
                         </Link>
                     {/if}
                     {#if kinship.children_total > 0}
-                        <span class="rounded-full border px-2 py-0.5">
+                        <button
+                            type="button"
+                            class="inline-flex min-h-11 items-center rounded-full border px-2.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            aria-expanded={expanded}
+                            aria-controls="post-rail-mobile"
+                            aria-label={$t('posts.rail_children_open', {
+                                count: kinship.children_total,
+                            })}
+                            onclick={() => (expanded = !expanded)}
+                        >
                             {$t('posts.rail_children', {
                                 count: kinship.children_total,
                             })}
-                        </span>
+                        </button>
                     {/if}
-                    {#if kinship.siblings_count > 0}
-                        <span class="rounded-full border px-2 py-0.5">
+                    {#if kinship.siblings_count > 0 && kinship.parent}
+                        <Link
+                            href={kinship.parent.url}
+                            class="inline-flex min-h-11 items-center rounded-full border px-2.5 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                            aria-label={$t('posts.rail_siblings_open', {
+                                count: kinship.siblings_count,
+                            })}
+                        >
                             {$t('posts.rail_siblings', {
                                 count: kinship.siblings_count,
                             })}
-                        </span>
+                        </Link>
                     {/if}
                 </div>
             {/if}
@@ -505,7 +528,7 @@
                         {@render kinshipThumbs('size-11')}
                         {#if kinship.parent && kinship.siblings_count > 0}
                             <Link
-                                href={`/posts/${kinship.parent.id}`}
+                                href={kinship.parent.url}
                                 class="text-primary text-xs hover:underline"
                             >
                                 {$t('posts.rail_all_variants')}

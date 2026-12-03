@@ -87,6 +87,9 @@ return [
     'rail_parent_tag' => 'родитель',
     'rail_child_tag' => 'дочерний',
     'rail_hidden_hint' => 'Полоса пула скрыта',
+    'rail_parent_open' => 'Открыть родительский пост #:id',
+    'rail_children_open' => 'Дочерних: :count — показать',
+    'rail_siblings_open' => 'Открыть родительский пост: ещё вариантов :count',
     // Волна 10: управление родителем/дочерними.
     'parent_post_field' => 'Родительский пост',
     'parent_post_hint' => 'ID или ULID поста; пусто — без родителя',

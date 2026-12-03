@@ -197,7 +197,29 @@ test('unlisted post stays in the pool and links by ulid', function () {
             ->has('pool.posts', 2)
             // Публичный — числовой адрес, unlisted — ULID (числовой дал бы 404).
             ->where('pool.posts.0.url', '/posts/'.$public->id)
-            ->where('pool.posts.1.url', '/posts/'.$unlisted->ulid));
+            ->where('pool.posts.1.url', '/posts/'.$unlisted->ulid)
+            // Сосед-стрелка тоже идёт по каноническому url (D-1).
+            ->where('pool.next.url', '/posts/'.$unlisted->ulid));
+});
+
+test('unlisted parent is linked by ulid', function () {
+    $owner = User::factory()->create();
+    $owner->assignRole('user');
+
+    $parent = Post::factory()->unlisted()->create(['user_id' => $owner->id, 'rating' => 'safe']);
+    $child = Post::factory()->create([
+        'user_id' => $owner->id,
+        'rating' => 'safe',
+        'parent_id' => $parent->id,
+    ]);
+
+    // Ссылка на родителя строится по каноническому `url` (D-1): для unlisted —
+    // ULID, иначе числовой адрес дал бы 404.
+    $this->actingAs($owner)
+        ->get('/posts/'.$child->id)
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('kinship.parent.url', '/posts/'.$parent->ulid));
 });
 
 test('hidden parent is not exposed but siblings still counted', function () {
