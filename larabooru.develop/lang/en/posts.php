@@ -87,6 +87,13 @@ return [
     'rail_parent_tag' => 'parent',
     'rail_child_tag' => 'child',
     'rail_hidden_hint' => 'Pool strip is hidden',
+    // Волна 10: управление родителем/дочерними.
+    'parent_post_field' => 'Parent post',
+    'parent_post_hint' => 'Post ID or ULID; empty — no parent',
+    'parent_not_found' => 'Parent post not found or unavailable',
+    'parent_self' => 'A post cannot be its own parent',
+    'parent_cycle' => 'Cannot pick a descendant: this would create a cycle',
+    'children_count' => 'Children: :count',
     'rail_thumb' => 'Post #:id, rating :rating',
     'rail_pool_aria' => 'Posts in the pool',
     'rail_chips_aria' => 'Pools containing this post',

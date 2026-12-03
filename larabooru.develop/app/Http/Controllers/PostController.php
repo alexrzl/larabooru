@@ -22,6 +22,7 @@ use App\Models\Note;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Services\Comments\CommentThreads;
+use App\Services\Posts\PostHierarchyService;
 use App\Services\Posts\PostNeighborsService;
 use App\Services\Posts\PostRailService;
 use App\Services\Search\PostSearchService;
@@ -184,9 +185,14 @@ final class PostController extends Controller
     }
 
     #[Authorize('delete', 'post')]
-    public function destroy(Post $post): RedirectResponse
+    public function destroy(Post $post, PostHierarchyService $hierarchy): RedirectResponse
     {
+        $parentId = $post->parent_id === null ? null : (int) $post->parent_id;
+
         $post->delete();
+
+        // Мягкое удаление ребёнка снимает `has_children` у родителя (волна 10).
+        $hierarchy->refresh($parentId);
 
         return redirect()->route('posts.index')->with('success', __('common.deleted'));
     }

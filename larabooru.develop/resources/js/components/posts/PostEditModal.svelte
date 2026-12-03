@@ -39,6 +39,7 @@
         rating: string;
         source: string | null;
         visibility: string;
+        parent_id: number | null;
         tags: { name: string; category: TagCategory; post_count: number }[];
     };
 
@@ -51,6 +52,7 @@
             source: post.source ?? '',
             rating: post.rating,
             visibility: post.visibility,
+            parent_id: post.parent_id === null ? '' : String(post.parent_id),
             tags: post.tags.map((tag) => tag.name).join(' '),
         })),
     );
@@ -195,6 +197,23 @@
                         bind:value={form.source}
                         type="url"
                         disabled={form.processing}
+                    />
+                </FormField>
+
+                <!-- Волна 10: связь «родитель/дочерние». Идёт как id или ULID,
+                     сервер нормализует; пусто — связи нет. -->
+                <FormField
+                    label={$t('posts.parent_post_field')}
+                    for="edit-parent"
+                    hint={$t('posts.parent_post_hint')}
+                    error={form.errors.parent_id}
+                >
+                    <Input
+                        id="edit-parent"
+                        bind:value={form.parent_id}
+                        disabled={form.processing}
+                        autocomplete="off"
+                        placeholder={$t('posts.parent_post_hint')}
                     />
                 </FormField>
             </TabsContent>

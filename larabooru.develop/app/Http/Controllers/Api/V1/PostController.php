@@ -9,9 +9,11 @@ use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
+use App\Services\Posts\PostHierarchyService;
 use App\Support\Postgres\StatementTimeout;
 use App\Support\Postgres\TextArray;
 use Illuminate\Http\JsonResponse;
@@ -156,29 +158,28 @@ final class PostController extends Controller
         return response()->json(['data' => (new PostResource($post))->resolve()], 201);
     }
 
-    public function update(Request $request, Post $post, UpdatePostAction $action): JsonResponse
+    public function update(UpdatePostRequest $request, Post $post, UpdatePostAction $action): JsonResponse
     {
-        Gate::authorize('update', $post);
-
-        $data = $request->validate([
-            'source' => ['sometimes', 'nullable', 'url', 'max:255'],
-            'rating' => ['sometimes', 'in:safe,questionable,explicit'],
-            'visibility' => ['sometimes', 'in:public,unlisted,private'],
-            'parent_id' => ['sometimes', 'nullable', 'integer', 'exists:posts,id'],
-            'tags' => ['sometimes', 'nullable', 'string', 'max:1000'],
-            'is_warehoused' => ['sometimes', 'boolean'],
-        ]);
-
-        $action->execute($request->user(), $post, $data);
+        // Тот же FormRequest, что и в вебе: нормализация id/ULID, запрет
+        // «сам себе»/циклов, `Gate::view` на родителя и `deleted_at`. Раньше
+        // здесь было собственное `validate([...])` без этих гвардов, и API
+        // могло испортить дерево в обход веба.
+        $action->execute($request->user(), $post, $request->validated());
 
         return response()->json(['data' => (new PostDetailResource($post->refresh()))->resolve()]);
     }
 
-    public function destroy(Post $post): JsonResponse
+    public function destroy(Post $post, PostHierarchyService $hierarchy): JsonResponse
     {
         Gate::authorize('delete', $post);
 
+        $parentId = $post->parent_id === null ? null : (int) $post->parent_id;
+
         $post->delete();
+
+        // Мягкое удаление ребёнка снимает `has_children` у родителя и в API-пути:
+        // иначе флаг расходится с реальностью до ручного вмешательства.
+        $hierarchy->refresh($parentId);
 
         return response()->json(null, 204);
     }

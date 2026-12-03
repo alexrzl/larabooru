@@ -87,6 +87,13 @@ return [
     'rail_parent_tag' => 'родитель',
     'rail_child_tag' => 'дочерний',
     'rail_hidden_hint' => 'Полоса пула скрыта',
+    // Волна 10: управление родителем/дочерними.
+    'parent_post_field' => 'Родительский пост',
+    'parent_post_hint' => 'ID или ULID поста; пусто — без родителя',
+    'parent_not_found' => 'Родительский пост не найден или недоступен',
+    'parent_self' => 'Пост не может быть родителем самому себе',
+    'parent_cycle' => 'Нельзя выбрать потомка: получится цикл',
+    'children_count' => 'Дочерних: :count',
     'rail_thumb' => 'Пост #:id, рейтинг :rating',
     'rail_pool_aria' => 'Посты пула',
     'rail_chips_aria' => 'Пулы этого поста',
