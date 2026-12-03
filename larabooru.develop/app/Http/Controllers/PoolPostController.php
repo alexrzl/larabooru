@@ -11,6 +11,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Состав пула (TZ_AI.md Фаза 7.8).
@@ -25,13 +27,15 @@ final class PoolPostController extends Controller
     {
         $post = $this->resolvePost((string) $request->validated()['post_id']);
 
-        if ($post === null) {
-            return back()->with('error', __('common.post_not_found'));
+        // Чужой private/pending пост нельзя добавить в пул по ULID: иначе состав
+        // пула раскрывает скрытый пост. Отвечаем той же ошибкой валидации, что и
+        // на несуществующий ULID: разница 403/422 раскрывала бы существование
+        // (ADR-0020).
+        if ($post === null || Gate::denies('view', $post)) {
+            throw ValidationException::withMessages([
+                'post_id' => __('common.post_not_found'),
+            ]);
         }
-
-        // Чужой private/pending пост нельзя добавить в пул по ULID: иначе
-        // состав пула раскрывает скрытый пост, а `post_count` пула растёт.
-        Gate::authorize('view', $post);
 
         DB::transaction(function () use ($pool, $post, $counters): void {
             // `lockForUpdate` — `exists()` и `max(sequence)` читаются под блокировкой
@@ -100,6 +104,6 @@ final class PoolPostController extends Controller
             return Post::query()->find((int) $value);
         }
 
-        return Post::query()->where('ulid', $value)->first();
+        return Post::query()->where('ulid', Str::upper($value))->first();
     }
 }

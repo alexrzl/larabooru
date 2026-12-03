@@ -4,6 +4,7 @@
     import PostCard from './PostCard.svelte';
     import { EmptyState } from '@/components/ui/empty-state';
     import type { PostCardData } from '@/types/post';
+    import type { Snippet } from 'svelte';
 
     let {
         posts,
@@ -11,6 +12,7 @@
         emptyTitle,
         emptyDescription,
         class: className = '',
+        actions,
     }: {
         posts: PostCardData[];
         /**
@@ -21,6 +23,12 @@
         emptyTitle?: string;
         emptyDescription?: string;
         class?: string;
+        /**
+         * Необязательные действия поверх карточки (например, «Убрать из пула»).
+         * Рендерятся соседом ссылки, а не внутри неё: вложенная кнопка в `<a>`
+         * недопустима.
+         */
+        actions?: Snippet<[PostCardData]>;
     } = $props();
 
     /** Первые карточки грузим сразу, остальные — лениво (TZ_AI.md 6.3). */
@@ -40,7 +48,16 @@
         )}
     >
         {#each posts as post, index (post.ulid)}
-            <PostCard {post} href={link(post)} eager={index < eagerCount} />
+            <!-- Действия — под карточкой, а не поверх неё: абсолютная кнопка
+                 в углу перекрывала бейджи рейтинга/оценки (проверено в браузере). -->
+            <div class="flex min-w-0 flex-col gap-1">
+                <PostCard {post} href={link(post)} eager={index < eagerCount} />
+                {#if actions}
+                    <div class="flex justify-end">
+                        {@render actions(post)}
+                    </div>
+                {/if}
+            </div>
         {/each}
     </div>
 {/if}

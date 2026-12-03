@@ -1,6 +1,9 @@
 <script lang="ts">
-    import { Link, useForm, usePage } from '@inertiajs/svelte';
+    import { Link, router, useForm, usePage } from '@inertiajs/svelte';
+    import XIcon from '@lucide/svelte/icons/x';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
+    import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
     import InputError from '@/components/InputError.svelte';
     import PoolModal from '@/components/pools/PoolModal.svelte';
     import { PostGrid } from '@/components/posts';
@@ -44,6 +47,29 @@
         form.post(`/pools/${pool.ulid}/posts`, {
             preserveScroll: true,
             onSuccess: () => form.reset('post_id'),
+        });
+    }
+
+    /** Пост, который собираемся убрать из пула (подтверждение в диалоге). */
+    let removeTarget = $state<PostCardData | null>(null);
+    let removing = $state(false);
+
+    function removePost(): void {
+        if (removeTarget === null || removing) {
+            return;
+        }
+
+        removing = true;
+
+        router.delete(`/pools/${pool.ulid}/posts/${removeTarget.ulid}`, {
+            preserveScroll: true,
+            onHttpException: () => {
+                toast.error($t('common.request_failed'));
+            },
+            onFinish: () => {
+                removing = false;
+                removeTarget = null;
+            },
         });
     }
 </script>
@@ -105,14 +131,46 @@
 
     <section class="grid gap-2">
         <h2 class="text-sm font-semibold">{$t('pools.pool_posts')}</h2>
-        <PostGrid
-            {posts}
-            emptyTitle={$t('common.posts_empty')}
-            emptyDescription={$t('common.posts_empty_hint')}
-        />
+
+        {#if can.update}
+            <PostGrid
+                {posts}
+                emptyTitle={$t('common.posts_empty')}
+                emptyDescription={$t('common.posts_empty_hint')}
+            >
+                {#snippet actions(post)}
+                    <button
+                        type="button"
+                        class="border-muted-foreground/40 text-muted-foreground inline-flex size-11 items-center justify-center rounded-md border transition-colors hover:border-destructive hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none md:size-8"
+                        aria-label={`${$t('pools.remove_post')}: ${post.id}`}
+                        title={$t('pools.remove_post')}
+                        data-test="pool-remove-post"
+                        onclick={() => (removeTarget = post)}
+                    >
+                        <XIcon class="size-4" />
+                    </button>
+                {/snippet}
+            </PostGrid>
+        {:else}
+            <PostGrid
+                {posts}
+                emptyTitle={$t('common.posts_empty')}
+                emptyDescription={$t('common.posts_empty_hint')}
+            />
+        {/if}
     </section>
 </div>
 
 {#if modal.name === 'edit'}
     <PoolModal mode="edit" {pool} />
 {/if}
+
+<ConfirmDialog
+    open={removeTarget !== null}
+    title={$t('pools.remove_post')}
+    description={$t('pools.remove_post_confirm')}
+    confirmLabel={$t('pools.remove_post')}
+    processing={removing}
+    oncancel={() => (removeTarget = null)}
+    onconfirm={removePost}
+/>

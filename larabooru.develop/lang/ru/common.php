@@ -161,7 +161,7 @@ return [
     'forum' => 'Форум',
     'lock' => 'Закрыть тему',
     'pools' => 'Пулы',
-    'post_id_hint' => 'ULID поста',
+    'post_id_hint' => 'ID или ULID поста',
     'post_not_found' => 'Пост не найден',
     'comments_moderation' => 'Модерация комментариев',
     'notes_moderation' => 'Модерация заметок',

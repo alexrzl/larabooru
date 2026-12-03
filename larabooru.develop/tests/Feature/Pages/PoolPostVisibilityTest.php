@@ -9,6 +9,9 @@ use Database\Seeders\RoleAndPermissionSeeder;
  * Состав пула не должен раскрывать скрытый пост: добавление чужого
  * `private`/`pending` поста запрещено политикой видимости
  * (найдено сверх ревью 2026-11-28, §3.4 плана).
+ *
+ * С волны 10 ответ — **422 с тем же текстом, что «пост не найден»**, а не 403:
+ * разница 403/422 раскрывала бы существование чужого private-поста (ADR-0020).
  */
 beforeEach(function () {
     $this->seed(RoleAndPermissionSeeder::class);
@@ -25,7 +28,7 @@ test('a private post cannot be added to a pool', function () {
 
     $this->actingAs($owner)
         ->post(route('pools.posts.store', $pool->ulid), ['post_id' => $private->id])
-        ->assertForbidden();
+        ->assertSessionHasErrors(['post_id' => __('common.post_not_found')]);
 
     expect($pool->fresh()->post_count)->toBe(0)
         ->and($pool->posts()->count())->toBe(0);
@@ -42,7 +45,7 @@ test('a pending post of another user cannot be added to a pool', function () {
 
     $this->actingAs($owner)
         ->post(route('pools.posts.store', $pool->ulid), ['post_id' => $pending->id])
-        ->assertForbidden();
+        ->assertSessionHasErrors(['post_id' => __('common.post_not_found')]);
 
     expect($pool->fresh()->post_count)->toBe(0);
 });

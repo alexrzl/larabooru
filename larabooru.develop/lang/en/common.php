@@ -160,7 +160,7 @@ return [
     'forum' => 'Forum',
     'lock' => 'Lock topic',
     'pools' => 'Pools',
-    'post_id_hint' => 'Post ULID',
+    'post_id_hint' => 'Post ID or ULID',
     'post_not_found' => 'Post not found',
     'comments_moderation' => 'Comment moderation',
     'notes_moderation' => 'Note moderation',
