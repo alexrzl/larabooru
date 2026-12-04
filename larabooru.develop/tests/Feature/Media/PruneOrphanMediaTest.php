@@ -142,6 +142,15 @@ test('the report does not purge the quarantine', function () {
     expect(mediaDisk()->exists("quarantine/{$expiredDate}/originals/old.png"))->toBeTrue();
 });
 
+test('hidden service files are kept', function () {
+    // `.gitignore` — заглушка структуры каталога в репозитории, а не мусор.
+    orphanFixture('originals/.gitignore');
+
+    $this->artisan('media:prune-orphans', ['--delete' => true])->assertSuccessful();
+
+    expect(mediaDisk()->exists('originals/.gitignore'))->toBeTrue();
+});
+
 test('quarantine batches with unexpected names are kept', function () {
     mediaDisk()->put('quarantine/manual/originals/x.png', 'manual');
 

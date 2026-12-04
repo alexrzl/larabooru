@@ -112,6 +112,12 @@ final class PruneOrphanMedia extends Command
             }
 
             foreach ($disk->allFiles($directory) as $file) {
+                // Скрытые служебные файлы (`.gitignore` — заглушка структуры
+                // каталога в репозитории) не мусор и не сироты.
+                if (str_starts_with(basename($file), '.')) {
+                    continue;
+                }
+
                 if (isset($known[$file])) {
                     continue;
                 }
