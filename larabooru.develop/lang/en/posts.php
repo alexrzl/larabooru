@@ -34,6 +34,7 @@ return [
     'tab_basic' => 'General',
     'tags_edit_hint' => 'Aliases and implications are applied automatically',
     'delete_confirm' => 'The post and its files will be deleted. This cannot be undone.',
+    'delete_confirm_with_children' => 'The post and its files will be deleted. Child posts: :count — after deletion they will become independent.',
     'fresh' => 'Fresh',
     'post_card_label' => 'Post #:id — rating: :rating',
     'id' => 'Id',

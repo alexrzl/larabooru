@@ -190,3 +190,76 @@ test('deleting a child clears has_children on the parent', function () {
     expect(Post::query()->whereKey($child->id)->exists())->toBeFalse();
     expect($parent->refresh()->has_children)->toBeFalse();
 });
+
+// Волна 11 (решение владельца, вариант «б»): удаление родителя отсоединяет детей.
+
+test('deleting a parent detaches its children', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole('moderator');
+
+    $parent = Post::factory()->create(['has_children' => true]);
+    $first = Post::factory()->create(['parent_id' => $parent->id]);
+    $second = Post::factory()->create(['parent_id' => $parent->id]);
+
+    $this->actingAs($staff)
+        ->delete('/posts/'.$parent->ulid)
+        ->assertRedirect();
+
+    expect(Post::query()->whereKey($parent->id)->exists())->toBeFalse();
+    expect($first->refresh()->parent_id)->toBeNull();
+    expect($second->refresh()->parent_id)->toBeNull();
+    expect($parent->refresh()->has_children)->toBeFalse();
+});
+
+test('deleting a parent detaches a soft-deleted child too', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole('moderator');
+
+    $parent = Post::factory()->create(['has_children' => true]);
+    $child = Post::factory()->create(['parent_id' => $parent->id]);
+
+    $child->delete();
+
+    $this->actingAs($staff)
+        ->delete('/posts/'.$parent->ulid)
+        ->assertRedirect();
+
+    expect(Post::withTrashed()->find($child->id)?->parent_id)->toBeNull();
+});
+
+test('deleting a grandparent keeps grandchildren under their own parent', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole('moderator');
+
+    $root = Post::factory()->create(['has_children' => true]);
+    $middle = Post::factory()->create(['parent_id' => $root->id, 'has_children' => true]);
+    $leaf = Post::factory()->create(['parent_id' => $middle->id]);
+
+    $this->actingAs($staff)
+        ->delete('/posts/'.$root->ulid)
+        ->assertRedirect();
+
+    expect($middle->refresh()->parent_id)->toBeNull();
+    expect($leaf->refresh()->parent_id)->toBe($middle->id);
+    expect($middle->has_children)->toBeTrue();
+});
+
+test('deleting a parent whose child has a lower id detaches it', function () {
+    $staff = User::factory()->create();
+    $staff->assignRole('moderator');
+
+    // Ребёнок создан раньше родителя — id меньше. Именно этот случай Pro-ревью
+    // 2026-12-04 нашло как AB-BA deadlock: порядок блокировок обязан покрывать
+    // и детей, а не только пару «пост + родитель».
+    $child = Post::factory()->create();
+    $parent = Post::factory()->create(['has_children' => true]);
+    $child->update(['parent_id' => $parent->id]);
+
+    expect($child->id)->toBeLessThan($parent->id);
+
+    $this->actingAs($staff)
+        ->delete('/posts/'.$parent->ulid)
+        ->assertRedirect();
+
+    expect($child->refresh()->parent_id)->toBeNull();
+});

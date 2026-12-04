@@ -43,8 +43,19 @@
         tags: { name: string; category: TagCategory; post_count: number }[];
     };
 
-    let { post, can }: { post: Post; can: { edit: boolean; delete: boolean } } =
-        $props();
+    let {
+        post,
+        can,
+        childCount = 0,
+    }: {
+        post: Post;
+        can: { edit: boolean; delete: boolean };
+        /**
+         * Волна 11: число дочерних постов (`kinship.children_total` на странице).
+         * Удаление отсоединяет их, поэтому подтверждение предупреждает заранее.
+         */
+        childCount?: number;
+    } = $props();
 
     // svelte-ignore state_referenced_locally
     const form = useForm(
@@ -240,7 +251,9 @@
 <ConfirmDialog
     open={confirmDelete}
     title={$t('common.delete')}
-    description={$t('posts.delete_confirm')}
+    description={childCount > 0
+        ? $t('posts.delete_confirm_with_children', { count: childCount })
+        : $t('posts.delete_confirm')}
     confirmLabel={$t('common.delete')}
     processing={deleting}
     oncancel={() => (confirmDelete = false)}

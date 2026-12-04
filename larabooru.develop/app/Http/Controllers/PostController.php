@@ -41,6 +41,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -187,12 +188,37 @@ final class PostController extends Controller
     #[Authorize('delete', 'post')]
     public function destroy(Post $post, PostHierarchyService $hierarchy): RedirectResponse
     {
-        $parentId = $post->parent_id === null ? null : (int) $post->parent_id;
+        // Удаление в одной транзакции (волна 11): пост, его родитель и дети
+        // блокируются одним запросом в порядке id (`lockForDeletion`), затем
+        // дети отсоединяются, затем идёт мягкое удаление. Иначе встречное
+        // удаление родителя и ребёнка даёт AB-BA deadlock.
+        //
+        // `attempts = 3` — повтор при остаточном deadlock (встречная правка
+        // `parent_id` лочит строки в другом порядке). `parent_id` читается из уже
+        // заблокированной строки: снимок до блокировки дал бы `refresh()` не тому
+        // родителю, если ребёнка успели перенести.
+        DB::transaction(function () use ($post, $hierarchy): void {
+            $target = $hierarchy->lockForDeletion(
+                (int) $post->getKey(),
+                $post->parent_id === null ? null : (int) $post->parent_id,
+            );
 
-        $post->delete();
+            // Пост удалили, пока запрос шёл до нас: работа уже сделана.
+            if (! $target instanceof Post) {
+                return;
+            }
 
-        // Мягкое удаление ребёнка снимает `has_children` у родителя (волна 10).
-        $hierarchy->refresh($parentId);
+            $parentId = $target->parent_id === null ? null : (int) $target->parent_id;
+
+            // Дети удаляемого поста становятся самостоятельными: ссылка на
+            // невидимого родителя оставила бы живой `siblings_count` без родителя.
+            $hierarchy->detachChildren((int) $target->getKey());
+
+            $target->delete();
+
+            // Мягкое удаление ребёнка снимает `has_children` у родителя (волна 10).
+            $hierarchy->refresh($parentId);
+        }, 3);
 
         return redirect()->route('posts.index')->with('success', __('common.deleted'));
     }

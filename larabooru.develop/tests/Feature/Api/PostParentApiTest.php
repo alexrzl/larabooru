@@ -128,3 +128,21 @@ test('api destroy of a child clears has_children on the parent', function () {
     expect(Post::query()->whereKey($child->id)->exists())->toBeFalse();
     expect($parent->refresh()->has_children)->toBeFalse();
 });
+
+// Волна 11: API-путь удаления делает то же, что веб — дети родителя отсоединяются.
+
+test('api destroy of a parent detaches its children', function () {
+    [$staff, $token] = parentApiStaff();
+
+    $parent = Post::factory()->create(['has_children' => true]);
+    $first = Post::factory()->create(['parent_id' => $parent->id]);
+    $second = Post::factory()->create(['parent_id' => $parent->id]);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/posts/{$parent->ulid}")
+        ->assertNoContent();
+
+    expect(Post::query()->whereKey($parent->id)->exists())->toBeFalse();
+    expect($first->refresh()->parent_id)->toBeNull();
+    expect($second->refresh()->parent_id)->toBeNull();
+});

@@ -1151,5 +1151,9 @@
 </div>
 
 {#if modal.name === 'edit'}
-    <PostEditModal {post} can={{ edit: can.edit, delete: can.delete }} />
+    <PostEditModal
+        {post}
+        can={{ edit: can.edit, delete: can.delete }}
+        childCount={kinship?.children_total ?? 0}
+    />
 {/if}

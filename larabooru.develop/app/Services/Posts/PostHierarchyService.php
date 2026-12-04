@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Posts;
 
 use App\Models\Post;
+use App\Repositories\PostRepository;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -14,12 +16,18 @@ use Illuminate\Support\Str;
  * - `resolve()` — принимает id или ULID и возвращает пост;
  * - `wouldCycle()` — не даёт сделать пост потомком самого себя;
  * - `refresh()` — пересчитывает денормализованный `posts.has_children` у родителя
- *   (флаг никем не поддерживался: проставлялся только вручную/в сидерах).
+ *   (флаг никем не поддерживался: проставлялся только вручную/в сидерах);
+ * - `detachChildren()` — при удалении родителя снимает `parent_id` у детей
+ *   (волна 11, решение владельца);
+ * - `lockForDeletion()` — блокирует удаляемый пост вместе с родителем и детьми
+ *   одним запросом в порядке id.
  */
 final class PostHierarchyService
 {
     /** Страховка от битой цепочки родителей при обходе. */
     private const MAX_DEPTH = 100;
+
+    public function __construct(private readonly PostRepository $repository) {}
 
     /** Пост по id или ULID (регистр ULID — верхний, как в БД). */
     public function resolve(?string $value): ?Post
@@ -96,6 +104,98 @@ final class PostHierarchyService
             if ((bool) $parent->has_children !== $hasChildren) {
                 Post::query()->whereKey($parentId)->update(['has_children' => $hasChildren]);
             }
+        });
+    }
+
+    /**
+     * Заблокировать удаляемый пост, его родителя и детей одним запросом в порядке id.
+     *
+     * Удаление трогает три группы строк: сам пост, его детей (`detachChildren()`)
+     * и родителя (`refresh()`). Если детей лочить позже отдельным `UPDATE`,
+     * встречное удаление родителя P и ребёнка C даёт AB-BA: `destroy(P)` держит
+     * P и хочет C, `destroy(C)` держит C и хочет P (это и находило Pro-ревью
+     * 2026-12-04). Поэтому все три группы блокируются здесь же, одним
+     * `SELECT … FOR UPDATE ORDER BY id`: PostgreSQL кладёт `LockRows` выше
+     * `Sort`, и блокировки берутся в порядке id.
+     *
+     * @return Post|null пост под блокировкой; `null`, если он уже мягко удалён
+     *                   или исчез (маршрут пришёл с устаревшей моделью)
+     */
+    public function lockForDeletion(int $postId, ?int $parentId = null): ?Post
+    {
+        $rows = Post::query()
+            ->withTrashed()
+            ->where(function (Builder $query) use ($postId, $parentId): void {
+                $query->whereKey($postId)->orWhere('parent_id', $postId);
+
+                if ($parentId !== null) {
+                    $query->orWhereKey($parentId);
+                }
+            })
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $post = $rows->first(
+            static fn (Post $row): bool => (int) $row->getKey() === $postId && $row->deleted_at === null,
+        );
+
+        return $post instanceof Post ? $post : null;
+    }
+
+    /**
+     * Отсоединить детей удаляемого родителя (волна 11, решение владельца (б)).
+     *
+     * `parent_id` — обычная ссылка, а не FK с `ON DELETE SET NULL` (схема —
+     * `TZ_DEVELOPER.md` §4, не меняется), поэтому после мягкого удаления
+     * родителя дети продолжали бы указывать на невидимый пост: полоса родства
+     * теряет родителя (`kinship.parent = null`), а `siblings_count` продолжает
+     * считать братьев и сестёр. Дети становятся самостоятельными корнями.
+     *
+     * Отсоединяются и мягко удалённые дети: восстановления поста сейчас нет, но
+     * возвращать пост со ссылкой на невидимого родителя не нужно.
+     *
+     * @return int число отсоединённых детей
+     */
+    public function detachChildren(int $parentId): int
+    {
+        return DB::transaction(function () use ($parentId): int {
+            $parent = Post::query()->lockForUpdate()->find($parentId);
+
+            if (! $parent instanceof Post) {
+                return 0;
+            }
+
+            /** @var list<int> $childIds */
+            $childIds = Post::query()
+                ->withTrashed()
+                ->where('parent_id', $parentId)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            if ($childIds === []) {
+                return 0;
+            }
+
+            $detached = Post::query()
+                ->withTrashed()
+                ->whereIn('id', $childIds)
+                ->update(['parent_id' => null]);
+
+            // Флаг считается по неудалённым детям — после отсоединения их нет.
+            Post::query()->whereKey($parentId)->update(['has_children' => false]);
+
+            // Запись идёт query-builder'ом (без событий модели), поэтому кэш
+            // постов чистим руками: у детей изменился `parent_id`, у родителя —
+            // `has_children`. Иначе `post:{id}` (TTL 1 ч) отдавал бы старое.
+            foreach ($childIds as $childId) {
+                $this->repository->invalidateCache($childId);
+            }
+
+            $this->repository->invalidateCache($parentId);
+
+            return $detached;
         });
     }
 }

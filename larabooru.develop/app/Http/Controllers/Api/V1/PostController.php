@@ -19,6 +19,7 @@ use App\Support\Postgres\TextArray;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -173,13 +174,31 @@ final class PostController extends Controller
     {
         Gate::authorize('delete', $post);
 
-        $parentId = $post->parent_id === null ? null : (int) $post->parent_id;
+        // Те же шаги, тот же порядок блокировок и тот же повтор транзакции, что в
+        // вебе (волна 11): заблокировать пост с родителем и детьми, отсоединить
+        // детей, мягко удалить, пересчитать флаг у родителя. Перечитывание под
+        // блокировкой делает повтор безопасным: после откатанной попытки исходная
+        // модель считает себя удалённой.
+        DB::transaction(function () use ($post, $hierarchy): void {
+            $target = $hierarchy->lockForDeletion(
+                (int) $post->getKey(),
+                $post->parent_id === null ? null : (int) $post->parent_id,
+            );
 
-        $post->delete();
+            if (! $target instanceof Post) {
+                return;
+            }
 
-        // Мягкое удаление ребёнка снимает `has_children` у родителя и в API-пути:
-        // иначе флаг расходится с реальностью до ручного вмешательства.
-        $hierarchy->refresh($parentId);
+            $parentId = $target->parent_id === null ? null : (int) $target->parent_id;
+
+            $hierarchy->detachChildren((int) $target->getKey());
+
+            $target->delete();
+
+            // Мягкое удаление ребёнка снимает `has_children` у родителя и в API-пути:
+            // иначе флаг расходится с реальностью до ручного вмешательства.
+            $hierarchy->refresh($parentId);
+        }, 3);
 
         return response()->json(null, 204);
     }
