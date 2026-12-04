@@ -11,4 +11,6 @@ return [
     'hidden_posts' => 'Скрытые посты',
     'tags_on_page' => 'Теги на странице',
     'popular_tags' => 'Популярные теги',
+    'queue_banner' => 'Очередь модерации: :count',
+    'queue_banner_link' => 'Очередь модерации: :count — открыть страницу жалоб',
 ];

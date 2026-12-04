@@ -65,3 +65,40 @@ test('moderator gets the hidden counter', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('counters.hidden', 2));
 });
+
+// Волна 12: баннер очереди модерации на главной.
+
+test('moderator gets the moderation queue counts', function () {
+    $moderator = User::factory()->create();
+    $moderator->assignRole('moderator');
+
+    Post::factory()->pending()->create();
+    Post::factory()->create(['status' => Post::STATUS_FLAGGED]);
+    // `deleted` — не очередь модерации: он остаётся в `counters.hidden`.
+    Post::factory()->create(['status' => Post::STATUS_DELETED]);
+    Post::factory()->create();
+
+    $this->actingAs($moderator)
+        ->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('queue.pending', 1)
+            ->where('queue.flagged', 1)
+            ->where('queue.total', 2));
+});
+
+test('guest and regular user do not get the moderation queue', function () {
+    Post::factory()->pending()->create();
+
+    $this->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('queue', null));
+
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $this->actingAs($user)
+        ->get('/')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('queue', null));
+});

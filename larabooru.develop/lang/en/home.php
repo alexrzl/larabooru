@@ -11,4 +11,6 @@ return [
     'hidden_posts' => 'Hidden posts',
     'tags_on_page' => 'Tags on this page',
     'popular_tags' => 'Popular tags',
+    'queue_banner' => 'Moderation queue: :count',
+    'queue_banner_link' => 'Moderation queue: :count — open the flagged posts page',
 ];

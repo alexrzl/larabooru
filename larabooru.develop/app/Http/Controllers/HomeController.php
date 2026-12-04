@@ -35,6 +35,12 @@ final class HomeController extends Controller
             return $posts->index($request, $search, $related);
         }
 
+        // Очередь модерации — служебная информация: числа считаем и отдаём только
+        // стаффу (волна 12), остальным `null`, как и `counters.hidden`.
+        $queue = $request->user()?->can('moderation.view.queue') === true
+            ? $this->queueCounts()
+            : null;
+
         return Inertia::render('Home', [
             'counters' => [
                 'posts' => Post::query()
@@ -51,9 +57,26 @@ final class HomeController extends Controller
                     ? Post::query()->where('status', '!=', Post::STATUS_ACTIVE)->count()
                     : null,
             ],
+            'queue' => $queue,
             'can' => [
                 'upload' => $request->user()?->can('create', Post::class) ?? false,
             ],
         ]);
+    }
+
+    /**
+     * Состав очереди модерации для баннера на главной (волна 12): `pending` + `flagged`.
+     *
+     * `deleted` сюда не входит — он остаётся в `counters.hidden`: баннер ведёт на
+     * `/admin/flagged`, где жалобы и ожидающие проверки, а не корзина.
+     *
+     * @return array{pending: int, flagged: int, total: int}
+     */
+    private function queueCounts(): array
+    {
+        $pending = Post::query()->where('status', Post::STATUS_PENDING)->count();
+        $flagged = Post::query()->where('status', Post::STATUS_FLAGGED)->count();
+
+        return ['pending' => $pending, 'flagged' => $flagged, 'total' => $pending + $flagged];
     }
 }

@@ -14,6 +14,7 @@
     let {
         counters,
         can,
+        queue,
     }: {
         counters: {
             posts: number;
@@ -23,6 +24,8 @@
             /** `null` у не-стаффа: объём скрытого — служебная информация. */
             hidden: number | null;
         };
+        /** Волна 12: очередь модерации для стаффа; `null` — у остальных. */
+        queue: { pending: number; flagged: number; total: number } | null;
         can: { upload: boolean };
     } = $props();
 
@@ -40,6 +43,21 @@
         <h1 class="text-2xl font-semibold">{page.props.name ?? 'Larabooru'}</h1>
         <p class="text-muted-foreground text-sm">{$t('home.tagline')}</p>
     </header>
+
+    {#if queue !== null && queue.total > 0}
+        <section data-slot="home-queue-banner">
+            <Link
+                href="/admin/flagged"
+                class="border-border bg-muted/40 hover:bg-muted flex min-h-11 items-center justify-between gap-3 rounded-md border px-4 text-sm transition-colors motion-reduce:transition-none"
+                aria-label={$t('home.queue_banner_link', {
+                    count: queue.total,
+                })}
+            >
+                <span>{$t('home.queue_banner', { count: queue.total })}</span>
+                <span aria-hidden="true" class="text-muted-foreground">›</span>
+            </Link>
+        </section>
+    {/if}
 
     <form
         class="flex flex-wrap items-center gap-2"
