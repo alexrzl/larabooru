@@ -22,7 +22,7 @@
 | Метод | Путь | Доступ | Примечание |
 |---|---|---|---|
 | GET | `/api/v1/posts` | публично | `rating`, `tags`, `sort`, `per_page`; cursor-пагинация (`meta.next_cursor`) |
-| GET | `/api/v1/posts/{ulid}` | публично | только `active` + `public`, иначе 404 |
+| GET | `/api/v1/posts/{ulid}` | публично | только `active` + `public`, иначе 404; в detail есть `downloads_count` (ADR-0025) |
 | POST | `/api/v1/posts` | `posts.write`, `api-upload` | multipart `file` + `tags`, `rating`; md5-дубль → 422 |
 | PATCH | `/api/v1/posts/{ulid}` | `posts.write` + политика | теги через единую точку, `rating`/`visibility`/`source` |
 | DELETE | `/api/v1/posts/{ulid}` | `posts.write` + политика | 204 |

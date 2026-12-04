@@ -36,6 +36,8 @@ final class PostDetailResource extends PostResource
             'parent_id' => $post->parent_id,
             'has_children' => (bool) $post->has_children,
             'favorites_count' => $post->favorites_count,
+            // Скачивания (ADR-0025): одно число на пост, растёт на `?download=1`.
+            'downloads_count' => $post->downloads_count,
             // Голос текущего пользователя: 1, -1 или 0 (AI-Фаза 6.1, `VoteWidget`).
             'my_vote' => $this->myVote($request, $post),
             'frames_count' => $post->frames_count,

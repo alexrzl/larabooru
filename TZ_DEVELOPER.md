@@ -920,6 +920,7 @@ parent_id         bigint FK posts(id) null on delete set null
 has_children      boolean not null default false
 score             int not null default 0
 favorites_count   int not null default 0
+downloads_count   bigint not null default 0  -- ADR-0025
 is_warehoused     boolean not null default false
 tags_string       text not null default ''
 tags_array        text[] not null default '{}'
@@ -932,6 +933,8 @@ updated_at        timestamp not null
 **Индексы:** GIN(`tags_array`), GIN(`search_vector`), btree(`status`, `created_at` DESC), btree(`user_id`), unique(`md5`), btree(`visibility`, `status`).
 
 **Видимость поста (ADR-0020):** `public` — в листингах/поиске и по ссылке; `unlisted` — только по прямой ссылке (не в листингах/поиске); `private` — виден автору, модераторам и админам, остальным 404.
+
+**Счётчик скачиваний (ADR-0025):** `downloads_count` растёт только на `GET /media/{path}?download=1` и только для выдаваемых версий (`post_files` типов `original`, `original_jpg`, `sample`). Inline-просмотр, `HEAD`, `Range` и ответы 404 не считаются; гость считается наравне с авторизованным, персональных данных нет.
 
 **Формат `tags_array` / `tags_string` (ADR-0010):**
 - имена тегов в БД — нижний регистр, разделитель слов — `_` (`1girl`, `cat_ears`); пробелы внутри имён в БД не используются;
@@ -1269,7 +1272,7 @@ interface Props {
 }
 ```
 
-**`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
+**`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `downloads_count` (ADR-0025), `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
 
 #### `Tags/Index`
 

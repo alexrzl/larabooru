@@ -133,7 +133,7 @@ interface Props {
 
 > **Полоса пула (2026-12-02, волна 9).** `pool` — выбранный пул с окном ±12 вокруг текущего поста: `{ ulid, name, position (1-based среди видимых), total (видимых), posts: [{ id, ulid, preview_url, rating, is_current }], prev/next: { id, ulid } | null }`. `pools` — все доступные пулы поста для чипов: `{ ulid, name }[]`. `kinship` — `{ parent: RailThumb | null, children: RailThumb[], children_total, siblings_count } | null`. `pool`/`kinship` равны `null`, если поста нет в пуле / у него нет родства. Видимость — та же, что у страницы пула (`Post::visibleTo()`: гостю только `safe` и `active`, приватные посты исключены; стаффу — всё); приватные пулы отсекает `PoolPolicy::view`. Выбор пула — `?pool={ulid}`. Шаблоны и правила — `docs/design/pools/SPEC.md`.
 
-**`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, `my_vote` (1 | -1 | 0 — голос текущего пользователя, AI-Фаза 6.1), `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
+**`PostDetailResource`:** все поля `PostResource` + `source`, `file_size`, `md5`, `parent_id`, `has_children`, `favorites_count`, **`downloads_count`** (ADR-0025, волна 14: одно число на пост, растёт только на явное «Скачать» — `?download=1`), `my_vote` (1 | -1 | 0 — голос текущего пользователя, AI-Фаза 6.1), `files: { original, preview, sample, frames }`, `tags` с категориями, `created_at`, `user` (краткий `UserResource`).
 
 #### `Tags/Index`
 

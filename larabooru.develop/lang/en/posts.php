@@ -40,6 +40,7 @@ return [
     'id' => 'Id',
     'size' => 'Size',
     'likes' => 'Likes',
+    'downloads' => 'Downloads',
     'options' => 'Options',
     'previous' => 'Previous',
     'next' => 'Next',

@@ -77,6 +77,7 @@ class Post extends Model implements HasMedia
             'is_warehoused' => 'boolean',
             'score' => 'integer',
             'favorites_count' => 'integer',
+            'downloads_count' => 'integer',
             'file_size' => 'integer',
             'width' => 'integer',
             'height' => 'integer',

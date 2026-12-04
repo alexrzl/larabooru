@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 /**
- * Раздача медиа-файлов (TZ_DEVELOPER.md 3.3, ADR-0013, ADR-0020).
+ * Раздача медиа-файлов (TZ_DEVELOPER.md 3.3, ADR-0013, ADR-0020, ADR-0025).
  *
  * Отдаётся только файл, привязанный к владельцу: посту (`post_files`/`post_frames`)
  * или профилю пользователя (`user_profiles.avatar_path`). Файл без владельца
@@ -22,6 +22,9 @@ use Throwable;
  * `public` и `unlisted` посты доступны всем (в т.ч. гостям), `private` — только автору
  * и стаффу; остальным 404, чтобы не раскрывать существование поста.
  * Сами имена файлов — MD5, перебор неудобен.
+ *
+ * `?download=1` — опция «сохранить, а не открыть» (волна 13) и единственный
+ * источник счётчика `posts.downloads_count` (ADR-0025).
  */
 final class MediaController extends Controller
 {
@@ -52,22 +55,28 @@ final class MediaController extends Controller
             abort(404);
         }
 
-        $post = $this->owningPost($path);
+        $owner = $this->owner($path);
 
-        if ($post !== null) {
+        if ($owner !== null) {
             // Единая точка правды по видимости поста (ADR-0020), включая
             // `private`, `status = deleted` и мягко удалённые (Д1).
-            abort_unless(Gate::allows('view', $post), 404);
+            abort_unless(Gate::allows('view', $owner['post']), 404);
         } elseif (! $this->isAvatar($path)) {
             abort(404);
+        }
+
+        $download = $this->wantsDownload($request);
+
+        if ($download && $owner !== null && $owner['countable'] && $this->isCountableRequest($request)) {
+            $this->countDownload($owner['post']);
         }
 
         return $this->fileResponse(
             $storage,
             $path,
             $mime,
-            $this->isPubliclyCacheable($post),
-            $this->wantsDownload($request),
+            $this->isPubliclyCacheable($owner['post'] ?? null),
+            $download,
         );
     }
 
@@ -109,21 +118,68 @@ final class MediaController extends Controller
     }
 
     /**
-     * Пост, которому принадлежит файл (через `post_files` или `post_frames`).
+     * Владелец файла и признак «скачивание» для счётчика (ADR-0025).
+     *
+     * `countable` — только выдаваемые версии из `post_files` (`original`,
+     * `original_jpg`, `sample`): их предлагают кнопки «Скачать». Служебные
+     * превью и кадры анимации скачиванием не считаются, даже если к ним
+     * приклеить `?download=1`.
      *
      * `withTrashed()` — чтобы удалённый пост был найден и решение принимала политика
      * (стаффу медиа нужно для модерации), а не «потеря владельца» с публичной отдачей.
+     *
+     * @return array{post: Post, countable: bool}|null
      */
-    private function owningPost(string $path): ?Post
+    private function owner(string $path): ?array
     {
-        $file = PostFile::query()->where('path', $path)->first()
-            ?? PostFrame::query()->where('file_path', $path)->first();
+        $file = PostFile::query()->where('path', $path)->first();
 
-        if ($file === null) {
-            return null;
+        if ($file instanceof PostFile) {
+            $post = Post::withTrashed()->find($file->post_id);
+
+            return $post === null ? null : [
+                'post' => $post,
+                'countable' => in_array($file->type, [
+                    PostFile::TYPE_ORIGINAL,
+                    PostFile::TYPE_ORIGINAL_JPG,
+                    PostFile::TYPE_SAMPLE,
+                ], true),
+            ];
         }
 
-        return Post::withTrashed()->find($file->post_id);
+        $frame = PostFrame::query()->where('file_path', $path)->first();
+
+        if ($frame instanceof PostFrame) {
+            $post = Post::withTrashed()->find($frame->post_id);
+
+            return $post === null ? null : ['post' => $post, 'countable' => false];
+        }
+
+        return null;
+    }
+
+    /**
+     * Считаем только одиночную отдачу целого файла: `HEAD` тела не качает, а
+     * `Range` — это докачка кусками, и одно скачивание видео дало бы десятки
+     * инкрементов (ADR-0025).
+     */
+    private function isCountableRequest(Request $request): bool
+    {
+        return $request->isMethod('GET') && ! $request->headers->has('Range');
+    }
+
+    /**
+     * Атомарный инкремент счётчика — без событий модели, кэшей и `updated_at`
+     * (ADR-0025): скачивание не меняет содержимое поста, иначе пост
+     * «омолаживался» бы в сортировке по правке.
+     *
+     * Инкремент идёт до отдачи тела: считаем намерение скачать. Точное
+     * «файл дочитан до конца» потребовало бы обёртки над потоком ответа и всё
+     * равно теряло бы цифру при обрыве соединения.
+     */
+    private function countDownload(Post $post): void
+    {
+        Post::withTrashed()->whereKey($post->getKey())->toBase()->increment('downloads_count');
     }
 
     /**

@@ -33,3 +33,11 @@ Schedule::command('media:prune-temporary')
     ->hourly()
     ->withoutOverlapping()
     ->name('prune-temporary-media');
+
+// Медиа (волна 14): осиротевшие файлы — без строк в `post_files`/`post_frames`/
+// `user_profiles.avatar_path`. Ручной запуск по умолчанию — отчёт; здесь явно
+// `--delete`: перенос в карантин + чистка наборов старше TTL.
+Schedule::command('media:prune-orphans --delete')
+    ->dailyAt('03:30')
+    ->withoutOverlapping()
+    ->name('prune-orphan-media');

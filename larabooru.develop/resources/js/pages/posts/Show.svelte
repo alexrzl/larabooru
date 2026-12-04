@@ -83,6 +83,8 @@
             parent_id: number | null;
             has_children: boolean;
             favorites_count: number;
+            /** Скачивания файла поста (ADR-0025): только явное «Скачать». */
+            downloads_count: number;
             frames_count: number;
             status: string;
             visibility: string;
@@ -892,6 +894,16 @@
                 </dt>
                 <dd>{liveScore}</dd>
             </div>
+            {#if post.downloads_count > 0}
+                <!-- ADR-0025: счётчик растёт только на явное «Скачать»; при нуле
+                     строки нет, чтобы не засорять блок информации. -->
+                <div class="flex gap-2" data-slot="post-downloads">
+                    <dt class="text-muted-foreground min-w-28">
+                        {$t('posts.downloads')}:
+                    </dt>
+                    <dd>{post.downloads_count}</dd>
+                </div>
+            {/if}
 
             {#if post.tags.length > 0}
                 <div class="flex gap-2" data-slot="post-tags-info">

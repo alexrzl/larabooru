@@ -56,6 +56,7 @@ test('post page renders detail props for a public post', function () {
             ->hasAll(['post', 'comments', 'commentsMeta', 'notes', 'relatedPosts', 'tagHistory', 'can'])
             ->where('post.ulid', $post->ulid)
             ->where('post.visibility', Post::VISIBILITY_PUBLIC)
+            ->where('post.downloads_count', 0)
             ->has('comments', 1)
             ->has('comments.0.author')
             ->has('notes', 1)

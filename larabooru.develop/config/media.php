@@ -86,6 +86,18 @@ return [
         'ttl_hours' => (int) env('MEDIA_TMP_TTL_HOURS', 24),
     ],
 
+    // Осиротевшие файлы (волна 14, ADR-0019): файл на диске, на который нет
+    // строки в `post_files`/`post_frames`/`user_profiles.avatar_path`.
+    // Чистит `media:prune-orphans`: по умолчанию только отчёт, перенос в
+    // `quarantine/{Y-m-d}/…` и удаление наборов старше TTL — с `--delete`.
+    // `tmp/` в список не входит — у него своя команда (`media:prune-temporary`).
+    'orphans' => [
+        'directories' => ['originals', 'previews', 'samples', 'frames', 'avatars'],
+        'quarantine_directory' => 'quarantine',
+        'quarantine_ttl_days' => (int) env('MEDIA_QUARANTINE_TTL_DAYS', 7),
+        'min_age_hours' => (int) env('MEDIA_ORPHANS_MIN_AGE_HOURS', 24),
+    ],
+
     'allowed' => [
 
         'image_extensions' => array_values(array_filter(array_map(
