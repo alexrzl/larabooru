@@ -15,7 +15,7 @@
 | Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
 | Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
 | Бэкапы | `/var/backups/larabooru/` — `db-<ts>.dump`, `env-<ts>`, `prev-sha-<ts>`, `migrate-status-<ts>.log`, `deploy-<ts>.log` |
-| Текущее состояние | код `bbd5950` — **волны 0–12 + хотфикс зависимостей** (`laravel/framework v13.45.0`, `symfony/* v8.2.0`; выложено 2026-12-04 21:51, 190 с, smoke 8/8, `composer audit` чист — см. §10) |
+| Текущее состояние | код `ab300c2` — **волны 0–13** (волна 13 выложена 2026-12-04 22:30, smoke 8/8, `?download=1` проверен на живом файле — см. §10) |
 
 ## 2. Состав захода 2026-12-01 (волны 4–7) — ✅ выложено
 
@@ -195,6 +195,7 @@ journalctl -u php8.5-fpm -n 50
 | 2026-12-03 22:55 | `c9a8ed5` | `db-20261203T195213Z.dump` | **чипы родства на мобильном — действия**: «Родительский пост» / «Ещё вариантов» → ссылки на родителя, «Дочерних: N» раскрывает ленту; D-1 в стрелках `‹/›` и чипах пулов (unlisted-сосед больше не 404). ~2.5 мин, smoke 8/8, `/health` = `c9a8ed5`, Horizon/Reverb `RUNNING`. Проверка на стенде: `/posts/11` на 375 px — полоса рендерится (12 интерактивных элементов), консоль чистая; постов с родством на стенде по-прежнему нет |
 | 2026-12-04 20:43 | `1d90955` | `db-20261204T174333Z.dump` | **волны 11–12**: дети удалённого родителя отсоединяются (`lockForDeletion`, web + API) и баннер очереди модерации на главной. `--dry-run` → боевой запуск, **190 с**, миграций нет (`migrate` — ничего не применено), smoke 8/8, `/health` = `1d90955`, Horizon/Reverb `RUNNING`; в бандле `Home-xY6kAD9l.js` есть `home-queue-banner` и `queue_banner`; у гостя баннера нет — в данных страницы `"queue":null`; за сутки 0 ошибок в `laravel.log` и 0 ответов 5xx (199×200, 68×400 — боты, 8×101 WebSocket) |
 | 2026-12-04 21:51 | `bbd5950` | `db-20261204T185150Z.dump` | **хотфикс зависимостей по CVE**: `composer.lock` — `laravel/framework 13.42.0 → 13.45.0`, `symfony/* 8.1.x → 8.2.0` (закрыто 19 advisories, в т.ч. CVE-2026-142610 HIGH, из-за которого упал Trivy в CI). `--dry-run` → боевой, smoke 8/8, `/health` = `bbd5950`; на стенде `composer show` — `v13.45.0`/`v8.2.0`, `composer audit` — «No security vulnerability advisories found», 0 ошибок за сутки, 0 ответов 5xx, Horizon/Reverb `RUNNING` |
+| 2026-12-04 22:30 | `ab300c2` | `db-20261204T193006Z.dump` | **волна 13**: блокировка родителя в `UpdatePostAction`, `TagNotProtected` для алиасов/импликаций, `?download=1` с `Content-Disposition: attachment`. `--dry-run` → боевой, smoke 8/8, `/health` = `ab300c2`, Horizon/Reverb `RUNNING`. Живая проверка: `/media/originals/2026/11/a8fbe1dad4e5283e2c6577ce5ecd70a9.jpg` — без флага inline (`image/jpeg`, без `Content-Disposition`), с `?download=1` — `attachment; filename="a8fbe1dad4e5283e2c6577ce5ecd70a9.jpg"`; в бандле `Show-jYYV2ZYZ.js` есть `download=1`; 0 ошибок за сутки, 0 ответов 5xx |
 
 > Скрипт проверен на моке (полный прогон с заглушками команд в WSL) и **боевыми запусками
 > 2026-12-01** (заход `68484a2 → 25f2a11`) и **2026-12-02** (`be5fa2e → 6d8c053`, 83 с;
