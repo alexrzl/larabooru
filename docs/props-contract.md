@@ -51,6 +51,29 @@ interface GlobalProps {
 
 ### 10.3. Контракты ключевых страниц
 
+#### `Home`
+
+```typescript
+interface Props {
+  counters: {
+    posts: number; // изображений в постах (active + видимые зрителю)
+    tags: number;
+    comments: number;
+    users: number;
+    hidden: number | null; // `null` у не-стаффа
+  };
+  // Волна 12 (2026-12-04): очередь модерации — только стаффу, иначе `null`.
+  queue: { pending: number; flagged: number; total: number } | null;
+  can: { upload: boolean };
+}
+```
+
+> `Home` рендерится только в режиме `home_mode=counter`; в `latest` главная отдаёт
+> `Posts/Index`. `queue` — два `COUNT` по `posts.status`:
+> `pending` + `flagged`, без `deleted` (он остаётся в `counters.hidden`). Баннер
+> `[data-slot="home-queue-banner"]` рисуется при `queue.total > 0` и ведёт на
+> `/admin/flagged`; гость и обычный пользователь получают `null`.
+
 #### `Posts/Index`
 
 ```typescript
