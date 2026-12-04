@@ -6,6 +6,8 @@ use App\Models\Post;
 use App\Models\User;
 use App\Services\Posts\PostHierarchyService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Правка поста (TZ_DEVELOPER.md 6.2, AI-Фаза 6).
@@ -35,12 +37,43 @@ final class UpdatePostAction
 
         DB::transaction(function () use ($user, $post, $data, $attributes): void {
             $oldParentId = $post->parent_id === null ? null : (int) $post->parent_id;
+            $changesParent = array_key_exists('parent_id', $attributes);
+            $newParentId = ! $changesParent
+                ? $oldParentId
+                : ($attributes['parent_id'] === null ? null : (int) $attributes['parent_id']);
+
+            if ($changesParent && $newParentId !== $oldParentId) {
+                // Родитель, старый родитель и сам пост блокируются до записи и в
+                // порядке id — общий приём с удалением (волна 13). Без этого
+                // удаление родителя между валидацией в `UpdatePostRequest` и
+                // `update()` оставило бы ребёнка под невидимым постом, то есть
+                // ровно то состояние, которое убирает `detachChildren()`.
+                $rows = $this->hierarchy->lockPostsInIdOrder(
+                    (int) $post->getKey(),
+                    $oldParentId ?? 0,
+                    $newParentId ?? 0,
+                );
+
+                if ($newParentId !== null) {
+                    $parent = $rows[$newParentId] ?? null;
+
+                    // Перепроверка под блокировкой: валидация прошла до
+                    // транзакции, а `DELETE` мог пройти между ними.
+                    // `Gate::forUser` — действие могут звать вне HTTP-запроса
+                    // (job/CLI), там «текущий» пользователь не тот.
+                    if (! $parent instanceof Post
+                        || $parent->deleted_at !== null
+                        || Gate::forUser($user)->denies('view', $parent)) {
+                        throw ValidationException::withMessages([
+                            'parent_id' => __('posts.parent_not_found'),
+                        ]);
+                    }
+                }
+            }
 
             if ($attributes !== []) {
                 $post->update($attributes);
             }
-
-            $newParentId = $post->parent_id === null ? null : (int) $post->parent_id;
 
             if ($oldParentId !== $newParentId) {
                 // Флаг `has_children` считается по неудалённым детям; без этого

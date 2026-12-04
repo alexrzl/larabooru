@@ -1,8 +1,10 @@
 <?php
 
+use App\Actions\Posts\UpdatePostAction;
 use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Связи «родитель/дочерние» у поста (волна 10): поле в модалке редактирования,
@@ -260,6 +262,36 @@ test('deleting a parent whose child has a lower id detaches it', function () {
     $this->actingAs($staff)
         ->delete('/posts/'.$parent->ulid)
         ->assertRedirect();
+
+    expect($child->refresh()->parent_id)->toBeNull();
+});
+
+test('update action rejects a parent deleted between validation and write', function () {
+    $author = parentAuthor();
+    $parent = Post::factory()->create(['user_id' => $author->id]);
+    $child = Post::factory()->create(['user_id' => $author->id]);
+
+    // Родителя удалили уже после того, как `UpdatePostRequest` его пропустил
+    // (волна 13): действие обязано перепроверить его под блокировкой.
+    $parent->delete();
+
+    expect(fn () => app(UpdatePostAction::class)
+        ->execute($author, $child, ['parent_id' => $parent->id]))
+        ->toThrow(ValidationException::class);
+
+    expect($child->refresh()->parent_id)->toBeNull();
+});
+
+test('update action rejects a parent hidden from the actor', function () {
+    $author = parentAuthor();
+    $strangerParent = Post::factory()->private()->create();
+    $child = Post::factory()->create(['user_id' => $author->id]);
+
+    // Перепроверка под блокировкой проверяет видимость от имени действующего
+    // пользователя (`Gate::forUser`), а не «текущего» из контейнера.
+    expect(fn () => app(UpdatePostAction::class)
+        ->execute($author, $child, ['parent_id' => $strangerParent->id]))
+        ->toThrow(ValidationException::class);
 
     expect($child->refresh()->parent_id)->toBeNull();
 });

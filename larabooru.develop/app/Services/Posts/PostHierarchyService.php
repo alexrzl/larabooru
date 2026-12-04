@@ -6,7 +6,6 @@ namespace App\Services\Posts;
 
 use App\Models\Post;
 use App\Repositories\PostRepository;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -108,39 +107,70 @@ final class PostHierarchyService
     }
 
     /**
+     * Заблокировать строки постов в порядке id (`SELECT … FOR UPDATE ORDER BY id`).
+     *
+     * Общий приём для путей, которые меняют родство: удаление родителя и правка
+     * `parent_id`. PostgreSQL кладёт `LockRows` выше `Sort`, поэтому блокировки
+     * берутся в порядке id — встречные операции не дают AB-BA.
+     *
+     * @return array<int, Post> заблокированные строки; ключ — id поста
+     */
+    public function lockPostsInIdOrder(int ...$ids): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            $ids,
+            static fn (int $id): bool => $id > 0,
+        )));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        sort($ids);
+
+        // `withTrashed()`: блокируем и мягко удалённый пост — вызывающий сам
+        // решает по `deleted_at`, годится ли строка.
+        return Post::query()
+            ->withTrashed()
+            ->whereIn('id', $ids)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy(static fn (Post $post): int => (int) $post->getKey())
+            ->all();
+    }
+
+    /**
      * Заблокировать удаляемый пост, его родителя и детей одним запросом в порядке id.
      *
      * Удаление трогает три группы строк: сам пост, его детей (`detachChildren()`)
      * и родителя (`refresh()`). Если детей лочить позже отдельным `UPDATE`,
      * встречное удаление родителя P и ребёнка C даёт AB-BA: `destroy(P)` держит
      * P и хочет C, `destroy(C)` держит C и хочет P (это и находило Pro-ревью
-     * 2026-12-04). Поэтому все три группы блокируются здесь же, одним
-     * `SELECT … FOR UPDATE ORDER BY id`: PostgreSQL кладёт `LockRows` выше
-     * `Sort`, и блокировки берутся в порядке id.
+     * 2026-12-04). Поэтому все три группы блокируются здесь же, одним запросом.
      *
      * @return Post|null пост под блокировкой; `null`, если он уже мягко удалён
      *                   или исчез (маршрут пришёл с устаревшей моделью)
      */
     public function lockForDeletion(int $postId, ?int $parentId = null): ?Post
     {
-        $rows = Post::query()
+        // Дети читаются без блокировки: их id нужны лишь для того, чтобы взять
+        // блокировку сразу на всю тройку в одном порядке. Рассинхрон безвреден:
+        // `detachChildren()` перечитывает детей под блокировкой родителя, а
+        // «проскочивший» ребёнок появляется только после коммита переноса —
+        // тот пишет `parent_id` уже после взятия своих блокировок.
+        $childIds = Post::query()
             ->withTrashed()
-            ->where(function (Builder $query) use ($postId, $parentId): void {
-                $query->whereKey($postId)->orWhere('parent_id', $postId);
+            ->where('parent_id', $postId)
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
 
-                if ($parentId !== null) {
-                    $query->orWhereKey($parentId);
-                }
-            })
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->get();
+        $rows = $this->lockPostsInIdOrder($postId, $parentId ?? 0, ...$childIds);
 
-        $post = $rows->first(
-            static fn (Post $row): bool => (int) $row->getKey() === $postId && $row->deleted_at === null,
-        );
+        $post = $rows[$postId] ?? null;
 
-        return $post instanceof Post ? $post : null;
+        return $post instanceof Post && $post->deleted_at === null ? $post : null;
     }
 
     /**
