@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\TagImplication;
+use App\Rules\TagNotProtected;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ final class StoreTagImplicationRequest extends FormRequest
     {
         return [
             'predicate_id' => ['required', 'integer', Rule::exists('tags', 'id')],
-            'consequent_id' => ['required', 'integer', 'different:predicate_id', Rule::exists('tags', 'id')],
+            'consequent_id' => ['required', 'integer', 'different:predicate_id', Rule::exists('tags', 'id'), new TagNotProtected],
             'reason' => ['nullable', 'string', 'max:500'],
         ];
     }

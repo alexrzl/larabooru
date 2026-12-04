@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\TagAlias;
+use App\Rules\TagNotProtected;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,7 +35,7 @@ final class StoreTagAliasRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100', 'regex:/^[a-z0-9_]+$/', Rule::unique('tag_aliases', 'name')],
-            'alias_id' => ['required', 'integer', Rule::exists('tags', 'id')],
+            'alias_id' => ['required', 'integer', Rule::exists('tags', 'id'), new TagNotProtected],
             'reason' => ['nullable', 'string', 'max:500'],
         ];
     }

@@ -11,6 +11,7 @@ use App\Http\Resources\JsonApi\TagAliasResource;
 use App\Http\Resources\JsonApi\TagImplicationResource;
 use App\Models\TagAlias;
 use App\Models\TagImplication;
+use App\Rules\TagNotProtected;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -53,7 +54,8 @@ final class TagModerationController extends Controller
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:100', 'regex:/^[a-z0-9_]+$/', Rule::unique('tag_aliases', 'name')->ignore($alias->getKey())],
-            'alias_id' => ['sometimes', 'integer', Rule::exists('tags', 'id')],
+            // Волна 13: цель алиаса не переназначается на защищённый тег.
+            'alias_id' => ['sometimes', 'integer', Rule::exists('tags', 'id'), new TagNotProtected],
             'reason' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
 
@@ -85,7 +87,8 @@ final class TagModerationController extends Controller
 
         $data = $request->validate([
             'predicate_id' => ['sometimes', 'integer', Rule::exists('tags', 'id')],
-            'consequent_id' => ['sometimes', 'integer', 'different:predicate_id', Rule::exists('tags', 'id')],
+            // Волна 13: следствие импликации не переназначается на защищённый тег.
+            'consequent_id' => ['sometimes', 'integer', 'different:predicate_id', Rule::exists('tags', 'id'), new TagNotProtected],
             'reason' => ['sometimes', 'nullable', 'string', 'max:500'],
         ]);
 
