@@ -512,6 +512,15 @@
         liveScore = value;
     }
 
+    /**
+     * Волна 13: `?download=1` — медиа-эндпоинт отдаёт файл вложением
+     * (`Content-Disposition: attachment`), а не открывает его в браузере.
+     * URL уже содержит `?v=<размер>`, поэтому разделитель выбираем по факту.
+     */
+    function withDownload(url: string): string {
+        return `${url}${url.includes('?') ? '&' : '?'}download=1`;
+    }
+
     function toggleFavorite(): void {
         if (favoritePending) {
             return;
@@ -978,9 +987,7 @@
         {#if post.downloads?.full}
             <a
                 class="text-sm text-primary hover:underline"
-                href={post.downloads.full.url}
-                target="_blank"
-                rel="noopener"
+                href={withDownload(post.downloads.full.url)}
                 data-test="download-full"
             >
                 {$t('posts.download_full')} ({formatBytes(
@@ -993,9 +1000,7 @@
         {#if post.downloads?.png}
             <a
                 class="text-sm text-primary hover:underline"
-                href={post.downloads.png.url}
-                target="_blank"
-                rel="noopener"
+                href={withDownload(post.downloads.png.url)}
                 data-test="download-png"
             >
                 {$t('posts.download_png')} ({formatBytes(

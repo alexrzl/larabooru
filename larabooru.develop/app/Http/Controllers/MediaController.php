@@ -62,7 +62,26 @@ final class MediaController extends Controller
             abort(404);
         }
 
-        return $this->fileResponse($storage, $path, $mime, $this->isPubliclyCacheable($post));
+        return $this->fileResponse(
+            $storage,
+            $path,
+            $mime,
+            $this->isPubliclyCacheable($post),
+            $this->wantsDownload($request),
+        );
+    }
+
+    /**
+     * Принудительное скачивание (`?download=1`, волна 13).
+     *
+     * Это опция, а не поведение по умолчанию: прямые ссылки на медиа и превью
+     * по-прежнему открываются в браузере, а блок «Опции» просит вложение.
+     */
+    private function wantsDownload(Request $request): bool
+    {
+        $value = $request->query('download');
+
+        return is_string($value) && in_array(strtolower($value), ['1', 'true', 'yes'], true);
     }
 
     /**
@@ -130,13 +149,19 @@ final class MediaController extends Controller
             && $post->visibility !== Post::VISIBILITY_PRIVATE;
     }
 
-    private function fileResponse(MediaStorage $storage, string $path, string $mime, bool $public): Response
-    {
+    private function fileResponse(
+        MediaStorage $storage,
+        string $path,
+        string $mime,
+        bool $public,
+        bool $download = false,
+    ): Response {
         $headers = ['Content-Type' => $mime];
 
-        if (! $this->isInlineMime($mime)) {
+        if ($download || ! $this->isInlineMime($mime)) {
             // HTML/SVG и прочие не-медиа типы отдаём только как файл (С19):
             // иначе они исполнялись бы на origin приложения при прямом переходе.
+            // `?download=1` включает тот же режим для обычных картинок/видео.
             $headers['Content-Disposition'] = 'attachment; filename="'.$this->safeFileName($path).'"';
         }
 
