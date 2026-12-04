@@ -1,5 +1,11 @@
 # Волна 14 — медиа: счётчик скачиваний и очистка осиротевших файлов
 
+> **Статус: ✅ закрыта 2026-12-05.** Все батчи 14.0–14.5 сделаны, гейты зелёные
+> (Pest 910 passed, 7 skipped; PHPStan L7 — 0; Pint; переводы 455/455; svelte-check 0/0;
+> tsc 0; Prettier; `vp check`; build), Pro-ревью пройдено (§5), выложено на стенд
+> `ab300c2 → 5218c65 → 8ba893a` и проверено на живом. Коммиты: `ba82a77`, `5218c65`,
+> `8ba893a`, `b3e35ac`.
+
 > Запрос владельца 2026-12-04 (после волны 13): закрыть два пункта `TODO.md` —
 > «Счётчик скачиваний» и «Очистка медиа-мусора». Схема счётчика согласована
 > ADR-0025.
@@ -17,12 +23,12 @@
 
 | ID | Что | Файлы | Приёмка |
 |---|---|---|---|
-| **14.0** | ADR-0025 + этот план | `docs/adr/0025-downloads-counter.md`, `docs/plan-wave-14.md` | решения владельца зафиксированы до кода |
-| **14.1** | Счётчик на бэкенде: миграция `posts.downloads_count`, каст, инкремент в `MediaController` | `database/migrations/2026_12_04_230000_add_downloads_count_to_posts_table.php`, `app/Models/Post.php`, `app/Http/Controllers/MediaController.php` | `MediaDownloadCountTest` — рост только на GET `?download=1` для выдаваемых версий |
-| **14.2** | Отдача в props и UI: поле в `PostDetailResource`, строка «Скачиваний» в блоке информации, переводы, контракт | `app/Http/Resources/JsonApi/PostDetailResource.php`, `resources/js/pages/posts/Show.svelte`, `lang/{ru,en}/posts.php`, `docs/props-contract.md`, `TZ_DEVELOPER.md` (4.2, 10) | `PostPagesTest` проверяет `post.downloads_count`; svelte-check/tsc зелёные |
-| **14.3** | Очистка: команда `media:prune-orphans` (карантин + TTL), конфиг, `.env.example`, расписание | `app/Console/Commands/PruneOrphanMedia.php`, `config/media.php`, `.env.example`, `routes/console.php` | `PruneOrphanMediaTest` — dry-run ничего не меняет, `--delete` переносит, живые файлы целы |
-| **14.4** | Тесты: счётчик, очистка, props | `tests/Feature/Media/{MediaDownloadCountTest,PruneOrphanMediaTest}.php`, `tests/Feature/Pages/PostPagesTest.php` | зелёные локально |
-| **14.5** | Гейты, Pro-ревью, коммит, push, стенд | — | Pest полный, PHPStan L7 = 0, Pint, переводы, svelte-check, tsc, Prettier, build |
+| **14.0** ✅ | ADR-0025 + этот план | `docs/adr/0025-downloads-counter.md`, `docs/plan-wave-14.md` | решения владельца зафиксированы до кода |
+| **14.1** ✅ | Счётчик на бэкенде: миграция `posts.downloads_count`, каст, инкремент в `MediaController` | `database/migrations/2026_12_04_230000_add_downloads_count_to_posts_table.php`, `app/Models/Post.php`, `app/Http/Controllers/MediaController.php` | `MediaDownloadCountTest` — рост только на GET `?download=1` для выдаваемых версий |
+| **14.2** ✅ | Отдача в props и UI: поле в `PostDetailResource`, строка «Скачиваний» в блоке информации, переводы, контракт | `app/Http/Resources/JsonApi/PostDetailResource.php`, `resources/js/pages/posts/Show.svelte`, `lang/{ru,en}/posts.php`, `docs/props-contract.md`, `TZ_DEVELOPER.md` (4.2, 10) | `PostPagesTest` проверяет `post.downloads_count`; svelte-check/tsc зелёные |
+| **14.3** ✅ | Очистка: команда `media:prune-orphans` (карантин + TTL), конфиг, `.env.example`, расписание | `app/Console/Commands/PruneOrphanMedia.php`, `config/media.php`, `.env.example`, `routes/console.php` | `PruneOrphanMediaTest` — dry-run ничего не меняет, `--delete` переносит, живые файлы целы |
+| **14.4** ✅ | Тесты: счётчик, очистка, props | `tests/Feature/Media/{MediaDownloadCountTest,PruneOrphanMediaTest}.php`, `tests/Feature/Pages/PostPagesTest.php` | зелёные локально |
+| **14.5** ✅ | Гейты, Pro-ревью, коммит, push, стенд | — | Pest полный, PHPStan L7 = 0, Pint, переводы, svelte-check, tsc, Prettier, build |
 
 ## 2. Инварианты
 
