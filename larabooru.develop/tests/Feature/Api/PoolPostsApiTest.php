@@ -149,7 +149,13 @@ test('api rejects a hidden post of a stranger but accepts the owner private post
     $this->withToken($token)
         ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $strangerPrivate->ulid])
         ->assertStatus(422)
-        ->assertJsonValidationErrors('post_id');
+        ->assertJsonValidationErrors(['post_id' => __('common.post_not_found')]);
+
+    // Тот же скрытый пост по числовому id — та же ошибка, без утечки.
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $strangerPrivate->id])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['post_id' => __('common.post_not_found')]);
 
     expect($pool->posts()->whereKey($strangerPrivate->id)->exists())->toBeFalse();
 

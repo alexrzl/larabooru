@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Models\Pool;
 use App\Models\Post;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -57,16 +59,15 @@ final class AddPostToPoolRequest extends FormRequest
      */
     public function rules(): array
     {
-        $pool = $this->route('pool');
-        $poolId = $pool instanceof Pool ? $pool->getKey() : null;
-
         return [
             'post_id' => [
                 'required',
                 'integer',
                 // Мягко удалённый пост в пул не добавляем (см. `resolvePost()`).
+                // Дубликат проверяет `PoolMembershipService::add()` уже после
+                // проверки видимости — `unique` здесь раскрывал бы чужой
+                // скрытый пост, который уже лежит в пуле (ADR-0020).
                 Rule::exists('posts', 'id')->whereNull('deleted_at'),
-                Rule::unique('pool_post', 'post_id')->where('pool_id', $poolId),
             ],
             'sequence' => ['nullable', 'integer', 'min:0'],
         ];
@@ -79,8 +80,35 @@ final class AddPostToPoolRequest extends FormRequest
     {
         return [
             'post_id.exists' => __('common.post_not_found'),
-            'post_id.unique' => __('pools.post_already_added'),
             'post_id.integer' => __('common.post_not_found'),
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $postId = $this->input('post_id');
+
+            if (! is_int($postId) && ! (is_string($postId) && ctype_digit($postId))) {
+                return;
+            }
+
+            $post = Post::query()->find((int) $postId);
+            $pool = $this->route('pool');
+
+            if (! $post instanceof Post || ! $pool instanceof Pool) {
+                return;
+            }
+
+            // Скрытый чужой пост не должен раскрываться через «уже в пуле»:
+            // для него ответ — «пост не найден» из контроллера (ADR-0020).
+            if (Gate::denies('view', $post)) {
+                return;
+            }
+
+            if ($pool->posts()->whereKey($post->getKey())->exists()) {
+                $validator->errors()->add('post_id', __('pools.post_already_added'));
+            }
+        });
     }
 }

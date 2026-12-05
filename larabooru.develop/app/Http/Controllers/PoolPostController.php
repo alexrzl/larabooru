@@ -44,7 +44,13 @@ final class PoolPostController extends Controller
         }
 
         // Волна 21: пост-родитель встаёт первым, остальные — в конец.
-        $membership->add($pool, $post, $counters);
+        // Повторное добавление — 422 уже после проверки видимости: иначе
+        // «уже в пуле» раскрывало бы чужой скрытый пост (ниже по потоку).
+        if (! $membership->add($pool, $post, $counters)) {
+            throw ValidationException::withMessages([
+                'post_id' => __('pools.post_already_added'),
+            ]);
+        }
 
         return back()->with('success', __('common.saved'));
     }

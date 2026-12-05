@@ -50,6 +50,25 @@ test('a pending post of another user cannot be added to a pool', function () {
     expect($pool->fresh()->post_count)->toBe(0);
 });
 
+test('an already pooled hidden post is reported as not found', function () {
+    $owner = User::factory()->create();
+    $owner->assignRole('user');
+    $stranger = User::factory()->create();
+    $stranger->assignRole('user');
+
+    $pool = Pool::factory()->create(['user_id' => $owner->id]);
+    $private = Post::factory()->private()->create(['user_id' => $stranger->id]);
+    $pool->posts()->attach($private->id, ['sequence' => 1]);
+
+    // Дубликат чужого скрытого поста не должен отвечать «уже в пуле»:
+    // это раскрывало бы факт членства (ADR-0020).
+    $this->actingAs($owner)
+        ->post(route('pools.posts.store', $pool->ulid), ['post_id' => $private->id])
+        ->assertSessionHasErrors(['post_id' => __('common.post_not_found')]);
+
+    expect($pool->posts()->count())->toBe(1);
+});
+
 test('a public post is added and the counter grows', function () {
     $owner = User::factory()->create();
     $owner->assignRole('user');
