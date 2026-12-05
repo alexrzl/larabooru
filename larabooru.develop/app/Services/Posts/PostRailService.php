@@ -192,8 +192,9 @@ final class PostRailService
      */
     private function window(Pool $pool, Post $post, ?User $viewer): ?array
     {
-        // Порядок пула задаёт сама связь (`pool_post.sequence`); при дублях
-        // или нулях добиваем по pivot-id, чтобы окно было детерминированным.
+        // Порядок пула: родитель первым (см. `Pool::posts()`), затем
+        // `pool_post.sequence`; при дублях/нулях добиваем по pivot-id, чтобы
+        // окно было детерминированным.
         /** @var list<int> $ids */
         $ids = $pool->posts()
             ->visibleTo($viewer)

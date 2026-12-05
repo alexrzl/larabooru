@@ -7,6 +7,7 @@ use App\Http\Requests\ReorderPoolPostsRequest;
 use App\Models\Pool;
 use App\Models\Post;
 use App\Services\Counters\CountersService;
+use App\Services\Pools\PoolMembershipService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,12 @@ use Illuminate\Validation\ValidationException;
 final class PoolPostController extends Controller
 {
     #[Authorize('update', 'pool')]
-    public function store(AddPostToPoolRequest $request, Pool $pool, CountersService $counters): RedirectResponse
-    {
+    public function store(
+        AddPostToPoolRequest $request,
+        Pool $pool,
+        CountersService $counters,
+        PoolMembershipService $membership,
+    ): RedirectResponse {
         $post = $this->resolvePost((string) $request->validated()['post_id']);
 
         // Чужой private/pending пост нельзя добавить в пул по ULID: иначе состав
@@ -37,24 +42,8 @@ final class PoolPostController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($pool, $post, $counters): void {
-            // `lockForUpdate` — `exists()` и `max(sequence)` читаются под блокировкой
-            // строки пула, чтобы параллельные добавления не разъезжались по `sequence`.
-            /** @var Pool $locked */
-            $locked = Pool::query()->lockForUpdate()->findOrFail($pool->getKey());
-
-            // Повторное добавление не меняет состав пула и не трогает счётчик.
-            if ($locked->posts()->whereKey($post->getKey())->exists()) {
-                return;
-            }
-
-            $next = ((int) $locked->posts()->max('pool_post.sequence')) + 1;
-
-            $locked->posts()->syncWithoutDetaching([$post->getKey() => ['sequence' => $next]]);
-
-            // Пересчёт, а не инкремент: как `PoolObserver` и API-контроллер.
-            $counters->recomputePools([(int) $locked->getKey()]);
-        });
+        // Волна 21: пост-родитель встаёт первым, остальные — в конец.
+        $membership->add($pool, $post, $counters);
 
         return back()->with('success', __('common.saved'));
     }

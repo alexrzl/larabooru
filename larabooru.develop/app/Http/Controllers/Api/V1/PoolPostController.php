@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pool;
 use App\Models\Post;
 use App\Services\Counters\CountersService;
+use App\Services\Pools\PoolMembershipService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,8 +22,12 @@ use Illuminate\Validation\ValidationException;
  */
 final class PoolPostController extends Controller
 {
-    public function store(Request $request, Pool $pool, CountersService $counters): JsonResponse
-    {
+    public function store(
+        Request $request,
+        Pool $pool,
+        CountersService $counters,
+        PoolMembershipService $membership,
+    ): JsonResponse {
         Gate::authorize('update', $pool);
 
         $data = $request->validate(['post_id' => ['required']]);
@@ -33,18 +38,12 @@ final class PoolPostController extends Controller
             throw ValidationException::withMessages(['post_id' => __('common.post_not_found')]);
         }
 
-        $exists = $pool->posts()->whereKey($post->getKey())->exists();
-
-        if (! $exists) {
-            $next = ((int) $pool->posts()->max('pool_post.sequence')) + 1;
-            $pool->posts()->syncWithoutDetaching([$post->getKey() => ['sequence' => $next]]);
-        }
-
-        $counters->recomputePools([(int) $pool->getKey()]);
+        // Волна 21: родитель встаёт первым, остальные — в конец.
+        $added = $membership->add($pool, $post, $counters);
 
         return response()->json([
-            'data' => ['post_id' => $post->getKey(), 'added' => ! $exists],
-        ], $exists ? 200 : 201);
+            'data' => ['post_id' => $post->getKey(), 'added' => $added],
+        ], $added ? 201 : 200);
     }
 
     public function destroy(Pool $pool, Post $post, CountersService $counters): JsonResponse

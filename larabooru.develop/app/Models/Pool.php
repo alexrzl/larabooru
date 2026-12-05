@@ -53,12 +53,24 @@ class Pool extends Model
         return $this->user();
     }
 
-    /** @return BelongsToMany<Post, $this, PoolPost, 'pivot'> */
+    /**
+     * Посты пула: родительский пост всегда первым, дальше — `sequence`
+     * (волна 21). Родитель определяется подзапросом по неудалённым детям, а не
+     * денормализованным `has_children`: порядок не зависит от свежести флага.
+     *
+     * @return BelongsToMany<Post, $this, PoolPost, 'pivot'>
+     */
     public function posts(): BelongsToMany
     {
         return $this->belongsToMany(Post::class, 'pool_post')
             ->using(PoolPost::class)
             ->withPivot('sequence')
+            ->orderByRaw(
+                'case when exists ('
+                .'select 1 from posts as children '
+                .'where children.parent_id = posts.id and children.deleted_at is null'
+                .') then 0 else 1 end',
+            )
             ->orderBy('pool_post.sequence');
     }
 
