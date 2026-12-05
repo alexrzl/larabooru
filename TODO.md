@@ -132,10 +132,18 @@
       `actions/setup-node` (`cache: npm` по `package-lock.json`), добавлен кэш
       composer (`actions/cache` для `~/.cache/composer`, ключ по `composer.lock`)
       в обе джобы `.github/workflows/tests.yml` (`tests` и `e2e`).
-- [ ] **Превью видео: авто-постер.** Если `frames` пуст, генерировать первый кадр
-      через ffmpeg на этапе обработки.
-- [ ] **Дашборд админки: расширить сводку.** В волне 2 (`572ed40`) `/dashboard` стал страницей
-      статистики для стаффа (посты, очередь, жалобы, пользователи); дальше — графики и очереди Horizon.
+- [x] **Превью видео: авто-постер.** Закрыто проверкой волны 16 (2026-12-05):
+      `ProcessUploadedVideoJob` **всегда** пишет preview-кадр через
+      `VideoService::generateThumbnail()` (`previews/{md5}/{md5}-preview.jpg`, кадр на
+      `duration/2`), тест `ProcessUploadedJobTest` — «video job writes original, preview
+      and webm sample». Отдельный «авто-постер при пустом `frames`» не нужен: `frames` —
+      кадры анимаций, у видео их нет по модели.
+- [x] **Дашборд админки: расширить сводку.** Закрыто волной 16 (2026-12-05): на `/dashboard`
+      — график активности за `DASHBOARD_ACTIVITY_DAYS` (14) дней из
+      `analytics_daily_aggregates` (пропуски добиваются нулями), панель очередей (размеры по
+      очередям из `config/dashboard.php`, `failed_jobs`, `job_tasks` pending/failed) и ссылка
+      на `/horizon` только админу. Метрики Horizon по Redis не читаются — это зона
+      разработчика; глубокий разбор — `/admin/analytics`. Тесты: `DashboardTest` (5).
 - [ ] **A11y-прогон вживую.** В волне 3 (`rev-03`) закрыто по коду: skip-link, `h1` на
       страницах поста/тега, фокус-ловушки модалок и мобильной панели, контраст AA всех схем,
       `aria-activedescendant` в автокомплите тегов, живой фокус на поле с ошибкой 422.
