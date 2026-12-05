@@ -139,6 +139,47 @@ test('api forbids reparenting pool children for a regular user', function () {
     expect($pool->posts()->whereKey($parent->id)->exists())->toBeTrue();
 });
 
+test('api rejects a hidden post of a stranger but accepts the owner private post', function () {
+    [$owner, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $owner->id]);
+
+    $strangerPrivate = Post::factory()->private()->create();
+    $ownPrivate = Post::factory()->private()->create(['user_id' => $owner->id]);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $strangerPrivate->ulid])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('post_id');
+
+    expect($pool->posts()->whereKey($strangerPrivate->id)->exists())->toBeFalse();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $ownPrivate->ulid])
+        ->assertCreated();
+
+    expect($pool->posts()->whereKey($ownPrivate->id)->exists())->toBeTrue();
+});
+
+test('api accepts a lowercase ulid and rejects a soft-deleted post', function () {
+    [$owner, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $owner->id]);
+    $post = Post::factory()->create();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => strtolower($post->ulid)])
+        ->assertCreated();
+
+    $deleted = Post::factory()->create();
+    $deleted->delete();
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $deleted->ulid])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('post_id');
+
+    expect($pool->posts()->count())->toBe(1);
+});
+
 test('an unknown post is rejected with 422', function () {
     [$user, $token] = poolEditor();
     $pool = Pool::factory()->create(['user_id' => $user->id]);

@@ -11,6 +11,7 @@ use App\Services\Pools\PoolMembershipService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -35,8 +36,12 @@ final class PoolPostController extends Controller
 
         $post = $this->resolvePost($data['post_id']);
 
-        if ($post === null) {
-            throw ValidationException::withMessages(['post_id' => __('common.post_not_found')]);
+        // Как в веб-контроллере: чужой private/pending пост по ULID не
+        // добавляем, иначе состав пула раскрывает скрытый пост (ADR-0020).
+        if ($post === null || Gate::denies('view', $post)) {
+            throw ValidationException::withMessages([
+                'post_id' => __('common.post_not_found'),
+            ]);
         }
 
         // Волна 21: родитель встаёт первым, остальные — в конец.
@@ -81,6 +86,6 @@ final class PoolPostController extends Controller
             return Post::query()->find((int) $value);
         }
 
-        return is_string($value) ? Post::query()->where('ulid', $value)->first() : null;
+        return is_string($value) ? Post::query()->where('ulid', Str::upper($value))->first() : null;
     }
 }
