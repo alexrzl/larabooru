@@ -25,6 +25,7 @@ use App\Http\Controllers\PoolPostController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TagAliasController;
+use App\Http\Controllers\TagBulkController;
 use App\Http\Controllers\TagCategoryColorController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TagHistoryController;
@@ -165,6 +166,11 @@ Route::get('tags/{tag:slug}', [TagController::class, 'show'])->name('tags.show')
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::get('tags/{tag:slug}/edit', [TagController::class, 'edit'])->name('tags.edit');
+
+    // Массовые операции над тегами (волна 15): до `tags/{tag:slug}`, иначе PATCH
+    // с slug «bulk» попал бы в маршрут правки тега.
+    Route::patch('tags/bulk', TagBulkController::class)->name('tags.bulk');
+
     Route::match(['put', 'patch'], 'tags/{tag:slug}', [TagController::class, 'update'])->name('tags.update');
 
     // История тега, откат, отключение и мягкое удаление — модератор/админ

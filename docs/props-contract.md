@@ -149,14 +149,25 @@ interface Props {
     search: string;
     category: string | null;
     sort: 'name' | 'post_count';
+    // «Показать удалённые»: true только стаффу и только при ?trashed=1
+    trashed: boolean;
   };
   can: {
+    // create/update тегов (модератор/админ)
     manage_tags: boolean;
+    // цвета категорий — только админ
+    manage_colors?: boolean;
+    // история, отключение и мягкое удаление (модератор/админ)
+    manage_history?: boolean;
   };
+  // Цвета групп тегов (shared prop из HandleInertiaRequests)
+  tagColors?: Record<string, string>;
 }
 ```
 
-**`TagResource`:** `id`, `name`, `slug`, `category`, `post_count`, `safe_post_count`, `is_ambiguous`, `cached_related` (по запросу).
+**`TagResource`:** `id`, `name`, `slug`, `category`, `post_count`, `safe_post_count`, `is_ambiguous`, `is_disabled`, `is_protected`, `trashed` (мягко удалён; список стаффа с `?trashed=1`), `cached_related` (только с `?include=related` или `?with_related=1`).
+
+> **Массовые операции (волна 15, 2026-12-05).** `PATCH /tags/bulk` принимает `ids[]` (≤ 60 — текущая страница), `action` (`category` / `disable` / `enable` / `delete` / `restore`) и `category` для `category`. Защищённые теги отклоняют всю пачку (422 `ids`); история — отдельная запись на каждый тег. Новых props нет: выделение живёт на клиенте, `is_protected`/`is_disabled` уже отдаются в `TagResource`.
 
 #### `Pools/Show`
 

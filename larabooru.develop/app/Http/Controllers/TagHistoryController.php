@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Tag;
 use App\Models\TagHistory;
 use App\Services\Tags\TagHistoryService;
+use App\Services\Tags\TagManagementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,11 +14,16 @@ use Illuminate\Support\Facades\Gate;
 /**
  * История тега: просмотр, откат, отключение и мягкое удаление.
  *
- * Доступ — модераторы и админы (`TagPolicy::manageHistory`).
+ * Доступ — модераторы и админы (`TagPolicy::manageHistory`). Сами операции
+ * живут в `TagManagementService` (волна 15): тот же путь использует массовая
+ * операция, поэтому поведение и запись в историю совпадают.
  */
 final class TagHistoryController extends Controller
 {
-    public function __construct(private readonly TagHistoryService $history) {}
+    public function __construct(
+        private readonly TagHistoryService $history,
+        private readonly TagManagementService $management,
+    ) {}
 
     public function index(Request $request, Tag $tag): JsonResponse
     {
@@ -63,49 +69,47 @@ final class TagHistoryController extends Controller
     {
         Gate::authorize('manageHistory', $tag);
 
-        $tag->update(['is_disabled' => true]);
-        $this->history->record($tag, request()->user(), 'disable', [
-            'is_disabled' => ['from' => false, 'to' => true],
-        ]);
+        $changed = $this->management->disable($tag, request()->user());
 
-        return back()->with('success', __('common.saved'));
+        return $this->saved($changed);
     }
 
     public function enable(Tag $tag): RedirectResponse
     {
         Gate::authorize('manageHistory', $tag);
 
-        $tag->update(['is_disabled' => false]);
-        $this->history->record($tag, request()->user(), 'enable', [
-            'is_disabled' => ['from' => true, 'to' => false],
-        ]);
+        $changed = $this->management->enable($tag, request()->user());
 
-        return back()->with('success', __('common.saved'));
+        return $this->saved($changed);
     }
 
     public function destroy(Tag $tag): RedirectResponse
     {
         Gate::authorize('manageHistory', $tag);
 
-        $tag->delete();
-        $this->history->record($tag, request()->user(), 'delete', [
-            'deleted_at' => ['from' => null, 'to' => now()->toIso8601String()],
-        ]);
+        $changed = $this->management->delete($tag, request()->user());
 
-        return back()->with('success', __('common.saved'));
+        return $this->saved($changed);
     }
 
     public function restore(Tag $tag): RedirectResponse
     {
         Gate::authorize('manageHistory', $tag);
 
-        $deletedAt = $tag->deleted_at?->toIso8601String();
+        $changed = $this->management->restore($tag, request()->user());
 
-        $tag->restore();
-        $this->history->record($tag, request()->user(), 'restore', [
-            'deleted_at' => ['from' => $deletedAt, 'to' => null],
-        ]);
+        return $this->saved($changed);
+    }
 
-        return back()->with('success', __('common.saved'));
+    /**
+     * Повторное одиночное действие (тег уже отключён/удалён) не пишет историю,
+     * поэтому и флеш честный: «сохранено» только при фактическом изменении.
+     */
+    private function saved(bool $changed): RedirectResponse
+    {
+        return back()->with(
+            'success',
+            $changed ? __('common.saved') : __('tags.nothing_changed'),
+        );
     }
 }

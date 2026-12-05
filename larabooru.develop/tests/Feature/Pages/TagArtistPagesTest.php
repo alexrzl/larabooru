@@ -29,12 +29,42 @@ test('tags index renders contract props with filters', function () {
             ->where('filters.search', '1girl')
             ->where('filters.category', 'general')
             ->where('filters.sort', 'post_count')
+            ->where('filters.trashed', false)
             ->where('can.manage_tags', false)
             ->has('tags.data', 1)
             ->where('tags.data.0.name', '1girl')
+            ->where('tags.data.0.trashed', false)
             ->has('categories', 5)
             ->has('categories.0', fn (Assert $category) => $category->hasAll(['value', 'label']))
             ->has('tags.meta', fn (Assert $meta) => $meta->hasAll(['current_page', 'last_page', 'per_page', 'total'])));
+});
+
+test('staff can list deleted tags to restore them in bulk', function () {
+    $moderator = tap(User::factory()->create())->assignRole('moderator');
+    $deleted = Tag::factory()->create(['name' => 'deleted_one', 'slug' => 'deleted_one']);
+    $deleted->delete();
+
+    $this->actingAs($moderator)
+        ->get('/tags?trashed=1')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('tags/Index')
+            ->where('filters.trashed', true)
+            ->has('tags.data', 1)
+            ->where('tags.data.0.name', 'deleted_one')
+            ->where('tags.data.0.trashed', true));
+});
+
+test('guests cannot see deleted tags even with the flag', function () {
+    $deleted = Tag::factory()->create();
+    $deleted->delete();
+
+    $this->get('/tags?trashed=1')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('tags/Index')
+            ->where('filters.trashed', false)
+            ->has('tags.data', 0));
 });
 
 test('tags index sorts by post count', function () {

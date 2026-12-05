@@ -55,4 +55,25 @@ return [
     'predicate' => 'From tag',
     'consequent' => 'To tag',
 
+    // Bulk actions in the list (wave 15).
+    'bulk_bar' => 'Bulk actions',
+    'bulk_selected' => 'Selected: :count',
+    'bulk_clear' => 'Clear',
+    'bulk_change_category' => 'Change category',
+    'bulk_select_all' => 'Select all tags on the page',
+    'bulk_select_row' => 'Select tag :name',
+    'bulk_select_required' => 'Select at least one tag',
+    'bulk_too_many' => 'At most :max tags can be changed at once',
+    'bulk_tag_not_found' => 'Tag not found',
+    'bulk_category_required' => 'Choose a category',
+    'bulk_protected' => 'Protected tags cannot be changed in bulk: :tags',
+    'bulk_applied' => 'Bulk action applied to tags: :count',
+    'bulk_nothing' => 'No changes: tags are already in that state',
+    'bulk_confirm_title' => 'Delete tags?',
+    'bulk_confirm_delete' => 'Tags to delete: :count. Soft deletion can be reverted from each tag’s history.',
+    'bulk_protected_mark' => 'protected',
+    'show_deleted' => 'Show deleted',
+    'deleted_mark' => 'deleted',
+    'nothing_changed' => 'Nothing changed',
+
 ];

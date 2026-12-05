@@ -37,6 +37,9 @@ final class TagResource extends JsonApiResource
             'is_ambiguous' => (bool) $tag->is_ambiguous,
             'is_disabled' => (bool) $tag->is_disabled,
             'is_protected' => (bool) $tag->is_protected,
+            // Мягко удалён: список стаффа с `?trashed=1` умеет их показывать,
+            // чтобы массовое «восстановить» было достижимо (волна 15).
+            'trashed' => $tag->trashed(),
             'cached_related' => $this->when($this->wantsRelated($request), $tag->cached_related ?? []),
         ];
     }

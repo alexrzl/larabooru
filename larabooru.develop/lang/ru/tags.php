@@ -55,4 +55,25 @@ return [
     'predicate' => 'Из тега',
     'consequent' => 'В тег',
 
+    // Массовые операции в списке (волна 15).
+    'bulk_bar' => 'Массовые операции',
+    'bulk_selected' => 'Выбрано: :count',
+    'bulk_clear' => 'Сбросить',
+    'bulk_change_category' => 'Сменить категорию',
+    'bulk_select_all' => 'Выбрать все теги на странице',
+    'bulk_select_row' => 'Выбрать тег :name',
+    'bulk_select_required' => 'Выберите хотя бы один тег',
+    'bulk_too_many' => 'За один раз можно изменить не больше :max тегов',
+    'bulk_tag_not_found' => 'Тег не найден',
+    'bulk_category_required' => 'Выберите категорию',
+    'bulk_protected' => 'Защищённые теги нельзя менять массово: :tags',
+    'bulk_applied' => 'Массовая операция применена к тегам: :count',
+    'bulk_nothing' => 'Изменений нет: теги уже в этом состоянии',
+    'bulk_confirm_title' => 'Удалить теги?',
+    'bulk_confirm_delete' => 'Будет удалено тегов: :count. Мягкое удаление можно откатить из истории каждого тега.',
+    'bulk_protected_mark' => 'защищён',
+    'show_deleted' => 'Показать удалённые',
+    'deleted_mark' => 'удалён',
+    'nothing_changed' => 'Ничего не изменилось',
+
 ];

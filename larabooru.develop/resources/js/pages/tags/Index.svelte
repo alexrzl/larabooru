@@ -1,11 +1,13 @@
 <script lang="ts">
-    import { Form, Link } from '@inertiajs/svelte';
+    import { Form, Link, router } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import AppHead from '@/components/AppHead.svelte';
+    import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
     import TagModal from '@/components/tags/TagModal.svelte';
     import TagColorsDialog from '@/components/tags/TagColorsDialog.svelte';
     import TagHistoryDialog from '@/components/tags/TagHistoryDialog.svelte';
     import { Button } from '@/components/ui/button';
+    import { Checkbox } from '@/components/ui/checkbox';
     import { Input } from '@/components/ui/input';
     import { PaginationLinks } from '@/components/ui/pagination-links';
     import {
@@ -26,6 +28,9 @@
         safe_post_count: number;
         is_ambiguous: boolean;
         is_disabled?: boolean;
+        is_protected?: boolean;
+        /** Мягко удалён: виден только стаффу с `?trashed=1` (волна 15). */
+        trashed?: boolean;
     };
 
     /** Props — docs/props-contract.md, `Tags/Index` (10.3). */
@@ -45,6 +50,8 @@
             search: string;
             category: string | null;
             sort: 'name' | 'post_count';
+            /** «Показать удалённые» — только стаффу. */
+            trashed: boolean;
         };
         can: {
             manage_tags: boolean;
@@ -59,13 +66,109 @@
     let search = $state(untrack(() => filters.search));
     let category = $state(untrack(() => filters.category ?? 'any'));
     let sort = $state(untrack(() => filters.sort));
+    let showTrashed = $state(untrack(() => filters.trashed));
 
     /** Редактируемый тег: окно открывается на месте, без перехода на страницу тега. */
     let editing = $state<TagRow | null>(null);
 
+    /**
+     * Массовые операции (волна 15): выделение — только текущая страница.
+     * Сервер принимает не больше 60 id (`TagBulkService::MAX_TAGS`).
+     */
+    let selected = $state<number[]>([]);
+    let action = $state<string>('category');
+    let bulkCategory = $state<string>(
+        untrack(() => categories[0]?.value ?? 'general'),
+    );
+    let bulkError = $state<string | null>(null);
+    let processing = $state(false);
+    let confirmDelete = $state(false);
+
     const categoryLabel = $derived(
         categories.find((item) => item.value === category)?.label ?? category,
     );
+
+    const selectedCount = $derived(selected.length);
+    const allSelected = $derived(
+        tags.data.length > 0 && selectedCount === tags.data.length,
+    );
+
+    const actionLabel = $derived(
+        action === 'category'
+            ? $t('tags.bulk_change_category')
+            : action === 'disable'
+              ? $t('tags.disable')
+              : action === 'enable'
+                ? $t('tags.enable')
+                : action === 'delete'
+                  ? $t('tags.delete_tag')
+                  : $t('tags.restore'),
+    );
+
+    // Страница/фильтр сменились — выделение сбрасываем: чужие id не должны
+    // уехать в запрос, а сервер всё равно примет только текущую страницу.
+    $effect(() => {
+        const visible = new Set(tags.data.map((tag) => tag.id));
+        selected = untrack(() => selected.filter((id) => visible.has(id)));
+    });
+
+    function toggle(id: number): void {
+        selected = selected.includes(id)
+            ? selected.filter((item) => item !== id)
+            : [...selected, id];
+    }
+
+    function toggleAll(): void {
+        selected = allSelected ? [] : tags.data.map((tag) => tag.id);
+    }
+
+    function applyBulk(): void {
+        if (selectedCount === 0) {
+            return;
+        }
+
+        // Удаление — единственное необратимое из списка действие (мягкое, но
+        // всё же): спрашиваем подтверждение, остальные применяем сразу.
+        if (action === 'delete') {
+            confirmDelete = true;
+
+            return;
+        }
+
+        submitBulk();
+    }
+
+    function submitBulk(): void {
+        bulkError = null;
+        processing = true;
+
+        router.patch(
+            '/tags/bulk',
+            {
+                ids: selected,
+                action,
+                ...(action === 'category' ? { category: bulkCategory } : {}),
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => {
+                    selected = [];
+                },
+                onError: (errors) => {
+                    bulkError =
+                        errors.ids ?? errors.category ?? errors.action ?? null;
+                },
+                onFinish: () => {
+                    processing = false;
+                },
+            },
+        );
+    }
+
+    function confirmDeleteAction(): void {
+        confirmDelete = false;
+        submitBulk();
+    }
 </script>
 
 <AppHead title={$t('common.tags')} />
@@ -163,7 +266,100 @@
         </div>
 
         <Button type="submit">{$t('common.apply')}</Button>
+
+        {#if can.manage_history}
+            <!-- Вид удалённых: иначе массовое «восстановить» недостижимо —
+                 мягко удалённые теги не попадают в обычный список. -->
+            <label
+                class="flex min-h-11 items-center gap-2 text-sm sm:col-span-4"
+            >
+                <Checkbox bind:checked={showTrashed} name="trashed" value="1" />
+                {$t('tags.show_deleted')}
+            </label>
+        {/if}
     </Form>
+
+    {#if can.manage_tags && selectedCount > 0}
+        <!-- Липкая панель массовых операций: остаётся на виду, пока список
+             прокручивается; на мобильном переносится по строкам. -->
+        <div
+            class="bg-background/95 supports-[backdrop-filter]:bg-background/80 sticky top-2 z-10 flex flex-wrap items-end gap-2 rounded-lg border p-3 shadow-sm backdrop-blur motion-reduce:transition-none"
+            data-slot="tags-bulk-bar"
+            role="group"
+            aria-label={$t('tags.bulk_bar')}
+        >
+            <p class="text-sm" role="status">
+                {$t('tags.bulk_selected', { count: selectedCount })}
+            </p>
+
+            <Select bind:value={action}>
+                <SelectTrigger
+                    class="w-full sm:w-56"
+                    aria-label={$t('tags.bulk_bar')}
+                >
+                    {actionLabel}
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="category">
+                        {$t('tags.bulk_change_category')}
+                    </SelectItem>
+                    <SelectItem value="disable">
+                        {$t('tags.disable')}
+                    </SelectItem>
+                    <SelectItem value="enable">{$t('tags.enable')}</SelectItem>
+                    <SelectItem value="delete">
+                        {$t('tags.delete_tag')}
+                    </SelectItem>
+                    <SelectItem value="restore">
+                        {$t('tags.restore')}
+                    </SelectItem>
+                </SelectContent>
+            </Select>
+
+            {#if action === 'category'}
+                <Select bind:value={bulkCategory}>
+                    <SelectTrigger
+                        class="w-full sm:w-48"
+                        aria-label={$t('tags.category_column')}
+                    >
+                        {categories.find((item) => item.value === bulkCategory)
+                            ?.label ?? bulkCategory}
+                    </SelectTrigger>
+                    <SelectContent>
+                        {#each categories as item (item.value)}
+                            <SelectItem value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        {/each}
+                    </SelectContent>
+                </Select>
+            {/if}
+
+            <Button onclick={applyBulk} loading={processing}>
+                {$t('common.apply')}
+            </Button>
+
+            <Button
+                variant="outline"
+                onclick={() => {
+                    selected = [];
+                    bulkError = null;
+                }}
+            >
+                {$t('tags.bulk_clear')}
+            </Button>
+
+            {#if bulkError}
+                <p
+                    class="text-destructive w-full text-sm"
+                    role="alert"
+                    data-slot="tags-bulk-error"
+                >
+                    {bulkError}
+                </p>
+            {/if}
+        </div>
+    {/if}
 
     {#if tags.data.length === 0}
         <p class="text-muted-foreground text-sm">{$t('tags.tags_empty')}</p>
@@ -172,6 +368,15 @@
             <table class="w-full text-sm">
                 <thead class="bg-muted/50 text-left">
                     <tr>
+                        {#if can.manage_tags}
+                            <th scope="col" class="w-10 p-2">
+                                <Checkbox
+                                    checked={allSelected}
+                                    aria-label={$t('tags.bulk_select_all')}
+                                    onclick={toggleAll}
+                                />
+                            </th>
+                        {/if}
                         <th scope="col" class="p-2 font-medium">
                             {$t('common.tags')}
                         </th>
@@ -192,13 +397,34 @@
                 <tbody>
                     {#each tags.data as tag (tag.id)}
                         <tr class="border-t">
+                            {#if can.manage_tags}
+                                <td class="p-2">
+                                    <Checkbox
+                                        checked={selected.includes(tag.id)}
+                                        aria-label={$t('tags.bulk_select_row', {
+                                            name: tag.name,
+                                        })}
+                                        onclick={() => toggle(tag.id)}
+                                    />
+                                </td>
+                            {/if}
                             <td class="p-2">
-                                <Link
-                                    href={`/tags/${tag.slug}`}
-                                    class="hover:underline"
-                                >
+                                {#if tag.trashed}
+                                    <!-- Удалённый тег недоступен по ссылке (404),
+                                         поэтому имя — текстом; вернуть можно
+                                         массовой операцией «Восстановить». -->
                                     {tag.name}
-                                </Link>
+                                    <span class="text-muted-foreground text-xs">
+                                        ({$t('tags.deleted_mark')})
+                                    </span>
+                                {:else}
+                                    <Link
+                                        href={`/tags/${tag.slug}`}
+                                        class="hover:underline"
+                                    >
+                                        {tag.name}
+                                    </Link>
+                                {/if}
                                 {#if tag.is_disabled}
                                     <span class="text-muted-foreground text-xs">
                                         ({$t('tags.disabled')})
@@ -207,6 +433,14 @@
                                 {#if tag.is_ambiguous}
                                     <span class="text-muted-foreground text-xs">
                                         ({$t('common.is_ambiguous')})
+                                    </span>
+                                {/if}
+                                {#if tag.is_protected}
+                                    <span
+                                        class="text-muted-foreground text-xs"
+                                        title={$t('tags.protected_hint')}
+                                    >
+                                        ({$t('tags.bulk_protected_mark')})
                                     </span>
                                 {/if}
                             </td>
@@ -218,7 +452,7 @@
                                 {tag.safe_post_count}
                             </td>
                             <td class="p-2 text-right">
-                                {#if can.manage_tags}
+                                {#if can.manage_tags && !tag.trashed}
                                     <span
                                         class="inline-flex items-center gap-3"
                                     >
@@ -255,4 +489,16 @@
 
 {#if editing}
     <TagModal tag={editing} {categories} onclose={() => (editing = null)} />
+{/if}
+
+{#if can.manage_tags}
+    <ConfirmDialog
+        open={confirmDelete}
+        title={$t('tags.bulk_confirm_title')}
+        description={$t('tags.bulk_confirm_delete', { count: selectedCount })}
+        confirmLabel={$t('tags.delete_tag')}
+        {processing}
+        onconfirm={confirmDeleteAction}
+        oncancel={() => (confirmDelete = false)}
+    />
 {/if}

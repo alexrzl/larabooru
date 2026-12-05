@@ -38,15 +38,21 @@ final class TagController extends Controller
 
     public function index(Request $request): Response
     {
+        $canManage = (bool) $request->user()?->can('tags.manage');
+
+        // Вид удалённых — только стаффу: мягко удалённый тег нельзя выбрать
+        // иначе, а массовое «восстановить» должно быть достижимо (волна 15).
+        $trashed = $canManage && $request->boolean('trashed');
+
         $filters = [
             'search' => trim((string) $request->query('search', '')),
             'category' => $request->query('category'),
             'sort' => (string) $request->query('sort', 'name'),
+            'trashed' => $trashed,
         ];
 
-        $canManage = (bool) $request->user()?->can('tags.manage');
-
         $query = Tag::query()
+            ->when($trashed, fn (Builder $builder): Builder => $builder->onlyTrashed())
             // Отключённые теги видит только модератор/админ — иначе они
             // скрыты из списка (согласовано 2026-11-27).
             ->when(! $canManage, fn (Builder $builder): Builder => $builder->where('is_disabled', false))
