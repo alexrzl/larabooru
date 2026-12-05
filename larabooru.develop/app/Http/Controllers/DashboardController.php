@@ -30,7 +30,7 @@ use Throwable;
 final class DashboardController extends Controller
 {
     /** Метрики агрегатов для графика активности (те же, что у `/admin/analytics`). */
-    private const ACTIVITY_METRICS = ['posts.uploaded', 'comments.posted', 'users.registered'];
+    private const ACTIVITY_METRICS = ['posts.uploaded', 'posts.viewed', 'comments.posted', 'users.registered'];
 
     public function index(Request $request): Response
     {
@@ -69,12 +69,12 @@ final class DashboardController extends Controller
     }
 
     /**
-     * Активность по дням периода: посты, комментарии, регистрации.
+     * Активность по дням периода: посты, просмотры, комментарии, регистрации.
      *
      * Серия дополняется нулями на каждый день: пропуск в агрегатах не должен
      * «сжимать» график. Пустая аналитика — ноль везде (UI покажет подсказку).
      *
-     * @return array{days: int, from: string, to: string, series: list<array{date: string, posts: int, comments: int, users: int}>}
+     * @return array{days: int, from: string, to: string, series: list<array{date: string, posts: int, views: int, comments: int, users: int}>}
      */
     private function activity(): array
     {
@@ -105,6 +105,7 @@ final class DashboardController extends Controller
             $series[] = [
                 'date' => $key,
                 'posts' => $byDate[$key]['posts.uploaded'] ?? 0,
+                'views' => $byDate[$key]['posts.viewed'] ?? 0,
                 'comments' => $byDate[$key]['comments.posted'] ?? 0,
                 'users' => $byDate[$key]['users.registered'] ?? 0,
             ];

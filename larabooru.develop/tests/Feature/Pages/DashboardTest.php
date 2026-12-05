@@ -55,7 +55,7 @@ test('staff sees stats, activity series and queues', function () {
             ->missing('stats.queue')
             ->where('activity.days', $days)
             ->has('activity.series', $days)
-            ->has('activity.series.0', fn (Assert $point) => $point->hasAll(['date', 'posts', 'comments', 'users']))
+            ->has('activity.series.0', fn (Assert $point) => $point->hasAll(['date', 'posts', 'views', 'comments', 'users']))
             ->has('queues.items', count((array) config('dashboard.queues', [])))
             ->where('queues.items.0.name', 'default')
             ->where('queues.tasks.pending', 0)
@@ -69,6 +69,7 @@ test('activity series reads daily aggregates and fills gaps with zeros', functio
 
     foreach ([
         ['posts.uploaded', 3],
+        ['posts.viewed', 4],
         ['comments.posted', 2],
         ['users.registered', 1],
     ] as [$metric, $value]) {
@@ -86,6 +87,7 @@ test('activity series reads daily aggregates and fills gaps with zeros', functio
             // Первый день периода пуст — ноль, последний (сегодня) — значения.
             ->where('activity.series.0.posts', 0)
             ->where('activity.series.'.($days - 1).'.posts', 3)
+            ->where('activity.series.'.($days - 1).'.views', 4)
             ->where('activity.series.'.($days - 1).'.comments', 2)
             ->where('activity.series.'.($days - 1).'.users', 1));
 });

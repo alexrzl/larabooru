@@ -22,8 +22,9 @@ return [
     // Wave 16: activity chart and queue panel.
     'activity' => 'Activity',
     'activity_aria' => 'Activity over :days days',
-    'activity_empty' => 'Daily analytics are not collected yet — the chart appears after the nightly job.',
+    'activity_empty' => 'No data for the period: daily analytics are not collected yet or there was no activity.',
     'activity_posts' => 'Posts',
+    'activity_views' => 'Views',
     'activity_comments' => 'Comments',
     'activity_users' => 'Users',
     'queue_total' => 'Total in queues',

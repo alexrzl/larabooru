@@ -39,6 +39,7 @@
     interface ActivityPoint {
         date: string;
         posts: number;
+        views: number;
         comments: number;
         users: number;
     }
@@ -96,6 +97,13 @@
             dot: 'bg-emerald-500',
         },
         {
+            key: 'views',
+            label: $t('dashboard.activity_views'),
+            values: activity.series.map((point) => point.views),
+            stroke: 'stroke-sky-500',
+            dot: 'bg-sky-500',
+        },
+        {
             key: 'comments',
             label: $t('dashboard.activity_comments'),
             values: activity.series.map((point) => point.comments),
@@ -113,7 +121,8 @@
 
     const activityTotal = $derived(
         activity.series.reduce(
-            (sum, point) => sum + point.posts + point.comments + point.users,
+            (sum, point) =>
+                sum + point.posts + point.views + point.comments + point.users,
             0,
         ),
     );
@@ -338,7 +347,9 @@
                         {/each}
                     </svg>
 
-                    <div class="mt-2 grid gap-1 text-xs sm:grid-cols-3">
+                    <div
+                        class="mt-2 grid gap-1 text-xs sm:grid-cols-2 lg:grid-cols-4"
+                    >
                         {#each charts as chart (chart.key)}
                             <span class="flex items-center gap-1.5">
                                 <span

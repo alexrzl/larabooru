@@ -588,7 +588,7 @@ interface DashboardProps {
     days: number;           // dashboard.activity_days (кламп 1..90)
     from: string;           // Y-m-d
     to: string;             // Y-m-d
-    series: { date: string; posts: number; comments: number; users: number }[];
+    series: { date: string; posts: number; views: number; comments: number; users: number }[];
   };
   // Волна 16: очереди и задачи.
   queues: {
