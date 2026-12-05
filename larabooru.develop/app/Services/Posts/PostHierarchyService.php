@@ -191,6 +191,20 @@ final class PostHierarchyService
         }
 
         return DB::transaction(function () use ($parentId, $newParentId): int {
+            // Первичный список детей — только чтобы взять блокировки в порядке id.
+            /** @var list<int> $initialChildIds */
+            $initialChildIds = Post::query()
+                ->withTrashed()
+                ->where('parent_id', $parentId)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            /** @var array<int, Post> $rows */
+            $rows = $this->lockPostsInIdOrder($parentId, $newParentId, ...$initialChildIds);
+
+            // Пока шли к блокировке, детей могли добавить: добираем/лочим их и
+            // перечитываем фактический состав уже под блокировкой.
             /** @var list<int> $childIds */
             $childIds = Post::query()
                 ->withTrashed()
@@ -199,17 +213,21 @@ final class PostHierarchyService
                 ->map(static fn (mixed $id): int => (int) $id)
                 ->all();
 
-            if (! in_array($newParentId, $childIds, true)) {
-                throw new InvalidArgumentException('Новый родитель должен быть ребёнком удаляемого поста.');
+            $missing = array_values(array_diff($childIds, $initialChildIds));
+
+            if ($missing !== []) {
+                $rows = array_replace($rows, $this->lockPostsInIdOrder(...$missing));
             }
 
-            $newParent = Post::query()->withTrashed()->find($newParentId);
+            $newParent = $rows[$newParentId] ?? null;
 
             if (! $newParent instanceof Post || $newParent->trashed()) {
                 throw new InvalidArgumentException('Новый родитель удалён или не найден.');
             }
 
-            $this->lockPostsInIdOrder($parentId, $newParentId, ...$childIds);
+            if (! in_array($newParentId, $childIds, true)) {
+                throw new InvalidArgumentException('Новый родитель должен быть ребёнком удаляемого поста.');
+            }
 
             // Новый родитель становится корнем, остальные дети переходят на него.
             Post::query()

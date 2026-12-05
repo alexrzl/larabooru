@@ -3,8 +3,10 @@
 use App\Models\Pool;
 use App\Models\Post;
 use App\Models\User;
+use App\Services\Posts\PostHierarchyService;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
+use InvalidArgumentException;
 
 /**
  * Передача детей другому родителю без удаления (волна 24).
@@ -97,6 +99,19 @@ test('a post without children cannot transfer them', function () {
             'new_parent_ulid' => $other->ulid,
         ])
         ->assertSessionHasErrors('new_parent_ulid');
+});
+
+test('reparentChildren rejects a soft-deleted new parent under the lock', function () {
+    ['parent' => $parent, 'first' => $first, 'second' => $second] = transferFamily();
+
+    $first->delete();
+
+    expect(fn () => app(PostHierarchyService::class)
+        ->reparentChildren((int) $parent->getKey(), (int) $first->getKey()))
+        ->toThrow(InvalidArgumentException::class);
+
+    expect($second->refresh()->parent_id)->toBe($parent->id)
+        ->and(Post::withTrashed()->find($first->getKey())?->parent_id)->toBe($parent->id);
 });
 
 test('the page exposes the transfer ability only to staff with children', function () {
