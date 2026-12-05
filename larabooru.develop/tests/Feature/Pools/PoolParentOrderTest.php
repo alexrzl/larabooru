@@ -104,3 +104,37 @@ test('the post rail reports the parent as position one', function () {
         ->and($rail['pool']['position'])->toBe(1)
         ->and($rail['pool']['posts'][0]['id'])->toBe($parent->id);
 });
+
+test('a post with only soft-deleted children is not forced first', function () {
+    $owner = poolOrderOwner();
+    $pool = Pool::factory()->create(['user_id' => $owner->id]);
+
+    $parent = Post::factory()->create(['user_id' => $owner->id]);
+    $hidden = Post::factory()->create(['user_id' => $owner->id, 'parent_id' => $parent->id]);
+    $hidden->delete();
+    $other = Post::factory()->create(['user_id' => $owner->id]);
+
+    $pool->posts()->attach([
+        $other->id => ['sequence' => 1],
+        $parent->id => ['sequence' => 2],
+    ]);
+
+    expect($pool->posts()->pluck('posts.id')->all())->toBe([$other->id, $parent->id]);
+});
+
+test('the API puts the parent first as well', function () {
+    $user = poolOrderOwner();
+    $token = $user->createToken('tests', ['posts.write'])->plainTextToken;
+    $pool = Pool::factory()->create(['user_id' => $user->id]);
+
+    $parent = Post::factory()->create(['user_id' => $user->id]);
+    $child = Post::factory()->create(['user_id' => $user->id, 'parent_id' => $parent->id]);
+
+    $pool->posts()->attach($child->id, ['sequence' => 1]);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/pools/{$pool->ulid}/posts", ['post_id' => $parent->id])
+        ->assertCreated();
+
+    expect($pool->posts()->pluck('posts.id')->all())->toBe([$parent->id, $child->id]);
+});

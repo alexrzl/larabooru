@@ -70,7 +70,6 @@ final class PoolController extends Controller
         // иначе ULID приватного поста утекал вместе с пулом.
         $posts = $pool->posts()
             ->visibleTo($request->user())
-            ->orderByPivot('sequence')
             ->get();
 
         return response()->json([
