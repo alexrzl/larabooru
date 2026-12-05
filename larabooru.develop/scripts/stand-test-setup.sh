@@ -27,11 +27,17 @@ TEST_APP="$TEST_ROOT/larabooru.develop"
 RUN_USER="${RUN_USER:-www-data}"
 
 say() { printf '==> %s\n' "$*"; }
+fail() { printf 'ОТКАЗ: %s\n' "$*" >&2; exit 1; }
 
-[[ -f "$APP_DIR/artisan" ]] || {
-    echo "Нет приложения: $APP_DIR" >&2
-    exit 1
-}
+[[ -f "$APP_DIR/artisan" ]] || fail "Нет приложения: $APP_DIR"
+
+# Скрипт деструктивный (git reset --hard, chown -R, rm -rf) и работает от root:
+# защищаемся от опечаток в TEST_ROOT, которые задели бы прод-дерево.
+[[ "$TEST_ROOT" == /* ]] || fail "TEST_ROOT должен быть абсолютным: $TEST_ROOT"
+[[ "$TEST_ROOT" != "/" ]] || fail "TEST_ROOT не может быть /"
+[[ "$TEST_ROOT" != "$APP_DIR" ]] || fail "TEST_ROOT не должен совпадать с приложением"
+[[ "$APP_DIR" != "$TEST_ROOT"/* ]] || fail "APP_DIR не должен быть внутри TEST_ROOT"
+[[ "$TEST_ROOT" != "$APP_DIR"/* ]] || fail "TEST_ROOT не должен быть внутри APP_DIR"
 
 SOURCE_REPO="$(git -C "$APP_DIR" rev-parse --show-toplevel)"
 
@@ -51,6 +57,15 @@ git -C "$TEST_ROOT" reset --hard --quiet origin/main
 
 say "Копирую .env и собранные ассеты (нужны для @vite в тестах)"
 install -m 600 "$APP_DIR/.env" "$TEST_APP/.env"
+
+# В тестовом дереве .env должен смотреть на тестовую БД и testing-окружение:
+# иначе случайный artisan-запрос ушёл бы в прод-базу с прод-кредами.
+sed -i 's/^APP_ENV=.*/APP_ENV=testing/' "$TEST_APP/.env"
+sed -i 's/^DB_DATABASE=.*/DB_DATABASE=larabooru_develop_test/' "$TEST_APP/.env"
+
+grep -q '^APP_ENV=testing$' "$TEST_APP/.env" || echo 'APP_ENV=testing' >>"$TEST_APP/.env"
+grep -q '^DB_DATABASE=larabooru_develop_test$' "$TEST_APP/.env" \
+    || echo 'DB_DATABASE=larabooru_develop_test' >>"$TEST_APP/.env"
 
 if [[ -f "$APP_DIR/public/build/manifest.json" ]]; then
     rm -rf "$TEST_APP/public/build"
@@ -72,11 +87,11 @@ fi
 
 say "composer install (с dev-зависимостями) — может занять несколько минут"
 if [[ "$(id -u)" -eq 0 ]]; then
-    sudo -u "$RUN_USER" env HOME=/tmp COMPOSER_MEMORY_LIMIT=-1 \
+    sudo -u "$RUN_USER" env HOME=/tmp COMPOSER_MEMORY_LIMIT=1536M \
         composer install --no-interaction --prefer-dist --optimize-autoloader \
         --working-dir="$TEST_APP"
 else
-    HOME=/tmp COMPOSER_MEMORY_LIMIT=-1 \
+    HOME=/tmp COMPOSER_MEMORY_LIMIT=1536M \
         composer install --no-interaction --prefer-dist --optimize-autoloader \
         --working-dir="$TEST_APP"
 fi

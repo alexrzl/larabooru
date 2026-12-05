@@ -162,8 +162,9 @@ journalctl -u php8.5-fpm -n 50
   `APP_URL=https://…`, `SESSION_SECURE_COOKIE` не задавать (включится сам),
   `REVERB_ALLOWED_ORIGINS`.
 - **Бэкапы медиа** (`storage/app/media`) — вне задачи стенда: `rsync` на отдельный диск.
-- **Тесты на стенде не запускать**: `RefreshDatabase` роняет Postgres на 2 ГБ
-  (`TODO.md`); тесты — локально/в CI.
+- **Тесты на стенде** — см. §11: отдельное тестовое дерево и чанковый прогон
+  (`scripts/stand-test-setup.sh` + `scripts/test-stand.sh`); прод-дерево,
+  прод-vendor и прод-БД не затрагиваются.
 
 ## 9. Известные грабли
 

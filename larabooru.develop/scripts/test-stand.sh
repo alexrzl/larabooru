@@ -22,7 +22,10 @@
 set -uo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$APP_DIR"
+cd "$APP_DIR" || {
+    echo "Не удалось перейти в каталог приложения: $APP_DIR" >&2
+    exit 2
+}
 
 MEMORY="${TEST_MEMORY_LIMIT:-512M}"
 CHUNK_TIMEOUT="${TEST_CHUNK_TIMEOUT:-1200}"
@@ -35,6 +38,9 @@ declare -a FAILED=()
 
 mkdir -p storage/logs
 : > "$LOG"
+
+# Логи прошлых прогонов не копим: 14 дней достаточно для разбора.
+find storage/logs -maxdepth 1 -name 'test-stand-*.log' -mtime +14 -delete 2>/dev/null || true
 
 if [[ ! -x vendor/bin/pest ]]; then
     echo "Нет vendor/bin/pest: тестовое дерево не подготовлено." >&2
@@ -121,6 +127,14 @@ elif [[ "$mode" == "group" ]]; then
     fi
 else
     PLAN=("group:tests/Unit")
+
+    # Файлы верхнего уровня `tests/Feature/*.php` не входят ни в один каталог:
+    # без этого цикла полный прогон молча пропускал 11 файлов (включая
+    # `TestingEnvironmentTest` — страж изоляции тестовой БД).
+    for file in tests/Feature/*.php; do
+        PLAN+=("file:$file")
+    done
+
     for dir in tests/Feature/*/; do
         name="$(basename "$dir")"
         if is_heavy "$name"; then
@@ -143,14 +157,8 @@ echo "Лог: $LOG"
 echo
 
 for item in "${PLAN[@]}"; do
-    kind="${item%%:*}"
-    target="${item#*:}"
-
-    if [[ "$kind" == "file" ]]; then
-        run_chunk "$target" "$target"
-    else
-        run_chunk "$target" "$target"
-    fi
+    # `file:` и `group:` запускаются одинаково — Pest принимает и файл, и каталог.
+    run_chunk "${item#*:}" "${item#*:}"
 done
 
 echo
