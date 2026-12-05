@@ -7,6 +7,7 @@ use App\Http\Requests\UpdatePoolRequest;
 use App\Http\Resources\JsonApi\PoolResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Pool;
+use App\Models\Post;
 use App\Support\Inertia\PaginationProps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -57,18 +58,51 @@ final class PoolController extends Controller
         $pool->load('creator');
 
         $user = request()->user();
+        $isStaff = $user !== null && $user->hasAnyRole(['moderator', 'admin']);
+
+        // Волна 23: детям в пуле нужен признак «есть дочерние в этом пуле»
+        // для диалога удаления (новый родитель / убрать с дочерними).
+        $poolPosts = $pool->posts()
+            ->visibleTo($user)
+            ->with('user')
+            ->withCardRelations($user)
+            ->with(['children' => fn ($query) => $query
+                ->select('id', 'ulid', 'parent_id')
+                ->visibleTo($user)])
+            ->get();
+
+        $poolPostIds = $poolPosts
+            ->pluck('id')
+            ->map(static fn (mixed $id): int => (int) $id)
+            ->all();
+
+        $items = $poolPosts->map(function (Post $post) use ($poolPostIds): array {
+            $item = (new PostResource($post))->resolve();
+
+            $item['children_in_pool'] = $post->children
+                ->filter(static fn (Post $child): bool => in_array((int) $child->getKey(), $poolPostIds, true))
+                ->map(static fn (Post $child): array => [
+                    'id' => (int) $child->getKey(),
+                    'ulid' => (string) $child->ulid,
+                ])
+                ->values()
+                ->all();
+
+            return $item;
+        })->all();
 
         return Inertia::render('pools/Show', [
             'pool' => (new PoolResource($pool))->resolve(),
             // Состав пула подчиняется видимости постов (Д3 пост-ревью): иначе
             // приватный пост утекал бы вместе с публичным пулом.
-            'posts' => PostResource::collection(
-                $pool->posts()->visibleTo($user)->with('user')->withCardRelations($user)->get(),
-            )->resolve(),
+            'posts' => $items,
             'can' => [
                 'update' => (bool) $user?->can('update', $pool),
                 'delete' => (bool) $user?->can('delete', $pool),
                 'add_post' => (bool) $user?->can('update', $pool),
+                // Переназначение родителя меняет посты глобально — только стафф
+                // (в вебе мастер удаления поста тоже доступен только ему).
+                'reparent' => $isStaff,
             ],
         ]);
     }

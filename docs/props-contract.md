@@ -174,11 +174,16 @@ interface Props {
 ```typescript
 interface Props {
   pool: PoolDetailResource;
-  posts: PostResource[];
+  posts: (PostResource & {
+    /** Дочерние посты, которые входят в этот же пул (волна 23). */
+    children_in_pool: { id: number; ulid: string }[];
+  })[];
   can: {
     update: boolean;
     delete: boolean;
     add_post: boolean;
+    /** Стафф: можно назначить нового родителя при удалении из пула. */
+    reparent: boolean;
   };
 }
 ```

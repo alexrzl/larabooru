@@ -97,6 +97,8 @@ test('pool pages render the contract props', function () {
             ->hasAll(['pool', 'posts', 'can'])
             ->where('pool.name', 'Best of 2024')
             ->has('posts', 1)
+            ->has('posts.0.children_in_pool')
+            ->where('can.reparent', false)
             ->where('can.add_post', false));
 });
 

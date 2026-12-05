@@ -22,6 +22,22 @@ export type PostCardData = {
     file_ext: string | null;
 };
 
+/** Пост в пуле (волна 23): плюс дочерние посты, которые есть в этом же пуле. */
+export type PoolPostChild = {
+    id: number;
+    ulid: string;
+};
+
+export type PoolPostData = PostCardData & {
+    children_in_pool: PoolPostChild[];
+};
+
+/** Тело DELETE поста из пула: что сделать с детьми. */
+export type RemoveFromPoolPayload = {
+    with_children: boolean;
+    new_parent_ulid: string | null;
+};
+
 /** Расширения, которые проигрываются как видео (TZ_DEVELOPER.md 1.4, ADR-0008). */
 export const VIDEO_EXTENSIONS = ['webm', 'mp4'] as const;
 

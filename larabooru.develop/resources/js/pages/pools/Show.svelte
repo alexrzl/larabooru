@@ -3,7 +3,7 @@
     import XIcon from '@lucide/svelte/icons/x';
     import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
-    import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
+    import RemoveFromPoolDialog from '@/components/pools/RemoveFromPoolDialog.svelte';
     import InputError from '@/components/InputError.svelte';
     import PoolModal from '@/components/pools/PoolModal.svelte';
     import { PostGrid } from '@/components/posts';
@@ -11,7 +11,7 @@
     import { Input } from '@/components/ui/input';
     import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
-    import type { PostCardData } from '@/types/post';
+    import type { PoolPostData, RemoveFromPoolPayload } from '@/types/post';
 
     type PoolRow = {
         ulid: string;
@@ -26,11 +26,12 @@
     /** Props — docs/props-contract.md, `Pools/Show` (10.3). */
     interface Props {
         pool: PoolRow;
-        posts: PostCardData[];
+        posts: PoolPostData[];
         can: {
             update: boolean;
             delete: boolean;
             add_post: boolean;
+            reparent: boolean;
         };
     }
 
@@ -51,10 +52,10 @@
     }
 
     /** Пост, который собираемся убрать из пула (подтверждение в диалоге). */
-    let removeTarget = $state<PostCardData | null>(null);
+    let removeTarget = $state<PoolPostData | null>(null);
     let removing = $state(false);
 
-    function removePost(): void {
+    function removePost(payload: RemoveFromPoolPayload): void {
         if (removeTarget === null || removing) {
             return;
         }
@@ -62,6 +63,7 @@
         removing = true;
 
         router.delete(`/pools/${pool.ulid}/posts/${removeTarget.ulid}`, {
+            data: payload,
             preserveScroll: true,
             onHttpException: () => {
                 toast.error($t('common.request_failed'));
@@ -145,7 +147,7 @@
                         aria-label={`${$t('pools.remove_post')}: ${post.id}`}
                         title={$t('pools.remove_post')}
                         data-test="pool-remove-post"
-                        onclick={() => (removeTarget = post)}
+                        onclick={() => (removeTarget = post as PoolPostData)}
                     >
                         <XIcon class="size-4" />
                     </button>
@@ -165,11 +167,10 @@
     <PoolModal mode="edit" {pool} />
 {/if}
 
-<ConfirmDialog
+<RemoveFromPoolDialog
     open={removeTarget !== null}
-    title={$t('pools.remove_post')}
-    description={$t('pools.remove_post_confirm')}
-    confirmLabel={$t('pools.remove_post')}
+    post={removeTarget}
+    canReparent={can.reparent}
     processing={removing}
     oncancel={() => (removeTarget = null)}
     onconfirm={removePost}
