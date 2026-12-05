@@ -203,6 +203,12 @@ final class PostHierarchyService
                 throw new InvalidArgumentException('Новый родитель должен быть ребёнком удаляемого поста.');
             }
 
+            $newParent = Post::query()->withTrashed()->find($newParentId);
+
+            if (! $newParent instanceof Post || $newParent->trashed()) {
+                throw new InvalidArgumentException('Новый родитель удалён или не найден.');
+            }
+
             $this->lockPostsInIdOrder($parentId, $newParentId, ...$childIds);
 
             // Новый родитель становится корнем, остальные дети переходят на него.

@@ -37,10 +37,6 @@ final class DeletePostRequest extends FormRequest
         if (is_string($parentUlid)) {
             $this->merge(['new_parent_ulid' => Str::upper(trim($parentUlid))]);
         }
-
-        if ($this->has('pool_actions') && ! is_array($this->input('pool_actions'))) {
-            $this->merge(['pool_actions' => []]);
-        }
     }
 
     /**

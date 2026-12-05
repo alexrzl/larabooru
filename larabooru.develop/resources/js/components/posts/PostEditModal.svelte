@@ -105,6 +105,11 @@
         router.delete(`/posts/${post.ulid}`, {
             data: payload,
             preserveScroll: true,
+            onError: (errors) => {
+                toast.error(
+                    Object.values(errors)[0] ?? $t('common.request_failed'),
+                );
+            },
             onHttpException: () => {
                 toast.error($t('common.request_failed'));
             },

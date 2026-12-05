@@ -41,7 +41,7 @@ return [
     'delete_family_reparent' => 'Assign a new parent',
     'delete_family_reparent_hint' => 'The selected child becomes the parent of the others. The link is global: it changes on post pages and in every pool.',
     'delete_choose_parent' => 'New parent',
-    'delete_children_note' => 'Total children: :count, the list shows the first :shown.',
+    'delete_children_note' => 'Total children: :count. You can choose only among the first :shown; the other children also move to the new parent.',
     'delete_pools_title' => 'Pools with this post',
     'delete_pool_keep' => 'Keep the pool',
     'delete_pool_keep_hint' => 'The post just disappears from the pool; other posts stay.',

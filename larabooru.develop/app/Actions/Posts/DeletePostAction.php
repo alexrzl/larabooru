@@ -15,12 +15,12 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Удаление поста с решением судьбы семьи и пулов (волна 20).
+ * РЈРґР°Р»РµРЅРёРµ РїРѕСЃС‚Р° СЃ СЂРµС€РµРЅРёРµРј СЃСѓРґСЊР±С‹ СЃРµРјСЊРё Рё РїСѓР»РѕРІ (РІРѕР»РЅР° 20).
  *
- * В одной транзакции: блокировки `lockForDeletion()`, reparent или detach детей,
- * действия по пулам (оставить / очистить состав / удалить пул), soft delete,
- * `refresh()` флагов. Без тела запроса поведение прежнее — `keep` + пулы
- * остаются.
+ * Р’ РѕРґРЅРѕР№ С‚СЂР°РЅР·Р°РєС†РёРё: Р±Р»РѕРєРёСЂРѕРІРєРё `lockForDeletion()`, reparent РёР»Рё detach РґРµС‚РµР№,
+ * РґРµР№СЃС‚РІРёСЏ РїРѕ РїСѓР»Р°Рј (РѕСЃС‚Р°РІРёС‚СЊ / РѕС‡РёСЃС‚РёС‚СЊ СЃРѕСЃС‚Р°РІ / СѓРґР°Р»РёС‚СЊ РїСѓР»), soft delete,
+ * `refresh()` С„Р»Р°РіРѕРІ. Р‘РµР· С‚РµР»Р° Р·Р°РїСЂРѕСЃР° РїРѕРІРµРґРµРЅРёРµ РїСЂРµР¶РЅРµРµ вЂ” `keep` + РїСѓР»С‹
+ * РѕСЃС‚Р°СЋС‚СЃСЏ.
  */
 final class DeletePostAction
 {
@@ -39,18 +39,33 @@ final class DeletePostAction
         ?string $newParentUlid,
         array $poolActions,
     ): void {
+        if (! in_array($familyAction, ['keep', 'reparent'], true)) {
+            throw ValidationException::withMessages([
+                'family_action' => __('posts.delete_invalid_family_action'),
+            ]);
+        }
+
         DB::transaction(function () use ($actor, $post, $familyAction, $newParentUlid, $poolActions): void {
             $target = $this->hierarchy->lockForDeletion(
                 (int) $post->getKey(),
                 $post->parent_id === null ? null : (int) $post->parent_id,
             );
 
-            // Пост уже удалили, пока запрос шёл до нас: работа сделана.
+            // РџРѕСЃС‚ СѓР¶Рµ СѓРґР°Р»РёР»Рё, РїРѕРєР° Р·Р°РїСЂРѕСЃ С€С‘Р» РґРѕ РЅР°СЃ: СЂР°Р±РѕС‚Р° СЃРґРµР»Р°РЅР°.
             if (! $target instanceof Post) {
                 return;
             }
 
             $oldParentId = $target->parent_id === null ? null : (int) $target->parent_id;
+
+            // Р’СЃРµ РїСѓР»С‹ РїРѕСЃС‚Р°: РїРѕСЃР»Рµ СѓРґР°Р»РµРЅРёСЏ РёС… `post_count` РЅР°РґРѕ РїРµСЂРµСЃС‡РёС‚Р°С‚СЊ,
+            // РґР°Р¶Рµ РµСЃР»Рё РґРµР№СЃС‚РІРёРµ вЂ” `keep` (СЃС‚СЂРѕРєР° `pool_post` РѕСЃС‚Р°С‘С‚СЃСЏ, Р°
+            // РґРµРЅРѕСЂРјР°Р»РёР·РѕРІР°РЅРЅС‹Р№ СЃС‡С‘С‚С‡РёРє РёРЅР°С‡Рµ СЃС‡РёС‚Р°РµС‚ СѓРґР°Р»С‘РЅРЅС‹Р№ РїРѕСЃС‚).
+            /** @var list<int> $affectedPoolIds */
+            $affectedPoolIds = $target->pools()
+                ->pluck('pools.id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
 
             if ($familyAction === 'reparent') {
                 $newParent = Post::query()
@@ -101,11 +116,16 @@ final class DeletePostAction
 
             $target->delete();
 
-            // Мягкое удаление поста снимает `has_children` у родителя.
+            // РњСЏРіРєРѕРµ СѓРґР°Р»РµРЅРёРµ РїРѕСЃС‚Р° СЃРЅРёРјР°РµС‚ `has_children` Сѓ СЂРѕРґРёС‚РµР»СЏ.
             $this->hierarchy->refresh($oldParentId);
 
-            if ($clearedPoolIds !== []) {
-                $this->counters->recomputePools($clearedPoolIds);
+            $recomputePoolIds = array_values(array_unique([
+                ...$affectedPoolIds,
+                ...$clearedPoolIds,
+            ]));
+
+            if ($recomputePoolIds !== []) {
+                $this->counters->recomputePools($recomputePoolIds);
             }
         }, 3);
     }

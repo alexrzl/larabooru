@@ -48,6 +48,33 @@ test('delete without body keeps the old behaviour', function () {
         ->and($second->refresh()->parent_id)->toBeNull();
 });
 
+test('keeping the post in a pool recomputes its post_count', function () {
+    ['staff' => $staff, 'parent' => $parent, 'first' => $first] = deletionFamily();
+    $pool = Pool::factory()->create(['user_id' => $staff->id, 'post_count' => 2]);
+    $pool->posts()->attach([$parent->id => ['sequence' => 1], $first->id => ['sequence' => 2]]);
+
+    $this->actingAs($staff)
+        ->delete(route('posts.destroy', $parent->ulid))
+        ->assertRedirect();
+
+    expect($pool->refresh()->post_count)->toBe(1)
+        ->and($pool->posts()->whereKey($first->id)->exists())->toBeTrue();
+});
+
+test('a regular user cannot delete a post', function () {
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $parent = Post::factory()->create(['user_id' => $user->id, 'has_children' => true]);
+    Post::factory()->create(['user_id' => $user->id, 'parent_id' => $parent->id]);
+
+    $this->actingAs($user)
+        ->delete(route('posts.destroy', $parent->ulid))
+        ->assertForbidden();
+
+    expect(Post::query()->whereKey($parent->id)->exists())->toBeTrue();
+});
+
 test('reparent makes the chosen child the new parent', function () {
     ['staff' => $staff, 'parent' => $parent, 'first' => $first, 'second' => $second] = deletionFamily();
 
@@ -182,6 +209,55 @@ test('reparent and pool clear work in the same request', function () {
         ->and($second->refresh()->parent_id)->toBe($first->id)
         ->and($pool->refresh()->post_count)->toBe(0)
         ->and(Post::query()->whereKey($parent->id)->exists())->toBeFalse();
+});
+
+test('reparent also moves a soft-deleted child', function () {
+    ['staff' => $staff, 'parent' => $parent, 'first' => $first] = deletionFamily();
+    $hidden = Post::factory()->create(['user_id' => $staff->id, 'parent_id' => $parent->id]);
+    $hidden->delete();
+
+    $this->actingAs($staff)
+        ->delete(route('posts.destroy', $parent->ulid), [
+            'family_action' => 'reparent',
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertRedirect();
+
+    expect(Post::withTrashed()->find($hidden->id)?->parent_id)->toBe($first->id)
+        ->and($first->refresh()->parent_id)->toBeNull();
+});
+
+test('reparent and pool delete work in the same request', function () {
+    ['staff' => $staff, 'parent' => $parent, 'first' => $first, 'second' => $second] = deletionFamily();
+    $pool = Pool::factory()->create(['user_id' => $staff->id]);
+    $pool->posts()->attach($parent->id, ['sequence' => 1]);
+
+    $this->actingAs($staff)
+        ->delete(route('posts.destroy', $parent->ulid), [
+            'family_action' => 'reparent',
+            'new_parent_ulid' => $first->ulid,
+            'pool_actions' => [
+                ['ulid' => $pool->ulid, 'action' => 'delete'],
+            ],
+        ])
+        ->assertRedirect();
+
+    expect(Pool::query()->whereKey($pool->id)->exists())->toBeFalse()
+        ->and($second->refresh()->parent_id)->toBe($first->id);
+});
+
+test('invalid body types are rejected', function () {
+    ['staff' => $staff, 'parent' => $parent] = deletionFamily();
+
+    $this->actingAs($staff)
+        ->delete(route('posts.destroy', $parent->ulid), ['pool_actions' => 'nope'])
+        ->assertSessionHasErrors('pool_actions');
+
+    $this->actingAs($staff)
+        ->delete(route('posts.destroy', $parent->ulid), ['family_action' => ['keep']])
+        ->assertSessionHasErrors('family_action');
+
+    expect(Post::query()->whereKey($parent->id)->exists())->toBeTrue();
 });
 
 test('unknown pool action is rejected', function () {
