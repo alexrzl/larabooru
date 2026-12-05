@@ -2,6 +2,7 @@
     import { page } from '@inertiajs/svelte';
     import { untrack } from 'svelte';
     import type { Snippet } from 'svelte';
+    import FocusFirstError from '@/components/FocusFirstError.svelte';
     import SkipLink from '@/components/SkipLink.svelte';
     import AppLayout from '@/layouts/app/AppSidebarLayout.svelte';
     import { useAuth } from '@/composables/useAuth';
@@ -124,6 +125,7 @@
 </script>
 
 <SkipLink />
+<FocusFirstError />
 <AppLayout {breadcrumbs}>
     <!--
         Единый контейнер приложения: боковые отступы и максимальная ширина задаются

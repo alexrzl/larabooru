@@ -2,6 +2,7 @@
     import { Link } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import AppLogoIcon from '@/components/AppLogoIcon.svelte';
+    import FocusFirstError from '@/components/FocusFirstError.svelte';
     import SkipLink from '@/components/SkipLink.svelte';
     import { home } from '@/routes';
 
@@ -17,6 +18,7 @@
 </script>
 
 <SkipLink />
+<FocusFirstError />
 
 <main
     id="main"
