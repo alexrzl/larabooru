@@ -23,6 +23,9 @@ import { chromium } from 'playwright';
 const BASE = (process.env.A11Y_BASE_URL ?? '').replace(/\/+$/, '');
 const USER = process.env.A11Y_USER ?? '';
 const PASSWORD = process.env.A11Y_PASSWORD ?? '';
+// Одноразовый e-mail для сценария ошибки: 5 попыток/минуту на email+IP
+// (Fortify), иначе повторные прогоны ловят 429 вместо ошибки валидации.
+const ERROR_EMAIL = `a11y-retry-${Date.now()}@example.test`;
 
 if (!BASE || !USER || !PASSWORD) {
     console.error('Нужны A11Y_BASE_URL, A11Y_USER и A11Y_PASSWORD');
@@ -86,6 +89,25 @@ async function login(page) {
     expect(!page.url().endsWith('/login'), `вход не удался: ${page.url()}`);
 }
 
+/**
+ * Ждём, пока FocusFirstError поставит фокус: эффект срабатывает после
+ * применения props и двух кадров, фиксированный таймаут — источник флаки.
+ */
+async function waitForEmailFocus(page, timeout = 8000) {
+    await page.waitForFunction(
+        () => {
+            const el = document.activeElement;
+
+            return (
+                el !== null &&
+                (el.getAttribute?.('name') === 'email' || el.id === 'email')
+            );
+        },
+        null,
+        { timeout },
+    );
+}
+
 const browser = await chromium.launch();
 const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
@@ -146,14 +168,14 @@ try {
 
             try {
                 await errorPage.goto(`${BASE}/login`);
-                await errorPage.fill('input[type="email"]', USER);
+                await errorPage.fill('input[type="email"]', ERROR_EMAIL);
                 await errorPage.fill(
                     'input[type="password"]',
                     'definitely-wrong-password',
                 );
                 await errorPage.click('button[type="submit"]');
                 await errorPage.waitForLoadState('networkidle');
-                await errorPage.waitForTimeout(400);
+                await waitForEmailFocus(errorPage);
 
                 const active = await focused(errorPage);
 
@@ -186,9 +208,14 @@ try {
 
                 // Повторная попытка с той же ошибкой должна снова ставить фокус
                 // (дедупликация по объекту errors, а не по набору имён).
+                // Пароль после redirect back очищается — заполняем снова.
+                await errorPage.fill(
+                    'input[type="password"]',
+                    'definitely-wrong-password',
+                );
                 await errorPage.click('button[type="submit"]');
                 await errorPage.waitForLoadState('networkidle');
-                await errorPage.waitForTimeout(400);
+                await waitForEmailFocus(errorPage);
 
                 const retry = await focused(errorPage);
 
