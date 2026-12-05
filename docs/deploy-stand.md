@@ -15,7 +15,7 @@
 | Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
 | Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
 | Бэкапы | `/var/backups/larabooru/` — `db-<ts>.dump`, `env-<ts>`, `prev-sha-<ts>`, `migrate-status-<ts>.log`, `deploy-<ts>.log` |
-| Текущее состояние | код `8ba893a` — **волны 0–14** (волна 14 выложена 2026-12-04 23:38 и 23:51, smoke 8/8; счётчик скачиваний и `media:prune-orphans` проверены на живом — см. §10) |
+| Текущее состояние | код `956fd6f` — **волны 0–15** (волна 15 выложена 2026-12-05 13:22, smoke 8/8; массовые операции с тегами проверены на живом под временной ролью `tester@` — см. §10) |
 
 ## 2. Состав захода 2026-12-01 (волны 4–7) — ✅ выложено
 
@@ -198,6 +198,7 @@ journalctl -u php8.5-fpm -n 50
 | 2026-12-04 22:30 | `ab300c2` | `db-20261204T193006Z.dump` | **волна 13**: блокировка родителя в `UpdatePostAction`, `TagNotProtected` для алиасов/импликаций, `?download=1` с `Content-Disposition: attachment`. `--dry-run` → боевой, smoke 8/8, `/health` = `ab300c2`, Horizon/Reverb `RUNNING`. Живая проверка: `/media/originals/2026/11/a8fbe1dad4e5283e2c6577ce5ecd70a9.jpg` — без флага inline (`image/jpeg`, без `Content-Disposition`), с `?download=1` — `attachment; filename="a8fbe1dad4e5283e2c6577ce5ecd70a9.jpg"`; в бандле `Show-jYYV2ZYZ.js` есть `download=1`; 0 ошибок за сутки, 0 ответов 5xx |
 | 2026-12-04 23:38 | `5218c65` | `db-20261204T203642Z.dump` | **волна 14**: счётчик скачиваний (`posts.downloads_count`, ADR-0025) и `media:prune-orphans` (карантин + TTL). `--dry-run` → боевой, **83 с**, миграция `2026_12_04_230000_add_downloads_count_to_posts_table` — `[11] Ran`, smoke 8/8, `/health` = `5218c65`, Horizon/Reverb `RUNNING`. Живая проверка: `/media/originals/2026/11/a8fbe1dad4e5283e2c6577ce5ecd70a9.jpg?download=1` → 200 + `Content-Disposition: attachment`, `downloads_count` 0 → 1, в HTML страницы поста `"downloads_count":1` |
 | 2026-12-04 23:51 | `8ba893a` | `db-20261204T204951Z.dump` | **фикс по итогам живой проверки**: `media:prune-orphans` считал `.gitignore` в каталогах диска сиротой (dry-run на стенде — 159 файлов, включая служебные `.gitignore`) → скрытые файлы пропускаются, тест «hidden service files are kept». **78 с**, smoke 8/8, `/health` = `8ba893a`; после фикса отчёт — **155 файлов (9.2 МБ)**, `.gitignore` целы, счётчик сохранился; в 03:30 первый ночной `--delete` уберёт их в `quarantine/2026-12-05/` (восстановимы 7 дней) |
+| 2026-12-05 13:22 | `956fd6f` | `db-20261205T102123Z.dump` | **волна 15**: массовые операции с тегами (`PATCH /tags/bulk`, липкая панель, защита, вид удалённых). `--dry-run` не запускался (скрипт не менялся, миграций нет), боевой — **~84 с**, `migrate` — «Nothing to migrate», smoke 8/8, `/health` = `956fd6f`, Horizon/Reverb `RUNNING`. Живая проверка под временной ролью `tester@` (потом возвращена `user`): `manage_tags`/`manage_history` — true, `?trashed=1` показывает удалённый тег, `PATCH /tags/bulk` (категория) — 302 и категория сменилась у обоих тестовых тегов, история — 2 записи; защищённый тег отклонил пачку (`errors.ids` = «Защищённые теги нельзя менять массово…»); гость — `PATCH` 419, панели нет; временные теги удалены |
 
 > Скрипт проверен на моке (полный прогон с заглушками команд в WSL) и **боевыми запусками
 > 2026-12-01** (заход `68484a2 → 25f2a11`) и **2026-12-02** (`be5fa2e → 6d8c053`, 83 с;
