@@ -86,7 +86,9 @@ final class AdminSettingsController extends Controller
                 'show_samples' => $request->boolean('show_samples'),
                 'hide_ads' => $request->boolean('hide_ads'),
                 'receive_dmails' => $request->boolean('receive_dmails'),
-                'comment_filter' => $data['comment_filter'] ?? null,
+                // Колонка NOT NULL, а пустая textarea приходит как null после
+                // ConvertEmptyStringsToNull — храним пустую строку.
+                'comment_filter' => (string) ($data['comment_filter'] ?? ''),
             ],
         );
 
@@ -121,9 +123,12 @@ final class AdminSettingsController extends Controller
     {
         abort_unless($request->user()->can('settings.update'), 403);
 
+        $data = $request->validated();
+        $data['comment_filter'] = (string) ($data['comment_filter'] ?? '');
+
         $request->user()->settings()->updateOrCreate(
             ['user_id' => $request->user()->getKey()],
-            $request->validated(),
+            $data,
         );
 
         return back()->with('success', __('common.saved'));

@@ -1,8 +1,11 @@
 <script lang="ts">
     import { Link, router, useForm, usePage } from '@inertiajs/svelte';
-    import { untrack } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import ArrowLeft from '@lucide/svelte/icons/arrow-left';
     import Heart from '@lucide/svelte/icons/heart';
+    import Maximize2 from '@lucide/svelte/icons/maximize-2';
+    import Minimize2 from '@lucide/svelte/icons/minimize-2';
+    import Download from '@lucide/svelte/icons/download';
     import AppHead from '@/components/AppHead.svelte';
     import InputError from '@/components/InputError.svelte';
     import {
@@ -232,6 +235,95 @@
      */
     let railHidden = $state(false);
     let transferOpen = $state(false);
+    /** Модалка увеличенной версии: вписана в экран, клик — 1:1. */
+    let downloadOpen = $state(false);
+    let downloadZoomed = $state(false);
+    let downloadNatural = $state<{ width: number; height: number } | null>(
+        null,
+    );
+    let downloadScroll = $state<HTMLDivElement | null>(null);
+    let dragState = $state<{
+        x: number;
+        y: number;
+        left: number;
+        top: number;
+        moved: boolean;
+    } | null>(null);
+    let suppressDownloadClick = false;
+
+    function toggleDownloadZoom(): void {
+        downloadZoomed = !downloadZoomed;
+
+        if (downloadZoomed) {
+            void tick().then(() => {
+                const element = downloadScroll;
+
+                if (element !== null) {
+                    element.scrollLeft =
+                        (element.scrollWidth - element.clientWidth) / 2;
+                    element.scrollTop =
+                        (element.scrollHeight - element.clientHeight) / 2;
+                }
+            });
+        } else if (downloadScroll !== null) {
+            downloadScroll.scrollLeft = 0;
+            downloadScroll.scrollTop = 0;
+        }
+    }
+
+    function onDownloadPointerDown(event: PointerEvent): void {
+        if (!downloadZoomed || downloadScroll === null) {
+            return;
+        }
+
+        dragState = {
+            x: event.clientX,
+            y: event.clientY,
+            left: downloadScroll.scrollLeft,
+            top: downloadScroll.scrollTop,
+            moved: false,
+        };
+        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    }
+
+    function onDownloadPointerMove(event: PointerEvent): void {
+        if (dragState === null || downloadScroll === null) {
+            return;
+        }
+
+        const dx = event.clientX - dragState.x;
+        const dy = event.clientY - dragState.y;
+
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+            dragState.moved = true;
+            suppressDownloadClick = true;
+        }
+
+        downloadScroll.scrollLeft = dragState.left - dx;
+        downloadScroll.scrollTop = dragState.top - dy;
+    }
+
+    function onDownloadPointerUp(): void {
+        dragState = null;
+    }
+
+    function onDownloadImageClick(): void {
+        if (suppressDownloadClick) {
+            suppressDownloadClick = false;
+
+            return;
+        }
+
+        toggleDownloadZoom();
+    }
+
+    $effect(() => {
+        if (!downloadOpen) {
+            downloadZoomed = false;
+            dragState = null;
+            suppressDownloadClick = false;
+        }
+    });
 
     $effect(() => {
         railHidden = isRailHidden();
@@ -1011,16 +1103,17 @@
         {/if}
 
         {#if post.downloads?.full}
-            <a
-                class="text-sm text-primary hover:underline"
-                href={withDownload(post.downloads.full.url)}
+            <button
+                type="button"
+                class="text-left text-sm text-primary hover:underline"
                 data-test="download-full"
+                onclick={() => (downloadOpen = true)}
             >
                 {$t('posts.download_full')} ({formatBytes(
                     post.downloads.full.size,
                 )}
                 {post.downloads.full.format.toUpperCase()})
-            </a>
+            </button>
         {/if}
 
         {#if post.downloads?.png}
@@ -1198,3 +1291,123 @@
     childCount={kinship?.children_total ?? 0}
     oncancel={() => (transferOpen = false)}
 />
+
+{#if post.downloads?.full}
+    <Dialog bind:open={downloadOpen}>
+        <DialogContent
+            class="h-[100dvh] w-screen max-w-none gap-0 rounded-none border-0 bg-black/95 p-0"
+        >
+            <div class="flex h-full min-h-0 flex-col">
+                <header
+                    class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 pr-14"
+                >
+                    <div class="min-w-0">
+                        <DialogTitle
+                            class="truncate text-sm font-medium text-white"
+                        >
+                            {$t('posts.download_full')}
+                        </DialogTitle>
+                        <DialogDescription
+                            class="hidden truncate text-xs text-white/55 sm:block"
+                        >
+                            {$t('posts.download_full_hint')}
+                        </DialogDescription>
+                    </div>
+
+                    <div class="flex items-center gap-1">
+                        <button
+                            type="button"
+                            class="inline-flex size-9 items-center justify-center rounded-md text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                            title={downloadZoomed
+                                ? $t('posts.download_zoom_out')
+                                : $t('posts.download_zoom_in')}
+                            aria-label={downloadZoomed
+                                ? $t('posts.download_zoom_out')
+                                : $t('posts.download_zoom_in')}
+                            data-test="download-full-zoom"
+                            onclick={toggleDownloadZoom}
+                        >
+                            {#if downloadZoomed}
+                                <Minimize2 class="size-4" />
+                            {:else}
+                                <Maximize2 class="size-4" />
+                            {/if}
+                        </button>
+
+                        <a
+                            class="inline-flex h-9 items-center gap-2 rounded-md px-2.5 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white"
+                            href={withDownload(post.downloads.full.url)}
+                            data-test="download-full-file"
+                        >
+                            <Download class="size-4" />
+                            <span class="hidden sm:inline">
+                                {$t('posts.download_file')}
+                            </span>
+                        </a>
+                    </div>
+                </header>
+
+                <div
+                    bind:this={downloadScroll}
+                    class="min-h-0 flex-1 overflow-auto bg-black/60 p-4"
+                    class:cursor-grabbing={dragState !== null}
+                    data-test="download-full-viewport"
+                >
+                    <!-- Fancybox-сценарий: сначала object-contain по экрану,
+                         клик по лупе — natural size (1:1), большое изображение
+                         прокручивается и перетаскивается. Кнопка нужна для
+                         клавиатуры (Enter/Space), картинка — её содержимое. -->
+                    <button
+                        type="button"
+                        class="m-auto block cursor-zoom-in border-0 bg-transparent p-0"
+                        class:cursor-zoom-out={downloadZoomed}
+                        aria-label={downloadZoomed
+                            ? $t('posts.download_zoom_out')
+                            : $t('posts.download_zoom_in')}
+                        data-test="download-full-toggle"
+                        onclick={onDownloadImageClick}
+                        onpointerdown={onDownloadPointerDown}
+                        onpointermove={onDownloadPointerMove}
+                        onpointerup={onDownloadPointerUp}
+                        onpointercancel={onDownloadPointerUp}
+                    >
+                        <img
+                            src={post.downloads.full.url}
+                            alt=""
+                            draggable="false"
+                            class={downloadZoomed
+                                ? 'block max-h-none max-w-none select-none'
+                                : 'block max-h-[calc(100dvh-8rem)] max-w-[calc(100vw-2rem)] object-contain select-none'}
+                            data-test="download-full-image"
+                            data-zoomed={downloadZoomed}
+                            onload={(event) => {
+                                const image =
+                                    event.currentTarget as HTMLImageElement;
+                                downloadNatural = {
+                                    width: image.naturalWidth,
+                                    height: image.naturalHeight,
+                                };
+                            }}
+                        />
+                    </button>
+                </div>
+
+                <footer
+                    class="flex h-10 shrink-0 items-center justify-between gap-3 border-t border-white/10 px-4 text-xs text-white/55"
+                >
+                    <span>1 / 1</span>
+                    <span class="tabular-nums">
+                        {#if downloadNatural}
+                            {downloadNatural.width} × {downloadNatural.height}
+                            ·
+                        {/if}
+                        {downloadZoomed ? '100%' : 'Fit'}
+                    </span>
+                    <span class="hidden sm:inline">
+                        {$t('posts.download_zoom_hint')}
+                    </span>
+                </footer>
+            </div>
+        </DialogContent>
+    </Dialog>
+{/if}

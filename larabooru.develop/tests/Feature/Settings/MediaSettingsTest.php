@@ -145,8 +145,30 @@ test('combined settings form saves personal and platform sections together', fun
         ->and(MediaSettings::videoLimit())->toBe('600M');
 });
 
-test('combined settings form validates both sections', function () {
+test('an empty comment filter is saved as an empty string', function () {
     $this->actingAs($this->admin)
+        ->patch('/admin/settings/all', [
+            'per_page' => 20,
+            'default_image_size' => 'sample',
+            'comment_filter' => '',
+            'home_mode' => 'latest',
+            'media_preview_size' => 400,
+            'media_full_quality' => 90,
+            'media_full_formats' => ['png', 'webp'],
+            'media_video_formats' => ['webm'],
+            'media_image_limit' => '50M',
+            'media_video_limit' => '500M',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+
+    $settings = $this->admin->settings()->firstOrFail();
+
+    expect($settings->comment_filter)->toBe('')
+        ->and(MediaSettings::fullFormats())->toContain('webp');
+});
+
+test('combined settings form validates both sections', function () {    $this->actingAs($this->admin)
         ->patch('/admin/settings/all', [
             'per_page' => 5,
             'default_image_size' => 'huge',
