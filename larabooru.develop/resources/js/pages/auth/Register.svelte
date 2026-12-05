@@ -1,4 +1,4 @@
-<script module lang="ts">
+﻿<script module lang="ts">
     export const layout = {
         title: 'auth.register_title',
         description: 'auth.register_description',
@@ -40,7 +40,7 @@
                     name="name"
                     placeholder={$t('auth.name_placeholder')}
                 />
-                <InputError message={errors.name} />
+                <InputError id="name-error" message={errors.name} />
             </div>
 
             <div class="grid gap-2">
@@ -53,7 +53,7 @@
                     name="email"
                     placeholder={$t('auth.email_placeholder')}
                 />
-                <InputError message={errors.email} />
+                <InputError id="email-error" message={errors.email} />
             </div>
 
             <div class="grid gap-2">
@@ -68,7 +68,7 @@
                 <p class="text-muted-foreground text-xs">
                     {$t('common.handle_hint')}
                 </p>
-                <InputError message={errors.handle} />
+                <InputError id="handle-error" message={errors.handle} />
             </div>
 
             <div class="grid gap-2">
@@ -81,7 +81,7 @@
                     placeholder={$t('auth.password')}
                     passwordrules={passwordRules}
                 />
-                <InputError message={errors.password} />
+                <InputError id="password-error" message={errors.password} />
             </div>
 
             <div class="grid gap-2">
@@ -96,7 +96,10 @@
                     placeholder={$t('auth.password_confirm')}
                     passwordrules={passwordRules}
                 />
-                <InputError message={errors.password_confirmation} />
+                <InputError
+                    id="password_confirmation-error"
+                    message={errors.password_confirmation}
+                />
             </div>
 
             <Button

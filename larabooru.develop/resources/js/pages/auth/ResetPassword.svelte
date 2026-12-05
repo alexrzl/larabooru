@@ -1,4 +1,4 @@
-<script module lang="ts">
+﻿<script module lang="ts">
     export const layout = {
         title: 'auth.reset_title',
         description: 'auth.reset_description',
@@ -47,7 +47,11 @@
                     class="mt-1 block w-full"
                     readonly
                 />
-                <InputError message={errors.email} class="mt-2" />
+                <InputError
+                    id="email-error"
+                    message={errors.email}
+                    class="mt-2"
+                />
             </div>
 
             <div class="grid gap-2">
@@ -60,7 +64,7 @@
                     placeholder={$t('auth.password')}
                     passwordrules={passwordRules}
                 />
-                <InputError message={errors.password} />
+                <InputError id="password-error" message={errors.password} />
             </div>
 
             <div class="grid gap-2">
@@ -75,7 +79,10 @@
                     placeholder={$t('auth.password_confirm')}
                     passwordrules={passwordRules}
                 />
-                <InputError message={errors.password_confirmation} />
+                <InputError
+                    id="password_confirmation-error"
+                    message={errors.password_confirmation}
+                />
             </div>
 
             <Button

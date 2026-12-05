@@ -4,7 +4,7 @@
 //
 // Не e2e-тест и не часть CI: диагностический скрипт для проверки «вживую» —
 // skip-link, порядок Tab, ловушки фокуса (модалка, мобильная панель),
-// ARIA-автокомплит, фокус на поле после 422 и axe-core по ключевым страницам.
+// ARIA-автокомплит, фокус на поле после ошибки и axe-core по ключевым страницам.
 //
 // Требования: `npm i --no-save axe-core` (axe не в зависимостях), браузеры
 // Playwright (`npx playwright install chromium`).
@@ -20,15 +20,12 @@
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright';
 
-const BASE = (process.env.A11Y_BASE_URL ?? 'http://lb.antipin.net').replace(
-    /\/+$/,
-    '',
-);
+const BASE = (process.env.A11Y_BASE_URL ?? '').replace(/\/+$/, '');
 const USER = process.env.A11Y_USER ?? '';
 const PASSWORD = process.env.A11Y_PASSWORD ?? '';
 
-if (!USER || !PASSWORD) {
-    console.error('Нужны A11Y_USER и A11Y_PASSWORD');
+if (!BASE || !USER || !PASSWORD) {
+    console.error('Нужны A11Y_BASE_URL, A11Y_USER и A11Y_PASSWORD');
     process.exit(2);
 }
 
@@ -40,7 +37,7 @@ try {
     axePath = require.resolve('axe-core/axe.min.js');
 } catch {
     console.warn(
-        'axe-core не установлен — пропускаю автоматический скан (npm i --no-save axe-core)',
+        'axe-core не установлен — axe-проверки пропущены (npm i --no-save axe-core)',
     );
 }
 
@@ -64,21 +61,20 @@ async function check(name, fn) {
     }
 }
 
-function activeElement() {
-    return (page) =>
-        page.evaluate(() => {
-            const el = document.activeElement;
+async function focused(page) {
+    return page.evaluate(() => {
+        const el = document.activeElement;
 
-            return {
-                tag: el?.tagName ?? null,
-                id: el?.id ?? null,
-                name: el?.getAttribute?.('name') ?? null,
-                role: el?.getAttribute?.('role') ?? null,
-                href: el?.getAttribute?.('href') ?? null,
-                text: (el?.textContent ?? '').trim().slice(0, 60),
-                inDialog: el?.closest?.('[role="dialog"]') !== null,
-            };
-        });
+        return {
+            tag: el?.tagName ?? null,
+            id: el?.id ?? null,
+            name: el?.getAttribute?.('name') ?? null,
+            role: el?.getAttribute?.('role') ?? null,
+            href: el?.getAttribute?.('href') ?? null,
+            text: (el?.textContent ?? '').trim().slice(0, 60),
+            inDialog: el !== null && el.closest?.('[role="dialog"]') !== null,
+        };
+    });
 }
 
 async function login(page) {
@@ -107,7 +103,7 @@ try {
         await page.waitForTimeout(300);
         await page.keyboard.press('Tab');
 
-        const first = await activeElement()(page);
+        const first = await focused(page);
 
         expect(
             first.href === '#main',
@@ -142,41 +138,71 @@ try {
         return `фокус → ${state.activeId ?? 'main'}`;
     });
 
-    // 2. Ошибка 422 ставит фокус на поле.
-    await check('422: фокус на поле с ошибкой', async () => {
-        const errorPage = await context.newPage();
+    // 2. Ошибка формы: фокус на поле, aria-invalid и aria-describedby с текстом.
+    await check(
+        'ошибка формы: фокус, aria-invalid, aria-describedby',
+        async () => {
+            const errorPage = await context.newPage();
 
-        try {
-            await errorPage.goto(`${BASE}/login`);
-            await errorPage.fill('input[type="email"]', USER);
-            await errorPage.fill(
-                'input[type="password"]',
-                'definitely-wrong-password',
-            );
-            await errorPage.click('button[type="submit"]');
-            await errorPage.waitForLoadState('networkidle');
-            await errorPage.waitForTimeout(400);
+            try {
+                await errorPage.goto(`${BASE}/login`);
+                await errorPage.fill('input[type="email"]', USER);
+                await errorPage.fill(
+                    'input[type="password"]',
+                    'definitely-wrong-password',
+                );
+                await errorPage.click('button[type="submit"]');
+                await errorPage.waitForLoadState('networkidle');
+                await errorPage.waitForTimeout(400);
 
-            const active = await activeElement()(errorPage);
-            const invalid = await errorPage.evaluate(() => {
-                const el = document.activeElement;
+                const active = await focused(errorPage);
 
-                return {
-                    invalid: el?.getAttribute?.('aria-invalid') ?? null,
-                    describedBy: el?.getAttribute?.('aria-describedby') ?? null,
-                };
-            });
+                expect(
+                    active.name === 'email' || active.id === 'email',
+                    `фокус: ${JSON.stringify(active)}`,
+                );
 
-            expect(
-                active.name === 'email' || active.id === 'email',
-                `фокус: ${JSON.stringify(active)}`,
-            );
+                const relation = await errorPage.evaluate(() => {
+                    const el = document.activeElement;
+                    const id = el?.getAttribute?.('aria-describedby') ?? '';
+                    const described = id ? document.getElementById(id) : null;
 
-            return `фокус=${active.name ?? active.id}, aria-invalid=${invalid.invalid}`;
-        } finally {
-            await errorPage.close();
-        }
-    });
+                    return {
+                        invalid: el?.getAttribute?.('aria-invalid') ?? null,
+                        describedBy: id,
+                        describedText: (described?.textContent ?? '').trim(),
+                    };
+                });
+
+                expect(
+                    relation.invalid === 'true',
+                    `aria-invalid=${relation.invalid}`,
+                );
+                expect(
+                    relation.describedBy !== '' &&
+                        relation.describedText !== '',
+                    `aria-describedby=${relation.describedBy}, текст=${relation.describedText}`,
+                );
+
+                // Повторная попытка с той же ошибкой должна снова ставить фокус
+                // (дедупликация по объекту errors, а не по набору имён).
+                await errorPage.click('button[type="submit"]');
+                await errorPage.waitForLoadState('networkidle');
+                await errorPage.waitForTimeout(400);
+
+                const retry = await focused(errorPage);
+
+                expect(
+                    retry.name === 'email' || retry.id === 'email',
+                    `повторная ошибка: фокус ${JSON.stringify(retry)}`,
+                );
+
+                return `фокус=${active.name ?? active.id}, описание=«${relation.describedText.slice(0, 30)}…», повтор — снова фокус`;
+            } finally {
+                await errorPage.close();
+            }
+        },
+    );
 
     await login(page);
 
@@ -224,7 +250,7 @@ try {
         await dialog.waitFor({ state: 'visible', timeout: 5000 });
         await page.waitForTimeout(250);
 
-        let active = await activeElement()(page);
+        let active = await focused(page);
 
         expect(
             active.inDialog,
@@ -233,7 +259,7 @@ try {
 
         for (let i = 0; i < 14; i++) {
             await page.keyboard.press('Tab');
-            active = await activeElement()(page);
+            active = await focused(page);
 
             expect(
                 active.inDialog,
@@ -244,7 +270,7 @@ try {
         await page.keyboard.press('Escape');
         await dialog.waitFor({ state: 'hidden', timeout: 5000 });
 
-        const after = await activeElement()(page);
+        const after = await focused(page);
 
         expect(
             after.text.includes('Загрузить пост') ||
@@ -277,7 +303,7 @@ try {
             await dialog.waitFor({ state: 'visible', timeout: 5000 });
             await mobilePage.waitForTimeout(250);
 
-            let active = await activeElement()(mobilePage);
+            let active = await focused(mobilePage);
 
             expect(
                 active.inDialog,
@@ -286,7 +312,7 @@ try {
 
             for (let i = 0; i < 10; i++) {
                 await mobilePage.keyboard.press('Tab');
-                active = await activeElement()(mobilePage);
+                active = await focused(mobilePage);
 
                 expect(
                     active.inDialog,
@@ -297,7 +323,7 @@ try {
             await mobilePage.keyboard.press('Escape');
             await dialog.waitFor({ state: 'hidden', timeout: 5000 });
 
-            const after = await activeElement()(mobilePage);
+            const after = await focused(mobilePage);
 
             expect(
                 after.role === 'button' || after.text.includes('панель'),

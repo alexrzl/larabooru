@@ -1,4 +1,4 @@
-<script module lang="ts">
+﻿<script module lang="ts">
     export const layout = {
         title: 'auth.forgot_title',
         description: 'auth.forgot_description',
@@ -44,7 +44,7 @@
                     autocomplete="off"
                     placeholder={$t('auth.email_placeholder')}
                 />
-                <InputError message={errors.email} />
+                <InputError id="email-error" message={errors.email} />
             </div>
 
             <div class="my-6 flex items-center justify-start">

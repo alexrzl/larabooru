@@ -1,4 +1,4 @@
-<script module lang="ts">
+﻿<script module lang="ts">
     export const layout = {
         title: 'auth.confirm_title',
         description: 'auth.confirm_description',
@@ -31,7 +31,7 @@
                     autocomplete="current-password"
                     placeholder={$t('auth.password')}
                 />
-                <InputError message={errors.password} />
+                <InputError id="password-error" message={errors.password} />
             </div>
 
             <div class="flex items-center">

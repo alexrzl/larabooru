@@ -1,4 +1,4 @@
-<script module lang="ts">
+﻿<script module lang="ts">
     export const layout = {
         title: 'auth.login_title',
         description: 'auth.login_description',
@@ -54,7 +54,7 @@
                     autocomplete="email"
                     placeholder={$t('auth.email_placeholder')}
                 />
-                <InputError message={errors.email} />
+                <InputError id="email-error" message={errors.email} />
             </div>
 
             <div class="grid gap-2">
@@ -76,7 +76,7 @@
                     autocomplete="current-password"
                     placeholder={$t('auth.password')}
                 />
-                <InputError message={errors.password} />
+                <InputError id="password-error" message={errors.password} />
             </div>
 
             <div class="flex items-center justify-between">

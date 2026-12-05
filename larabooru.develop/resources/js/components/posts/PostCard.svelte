@@ -77,7 +77,9 @@
 
         <div class="flex items-center gap-1">
             {#if post.is_favorited}
-                <Badge class="bg-rose-600/90 text-white">♥</Badge>
+                <Badge class="bg-rose-600/90 text-white" aria-hidden="true">
+                    ♥
+                </Badge>
             {/if}
             <Badge class="bg-black/60 text-white">{post.score}</Badge>
         </div>
