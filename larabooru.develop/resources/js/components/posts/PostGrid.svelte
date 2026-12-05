@@ -13,6 +13,7 @@
         emptyDescription,
         class: className = '',
         actions,
+        badge,
     }: {
         posts: PostCardData[];
         /**
@@ -29,6 +30,8 @@
          * недопустима.
          */
         actions?: Snippet<[PostCardData]>;
+        /** Необязательный бейдж на карточке (например, «вариант»). */
+        badge?: (post: PostCardData) => string | null;
     } = $props();
 
     /** Первые карточки грузим сразу, остальные — лениво (TZ_AI.md 6.3). */
@@ -51,7 +54,12 @@
             <!-- Действия — под карточкой, а не поверх неё: абсолютная кнопка
                  в углу перекрывала бейджи рейтинга/оценки (проверено в браузере). -->
             <div class="flex min-w-0 flex-col gap-1">
-                <PostCard {post} href={link(post)} eager={index < eagerCount} />
+                <PostCard
+                    {post}
+                    href={link(post)}
+                    eager={index < eagerCount}
+                    badge={badge?.(post) ?? null}
+                />
                 {#if actions}
                     <div class="flex justify-end">
                         {@render actions(post)}

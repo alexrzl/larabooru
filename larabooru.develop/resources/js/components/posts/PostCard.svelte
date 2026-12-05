@@ -9,12 +9,15 @@
         post,
         href,
         eager = false,
+        badge = null,
         class: className = '',
     }: {
         post: PostCardData;
         href?: string;
         /** Отключить ленивую загрузку (первые карточки сетки). */
         eager?: boolean;
+        /** Необязательный бейдж поверх картинки (например, «вариант»). */
+        badge?: string | null;
         class?: string;
     } = $props();
 
@@ -97,6 +100,14 @@
                 </span>
             {/each}
         </div>
+    {/if}
+
+    {#if badge}
+        <span
+            class="pointer-events-none absolute top-9 left-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
+        >
+            {badge}
+        </span>
     {/if}
 {/snippet}
 

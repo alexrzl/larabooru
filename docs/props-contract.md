@@ -179,6 +179,12 @@ interface Props {
   posts: (PostResource & {
     /** Дочерние посты, которые входят в этот же пул (волна 23). */
     children_in_pool: { id: number; ulid: string }[];
+    /** У поста есть родитель (волна 25: бейдж «вариант»). */
+    is_variant: boolean;
+    /** ULID видимого родителя или null (скрытого не раскрываем). */
+    parent_ulid: string | null;
+    /** Родитель входит в этот же пул. */
+    parent_in_pool: boolean;
   })[];
   can: {
     update: boolean;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RemovePostFromPoolRequest;
 use App\Models\Pool;
 use App\Models\Post;
 use App\Services\Counters\CountersService;
@@ -46,12 +47,30 @@ final class PoolPostController extends Controller
         ], $added ? 201 : 200);
     }
 
-    public function destroy(Pool $pool, Post $post, CountersService $counters): JsonResponse
-    {
-        Gate::authorize('update', $pool);
+    public function destroy(
+        RemovePostFromPoolRequest $request,
+        Pool $pool,
+        Post $post,
+        PoolMembershipService $membership,
+        CountersService $counters,
+    ): JsonResponse {
+        $user = $request->user();
 
-        $pool->posts()->detach($post->getKey());
-        $counters->recomputePools([(int) $pool->getKey()]);
+        if ($user === null) {
+            abort(403);
+        }
+
+        // Волна 25: те же опции, что в вебе (с дочерними / новый родитель).
+        $options = $request->options();
+
+        $membership->remove(
+            $pool,
+            $post,
+            $user,
+            $options['with_children'],
+            $options['new_parent_ulid'],
+            $counters,
+        );
 
         return response()->json(null, 204);
     }

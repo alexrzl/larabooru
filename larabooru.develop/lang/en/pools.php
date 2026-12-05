@@ -25,5 +25,7 @@ return [
     'remove_choose_parent' => 'New parent',
     'remove_options_conflict' => 'Cannot remove with children and assign a new parent at the same time',
     'not_in_pool' => 'This post is not part of the given pool.',
+    'badge_variant' => 'variant',
+    'badge_parent_outside' => 'variant · parent outside the pool',
 
 ];

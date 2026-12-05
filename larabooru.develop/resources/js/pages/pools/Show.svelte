@@ -137,6 +137,17 @@
         {#if can.update}
             <PostGrid
                 {posts}
+                badge={(post) => {
+                    const item = post as PoolPostData;
+
+                    if (!item.is_variant) {
+                        return null;
+                    }
+
+                    return item.parent_in_pool
+                        ? $t('pools.badge_variant')
+                        : $t('pools.badge_parent_outside');
+                }}
                 emptyTitle={$t('common.posts_empty')}
                 emptyDescription={$t('common.posts_empty_hint')}
             >
@@ -156,6 +167,17 @@
         {:else}
             <PostGrid
                 {posts}
+                badge={(post) => {
+                    const item = post as PoolPostData;
+
+                    if (!item.is_variant) {
+                        return null;
+                    }
+
+                    return item.parent_in_pool
+                        ? $t('pools.badge_variant')
+                        : $t('pools.badge_parent_outside');
+                }}
                 emptyTitle={$t('common.posts_empty')}
                 emptyDescription={$t('common.posts_empty_hint')}
             />

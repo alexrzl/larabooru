@@ -77,6 +77,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('posts/{post:ulid}/favorite', [PostController::class, 'unfavorite'])->name('api.posts.unfavorite');
         Route::post('posts/{post:ulid}/flag', [PostController::class, 'flag'])->middleware('throttle:flag')->name('api.posts.flag');
         Route::patch('posts/{post:ulid}', [PostController::class, 'update'])->name('api.posts.update');
+        Route::post('posts/{post:ulid}/transfer-children', [PostController::class, 'transferChildren'])
+            ->name('api.posts.transfer-children');
         Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])->name('api.posts.destroy');
     });
 

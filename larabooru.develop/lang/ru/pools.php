@@ -25,5 +25,7 @@ return [
     'remove_choose_parent' => 'Новый родитель',
     'remove_options_conflict' => 'Нельзя одновременно убрать с дочерними и назначить нового родителя',
     'not_in_pool' => 'Этот пост не входит в указанный пул.',
+    'badge_variant' => 'вариант',
+    'badge_parent_outside' => 'вариант · родитель вне пула',
 
 ];

@@ -12,6 +12,7 @@ use App\Support\Inertia\PaginationProps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -69,6 +70,7 @@ final class PoolController extends Controller
             ->with(['children' => fn ($query) => $query
                 ->select('id', 'ulid', 'parent_id')
                 ->visibleTo($user)])
+            ->with(['parent' => fn ($query) => $query->select('id', 'ulid')])
             ->get();
 
         $poolPostIds = $poolPosts
@@ -76,7 +78,7 @@ final class PoolController extends Controller
             ->map(static fn (mixed $id): int => (int) $id)
             ->all();
 
-        $items = $poolPosts->map(function (Post $post) use ($poolPostIds): array {
+        $items = $poolPosts->map(function (Post $post) use ($poolPostIds, $user): array {
             $item = (new PostResource($post))->resolve();
 
             $item['children_in_pool'] = $post->children
@@ -87,6 +89,17 @@ final class PoolController extends Controller
                 ])
                 ->values()
                 ->all();
+
+            // Волна 25: бейдж «вариант / родитель вне пула». Скрытого родителя
+            // не раскрываем — ни ULID, ни факт членства в пуле.
+            $parent = $post->parent;
+            $parentVisible = $parent instanceof Post
+                && Gate::forUser($user)->allows('view', $parent);
+
+            $item['is_variant'] = $post->parent_id !== null;
+            $item['parent_ulid'] = $parentVisible ? (string) $parent->ulid : null;
+            $item['parent_in_pool'] = $parentVisible
+                && in_array((int) $parent->getKey(), $poolPostIds, true);
 
             return $item;
         })->all();

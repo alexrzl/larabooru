@@ -46,6 +46,38 @@ test('api sets parent by ulid and updates has_children', function () {
     expect($parent->refresh()->has_children)->toBeTrue();
 });
 
+test('api transfers children to another parent for staff', function () {
+    [$staff, $token] = parentApiStaff();
+    $parent = Post::factory()->create(['user_id' => $staff->id, 'has_children' => true]);
+    $first = Post::factory()->create(['user_id' => $staff->id, 'parent_id' => $parent->id]);
+    $second = Post::factory()->create(['user_id' => $staff->id, 'parent_id' => $parent->id]);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/posts/{$parent->ulid}/transfer-children", [
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertNoContent();
+
+    expect($first->refresh()->parent_id)->toBeNull()
+        ->and($first->has_children)->toBeTrue()
+        ->and($second->refresh()->parent_id)->toBe($first->id)
+        ->and($parent->refresh()->has_children)->toBeFalse();
+});
+
+test('api forbids transferring children for a regular user', function () {
+    [$user, $token] = parentApiMember();
+    $parent = Post::factory()->create(['user_id' => $user->id]);
+    $first = Post::factory()->create(['user_id' => $user->id, 'parent_id' => $parent->id]);
+
+    $this->withToken($token)
+        ->postJson("/api/v1/posts/{$parent->ulid}/transfer-children", [
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertForbidden();
+
+    expect($first->refresh()->parent_id)->toBe($parent->id);
+});
+
 test('api accepts a lowercase ulid', function () {
     [$user, $token] = parentApiMember();
 

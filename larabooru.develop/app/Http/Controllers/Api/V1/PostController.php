@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Actions\Moderation\FlagPostAction;
 use App\Actions\Posts\CreatePostAction;
 use App\Actions\Posts\UpdatePostAction;
+use App\Actions\Posts\TransferPostChildrenAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\TransferPostChildrenRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
@@ -168,6 +170,17 @@ final class PostController extends Controller
         $action->execute($request->user(), $post, $request->validated());
 
         return response()->json(['data' => (new PostDetailResource($post->refresh()))->resolve()]);
+    }
+
+    public function transferChildren(
+        TransferPostChildrenRequest $request,
+        Post $post,
+        TransferPostChildrenAction $action,
+    ): JsonResponse {
+        // Волна 25: тот же staff-only перенос, что и в вебе.
+        $action->execute($post, (string) $request->validated()['new_parent_ulid']);
+
+        return response()->json(null, 204);
     }
 
     public function destroy(Post $post, PostHierarchyService $hierarchy): JsonResponse

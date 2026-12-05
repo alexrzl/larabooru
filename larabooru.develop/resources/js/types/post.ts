@@ -30,6 +30,12 @@ export type PoolPostChild = {
 
 export type PoolPostData = PostCardData & {
     children_in_pool: PoolPostChild[];
+    /** Волна 25: у поста есть родитель (показываем бейдж «вариант»). */
+    is_variant: boolean;
+    /** ULID родителя, если он виден зрителю. */
+    parent_ulid: string | null;
+    /** Родитель тоже входит в этот пул. */
+    parent_in_pool: boolean;
 };
 
 /** Тело DELETE поста из пула: что сделать с детьми. */

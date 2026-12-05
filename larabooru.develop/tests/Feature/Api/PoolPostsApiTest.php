@@ -21,6 +21,14 @@ function poolEditor(): array
     return [$user, $user->createToken('tests', ['posts.write'])->plainTextToken];
 }
 
+function poolStaffEditor(): array
+{
+    $user = User::factory()->create(['password' => Hash::make('secret-password')]);
+    $user->assignRole('moderator');
+
+    return [$user, $user->createToken('tests', ['posts.write'])->plainTextToken];
+}
+
 test('the owner adds a post by id and gets sequence', function () {
     [$user, $token] = poolEditor();
     $pool = Pool::factory()->create(['user_id' => $user->id, 'post_count' => 0]);
@@ -65,6 +73,70 @@ test('removing a post recomputes the counter instead of decrementing blindly', f
 
     expect($pool->refresh()->post_count)->toBe(0)
         ->and($pool->posts()->count())->toBe(0);
+});
+
+test('api removes the post together with its children in the pool', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id]);
+    $parent = Post::factory()->create();
+    $child = Post::factory()->create(['parent_id' => $parent->id]);
+    $pool->posts()->attach([
+        $parent->id => ['sequence' => 1],
+        $child->id => ['sequence' => 2],
+    ]);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/pools/{$pool->ulid}/posts/{$parent->ulid}", [
+            'with_children' => true,
+        ])
+        ->assertNoContent();
+
+    expect($pool->refresh()->post_count)->toBe(0)
+        ->and($pool->posts()->count())->toBe(0)
+        ->and(Post::query()->whereKey($child->id)->exists())->toBeTrue();
+});
+
+test('api reparents pool children for staff', function () {
+    [$staff, $token] = poolStaffEditor();
+    $pool = Pool::factory()->create(['user_id' => $staff->id]);
+    $parent = Post::factory()->create(['user_id' => $staff->id]);
+    $first = Post::factory()->create(['user_id' => $staff->id, 'parent_id' => $parent->id]);
+    $second = Post::factory()->create(['user_id' => $staff->id, 'parent_id' => $parent->id]);
+    $pool->posts()->attach([
+        $parent->id => ['sequence' => 1],
+        $first->id => ['sequence' => 2],
+        $second->id => ['sequence' => 3],
+    ]);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/pools/{$pool->ulid}/posts/{$parent->ulid}", [
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertNoContent();
+
+    expect($pool->posts()->whereKey($parent->id)->exists())->toBeFalse()
+        ->and($first->refresh()->parent_id)->toBeNull()
+        ->and($first->has_children)->toBeTrue()
+        ->and($second->refresh()->parent_id)->toBe($first->id);
+});
+
+test('api forbids reparenting pool children for a regular user', function () {
+    [$user, $token] = poolEditor();
+    $pool = Pool::factory()->create(['user_id' => $user->id]);
+    $parent = Post::factory()->create(['user_id' => $user->id]);
+    $first = Post::factory()->create(['user_id' => $user->id, 'parent_id' => $parent->id]);
+    $pool->posts()->attach([
+        $parent->id => ['sequence' => 1],
+        $first->id => ['sequence' => 2],
+    ]);
+
+    $this->withToken($token)
+        ->deleteJson("/api/v1/pools/{$pool->ulid}/posts/{$parent->ulid}", [
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertForbidden();
+
+    expect($pool->posts()->whereKey($parent->id)->exists())->toBeTrue();
 });
 
 test('an unknown post is rejected with 422', function () {
