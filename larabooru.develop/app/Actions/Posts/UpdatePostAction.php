@@ -68,6 +68,25 @@ final class UpdatePostAction
                             'parent_id' => __('posts.parent_not_found'),
                         ]);
                     }
+
+                    // Волна 22: глубина детей — не больше 1. Проверки под
+                    // блокировкой: встречное добавление ребёнка тоже лочит
+                    // родителя, поэтому гонка «назначил родителя / добавил
+                    // ребёнка» не создаст глубину 2.
+                    if ($parent->parent_id !== null) {
+                        throw ValidationException::withMessages([
+                            'parent_id' => __('posts.parent_depth'),
+                        ]);
+                    }
+
+                    /** @var Post|null $lockedPost */
+                    $lockedPost = $rows[(int) $post->getKey()] ?? null;
+
+                    if ($lockedPost instanceof Post && $lockedPost->children()->exists()) {
+                        throw ValidationException::withMessages([
+                            'parent_id' => __('posts.parent_has_children'),
+                        ]);
+                    }
                 }
             }
 

@@ -110,6 +110,11 @@ final class UpdatePostRequest extends FormRequest
                 return;
             }
 
+            // Родитель не меняется — не трогаем (и не ломаем легаси-данные).
+            if ((int) ($post->parent_id ?? 0) === $parentId) {
+                return;
+            }
+
             if (app(PostHierarchyService::class)->wouldCycle($post, $parentId)) {
                 $validator->errors()->add('parent_id', __('posts.parent_cycle'));
 
@@ -121,6 +126,20 @@ final class UpdatePostRequest extends FormRequest
 
             if ($parent instanceof Post && Gate::denies('view', $parent)) {
                 $validator->errors()->add('parent_id', __('posts.parent_not_found'));
+
+                return;
+            }
+
+            // Глубина детей — не больше 1 (волна 22): у поста с детьми не может
+            // быть родителя, а родителем может быть только корневой пост.
+            if ($post->children()->exists()) {
+                $validator->errors()->add('parent_id', __('posts.parent_has_children'));
+
+                return;
+            }
+
+            if ($parent instanceof Post && $parent->parent_id !== null) {
+                $validator->errors()->add('parent_id', __('posts.parent_depth'));
             }
         });
     }
