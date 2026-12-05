@@ -103,6 +103,11 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
         ->whereUlid('post')
         ->name('posts.update');
 
+    // Передача детей другому родителю без удаления (волна 24).
+    Route::post('posts/{post:ulid}/transfer-children', [PostController::class, 'transferChildren'])
+        ->whereUlid('post')
+        ->name('posts.transfer-children');
+
     Route::delete('posts/{post:ulid}', [PostController::class, 'destroy'])
         ->whereUlid('post')
         ->name('posts.destroy');

@@ -22,6 +22,7 @@
     import { tickingNow } from '@/lib/ticking-now.svelte';
     import PostEditModal from '@/components/posts/PostEditModal.svelte';
     import PostPoolRail from '@/components/posts/PostPoolRail.svelte';
+    import TransferChildrenDialog from '@/components/posts/TransferChildrenDialog.svelte';
     import { Button } from '@/components/ui/button';
     import {
         Dialog,
@@ -131,6 +132,7 @@
             flag: boolean;
             comment: boolean;
             add_note: boolean;
+            transfer_children: boolean;
         };
         /** Переходы «предыдущий/следующий» в рамках текущего поиска. */
         neighbors?: {
@@ -229,6 +231,7 @@
      * расходиться с серверным рендером.
      */
     let railHidden = $state(false);
+    let transferOpen = $state(false);
 
     $effect(() => {
         railHidden = isRailHidden();
@@ -996,6 +999,17 @@
             </button>
         {/if}
 
+        {#if can.transfer_children}
+            <button
+                type="button"
+                class="text-left text-sm text-primary hover:underline"
+                data-test="transfer-children"
+                onclick={() => (transferOpen = true)}
+            >
+                {$t('posts.transfer_children')}
+            </button>
+        {/if}
+
         {#if post.downloads?.full}
             <a
                 class="text-sm text-primary hover:underline"
@@ -1176,3 +1190,11 @@
         {pools}
     />
 {/if}
+
+<TransferChildrenDialog
+    open={transferOpen}
+    postUlid={post.ulid}
+    children={kinship?.children ?? []}
+    childCount={kinship?.children_total ?? 0}
+    oncancel={() => (transferOpen = false)}
+/>

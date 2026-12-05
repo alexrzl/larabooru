@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Actions\Moderation\FlagPostAction;
 use App\Actions\Posts\DeletePostAction;
+use App\Actions\Posts\TransferPostChildrenAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Requests\DeletePostRequest;
 use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StoreFlagRequest;
 use App\Http\Requests\StorePostRequest;
+use App\Http\Requests\TransferPostChildrenRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Requests\VotePostRequest;
 use App\Http\Resources\JsonApi\NoteResource;
@@ -205,6 +207,17 @@ final class PostController extends Controller
         );
 
         return redirect()->route('posts.index')->with('success', __('common.deleted'));
+    }
+
+    #[Authorize('transferChildren', 'post')]
+    public function transferChildren(
+        TransferPostChildrenRequest $request,
+        Post $post,
+        TransferPostChildrenAction $action,
+    ): RedirectResponse {
+        $action->execute($post, (string) $request->validated()['new_parent_ulid']);
+
+        return back()->with('success', __('posts.children_transferred'));
     }
 
     #[Authorize('vote', 'post')]
@@ -428,6 +441,8 @@ final class PostController extends Controller
             'flag' => (bool) $user?->can('flag', $post),
             'comment' => (bool) $user?->can('create', Comment::class),
             'add_note' => (bool) $user?->can('create', Note::class),
+            'transfer_children' => (bool) $user?->can('transferChildren', $post)
+                && $post->children()->exists(),
         ];
     }
 

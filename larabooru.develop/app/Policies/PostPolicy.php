@@ -63,6 +63,17 @@ class PostPolicy
         return $user->can('posts.delete');
     }
 
+    /**
+     * Передать детей другому родителю без удаления (волна 24): только стафф —
+     * меняется глобальная иерархия, как и reparent в мастере удаления.
+     */
+    public function transferChildren(User $user, Post $post): bool
+    {
+        return $user->can('posts.update')
+            && $this->isStaff($user)
+            && $post->deleted_at === null;
+    }
+
     public function vote(User $user, Post $post): bool
     {
         return $user->can('posts.vote') && $this->isContentVisible($user, $post);

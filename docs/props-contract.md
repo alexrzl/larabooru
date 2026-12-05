@@ -125,6 +125,8 @@ interface Props {
     flag: boolean;
     comment: boolean;
     add_note: boolean;
+    /** Стафф и у поста есть дети: «Передать детей» (волна 24). */
+    transfer_children: boolean;
   };
 }
 ```
@@ -307,6 +309,8 @@ interface Props {
     flag: boolean;
     comment: boolean;
     add_note: boolean;
+    /** Стафф и у поста есть дети: «Передать детей» (волна 24). */
+    transfer_children: boolean;
   };
 }
 ```
