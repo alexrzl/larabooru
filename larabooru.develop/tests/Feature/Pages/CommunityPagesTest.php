@@ -104,6 +104,43 @@ test('pool pages render the contract props', function () {
             ->where('can.add_post', false));
 });
 
+test('pool page marks variants and hides a hidden parent', function () {
+    $owner = User::factory()->create();
+    $pool = Pool::factory()->create(['user_id' => $owner->id, 'is_public' => true]);
+    $parent = Post::factory()->create(['user_id' => $owner->id]);
+    $child = Post::factory()->create(['user_id' => $owner->id, 'parent_id' => $parent->id]);
+    $pool->posts()->attach([
+        $parent->id => ['sequence' => 1],
+        $child->id => ['sequence' => 2],
+    ]);
+
+    $this->get("/pools/{$pool->ulid}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('posts', 2)
+            ->where('posts.0.id', $parent->id)
+            ->where('posts.1.is_variant', true)
+            ->where('posts.1.parent_ulid', $parent->ulid)
+            ->where('posts.1.parent_in_pool', true));
+
+    // Скрытого родителя не раскрываем: ULID null, членство не утверждаем.
+    $hiddenParent = Post::factory()->private()->create(['user_id' => $owner->id]);
+    $visibleChild = Post::factory()->create(['user_id' => $owner->id, 'parent_id' => $hiddenParent->id]);
+    $hiddenPool = Pool::factory()->create(['user_id' => $owner->id, 'is_public' => true]);
+    $hiddenPool->posts()->attach([
+        $hiddenParent->id => ['sequence' => 1],
+        $visibleChild->id => ['sequence' => 2],
+    ]);
+
+    $this->get("/pools/{$hiddenPool->ulid}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('posts', 1)
+            ->where('posts.0.is_variant', true)
+            ->where('posts.0.parent_ulid', null)
+            ->where('posts.0.parent_in_pool', false));
+});
+
 test('a manager creates a pool', function () {
     $admin = tap(User::factory()->create())->assignRole('admin');
 

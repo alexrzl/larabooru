@@ -70,7 +70,11 @@ final class PoolController extends Controller
             ->with(['children' => fn ($query) => $query
                 ->select('id', 'ulid', 'parent_id')
                 ->visibleTo($user)])
-            ->with(['parent' => fn ($query) => $query->select('id', 'ulid')])
+            // Родитель грузится целиком: `PostPolicy::view()` читает
+            // rating/status/visibility/user_id/deleted_at. Частичная выборка
+            // ломала политику (в local — MissingAttributeException, в prod —
+            // ложный «родитель вне пула»).
+            ->with('parent')
             ->get();
 
         $poolPostIds = $poolPosts

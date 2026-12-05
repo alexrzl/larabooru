@@ -43,4 +43,27 @@
 
 ## 5. Pro-ревью 2026-12-05
 
-(заполняется после ревью)
+**Вердикт: были блокеры → исправлены** (`deepseek-account/deepseek-v4-pro`, high).
+
+- `blocker` — родитель в `PoolController::show` грузился с
+  `select('id','ulid')`, а `PostPolicy::view()` читает
+  `rating/status/visibility/user_id/deleted_at`: в local — 500
+  (`MissingAttributeException` при `preventAccessingMissingAttributes`), в
+  prod — `parent_ulid = null` у видимого родителя и ложный бейдж «вне пула».
+  Исправлено: родитель грузится целиком (`with('parent')`, один eager-запрос).
+- `medium` — бейдж не отличал скрытого родителя от «вне пула»: при скрытом
+  родителе показывалось «вариант · родитель вне пула», хотя членство
+  неизвестно. Теперь `parent_ulid === null` → просто «вариант».
+- `low` — контрактный тест не покрывал варианты; добавлен тест «pool page
+  marks variants and hides a hidden parent» (видимый родитель в пуле и скрытый
+  родитель).
+- `nit` — дублирующийся колбэк бейджа вынесен в `poolBadge`; мёртвая проверка
+  `user === null` в API-destroy и отсутствие staff-гейта в
+  `TransferPostChildrenAction` (закрыт request/policy) оставлены осознанно.
+
+Проверено и признано корректным: порядок API-маршрутов (POST
+`posts/{post}/transfer-children` не конфликтует с `GET/PATCH/DELETE`),
+повторное использование веб-реквестов в API, staff-гейт reparent и разрешённый
+`with_children` обычному владельцу, коды 204/403/422, старый тест удаления,
+UI-бейдж (`pointer-events-none`, не перекрывает рейтинг/score, входит в имя
+ссылки), контракт/переводы, полный Pest.

@@ -11,7 +11,11 @@
     import { Input } from '@/components/ui/input';
     import { openModal, readModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
-    import type { PoolPostData, RemoveFromPoolPayload } from '@/types/post';
+    import type {
+        PoolPostData,
+        PostCardData,
+        RemoveFromPoolPayload,
+    } from '@/types/post';
 
     type PoolRow = {
         ulid: string;
@@ -73,6 +77,26 @@
                 removeTarget = null;
             },
         });
+    }
+
+    /**
+     * Бейдж варианта: скрытого родителя не раскрываем — показываем просто
+     * «вариант» (parent_ulid === null), не утверждая, что он вне пула.
+     */
+    function poolBadge(post: PostCardData): string | null {
+        const item = post as PoolPostData;
+
+        if (!item.is_variant) {
+            return null;
+        }
+
+        if (item.parent_ulid === null) {
+            return $t('pools.badge_variant');
+        }
+
+        return item.parent_in_pool
+            ? $t('pools.badge_variant')
+            : $t('pools.badge_parent_outside');
     }
 </script>
 
@@ -137,17 +161,7 @@
         {#if can.update}
             <PostGrid
                 {posts}
-                badge={(post) => {
-                    const item = post as PoolPostData;
-
-                    if (!item.is_variant) {
-                        return null;
-                    }
-
-                    return item.parent_in_pool
-                        ? $t('pools.badge_variant')
-                        : $t('pools.badge_parent_outside');
-                }}
+                badge={poolBadge}
                 emptyTitle={$t('common.posts_empty')}
                 emptyDescription={$t('common.posts_empty_hint')}
             >
@@ -167,17 +181,7 @@
         {:else}
             <PostGrid
                 {posts}
-                badge={(post) => {
-                    const item = post as PoolPostData;
-
-                    if (!item.is_variant) {
-                        return null;
-                    }
-
-                    return item.parent_in_pool
-                        ? $t('pools.badge_variant')
-                        : $t('pools.badge_parent_outside');
-                }}
+                badge={poolBadge}
                 emptyTitle={$t('common.posts_empty')}
                 emptyDescription={$t('common.posts_empty_hint')}
             />
