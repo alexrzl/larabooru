@@ -5,7 +5,16 @@
     import { t } from '@/stores/locale';
     import type { Snippet } from 'svelte';
 
-    let { class: className = '', children }: { class?: string; children?: Snippet } = $props();
+    let {
+        class: className = '',
+        showClose = true,
+        children,
+    }: {
+        class?: string;
+        /** Скрыть штатную кнопку закрытия (например, в полноэкранном viewer). */
+        showClose?: boolean;
+        children?: Snippet;
+    } = $props();
 </script>
 
 <!-- Портальный слой: разметка уезжает в `document.body`, ESC/клик по подложке/
@@ -20,14 +29,17 @@
         )}
     >
         <!-- Кнопка закрытия есть у всех диалогов: иначе на тач-экранах
-             единственным способом закрыть окно остаётся клик по подложке. -->
-        <DialogPrimitive.Close
-            class="ring-offset-background focus:ring-ring absolute top-3 right-3 flex size-11 items-center justify-center rounded-sm opacity-70 transition-opacity motion-reduce:transition-none hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none"
-            aria-label={$t('common.close')}
-            data-test="dialog-close"
-        >
-            <XIcon class="size-4" />
-        </DialogPrimitive.Close>
+             единственным способом закрыть окно остаётся клик по подложке.
+             Полноэкранный viewer рисует свою кнопку в toolbar. -->
+        {#if showClose}
+            <DialogPrimitive.Close
+                class="ring-offset-background focus:ring-ring absolute top-3 right-3 flex size-11 items-center justify-center rounded-sm opacity-70 transition-opacity motion-reduce:transition-none hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-none"
+                aria-label={$t('common.close')}
+                data-test="dialog-close"
+            >
+                <XIcon class="size-4" />
+            </DialogPrimitive.Close>
+        {/if}
 
         {@render children?.()}
     </DialogPrimitive.Content>
