@@ -45,6 +45,11 @@ children.deleted_at is null)`. Есть `posts_parent_id_index`, но без у�
 - Миграция проходит в полном Pest (RefreshDatabase) и на стенде.
 - PHPStan/Pint/переводы; полный Pest; деплой и smoke.
 
+**Живая проверка (2026-12-05, стенд `a5f6a06`):** индекс
+`posts_parent_id_live_index` присутствует в `pg_indexes`; API с токеном
+владельца пула вернул **422** («Пост не найден») на чужой private-пост и
+**201** на свой private-пост. Демо-данные и токен удалены.
+
 ## 6. Pro-ревью 2026-12-05
 
 **Вердикт: OK с замечаниями** (`deepseek-account/deepseek-v4-pro`, high);
