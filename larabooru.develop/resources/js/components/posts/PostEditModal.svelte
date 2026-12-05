@@ -4,6 +4,7 @@
     import { toast } from 'svelte-sonner';
     import EntityModal from '@/components/modals/EntityModal.svelte';
     import ConfirmDialog from '@/components/modals/ConfirmDialog.svelte';
+    import DeletePostDialog from '@/components/posts/DeletePostDialog.svelte';
     import { FormField } from '@/components/forms';
     import { TagInput, TagResolutionHint } from '@/components/tags';
     import { Button } from '@/components/ui/button';
@@ -23,6 +24,11 @@
     import { closeModal } from '@/lib/modals';
     import { t } from '@/stores/locale';
     import type { TagCategory } from '@/types/tag';
+    import type {
+        DeletePostPayload,
+        RailPoolChip,
+        RailThumb,
+    } from '@/types/post-rail';
 
     /**
      * Модальная форма редактирования поста (`/posts/{ulid}?modal=edit`):
@@ -47,6 +53,8 @@
         post,
         can,
         childCount = 0,
+        children = [],
+        pools = [],
     }: {
         post: Post;
         can: { edit: boolean; delete: boolean };
@@ -55,6 +63,10 @@
          * Удаление отсоединяет их, поэтому подтверждение предупреждает заранее.
          */
         childCount?: number;
+        /** Волна 20: дети (до 12) для выбора нового родителя. */
+        children?: RailThumb[];
+        /** Волна 20: пулы поста для выбора «оставить / очистить / удалить». */
+        pools?: RailPoolChip[];
     } = $props();
 
     // svelte-ignore state_referenced_locally
@@ -83,7 +95,7 @@
         });
     }
 
-    function destroy(): void {
+    function destroy(payload: DeletePostPayload): void {
         if (deleting) {
             return;
         }
@@ -91,6 +103,7 @@
         deleting = true;
 
         router.delete(`/posts/${post.ulid}`, {
+            data: payload,
             preserveScroll: true,
             onHttpException: () => {
                 toast.error($t('common.request_failed'));
@@ -100,6 +113,14 @@
                 // Подтверждение не должно висеть после неудачного удаления.
                 confirmDelete = false;
             },
+        });
+    }
+
+    function destroyKeepingChildren(): void {
+        destroy({
+            family_action: 'keep',
+            new_parent_ulid: null,
+            pool_actions: [],
         });
     }
 </script>
@@ -248,14 +269,24 @@
     </form>
 </EntityModal>
 
-<ConfirmDialog
-    open={confirmDelete}
-    title={$t('common.delete')}
-    description={childCount > 0
-        ? $t('posts.delete_confirm_with_children', { count: childCount })
-        : $t('posts.delete_confirm')}
-    confirmLabel={$t('common.delete')}
-    processing={deleting}
-    oncancel={() => (confirmDelete = false)}
-    onconfirm={destroy}
-/>
+{#if childCount > 0 || pools.length > 0}
+    <DeletePostDialog
+        open={confirmDelete}
+        {children}
+        {childCount}
+        {pools}
+        processing={deleting}
+        onconfirm={destroy}
+        oncancel={() => (confirmDelete = false)}
+    />
+{:else}
+    <ConfirmDialog
+        open={confirmDelete}
+        title={$t('common.delete')}
+        description={$t('posts.delete_confirm')}
+        confirmLabel={$t('common.delete')}
+        processing={deleting}
+        oncancel={() => (confirmDelete = false)}
+        onconfirm={destroyKeepingChildren}
+    />
+{/if}

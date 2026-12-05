@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Repositories\PostRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 /**
  * Связи «родитель/дочерние» у постов (TZ_DEVELOPER.md 4.2, волна 10).
@@ -171,6 +172,65 @@ final class PostHierarchyService
         $post = $rows[$postId] ?? null;
 
         return $post instanceof Post && $post->deleted_at === null ? $post : null;
+    }
+
+    /**
+     * Назначить нового родителя детям удаляемого поста (волна 20).
+     *
+     * Все дети (включая мягко удалённых, как и `detachChildren()`) переводятся
+     * на `$newParentId`, а сам новый родитель становится корнем. Блокировки —
+     * в порядке id через `lockPostsInIdOrder()`, иначе встречное удаление
+     * родителя и ребёнка снова даёт AB-BA.
+     *
+     * @return int число переназначенных детей (без нового родителя)
+     */
+    public function reparentChildren(int $parentId, int $newParentId): int
+    {
+        if ($parentId === $newParentId) {
+            throw new InvalidArgumentException('Пост не может быть родителем самому себе.');
+        }
+
+        return DB::transaction(function () use ($parentId, $newParentId): int {
+            /** @var list<int> $childIds */
+            $childIds = Post::query()
+                ->withTrashed()
+                ->where('parent_id', $parentId)
+                ->pluck('id')
+                ->map(static fn (mixed $id): int => (int) $id)
+                ->all();
+
+            if (! in_array($newParentId, $childIds, true)) {
+                throw new InvalidArgumentException('Новый родитель должен быть ребёнком удаляемого поста.');
+            }
+
+            $this->lockPostsInIdOrder($parentId, $newParentId, ...$childIds);
+
+            // Новый родитель становится корнем, остальные дети переходят на него.
+            Post::query()
+                ->withTrashed()
+                ->whereKey($newParentId)
+                ->update(['parent_id' => null]);
+
+            $reparented = Post::query()
+                ->withTrashed()
+                ->where('parent_id', $parentId)
+                ->whereKeyNot($newParentId)
+                ->update(['parent_id' => $newParentId]);
+
+            $newParentHasChildren = Post::query()->where('parent_id', $newParentId)->exists();
+
+            Post::query()->whereKey($parentId)->update(['has_children' => false]);
+            Post::query()
+                ->whereKey($newParentId)
+                ->update(['has_children' => $newParentHasChildren]);
+
+            // Запись query-builder'ом без событий модели — кэш постов чистим руками.
+            foreach ([$parentId, $newParentId, ...$childIds] as $postId) {
+                $this->repository->invalidateCache($postId);
+            }
+
+            return $reparented;
+        });
     }
 
     /**

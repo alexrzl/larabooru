@@ -43,3 +43,10 @@ export type RailPoolChip = {
     ulid: string;
     name: string;
 };
+
+/** Тело DELETE поста при удалении через мастер (волна 20). */
+export type DeletePostPayload = {
+    family_action: 'keep' | 'reparent';
+    new_parent_ulid: string | null;
+    pool_actions: { ulid: string; action: 'keep' | 'clear' | 'delete' }[];
+};

@@ -1172,5 +1172,7 @@
         {post}
         can={{ edit: can.edit, delete: can.delete }}
         childCount={kinship?.children_total ?? 0}
+        children={kinship?.children ?? []}
+        {pools}
     />
 {/if}
