@@ -43,6 +43,14 @@
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_KEY" value="base64:Ozzl2r1fUCSmFTE2XNZwKplx0MaAWRrVi87EqqDad4U=" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file" force="true"/>
+        <!-- Волна 18: тесты не должны зависеть от APP_URL окружения. На стенде
+             он `http://lb.antipin.net`, из-за чего CSP/Realtime-тесты ждали
+             `ws://localhost:8000` и падали. Значение — как в `.env.example` и CI. -->
+        <env name="APP_URL" value="http://localhost:8000" force="true"/>
+        <!-- На стенде `REVERB_ALLOWED_ORIGINS` задан доменом стенда; тест
+             `ExposureAndCorsTest` сверяет его с хостом APP_URL. Фиксируем тот же
+             localhost, что и APP_URL, чтобы набор был независим от окружения. -->
+        <env name="REVERB_ALLOWED_ORIGINS" value="localhost" force="true"/>
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
@@ -60,6 +68,8 @@
         <server name="APP_ENV" value="testing"/>
         <server name="APP_KEY" value="base64:Ozzl2r1fUCSmFTE2XNZwKplx0MaAWRrVi87EqqDad4U="/>
         <server name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <server name="APP_URL" value="http://localhost:8000"/>
+        <server name="REVERB_ALLOWED_ORIGINS" value="localhost"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="BROADCAST_CONNECTION" value="null"/>
         <server name="CACHE_STORE" value="array"/>

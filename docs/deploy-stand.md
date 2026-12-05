@@ -207,3 +207,59 @@ journalctl -u php8.5-fpm -n 50
 > 2026-12-01** (заход `68484a2 → 25f2a11`) и **2026-12-02** (`be5fa2e → 6d8c053`, 83 с;
 > `6d8c053 → ed5f62f`, 73 с — картинный счётчик). Перед следующим заходом — `--dry-run`,
 > затем без флагов.
+
+## 11. Тесты на стенде
+
+Стенд — 1 vCPU / 2 ГБ RAM, прод-зависимости без Pest. Полный прогон одной
+командой на стенде невозможен: команды `artisan test` нет (dev-пакеты не
+установлены), а прогон «всё сразу» упирается в память — OOM-killer убивает php
+(~1.6 ГБ RSS). Поэтому тесты идут из **отдельного дерева** со своим vendor,
+последовательно, чанками.
+
+### 11.1. Подготовка (нужен root)
+
+```bash
+cd /var/www/larabooru
+sudo git fetch origin main
+sudo bash larabooru.develop/scripts/stand-test-setup.sh
+```
+
+Скрипт клонирует `/var/www/larabooru-test` (или синхронизирует с `origin/main`),
+копирует `.env` (chmod 600) и `public/build` (без манифеста `@vite` роняет
+страницы), создаёт storage и ставит dev-зависимости `composer install`.
+Прод-дерево и прод-vendor не меняются. Повторять после каждой выкладки —
+скрипт идемпотентен.
+
+### 11.2. Прогон
+
+```bash
+cd /var/www/larabooru-test/larabooru.develop
+
+# весь набор: Unit + каждый каталог Feature отдельным процессом; Media — пофайлово
+sudo -u www-data env HOME=/tmp bash scripts/test-stand.sh
+
+# одна группа / один файл
+sudo -u www-data env HOME=/tmp bash scripts/test-stand.sh --group=Security
+sudo -u www-data env HOME=/tmp bash scripts/test-stand.sh --file=tests/Feature/Users/AvatarTest.php
+
+# что будет запущено
+sudo -u www-data env HOME=/tmp bash scripts/test-stand.sh --list
+```
+
+Настройки: `TEST_MEMORY_LIMIT` (512M), `TEST_CHUNK_TIMEOUT` (1200 с),
+`TEST_HEAVY_GROUPS` (`Media` — пофайлово). Лог — `storage/logs/test-stand-<ts>.log`,
+итог — «N OK, M с проблемами»; при ошибках код 1 и список проблемных чанков.
+
+### 11.3. Что важно знать
+
+- БД — `larabooru_develop_test` (задана в `phpunit.xml`); прод-база `larabooru`
+  не затрагивается.
+- `phpunit.xml` фиксирует `APP_URL=http://localhost:8000` и
+  `REVERB_ALLOWED_ORIGINS=localhost`: иначе тесты CSP/Realtime/Origin зависят от
+  домена стенда (на стенде `APP_URL=http://lb.antipin.net`).
+- Чанк — отдельный процесс: OOM одного каталога не валит остальные; `--parallel`
+  на 1 vCPU/2 ГБ не используется.
+- Полный прогон на стенде — около **8 минут** (см. журнал §10).
+- Параллельно с прогоном не выкладывать стенд: тесты используют тестовую БД, но
+  нагрузка на 1 vCPU заметна.
+

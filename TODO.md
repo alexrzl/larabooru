@@ -33,9 +33,15 @@
       `tests/e2e/responsive.spec.ts` (375/768/1024/1440: нет горизонтального скролла, обрезанного
       контента и медиа за контейнером) и работает в CI. `low`-пункты (PostGrid/ColorSchemeTabs
       2-up) — осознанно оставлены.
-- [ ] **Тесты на стенде валят Postgres (2 ГБ).** `RefreshDatabase` роняет соединение при
-      параллельной работе. Варианты: отдельная БД `larabooru_testing` с меньшим объёмом,
-      `statement_timeout`, запуск тестов только в CI.
+- [x] **Тесты на стенде валят Postgres (2 ГБ).** Закрыто волной 18 (2026-12-05): причина
+      была не в Postgres (`work_mem` 4 МБ, соединений хватает), а в окружении — на стенде
+      нет Pest (прод-зависимости) и полный прогон одной командой ловил OOM-killer.
+      Решение: отдельное тестовое дерево `/var/www/larabooru-test` со своим dev-vendor,
+      `.env` и `public/build` (`scripts/stand-test-setup.sh`) и чанковый последовательный
+      прогон `scripts/test-stand.sh` (каждый каталог — отдельный процесс с `memory_limit`,
+      `Media` — пофайлово, без `--parallel`). `phpunit.xml` фиксирует
+      `APP_URL`/`REVERB_ALLOWED_ORIGINS=localhost`, чтобы тесты не зависели от домена
+      стенда. Полный прогон на стенде — зелёный (~8 минут), runbook — `docs/deploy-stand.md` §11.
 
 ## Средний приоритет
 
