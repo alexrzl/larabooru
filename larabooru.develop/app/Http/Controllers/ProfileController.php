@@ -7,19 +7,24 @@ use App\Http\Requests\StoreTagSubscriptionRequest;
 use App\Http\Requests\UpdateTagBlacklistRequest;
 use App\Http\Requests\UpdateUserProfileRequest;
 use App\Models\TagSubscription;
+use App\Models\UserProfile;
+use App\Services\Users\AvatarService;
 use App\Support\Media\MediaUrl;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 /**
  * Профиль пользователя (TZ_AI.md Фаза 7.2, props — docs/props-contract.md).
  *
  * Это личный кабинет: `/profile` (свои данные и статистика), правка био,
- * чёрный список тегов и подписки на поиски. Аватар не загружается здесь —
- * это медиа-обработка (Фаза 6/10), на странице отдаётся текущее значение.
+ * чёрный список тегов и подписки на поиски. Аватар сохраняется через
+ * `AvatarService` (волна 17): квадратный кроп 256×256 WebP, старый файл
+ * удаляется.
  */
 final class ProfileController extends Controller
 {
@@ -68,7 +73,7 @@ final class ProfileController extends Controller
         ]);
     }
 
-    public function update(UpdateUserProfileRequest $request, MediaStorage $storage): RedirectResponse
+    public function update(UpdateUserProfileRequest $request, MediaStorage $storage, AvatarService $avatars): RedirectResponse
     {
         $user = $request->user();
         $data = $request->validated();
@@ -83,9 +88,7 @@ final class ProfileController extends Controller
 
         // Удаление аватара: возвращаемся к иконке пользователя по умолчанию.
         if ($request->boolean('remove_avatar') && $profile->avatar_path !== null) {
-            if ($storage->exists($profile->avatar_path)) {
-                $storage->disk()->delete($profile->avatar_path);
-            }
+            $this->forgetAvatarFile($storage, $profile, $profile->avatar_path);
 
             $profile->avatar_path = null;
         }
@@ -93,18 +96,23 @@ final class ProfileController extends Controller
         $file = $request->file('avatar');
 
         if ($file instanceof UploadedFile) {
-            $extension = strtolower($file->getClientOriginalExtension());
-            $hash = (string) md5_file((string) $file->getRealPath());
-            $name = $hash.'.'.$extension;
+            try {
+                $path = $avatars->store($file);
+            } catch (Throwable $exception) {
+                // Битый файл/сбой Imagick — ошибка поля, а не 500.
+                // Причину пишем в лог: иначе 422 будет без следа.
+                report($exception);
 
-            // Файл кладём как есть: ресайз/конвертация — медиа-обработка (Фаза 6/10).
-            $file->storeAs('avatars', $name, ['disk' => (string) config('media.disk', 'media')]);
+                throw ValidationException::withMessages([
+                    'avatar' => __('common.avatar_failed'),
+                ]);
+            }
 
             $previous = $profile->avatar_path;
-            $profile->avatar_path = 'avatars/'.$name;
+            $profile->avatar_path = $path;
 
-            if ($previous !== null && $previous !== $profile->avatar_path && $storage->exists($previous)) {
-                $storage->disk()->delete($previous);
+            if ($previous !== null && $previous !== $path) {
+                $this->forgetAvatarFile($storage, $profile, $previous);
             }
         }
 
@@ -172,6 +180,27 @@ final class ProfileController extends Controller
         $subscription->delete();
 
         return back()->with('success', __('common.deleted'));
+    }
+
+    /**
+     * Удаляет файл аватара, если на него больше никто не ссылается.
+     *
+     * Имя файла — MD5 содержимого (`avatars/{md5}.webp`), поэтому один и тот
+     * же файл может быть у нескольких профилей. Удалять его при смене аватара
+     * можно только тогда, когда других ссылок нет.
+     */
+    private function forgetAvatarFile(MediaStorage $storage, UserProfile $profile, string $path): void
+    {
+        $shared = UserProfile::query()
+            ->where('avatar_path', $path)
+            ->whereKeyNot($profile->getKey())
+            ->exists();
+
+        if ($shared || ! $storage->exists($path)) {
+            return;
+        }
+
+        $storage->disk()->delete($path);
     }
 
     /**

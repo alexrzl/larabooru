@@ -47,8 +47,9 @@ test('avatar can be uploaded and is served through the media route', function ()
 
     $user = tap(User::factory()->create())->assignRole('user');
 
-    // Валидный PNG 1×1: правило `image` проверяет содержимое, а не расширение.
-    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==');
+    // Валидный PNG 1×1 (сгенерирован Imagick): правило `image` проверяет
+    // содержимое, а Imagick — контрольные суммы; старый base64 был битым по IDAT.
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQMAAAAl21bKAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGUExURf8AAP///0EdNBEAAAABYktHRAH/Ai3eAAAACklEQVQI12NgAAAAAgAB4iG8MwAAAABJRU5ErkJggg==');
     $file = UploadedFile::fake()->createWithContent('avatar.png', $png);
 
     $this->actingAs($user)

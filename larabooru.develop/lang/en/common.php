@@ -220,7 +220,7 @@ return [
     'dmail_sent' => 'Message sent',
     'dmail_self' => 'You cannot message yourself',
     'dmail_recipient_off' => 'This user has disabled direct messages',
-    'avatar_upload_later' => 'Avatar upload arrives in phase 6 (media)',
+    'avatar_failed' => 'The avatar could not be processed — try another file.',
 
     // Interface chrome (V17) and the unread badge (V14).
     'navigation' => 'Navigation',
