@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Larabooru — ошибка</title>
+    <link rel="stylesheet" href="error.css" />
+</head>
+<body data-error="500">
+<div class="bg-grid"></div>
+<div class="scanlines"></div>
+<div class="petals"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div class="page">
+    <header class="topbar">
+        <div class="brand">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+                <rect width="64" height="64" rx="14" fill="#18181b"/>
+                <rect x="14" y="14" width="15" height="15" rx="4" fill="#fafafa"/>
+                <rect x="14" y="35" width="15" height="15" rx="4" fill="#fafafa"/>
+                <rect x="35" y="35" width="15" height="15" rx="4" fill="#fafafa"/>
+                <rect x="35" y="14" width="15" height="15" rx="4" fill="#f97316"/>
+            </svg>
+            <span>Larabooru</span>
+        </div>
+        <div class="top-meta">error_page / <b id="top-code">500</b></div>
+    </header>
+
+    <main class="stage">
+        <section class="copy">
+            <div class="ghost-code" id="ghost-code" aria-hidden="true">500</div>
+            <p class="eyebrow" id="eyebrow">Ошибка сервера</p>
+            <h1 id="title">Сервер <em>засмотрелся</em></h1>
+            <p class="lead" id="lead">
+                Что-то сломалось на нашей стороне. Уже чиню — попробуйте обновить
+                страницу через минуту.
+            </p>
+
+            <div class="actions">
+                <a class="btn primary" href="/" id="primary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/>
+                    </svg>
+                    <span id="primary-label">Обновить</span>
+                </a>
+                <a class="btn ghost" href="/" id="secondary">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
+                    </svg>
+                    <span id="secondary-label">На главную</span>
+                </a>
+            </div>
+
+            <p class="hint" id="hint">код <b>500</b> · если повторяется, напишите в поддержку</p>
+        </section>
+
+        <section class="art" aria-label="Аниме-персонаж">
+            <div class="halo"></div>
+            <div class="ring"></div>
+
+            <div class="bubble" id="bubble">Сейчас всё починим!</div>
+            <div class="sticker" id="sticker">server_error <b>/ 500</b></div>
+
+            <div class="character">
+                <svg viewBox="0 0 440 520" role="img" aria-label="Аниме-девушка">
+                    <defs>
+                        <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0" stop-color="#4b2354"/>
+                            <stop offset="0.55" stop-color="#2a1733"/>
+                            <stop offset="1" stop-color="#170d20"/>
+                        </linearGradient>
+                        <linearGradient id="hoodie" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#2a2038"/>
+                            <stop offset="1" stop-color="#15101f"/>
+                        </linearGradient>
+                        <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0" stop-color="#ffdfd1"/>
+                            <stop offset="1" stop-color="#f6c9bb"/>
+                        </linearGradient>
+                        <radialGradient id="iris" cx="0.35" cy="0.3" r="0.8">
+                            <stop offset="0" stop-color="#fbcfe8"/>
+                            <stop offset="0.45" stop-color="#c084fc"/>
+                            <stop offset="1" stop-color="#5b21b6"/>
+                        </radialGradient>
+                        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                            <feGaussianBlur stdDeviation="7" result="b"/>
+                            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                        </filter>
+                    </defs>
+
+                    <ellipse cx="220" cy="498" rx="132" ry="18" fill="#05060a" opacity="0.55"/>
+
+                    <!-- Хвосты и задняя часть волос -->
+                    <path d="M154 138c-54 28-84 100-78 186 5 70 31 116 67 132l22-62c-23-26-31-72-21-118 6-28 20-52 42-68z" fill="url(#hair)"/>
+                    <path d="M286 138c54 28 84 100 78 186-5 70-31 116-67 132l-22-62c23-26 31-72 21-118-6-28-20-52-42-68z" fill="url(#hair)"/>
+
+                    <!-- Кошачьи ушки -->
+                    <path d="M146 132 126 70l58 34z" fill="url(#hair)" stroke="#1b1026" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M294 132 314 70l-58 34z" fill="url(#hair)" stroke="#1b1026" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M145 116 136 88l28 17z" fill="#f0abfc" opacity="0.55"/>
+                    <path d="M295 116 304 88l-28 17z" fill="#f0abfc" opacity="0.55"/>
+
+                    <!-- Тело: худи -->
+                    <path d="M154 322c-27 24-47 78-51 144l-4 34h242l-4-34c-4-66-24-120-51-144z" fill="url(#hoodie)" stroke="#3b2b4d" stroke-width="4"/>
+                    <path d="M176 344c-12 5-20 17-24 34l14 9c6-15 14-25 25-31z" fill="#3b2b4d" opacity="0.7"/>
+                    <path d="M264 344c12 5 20 17 24 34l-14 9c-6-15-14-25-25-31z" fill="#3b2b4d" opacity="0.7"/>
+                    <path d="M185 336c8 18 22 27 35 27s27-9 35-27" fill="none" stroke="#4a355d" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M211 365v46m18-46v46" stroke="#8b6aa8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+                    <circle cx="211" cy="414" r="4" fill="#e9d5ff"/>
+                    <circle cx="229" cy="414" r="4" fill="#e9d5ff"/>
+
+                    <!-- Руки -->
+                    <path d="M154 330c-18 15-34 42-40 72" fill="none" stroke="#2a2038" stroke-width="31" stroke-linecap="round"/>
+                    <path d="M286 330c18 15 34 42 40 72" fill="none" stroke="#2a2038" stroke-width="31" stroke-linecap="round"/>
+                    <circle cx="113" cy="409" r="17" fill="url(#skin)"/>
+                    <circle cx="327" cy="409" r="17" fill="url(#skin)"/>
+
+                    <!-- Голова -->
+                    <ellipse cx="220" cy="198" rx="105" ry="102" fill="url(#hair)"/>
+                    <ellipse cx="220" cy="207" rx="88" ry="82" fill="url(#skin)"/>
+                    <ellipse cx="159" cy="228" rx="10" ry="16" fill="#f0b8ae" opacity="0.8"/>
+                    <ellipse cx="281" cy="228" rx="10" ry="16" fill="#f0b8ae" opacity="0.8"/>
+
+                    <!-- Чёлка -->
+                    <path d="M132 190c8-57 39-92 88-92 50 0 82 35 88 92-13-19-25-31-39-37-7 19-17 33-30 43-7-24-16-41-28-51-12 17-23 31-36 42-7-20-15-34-24-42-10 11-17 27-19 45z" fill="url(#hair)" stroke="#1b1026" stroke-width="4" stroke-linejoin="round"/>
+                    <path d="M175 112c12-13 27-20 45-20 17 0 32 6 44 17" fill="none" stroke="#8b5fa6" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+                    <path d="M150 245c5 32 4 56-2 73m142-73c-5 32-4 56 2 73" fill="none" stroke="url(#hair)" stroke-width="14" stroke-linecap="round"/>
+
+                    <!-- Лица: показывается одно по data-error -->
+                    <g class="face face-404">
+                        <ellipse cx="184" cy="210" rx="25" ry="29" fill="#fff8fb"/>
+                        <ellipse cx="256" cy="210" rx="25" ry="29" fill="#fff8fb"/>
+                        <ellipse cx="184" cy="213" rx="17" ry="21" fill="url(#iris)"/>
+                        <ellipse cx="256" cy="213" rx="17" ry="21" fill="url(#iris)"/>
+                        <ellipse cx="184" cy="218" rx="8" ry="11" fill="#24122e"/>
+                        <ellipse cx="256" cy="218" rx="8" ry="11" fill="#24122e"/>
+                        <circle cx="178" cy="204" r="6" fill="#fff"/>
+                        <circle cx="250" cy="204" r="6" fill="#fff"/>
+                        <circle cx="190" cy="221" r="2.5" fill="#fff" opacity="0.75"/>
+                        <circle cx="262" cy="221" r="2.5" fill="#fff" opacity="0.75"/>
+                        <path d="M166 190c7-9 20-11 30-5m28 0c10-6 23-4 30 5" fill="none" stroke="#4a2b56" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="220" cy="252" rx="9" ry="11" fill="#7a2f4b"/>
+                        <ellipse cx="220" cy="248" rx="6" ry="4" fill="#ff9bb5" opacity="0.8"/>
+                        <ellipse cx="162" cy="241" rx="15" ry="7" fill="#f472b6" opacity="0.25"/>
+                        <ellipse cx="278" cy="241" rx="15" ry="7" fill="#f472b6" opacity="0.25"/>
+                    </g>
+
+                    <g class="face face-403">
+                        <path d="M164 211c8-8 22-8 30 0m32 0c8-8 22-8 30 0" fill="none" stroke="#24122e" stroke-width="7" stroke-linecap="round"/>
+                        <ellipse cx="184" cy="220" rx="15" ry="10" fill="#fff8fb"/>
+                        <ellipse cx="256" cy="220" rx="15" ry="10" fill="#fff8fb"/>
+                        <ellipse cx="184" cy="220" rx="8" ry="9" fill="#24122e"/>
+                        <ellipse cx="256" cy="220" rx="8" ry="9" fill="#24122e"/>
+                        <circle cx="181" cy="217" r="3" fill="#fff"/>
+                        <circle cx="253" cy="217" r="3" fill="#fff"/>
+                        <path d="M164 190c8-5 18-5 26 0m30 0c8-5 18-5 26 0" fill="none" stroke="#4a2b56" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M208 252c8-6 16-6 24 0" fill="none" stroke="#7a2f4b" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="162" cy="242" rx="15" ry="7" fill="#38bdf8" opacity="0.28"/>
+                        <ellipse cx="278" cy="242" rx="15" ry="7" fill="#38bdf8" opacity="0.28"/>
+                    </g>
+
+                    <g class="face face-500">
+                        <path d="M171 215c10-14 22-14 30 0-8 9-20 9-30 0zm48 0c10-14 22-14 30 0-8 9-20 9-30 0z" fill="#fff8fb"/>
+                        <path d="M186 215c4-7 8-7 12 0-4 5-8 5-12 0z" fill="#5b21b6"/>
+                        <path d="M234 215c4-7 8-7 12 0-4 5-8 5-12 0z" fill="#5b21b6"/>
+                        <path d="M166 190c7-8 19-10 28-5m30 0c9-5 21-3 28 5" fill="none" stroke="#4a2b56" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M204 252c5-6 11-6 16 0 5-6 11-6 16 0" fill="none" stroke="#7a2f4b" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M286 235c8 10 8 20 0 26-8-6-8-16 0-26z" fill="#7dd3fc" opacity="0.9"/>
+                        <ellipse cx="162" cy="241" rx="15" ry="7" fill="#fb7185" opacity="0.28"/>
+                        <ellipse cx="278" cy="241" rx="15" ry="7" fill="#fb7185" opacity="0.28"/>
+                    </g>
+
+                    <g class="face face-503">
+                        <path d="M166 213c7 8 19 8 26 0m30 0c7 8 19 8 26 0" fill="none" stroke="#4a2b56" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M204 252c10 8 22 8 32 0" fill="none" stroke="#7a2f4b" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="162" cy="242" rx="15" ry="7" fill="#fbbf24" opacity="0.25"/>
+                        <ellipse cx="278" cy="242" rx="15" ry="7" fill="#fbbf24" opacity="0.25"/>
+                    </g>
+
+                    <!-- Реквизит -->
+                    <g class="prop prop-404">
+                        <g transform="translate(108 378) rotate(-9)">
+                            <rect x="0" y="0" width="128" height="92" rx="7" fill="#f5e6c8" stroke="#8d6b4a" stroke-width="3"/>
+                            <path d="M13 69c17-19 27-8 39-22 12-15 22-9 31-3 10 6 18-4 30-14" fill="none" stroke="#c08457" stroke-width="3" stroke-linecap="round"/>
+                            <path d="M18 20h34m-34 10h23" stroke="#a9855f" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+                            <path d="M91 20l20 20m0-20-20 20" stroke="#e11d48" stroke-width="5" stroke-linecap="round"/>
+                        </g>
+                        <circle cx="112" cy="408" r="17" fill="url(#skin)" opacity="0.95"/>
+                    </g>
+
+                    <g class="prop prop-403">
+                        <path d="M220 330l78 26v58c0 46-32 79-78 96-46-17-78-50-78-96v-58z" fill="#0e7490" stroke="#67e8f9" stroke-width="4" opacity="0.95"/>
+                        <path d="M220 352l56 19v45c0 34-23 58-56 71-33-13-56-37-56-71v-45z" fill="#155e75" opacity="0.9"/>
+                        <path d="M220 380v48m0 0 18-18m-18 18-18-18" stroke="#cffafe" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="327" cy="409" r="17" fill="url(#skin)"/>
+                    </g>
+
+                    <g class="prop prop-500">
+                        <g transform="translate(292 368) rotate(28)">
+                            <path d="M0 18c0-16 10-28 24-28 12 0 22 8 25 20l-16 5c-2-5-6-8-11-8-6 0-10 4-10 10 0 4 2 7 6 9l-5 17C4 39 0 30 0 18z" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+                            <rect x="11" y="34" width="20" height="54" rx="9" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
+                            <circle cx="20" cy="80" r="17" fill="#94a3b8" stroke="#64748b" stroke-width="3"/>
+                        </g>
+                        <circle cx="327" cy="409" r="17" fill="url(#skin)"/>
+                        <path d="M300 360c8 10 7 20 0 27" fill="none" stroke="#fb7185" stroke-width="4" stroke-linecap="round"/>
+                    </g>
+
+                    <g class="prop prop-503">
+                        <path d="M287 77 330 23l27 31-44 54z" fill="#fb923c" stroke="#9a3412" stroke-width="4" stroke-linejoin="round"/>
+                        <path d="M287 77 313 44l27 31-28 29z" fill="#fdba74" opacity="0.85"/>
+                        <path d="M325 85h44" stroke="#fb923c" stroke-width="8" stroke-linecap="round"/>
+                        <text x="344" y="78" font-family="Segoe UI, sans-serif" font-size="26" font-weight="700" fill="#fde68a">z</text>
+                        <text x="363" y="60" font-family="Segoe UI, sans-serif" font-size="19" font-weight="700" fill="#fde68a" opacity="0.75">z</text>
+                        <text x="379" y="46" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#fde68a" opacity="0.55">z</text>
+                    </g>
+
+                    <!-- Эффекты -->
+                    <g class="fx fx-404" fill="#c4b5fd" font-family="Segoe UI, sans-serif" font-weight="800">
+                        <text x="55" y="135" font-size="46" opacity="0.9">?</text>
+                        <text x="365" y="180" font-size="30" opacity="0.65">?</text>
+                        <text x="82" y="250" font-size="22" opacity="0.45">?</text>
+                        <path d="M350 90l4 13 13 4-13 4-4 13-4-13-13-4 13-4z" opacity="0.7"/>
+                    </g>
+                    <g class="fx fx-403" fill="#67e8f9" opacity="0.8">
+                        <path d="M355 290c-22 20-22 58 0 78m-14-92c-28 26-28 76 0 102" fill="none" stroke="#67e8f9" stroke-width="3" stroke-linecap="round"/>
+                        <path d="M70 120l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+                    </g>
+                    <g class="fx fx-500" fill="#fbbf24">
+                        <path d="M80 150l5 15 15 5-15 5-5 15-5-15-15-5 15-5z"/>
+                        <path d="M355 275l4 11 11 4-11 4-4 11-4-11-11-4 11-4z" opacity="0.8"/>
+                        <path d="M330 120l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" opacity="0.6"/>
+                    </g>
+                    <g class="fx fx-503" fill="#fde68a" opacity="0.8">
+                        <path d="M70 200l4 12 12 4-12 4-4 12-4-12-12-4 12-4z"/>
+                    </g>
+                </svg>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <span>© 2026 Larabooru · error_page</span>
+        <span>design preview · один персонаж, четыре состояния</span>
+    </footer>
+</div>
+
+<script>
+    const ERRORS = {
+        '404': {
+            eyebrow: 'Страница не найдена',
+            title: 'Ты куда-то <em>не туда</em> свернула',
+            lead: 'Такой страницы нет — возможно, ссылка устарела или пост удалили. Проверь адрес или вернись в ленту.',
+            primary: 'На главную',
+            secondary: 'Назад',
+            bubble: 'Может, поищем вместе?',
+            sticker: 'route_not_found <b>/ 404</b>',
+            hint: 'код <b>404</b> · проверь адрес или вернись в ленту',
+            footer: 'design preview · 404 · page not found',
+        },
+        '403': {
+            eyebrow: 'Доступ запрещён',
+            title: 'Не для <em>твоих глаз</em>',
+            lead: 'Уровень доступа недостаточен. Войди под аккаунтом с нужными правами или вернись на главную.',
+            primary: 'Войти',
+            secondary: 'На главную',
+            bubble: 'Сюда нельзя. Пока что.',
+            sticker: 'access_denied <b>/ 403</b>',
+            hint: 'код <b>403</b> · проверь аккаунт и права',
+            footer: 'design preview · 403 · access denied',
+        },
+        '500': {
+            eyebrow: 'Ошибка сервера',
+            title: 'Сервер <em>засмотрелся</em>',
+            lead: 'Что-то сломалось на нашей стороне. Уже чиню — попробуй обновить страницу через минуту.',
+            primary: 'Обновить',
+            secondary: 'На главную',
+            bubble: 'Сейчас всё починим!',
+            sticker: 'server_error <b>/ 500</b>',
+            hint: 'код <b>500</b> · если повторяется, напиши в поддержку',
+            footer: 'design preview · 500 · internal server error',
+        },
+        '503': {
+            eyebrow: 'Технический перерыв',
+            title: 'Сервис <em>прилёг</em>',
+            lead: 'Идёт обслуживание или перегрузка. Мы вернёмся через несколько минут — обнови страницу позже.',
+            primary: 'Обновить',
+            secondary: 'На главную',
+            bubble: 'Дай мне пять минут…',
+            sticker: 'maintenance <b>/ 503</b>',
+            hint: 'код <b>503</b> · обслуживание, скоро вернёмся',
+            footer: 'design preview · 503 · service unavailable',
+        },
+    };
+
+    const code = new URLSearchParams(location.search).get('e') || '500';
+    const data = ERRORS[code] || ERRORS['500'];
+    document.body.dataset.error = code;
+    document.getElementById('top-code').textContent = code;
+    document.getElementById('ghost-code').textContent = code;
+    document.getElementById('eyebrow').textContent = data.eyebrow;
+    document.getElementById('title').innerHTML = data.title;
+    document.getElementById('lead').textContent = data.lead;
+    document.getElementById('primary-label').textContent = data.primary;
+    document.getElementById('secondary-label').textContent = data.secondary;
+    document.getElementById('bubble').textContent = data.bubble;
+    document.getElementById('sticker').innerHTML = data.sticker;
+    document.getElementById('hint').innerHTML = data.hint;
+    document.title = `Larabooru — ${code}`;
+</script>
+</body>
+</html>

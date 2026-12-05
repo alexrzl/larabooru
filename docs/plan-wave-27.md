@@ -43,3 +43,5 @@ textarea пустая: `ConvertEmptyStringsToNull` превращает `''` в 
 - svelte-check/tsc/Prettier/`vp check`/build; PHPStan/Pint/переводы.
 - Стенд: сохранение настроек с webp, Fancybox fit → 1:1, мобильный вид.
 - Макеты ошибок — визуальная приёмка владельцем до реализации.
+
+**Живая проверка (2026-12-05, стенд `275fba0`):** настройки с `media_full_formats=png,webp` и пустым `comment_filter` сохранились без 500 (`comment_filter=""`, `full_formats=png,webp`); на посте 11 модалка открылась fit `1034×672`, клик по картинке дал 1:1 `1724×1120` (natural size), закрытие работает. Скриншоты: `docs/design/posts/fancybox-fit.png`, `fancybox-1to1.png`.
