@@ -1296,10 +1296,10 @@
 {#if post.downloads?.full}
     <Dialog bind:open={downloadOpen}>
         <DialogContent
-            class="h-[100dvh] w-screen max-w-none gap-0 rounded-none border-0 bg-black/95 p-0"
+            class="h-[100dvh] w-screen max-w-none min-w-0 gap-0 overflow-hidden rounded-none border-0 bg-black/95 p-0"
             showClose={false}
         >
-            <div class="flex h-full min-h-0 flex-col">
+            <div class="flex h-full min-h-0 min-w-0 flex-col">
                 <header
                     class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4"
                 >
@@ -1361,7 +1361,7 @@
 
                 <div
                     bind:this={downloadScroll}
-                    class="min-h-0 flex-1 overflow-auto bg-black/60 p-4"
+                    class="min-h-0 min-w-0 flex-1 overflow-auto bg-black/60 p-4"
                     class:cursor-grabbing={dragState !== null}
                     data-test="download-full-viewport"
                 >
