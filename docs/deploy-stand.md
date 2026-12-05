@@ -15,7 +15,7 @@
 | Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
 | Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
 | Бэкапы | `/var/backups/larabooru/` — `db-<ts>.dump`, `env-<ts>`, `prev-sha-<ts>`, `migrate-status-<ts>.log`, `deploy-<ts>.log` |
-| Текущее состояние | код `bf8f72b` — **волны 0–18** (волна 18 — инфраструктура тестов; выложена 2026-12-05 16:14, smoke 8/8; полный прогон Pest на стенде — 58 чанков, 0 проблем, см. §11) |
+| Текущее состояние | код `07ff194` — **волны 0–19** (волна 19 — a11y-прогон; выложена 2026-12-05 17:08, smoke 8/8; автоматический a11y-прогон 11/11, axe 9 страниц — 0 нарушений, см. `docs/a11y-live-check.md`) |
 
 ## 2. Состав захода 2026-12-01 (волны 4–7) — ✅ выложено
 
@@ -205,6 +205,10 @@ journalctl -u php8.5-fpm -n 50
 | 2026-12-05 15:39 | `ca07ca3` | `db-20261205T123750Z.dump` | **волна 17**: аватар — Imagick-кроп 256×256 WebP, поворот по EXIF, strip, лимит стороны исходника, общий MD5-файл не удаляется. Боевой **~85 с**, smoke 8/8, `/health` = `ca07ca3`, Horizon/Reverb `RUNNING`. Живая проверка `tester@`: PNG 400×200 → `avatars/192c4f537a2280f1520b17bcd2b0165f.webp`, файл 256×256 WEBP без профилей, `/media/…` → 200 `image/webp`; затем аватар удалён, `avatar_path` = NULL |
 | 2026-12-05 16:01 | `f6de503` | `db-20261205T125952Z.dump` | **волна 18**: тесты на стенде — отдельное дерево `/var/www/larabooru-test` со своим dev-vendor, чанковый раннер `scripts/test-stand.sh`, `phpunit.xml` фиксирует `APP_URL`/`REVERB_ALLOWED_ORIGINS`. **~92 с**, smoke 8/8, `/health` = `f6de503`. Первый полный прогон: 47 чанков, 1 fail — `Security` (ожидал `ws://localhost:8000`, на стенде `APP_URL=lb.antipin.net`) |
 | 2026-12-05 16:14 | `bf8f72b` | `db-20261205T131320Z.dump` | **фикс по Pro-ревью**: в план раннера добавлены `tests/Feature/*.php` (11 файлов, включая `TestingEnvironmentTest` — страж тестовой БД), guard для `TEST_ROOT`, тестовый `.env` → `APP_ENV=testing`/`DB_DATABASE=larabooru_develop_test`, §8 runbook. **~76 с**, smoke 8/8, `/health` = `bf8f72b`. Полный прогон на стенде — **58 чанков, 0 проблем, 483 с** |
+| 2026-12-05 16:43 | `4d12dbf` | `db-20261205T134102Z.dump` | **волна 19**: a11y-прогон — контраст подвала и «Предыдущий/Следующий», label-in-name карточек постов, фокус после ошибки формы, `scripts/a11y-live-check.mjs`. smoke 8/8, `/health` = `4d12dbf`; первый прогон 10/11 (повторная ошибка не фокусировала) |
+| 2026-12-05 16:47 | `7604777` | `db-20261205T134619Z.dump` | фокус после ошибки через компонент `FocusFirstError` (`page.props.errors`): `router.on('error')` не срабатывает на redirect back из Fortify (302, не 4xx). smoke 8/8, `/health` = `7604777` |
+| 2026-12-05 16:51 | `a46c6b6` | `db-20261205T135035Z.dump` | `DialogTrigger asChild` в тегах (axe nested-interactive ×60) и `aria-label` у фильтра статуса задач; стафф-страницы — 0 нарушений. smoke 8/8, `/health` = `a46c6b6` |
+| 2026-12-05 17:08 | `07ff194` | `db-20261205T140707Z.dump` | **финал волны 19** по Pro-ревью: повторная ошибка снова фокусирует (дедуп по объекту `errors`), `id` ошибок на auth-формах → работает `aria-describedby`, ♥ скрыт от скринридера, скрипт требует `A11Y_BASE_URL` и ассертит `aria-invalid`/`aria-describedby`/повтор. smoke 8/8, `/health` = `07ff194`; a11y — **11/11 PASS**, axe 9 страниц — 0 |
 
 > Скрипт проверен на моке (полный прогон с заглушками команд в WSL) и **боевыми запусками
 > 2026-12-01** (заход `68484a2 → 25f2a11`) и **2026-12-02** (`be5fa2e → 6d8c053`, 83 с;
