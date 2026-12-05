@@ -36,7 +36,7 @@ return [
     'delete_confirm' => 'The post and its files will be deleted. This cannot be undone.',
     'delete_confirm_with_children' => 'The post and its files will be deleted. Child posts: :count — after deletion they will become independent.',
     'fresh' => 'Fresh',
-    'post_card_label' => 'Post #:id — rating: :rating',
+    'post_card_id' => 'Post #:id',
     'id' => 'Id',
     'size' => 'Size',
     'likes' => 'Likes',

@@ -99,16 +99,14 @@
 {/snippet}
 
 {#if href}
-    <!-- Inertia-переход вместо полной перезагрузки (F10); aria-label — V2. -->
-    <Link
-        {href}
-        class={cardClass}
-        data-slot="post-card"
-        aria-label={$t('posts.post_card_label', {
-            id: post.id,
-            rating: post.rating,
-        })}
-    >
+    <!-- Inertia-переход вместо полной перезагрузки (F10).
+         Волна 19: `aria-label` не содержит видимый текст карточки (WCAG 2.5.3
+         label-in-name), поэтому имя ссылки собирается из содержимого, а
+         «Пост #N» добавлен скрытым текстом. -->
+    <Link {href} class={cardClass} data-slot="post-card">
+        <span class="sr-only">
+            {$t('posts.post_card_id', { id: post.id })}
+        </span>
         {@render content()}
     </Link>
 {:else}

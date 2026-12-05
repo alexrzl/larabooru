@@ -140,7 +140,7 @@
         © {year}
         {appName}
         {#if appVersion !== ''}
-            <span class="text-muted-foreground/70">· v{appVersion}</span>
+            <span class="text-muted-foreground">· v{appVersion}</span>
         {/if}
     </footer>
 </AppLayout>

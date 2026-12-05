@@ -1,4 +1,4 @@
-import { createInertiaApp } from '@inertiajs/svelte';
+import { createInertiaApp, router } from '@inertiajs/svelte';
 import AppLayout from '@/layouts/AppLayout.svelte';
 import AuthLayout from '@/layouts/AuthLayout.svelte';
 import SettingsLayout from '@/layouts/settings/Layout.svelte';
@@ -62,3 +62,41 @@ initializeTheme();
 
 // This will listen for flash toast data from the page props and Inertia flash events...
 initializeFlashToast();
+
+/**
+ * A11y (волна 19, WCAG 3.3.1): после ответа 422 фокус — на первое поле
+ * с ошибкой. Inertia сам этого не делает, без фокуса скринридер не узнает,
+ * что форма вернулась с ошибками. Ждём два кадра: событие `error` приходит
+ * с ошибками, props/DOM обновляются после него.
+ */
+router.on('error', (errors) => {
+    const fields = Object.keys(errors ?? {});
+
+    if (fields.length === 0) {
+        return;
+    }
+
+    const field = fields[0];
+
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            const element = document.querySelector<HTMLElement>(
+                `[name="${CSS.escape(field)}"], #${CSS.escape(field)}`,
+            );
+
+            if (element === null) {
+                return;
+            }
+
+            element.setAttribute('aria-invalid', 'true');
+
+            const errorId = `${field}-error`;
+
+            if (document.getElementById(errorId) !== null) {
+                element.setAttribute('aria-describedby', errorId);
+            }
+
+            element.focus();
+        });
+    });
+});

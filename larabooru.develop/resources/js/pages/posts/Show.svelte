@@ -798,7 +798,7 @@
                 ‹ {$t('posts.previous')}
             </Link>
         {:else}
-            <span class="text-muted-foreground opacity-50">
+            <span class="text-muted-foreground">
                 ‹ {$t('posts.previous')}
             </span>
         {/if}
@@ -810,7 +810,7 @@
                 {$t('posts.next')} ›
             </Link>
         {:else}
-            <span class="text-muted-foreground opacity-50">
+            <span class="text-muted-foreground">
                 {$t('posts.next')} ›
             </span>
         {/if}
