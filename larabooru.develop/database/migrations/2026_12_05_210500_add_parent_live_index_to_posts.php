@@ -15,7 +15,7 @@ return new class extends Migration
     public function up(): void
     {
         DB::statement(
-            'CREATE INDEX posts_parent_id_live_index ON posts (parent_id) WHERE deleted_at IS NULL',
+            'CREATE INDEX IF NOT EXISTS posts_parent_id_live_index ON posts (parent_id) WHERE deleted_at IS NULL',
         );
     }
 

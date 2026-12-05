@@ -82,10 +82,16 @@ final class PoolPostController extends Controller
 
     private function resolvePost(mixed $value): ?Post
     {
+        if (is_string($value)) {
+            $value = trim($value);
+        }
+
         if (is_int($value) || (is_string($value) && ctype_digit($value))) {
             return Post::query()->find((int) $value);
         }
 
-        return is_string($value) ? Post::query()->where('ulid', Str::upper($value))->first() : null;
+        return is_string($value) && $value !== ''
+            ? Post::query()->where('ulid', Str::upper($value))->first()
+            : null;
     }
 }
