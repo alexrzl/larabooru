@@ -18,4 +18,17 @@ return [
     'open_users' => 'Пользователи',
     'open_jobs' => 'Очередь задач',
     'open_analytics' => 'Аналитика',
+
+    // Волна 16: график активности и панель очередей.
+    'activity' => 'Активность',
+    'activity_aria' => 'Активность за :days дней',
+    'activity_empty' => 'Аналитика за сутки ещё не собрана — график появится после ночного задания.',
+    'activity_posts' => 'Посты',
+    'activity_comments' => 'Комментарии',
+    'activity_users' => 'Пользователи',
+    'queue_total' => 'Всего в очередях',
+    'queue_failed' => 'Проваленные задачи',
+    'tasks_pending' => 'Задачи в работе',
+    'tasks_failed' => 'Задачи с ошибкой',
+    'horizon' => 'Horizon',
 ];

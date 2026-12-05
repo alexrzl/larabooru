@@ -50,5 +50,7 @@ test('a moderator sees the site statistics', function () {
             ->where('stats.comments.spam', 1)
             ->where('stats.flags', 1)
             ->has('stats.users')
-            ->has('stats.queue'));
+            // Волна 16: размер очереди переехал в `queues` (по очередям).
+            ->missing('stats.queue')
+            ->hasAll(['activity', 'queues', 'can']));
 });

@@ -18,4 +18,17 @@ return [
     'open_users' => 'Users',
     'open_jobs' => 'Job queue',
     'open_analytics' => 'Analytics',
+
+    // Wave 16: activity chart and queue panel.
+    'activity' => 'Activity',
+    'activity_aria' => 'Activity over :days days',
+    'activity_empty' => 'Daily analytics are not collected yet — the chart appears after the nightly job.',
+    'activity_posts' => 'Posts',
+    'activity_comments' => 'Comments',
+    'activity_users' => 'Users',
+    'queue_total' => 'Total in queues',
+    'queue_failed' => 'Failed jobs',
+    'tasks_pending' => 'Tasks in progress',
+    'tasks_failed' => 'Tasks with errors',
+    'horizon' => 'Horizon',
 ];

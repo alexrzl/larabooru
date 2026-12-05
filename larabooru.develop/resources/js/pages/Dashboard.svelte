@@ -34,16 +34,91 @@
         comments: { total: number; spam: number };
         users: number;
         flags: number;
-        queue: number | null;
     }
 
-    let { stats }: { stats: Stats } = $props();
+    interface ActivityPoint {
+        date: string;
+        posts: number;
+        comments: number;
+        users: number;
+    }
 
-    const queueLabel = $derived(
-        stats.queue === null
-            ? $t('dashboard.queue_unknown')
-            : String(stats.queue),
+    interface Activity {
+        days: number;
+        from: string;
+        to: string;
+        series: ActivityPoint[];
+    }
+
+    interface Queues {
+        items: { name: string; size: number | null }[];
+        total: number | null;
+        failed: number | null;
+        tasks: { pending: number; failed: number };
+    }
+
+    /** Props — docs/props-contract.md, §10.4 (волна 16). */
+    let {
+        stats,
+        activity,
+        queues,
+        can,
+    }: {
+        stats: Stats;
+        activity: Activity;
+        queues: Queues;
+        can: { view_horizon: boolean };
+    } = $props();
+
+    /** Инлайновый SVG-график: без внешних CDN и npm-зависимостей. */
+    function polyline(values: number[], width = 600, height = 120): string {
+        const max = Math.max(1, ...values);
+
+        return values
+            .map((value, index) => {
+                const x =
+                    values.length === 1
+                        ? 0
+                        : (index / (values.length - 1)) * width;
+                const y = height - (value / max) * height;
+
+                return `${x.toFixed(1)},${y.toFixed(1)}`;
+            })
+            .join(' ');
+    }
+
+    const charts = $derived([
+        {
+            key: 'posts',
+            label: $t('dashboard.activity_posts'),
+            values: activity.series.map((point) => point.posts),
+            stroke: 'stroke-emerald-500',
+            dot: 'bg-emerald-500',
+        },
+        {
+            key: 'comments',
+            label: $t('dashboard.activity_comments'),
+            values: activity.series.map((point) => point.comments),
+            stroke: 'stroke-amber-500',
+            dot: 'bg-amber-500',
+        },
+        {
+            key: 'users',
+            label: $t('dashboard.activity_users'),
+            values: activity.series.map((point) => point.users),
+            stroke: 'stroke-violet-500',
+            dot: 'bg-violet-500',
+        },
+    ]);
+
+    const activityTotal = $derived(
+        activity.series.reduce(
+            (sum, point) => sum + point.posts + point.comments + point.users,
+            0,
+        ),
     );
+
+    const queueUnknown = $derived($t('dashboard.queue_unknown'));
 </script>
 
 <AppHead title={$t('dashboard.title')} />
@@ -134,32 +209,155 @@
             </CardContent>
         </Card>
 
+        <div data-slot="dashboard-queues" class="min-w-0">
+            <Card>
+                <CardHeader>
+                    <CardTitle>{$t('dashboard.queue')}</CardTitle>
+                </CardHeader>
+                <CardContent class="flex flex-col gap-1 text-sm">
+                    {#each queues.items as item (item.name)}
+                        <div class="flex items-baseline justify-between gap-2">
+                            <span
+                                class="text-muted-foreground font-mono text-xs"
+                            >
+                                {item.name}
+                            </span>
+                            <span class="font-medium">
+                                {item.size === null ? queueUnknown : item.size}
+                            </span>
+                        </div>
+                    {/each}
+
+                    <div
+                        class="mt-1 flex items-baseline justify-between gap-2 border-t pt-1"
+                    >
+                        <span class="text-muted-foreground">
+                            {$t('dashboard.queue_total')}
+                        </span>
+                        <span class="font-semibold">
+                            {queues.total === null
+                                ? queueUnknown
+                                : queues.total}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-muted-foreground">
+                            {$t('dashboard.queue_failed')}
+                        </span>
+                        <span class="font-medium">
+                            {queues.failed === null
+                                ? queueUnknown
+                                : queues.failed}
+                        </span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-muted-foreground">
+                            {$t('dashboard.tasks_pending')}
+                        </span>
+                        <span class="font-medium">{queues.tasks.pending}</span>
+                    </div>
+                    <div class="flex items-baseline justify-between gap-2">
+                        <span class="text-muted-foreground">
+                            {$t('dashboard.tasks_failed')}
+                        </span>
+                        <span class="font-medium">{queues.tasks.failed}</span>
+                    </div>
+
+                    <div
+                        class="mt-1 flex flex-col items-start gap-0.5 border-t pt-1"
+                    >
+                        <Link
+                            href="/admin/jobs"
+                            class="text-primary text-sm underline-offset-4 hover:underline"
+                        >
+                            {$t('dashboard.open_jobs')}
+                        </Link>
+                        <Link
+                            href="/admin/users"
+                            class="text-primary text-sm underline-offset-4 hover:underline"
+                        >
+                            {$t('dashboard.open_users')}
+                        </Link>
+                        <Link
+                            href="/admin/analytics"
+                            class="text-primary text-sm underline-offset-4 hover:underline"
+                        >
+                            {$t('dashboard.open_analytics')}
+                        </Link>
+                        {#if can.view_horizon}
+                            <Link
+                                href="/horizon"
+                                class="text-primary text-sm underline-offset-4 hover:underline"
+                                data-slot="dashboard-horizon-link"
+                            >
+                                {$t('dashboard.horizon')}
+                            </Link>
+                        {/if}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    </div>
+
+    <div data-slot="dashboard-activity" class="min-w-0">
         <Card>
-            <CardHeader>
-                <CardTitle>{$t('dashboard.queue')}</CardTitle>
+            <CardHeader
+                class="flex flex-row flex-wrap items-center justify-between gap-2"
+            >
+                <CardTitle>{$t('dashboard.activity')}</CardTitle>
+                <span class="text-muted-foreground text-xs">
+                    {activity.from} — {activity.to}
+                </span>
             </CardHeader>
-            <CardContent class="flex flex-col items-start gap-1 text-sm">
-                <span class="text-2xl font-semibold">{queueLabel}</span>
-                <div class="flex flex-col items-start gap-0.5">
-                    <Link
-                        href="/admin/jobs"
-                        class="text-primary text-sm underline-offset-4 hover:underline"
+            <CardContent>
+                {#if activityTotal === 0}
+                    <p
+                        class="text-muted-foreground text-sm"
+                        data-slot="dashboard-activity-empty"
                     >
-                        {$t('dashboard.open_jobs')}
-                    </Link>
-                    <Link
-                        href="/admin/users"
-                        class="text-primary text-sm underline-offset-4 hover:underline"
+                        {$t('dashboard.activity_empty')}
+                    </p>
+                {:else}
+                    <svg
+                        viewBox="0 0 600 120"
+                        preserveAspectRatio="none"
+                        class="h-32 w-full"
+                        role="img"
+                        aria-label={$t('dashboard.activity_aria', {
+                            days: activity.days,
+                        })}
                     >
-                        {$t('dashboard.open_users')}
-                    </Link>
-                    <Link
-                        href="/admin/analytics"
-                        class="text-primary text-sm underline-offset-4 hover:underline"
-                    >
-                        {$t('dashboard.open_analytics')}
-                    </Link>
-                </div>
+                        {#each charts as chart (chart.key)}
+                            <polyline
+                                points={polyline(chart.values)}
+                                fill="none"
+                                stroke-width="2"
+                                vector-effect="non-scaling-stroke"
+                                class={chart.stroke}
+                            />
+                        {/each}
+                    </svg>
+
+                    <div class="mt-2 grid gap-1 text-xs sm:grid-cols-3">
+                        {#each charts as chart (chart.key)}
+                            <span class="flex items-center gap-1.5">
+                                <span
+                                    class="inline-block size-2 rounded-full {chart.dot}"
+                                    aria-hidden="true"
+                                ></span>
+                                <span class="text-muted-foreground">
+                                    {chart.label}
+                                </span>
+                                <span class="font-medium">
+                                    {chart.values.reduce(
+                                        (sum, value) => sum + value,
+                                        0,
+                                    )}
+                                </span>
+                            </span>
+                        {/each}
+                    </div>
+                {/if}
             </CardContent>
         </Card>
     </div>

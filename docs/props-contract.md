@@ -581,13 +581,31 @@ interface DashboardProps {
     comments: { total: number; spam: number };
     users: number;
     flags: number;          // нерассмотренные жалобы (flagged_post_details)
-    queue: number | null;   // размер очереди задач; null — драйвер не умеет считать (sync)
+  };
+  // Волна 16: график активности по агрегатам аналитики (`dimension = ''`),
+  // серия дополнена нулями на каждый день периода.
+  activity: {
+    days: number;           // dashboard.activity_days (кламп 1..90)
+    from: string;           // Y-m-d
+    to: string;             // Y-m-d
+    series: { date: string; posts: number; comments: number; users: number }[];
+  };
+  // Волна 16: очереди и задачи.
+  queues: {
+    items: { name: string; size: number | null }[];  // null — драйвер бросил исключение (Redis недоступен и т.п.)
+    total: number | null;   // сумма известных размеров
+    failed: number | null;  // failed_jobs
+    tasks: { pending: number; failed: number };      // job_tasks
+  };
+  can: {
+    view_horizon: boolean;  // гейт `viewHorizon` (сейчас роль admin)
   };
 }
 ```
 
 > **Доступ:** только стафф — право `moderation.view.queue` (`DashboardController::index`, решение владельца 2026-11-28: страница остаётся, но не для всех). Гость — редирект на вход, обычный пользователь — 403.
 > **Зачем:** заменила заглушку стартер-кита; цифры читаются из БД напрямую (один `group by` по статусам постов), ссылки ведут в `/admin/flagged`, `/admin/jobs`, `/admin/users`, `/admin/analytics`.
+> **Волна 16 (2026-12-05):** `stats.queue` удалён — размеры очередей переехали в `queues` (по очередям из `config/dashboard.php`, `failed_jobs`, `job_tasks`); добавлен график активности за `dashboard.activity_days` дней. Horizon по Redis не читается: только ссылка `/horizon` при `can.view_horizon`.
 
 ### 10.5. Правило изменения props
 
