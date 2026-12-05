@@ -15,7 +15,7 @@
 | Процессы | Horizon и Reverb под supervisor, `schedule:run` по cron |
 | Доступ к git | read-only deploy key `/root/.ssh/larabooru_deploy` |
 | Бэкапы | `/var/backups/larabooru/` — `db-<ts>.dump`, `env-<ts>`, `prev-sha-<ts>`, `migrate-status-<ts>.log`, `deploy-<ts>.log` |
-| Текущее состояние | код `07ff194` — **волны 0–19** (волна 19 — a11y-прогон; выложена 2026-12-05 17:08, smoke 8/8; автоматический a11y-прогон 11/11, axe 9 страниц — 0 нарушений, см. `docs/a11y-live-check.md`) |
+| Текущее состояние | код `376745f` — **волны 0–20** (волна 20 — мастер удаления; выложена 2026-12-05 18:28, smoke 8/8; мастер проверен вживую: reparent + очистка пула + удаление пула, демо-данные убраны) |
 
 ## 2. Состав захода 2026-12-01 (волны 4–7) — ✅ выложено
 
@@ -209,6 +209,7 @@ journalctl -u php8.5-fpm -n 50
 | 2026-12-05 16:47 | `7604777` | `db-20261205T134619Z.dump` | фокус после ошибки через компонент `FocusFirstError` (`page.props.errors`): `router.on('error')` не срабатывает на redirect back из Fortify (302, не 4xx). smoke 8/8, `/health` = `7604777` |
 | 2026-12-05 16:51 | `a46c6b6` | `db-20261205T135035Z.dump` | `DialogTrigger asChild` в тегах (axe nested-interactive ×60) и `aria-label` у фильтра статуса задач; стафф-страницы — 0 нарушений. smoke 8/8, `/health` = `a46c6b6` |
 | 2026-12-05 17:08 | `07ff194` | `db-20261205T140707Z.dump` | **финал волны 19** по Pro-ревью: повторная ошибка снова фокусирует (дедуп по объекту `errors`), `id` ошибок на auth-формах → работает `aria-describedby`, ♥ скрыт от скринридера, скрипт требует `A11Y_BASE_URL` и ассертит `aria-invalid`/`aria-describedby`/повтор. smoke 8/8, `/health` = `07ff194`; a11y — **11/11 PASS**, axe 9 страниц — 0 |
+| 2026-12-05 18:28 | `376745f` | `db-20261205T152612Z.dump` | **волна 20**: мастер удаления родителя — `DeletePostDialog` (семья: оставить/reparent; пулы: оставить/очистить/удалить), `DeletePostRequest/Action`, `reparentChildren`; Pro-фиксы (`post_count` при keep, fail-closed типы). ~110 с, smoke 8/8, `/health` = `376745f`; живая проверка: reparent + очистка пула + удаление пула, БД сошлась, демо-данные убраны, роль `tester` возвращена |
 
 > Скрипт проверен на моке (полный прогон с заглушками команд в WSL) и **боевыми запусками
 > 2026-12-01** (заход `68484a2 → 25f2a11`) и **2026-12-02** (`be5fa2e → 6d8c053`, 83 с;
