@@ -79,3 +79,16 @@ test('the update action rejects depth two under the lock as well', function () {
 
     expect($parent->refresh()->parent_id)->toBeNull();
 });
+
+test('the update action rejects a parent that already has a parent', function () {
+    $author = depthAuthor();
+    $root = Post::factory()->create(['user_id' => $author->id]);
+    $middle = Post::factory()->create(['user_id' => $author->id, 'parent_id' => $root->id]);
+    $post = Post::factory()->create(['user_id' => $author->id]);
+
+    expect(fn () => app(UpdatePostAction::class)
+        ->execute($author, $post, ['parent_id' => $middle->id]))
+        ->toThrow(ValidationException::class);
+
+    expect($post->refresh()->parent_id)->toBeNull();
+});
