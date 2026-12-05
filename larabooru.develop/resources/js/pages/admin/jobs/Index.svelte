@@ -83,7 +83,7 @@
                 {$t('admin.job_status')}
             </span>
             <Select value={status} onValueChange={applyStatus}>
-                <SelectTrigger class="w-44">
+                <SelectTrigger class="w-44" aria-label={$t('admin.job_status')}>
                     {status === 'all' ? $t('admin.status_all') : status}
                 </SelectTrigger>
                 <SelectContent>

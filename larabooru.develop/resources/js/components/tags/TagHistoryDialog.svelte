@@ -128,7 +128,7 @@
 </script>
 
 <Dialog {open} {onOpenChange}>
-    <DialogTrigger>
+    <DialogTrigger asChild>
         {#snippet children(props)}
             <button
                 type="button"

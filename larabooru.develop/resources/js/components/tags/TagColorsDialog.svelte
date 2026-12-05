@@ -24,7 +24,7 @@
 </script>
 
 <Dialog>
-    <DialogTrigger>
+    <DialogTrigger asChild>
         {#snippet children(props)}
             <Button
                 variant="outline"
