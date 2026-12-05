@@ -23,8 +23,16 @@ final class RemovePostFromPoolRequest extends FormRequest
     public function authorize(): bool
     {
         $pool = $this->route('pool');
+        $user = $this->user();
 
-        return $pool instanceof Pool && ($this->user()?->can('update', $pool) ?? false);
+        if (! $pool instanceof Pool || $user === null || ! $user->can('update', $pool)) {
+            return false;
+        }
+
+        // Переназначение родителя меняет иерархию глобально — только стафф
+        // (в вебе мастер удаления поста тоже доступен только стаффу).
+        return ! $this->filled('new_parent_ulid')
+            || $user->hasAnyRole(['moderator', 'admin']);
     }
 
     protected function prepareForValidation(): void
@@ -32,7 +40,8 @@ final class RemovePostFromPoolRequest extends FormRequest
         $parentUlid = $this->input('new_parent_ulid');
 
         if (is_string($parentUlid)) {
-            $this->merge(['new_parent_ulid' => Str::upper(trim($parentUlid))]);
+            $trimmed = trim($parentUlid);
+            $this->merge(['new_parent_ulid' => $trimmed === '' ? null : Str::upper($trimmed)]);
         }
     }
 

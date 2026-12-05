@@ -36,6 +36,7 @@ return [
     'no' => 'No',
     'error' => 'Error',
     'request_failed' => 'The request failed. Please try again.',
+    'forbidden' => 'Insufficient permissions',
     'success' => 'Done',
     'account_banned' => 'Your account has been banned.',
     'ip_banned_notice' => 'Access from your IP address is blocked.',

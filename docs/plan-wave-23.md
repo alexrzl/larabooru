@@ -67,4 +67,28 @@
 
 ## 6. Pro-ревью 2026-12-05
 
-(заполняется после ревью)
+**Вердикт: OK с замечаниями** (`deepseek-account/deepseek-v4-pro`, high).
+
+- `major` — reparent был staff-only только в UI: `authorize()` пускал любого с
+  `pools.update`, а сервис проверял лишь `update` на детей (есть у автора).
+  Закрыто: `RemovePostFromPoolRequest::authorize()` при заданном
+  `new_parent_ulid` требует роль moderator/admin; в
+  `PoolMembershipService::remove()` добавлена та же проверка (защита в
+  глубину для вызовов вне HTTP). Тест «a regular pool owner cannot reparent on
+  the server» (403).
+- `low` — цикл авторизации детей читал без `withTrashed()`, а
+  `reparentChildren()` переносит и мягко удалённых. Наборы выровнены
+  (`withTrashed`).
+- `nit` — пустой `new_parent_ulid: ''` нормализуется в `null` (а не падает в
+  `size:26`); проверка членства самого поста остаётся в сервисе (ранний
+  `return`), валидация проверяет только нового родителя; каст
+  `post as PoolPostData` в `PostGrid` безопасен (props реально `PoolPostData[]`);
+  TOCTOU проверки членства до блокировки пула идемпотентен и оставлен
+  осознанно.
+
+Проверено и признано корректным: reparent не ломает глубину ≤ 1 (выбранный
+ребёнок становится корнем, внуки — прямыми детьми), `with_children` меняет
+только членство в этом пуле, порядок блокировок «посты → пул» без AB-BA,
+`InvalidArgumentException` → 422 с откатом, права/видимость детей, отсутствие
+N+1, порядок «родитель первым» не сломан, API-путь не затронут, старые
+`PoolPostsTest` и полный Pest зелёные.

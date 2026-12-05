@@ -113,6 +113,29 @@ test('a new parent must be a child and belong to this pool', function () {
     expect($pool->posts()->whereKey($parent->id)->exists())->toBeTrue();
 });
 
+test('a regular pool owner cannot reparent on the server', function () {
+    $owner = User::factory()->create();
+    $owner->assignRole('user');
+
+    $pool = Pool::factory()->create(['user_id' => $owner->id]);
+    $parent = Post::factory()->create(['user_id' => $owner->id]);
+    $first = Post::factory()->create(['user_id' => $owner->id, 'parent_id' => $parent->id]);
+
+    $pool->posts()->attach([
+        $parent->id => ['sequence' => 1],
+        $first->id => ['sequence' => 2],
+    ]);
+
+    $this->actingAs($owner)
+        ->delete(route('pools.posts.destroy', [$pool->ulid, $parent->ulid]), [
+            'new_parent_ulid' => $first->ulid,
+        ])
+        ->assertForbidden();
+
+    expect($pool->posts()->whereKey($parent->id)->exists())->toBeTrue()
+        ->and($first->refresh()->parent_id)->toBe($parent->id);
+});
+
 test('with_children and a new parent cannot be combined', function () {
     ['staff' => $staff, 'pool' => $pool, 'parent' => $parent, 'first' => $first] = poolRemovalFamily();
 

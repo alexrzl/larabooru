@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Services\Counters\CountersService;
 use App\Services\Posts\PostHierarchyService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -76,6 +77,12 @@ final class PoolMembershipService
             }
 
             if ($newParentUlid !== null) {
+                // Защита в глубину: request уже требует стафф, но сервис
+                // вызывается и вне HTTP-слоя.
+                if (! $actor->hasAnyRole(['moderator', 'admin'])) {
+                    throw new AuthorizationException(__('common.forbidden'));
+                }
+
                 $newParent = Post::query()
                     ->where('ulid', Str::upper($newParentUlid))
                     ->where('parent_id', $post->getKey())
@@ -89,8 +96,9 @@ final class PoolMembershipService
                     ]);
                 }
 
-                // Переназначение глобальное: проверяем права на всех детей.
-                foreach (Post::query()->where('parent_id', $post->getKey())->get() as $child) {
+                // Переназначение глобальное: проверяем права на всех детей,
+                // включая мягко удалённых (их тоже переносит reparentChildren).
+                foreach (Post::query()->withTrashed()->where('parent_id', $post->getKey())->get() as $child) {
                     Gate::forUser($actor)->authorize('update', $child);
                 }
 
