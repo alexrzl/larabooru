@@ -225,10 +225,26 @@ h1 em {
 }
 .character {
     position: relative;
-    width: min(92%, 460px);
-    filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.45));
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: min(84%, 430px);
+    height: min(66vh, 600px);
+    filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5));
 }
-.character svg { display: block; width: 100%; height: auto; overflow: visible; }
+.character img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+}
+/* У 404/500 исходник обрезан по бёдрам — мягко уводим низ в фон. */
+body[data-error="404"] .character img,
+body[data-error="500"] .character img {
+    -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
+}
 
 .bubble {
     position: absolute;
@@ -311,7 +327,7 @@ body[data-error="403"] .arms-crossed { display: block; }
     .art { min-height: 430px; order: -1; }
     .ring { width: 340px; height: 340px; }
     .halo { width: 330px; height: 330px; }
-    .character { width: min(80%, 360px); }
+    .character { width: min(78%, 350px); height: min(44vh, 390px); }
     .bubble { top: 14px; right: 0; }
     .ghost-code { top: -40px; left: 0; font-size: 180px; }
     .copy { padding-bottom: 28px; }
@@ -323,7 +339,7 @@ body[data-error="403"] .arms-crossed { display: block; }
     .top-meta { display: none; }
     .stage { padding: 20px 0 20px; }
     .art { min-height: 330px; }
-    .character { width: min(72%, 290px); }
+    .character { width: min(70%, 285px); height: min(40vh, 330px); }
     .ring { width: 270px; height: 270px; }
     .halo { width: 260px; height: 260px; }
     .bubble { max-width: 150px; font-size: 12px; padding: 9px 11px; }

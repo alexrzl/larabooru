@@ -30,9 +30,9 @@
         <section class="copy">
             <div class="ghost-code" id="ghost-code" aria-hidden="true">500</div>
             <p class="eyebrow" id="eyebrow">Ошибка сервера</p>
-            <h1 id="title">Сервер-кун <em>сломался</em></h1>
+            <h1 id="title">Сервер <em>засмотрелся</em></h1>
             <p class="lead" id="lead">
-                Что-то упало на нашей стороне. Уже чиню — обнови страницу через минуту.
+                Что-то сломалось на нашей стороне. Уже чиню — попробуй обновить страницу через минуту.
             </p>
 
             <div class="actions">
@@ -61,209 +61,14 @@
             <div class="sticker" id="sticker">server_error <b>/ 500</b></div>
 
             <div class="character">
-                <svg viewBox="0 0 440 540" role="img" aria-label="Кошко-девушка">
-                    <defs>
-                        <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stop-color="#ffffff"/>
-                            <stop offset="0.55" stop-color="#eef2fa"/>
-                            <stop offset="1" stop-color="#cdd8ef"/>
-                        </linearGradient>
-                        <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stop-color="#ffe9dd"/>
-                            <stop offset="1" stop-color="#f2c3b2"/>
-                        </linearGradient>
-                        <radialGradient id="iris" cx="0.36" cy="0.3" r="0.85">
-                            <stop offset="0" stop-color="#c8f1ff"/>
-                            <stop offset="0.45" stop-color="#5ecbff"/>
-                            <stop offset="1" stop-color="#1f8fd6"/>
-                        </radialGradient>
-                        <linearGradient id="hoodie" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0" stop-color="#252833"/>
-                            <stop offset="1" stop-color="#101218"/>
-                        </linearGradient>
-                    </defs>
-
-                    <ellipse cx="220" cy="524" rx="122" ry="16" fill="#05060a" opacity="0.55"/>
-
-                    <!-- Ноги: бедро + гольфы + обувь -->
-                    <rect x="180" y="388" width="34" height="58" rx="15" fill="url(#skin)"/>
-                    <rect x="226" y="388" width="34" height="58" rx="15" fill="url(#skin)"/>
-                    <rect x="178" y="438" width="38" height="56" rx="16" fill="#14161d" stroke="#000" stroke-width="3"/>
-                    <rect x="224" y="438" width="38" height="56" rx="16" fill="#14161d" stroke="#000" stroke-width="3"/>
-                    <rect x="178" y="438" width="38" height="12" rx="6" fill="#f5f6fa"/>
-                    <rect x="224" y="438" width="38" height="12" rx="6" fill="#f5f6fa"/>
-                    <ellipse cx="197" cy="506" rx="26" ry="14" fill="#2c3140" stroke="#000" stroke-width="3"/>
-                    <ellipse cx="243" cy="506" rx="26" ry="14" fill="#2c3140" stroke="#000" stroke-width="3"/>
-
-                    <!-- Шорты -->
-                    <path d="M158 372 C166 358 200 352 220 352 C240 352 274 358 282 372 L286 398 C272 410 168 410 154 398 Z" fill="#14161d" stroke="#000" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M184 396 L256 396" stroke="#000" stroke-width="2" opacity="0.35"/>
-
-                    <!-- Худи-торс -->
-                    <path d="M154 236 C148 300 152 354 166 378 L274 378 C288 354 292 300 286 236 C262 218 178 218 154 236 Z" fill="url(#hoodie)" stroke="#000" stroke-width="3"/>
-                    <ellipse cx="220" cy="238" rx="52" ry="20" fill="#1c1f29" stroke="#000" stroke-width="3"/>
-                    <path d="M203 230 v18 M237 230 v18" stroke="#8b93b8" stroke-width="3" stroke-linecap="round"/>
-                    <circle cx="203" cy="250" r="4" fill="#e7eaf5"/>
-                    <circle cx="237" cy="250" r="4" fill="#e7eaf5"/>
-
-                    <!-- Принт-лапка на груди -->
-                    <g fill="#f5f6fa" opacity="0.92">
-                        <ellipse cx="209" cy="288" rx="5.5" ry="7"/>
-                        <ellipse cx="220" cy="282" rx="5.5" ry="7"/>
-                        <ellipse cx="231" cy="288" rx="5.5" ry="7"/>
-                        <ellipse cx="220" cy="310" rx="14" ry="12"/>
-                    </g>
-                    <path d="M180 342 C200 350 240 350 260 342" fill="none" stroke="#000" stroke-width="2" opacity="0.25"/>
-
-                    <!-- Руки опущены (кроме 403) -->
-                    <g class="arms-down">
-                        <path d="M160 252 C150 290 152 328 158 354" fill="none" stroke="#1c1f29" stroke-width="30" stroke-linecap="round"/>
-                        <path d="M280 252 C290 290 288 328 282 354" fill="none" stroke="#1c1f29" stroke-width="30" stroke-linecap="round"/>
-                        <circle cx="158" cy="360" r="14" fill="url(#skin)" stroke="#000" stroke-width="2.5"/>
-                        <circle cx="282" cy="360" r="14" fill="url(#skin)" stroke="#000" stroke-width="2.5"/>
-                    </g>
-
-                    <!-- Руки скрещены (только 403) -->
-                    <g class="arms-crossed">
-                        <path d="M166 262 C192 288 246 300 276 336" fill="none" stroke="#1c1f29" stroke-width="30" stroke-linecap="round"/>
-                        <path d="M274 262 C248 288 194 300 164 336" fill="none" stroke="#1c1f29" stroke-width="30" stroke-linecap="round"/>
-                        <circle cx="276" cy="342" r="14" fill="url(#skin)" stroke="#000" stroke-width="2.5"/>
-                        <circle cx="164" cy="342" r="14" fill="url(#skin)" stroke="#000" stroke-width="2.5"/>
-                    </g>
-
-                    <!-- Голова: задняя часть волос, уши, лицо, чёлка -->
-                    <path d="M220 38 C150 38 104 96 104 168 C104 236 140 278 182 296 L190 240 C160 224 142 200 142 168 C142 124 172 94 220 94 C268 94 298 124 298 168 C298 200 280 224 250 240 L258 296 C300 278 336 236 336 168 C336 96 290 38 220 38 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3"/>
-
-                    <path d="M136 96 L112 20 L190 56 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M304 96 L328 20 L250 56 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M140 80 L122 34 L170 58 Z" fill="#ffc9dd"/>
-                    <path d="M300 80 L318 34 L270 58 Z" fill="#ffc9dd"/>
-
-                    <ellipse cx="220" cy="162" rx="90" ry="84" fill="url(#skin)"/>
-
-                    <path d="M136 158 C132 96 170 58 220 58 C270 58 308 96 304 158 C292 138 278 128 262 126 C258 146 246 158 232 166 C224 146 212 136 200 132 C190 152 174 162 160 166 C152 146 142 138 136 158 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M190 76 C196 98 200 118 198 136" fill="none" stroke="#d5def2" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M252 76 C246 98 242 118 244 136" fill="none" stroke="#d5def2" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M220 56 C226 40 240 36 246 50" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
-
-                    <path d="M142 150 C132 200 134 244 150 276 L166 272 C152 240 152 200 160 170 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3" stroke-linejoin="round"/>
-                    <path d="M298 150 C308 200 306 244 290 276 L274 272 C288 240 288 200 280 170 Z" fill="url(#hair)" stroke="#aab4d0" stroke-width="3" stroke-linejoin="round"/>
-
-                    <ellipse cx="162" cy="196" rx="13" ry="7" fill="#ffb3c6" opacity="0.55"/>
-                    <ellipse cx="278" cy="196" rx="13" ry="7" fill="#ffb3c6" opacity="0.55"/>
-
-                    <!-- Выражения -->
-                    <g class="face face-404">
-                        <path d="M156 150 C164 140 178 138 190 144" fill="none" stroke="#8b98b8" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M284 150 C276 140 262 138 250 144" fill="none" stroke="#8b98b8" stroke-width="4" stroke-linecap="round"/>
-                        <ellipse cx="180" cy="174" rx="24" ry="28" fill="#ffffff"/>
-                        <ellipse cx="260" cy="174" rx="24" ry="28" fill="#ffffff"/>
-                        <circle cx="180" cy="176" r="16" fill="url(#iris)"/>
-                        <circle cx="260" cy="176" r="16" fill="url(#iris)"/>
-                        <circle cx="180" cy="180" r="7" fill="#14364f"/>
-                        <circle cx="260" cy="180" r="7" fill="#14364f"/>
-                        <circle cx="174" cy="168" r="6" fill="#ffffff"/>
-                        <circle cx="254" cy="168" r="6" fill="#ffffff"/>
-                        <circle cx="186" cy="184" r="2.5" fill="#ffffff" opacity="0.85"/>
-                        <circle cx="266" cy="184" r="2.5" fill="#ffffff" opacity="0.85"/>
-                        <ellipse cx="220" cy="228" rx="7" ry="9" fill="#a33a56"/>
-                        <ellipse cx="220" cy="225" rx="4.5" ry="3.5" fill="#ff9bb5" opacity="0.8"/>
-                    </g>
-
-                    <g class="face face-403">
-                        <path d="M156 152 L188 164" fill="none" stroke="#8b98b8" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M284 152 L252 164" fill="none" stroke="#8b98b8" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M160 180 Q180 174 200 180" fill="none" stroke="#4a5670" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M240 180 Q260 174 280 180" fill="none" stroke="#4a5670" stroke-width="5" stroke-linecap="round"/>
-                        <circle cx="180" cy="188" r="9" fill="url(#iris)"/>
-                        <circle cx="260" cy="188" r="9" fill="url(#iris)"/>
-                        <circle cx="180" cy="190" r="4" fill="#14364f"/>
-                        <circle cx="260" cy="190" r="4" fill="#14364f"/>
-                        <path d="M206 230 Q220 238 234 230" fill="none" stroke="#a33a56" stroke-width="4" stroke-linecap="round"/>
-                    </g>
-
-                    <g class="face face-500">
-                        <path d="M158 156 C170 150 182 152 190 160" fill="none" stroke="#8b98b8" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M282 156 C270 150 258 152 250 160" fill="none" stroke="#8b98b8" stroke-width="4" stroke-linecap="round"/>
-                        <ellipse cx="180" cy="176" rx="20" ry="22" fill="#ffffff"/>
-                        <ellipse cx="260" cy="176" rx="20" ry="22" fill="#ffffff"/>
-                        <circle cx="180" cy="178" r="13" fill="url(#iris)"/>
-                        <circle cx="260" cy="178" r="13" fill="url(#iris)"/>
-                        <circle cx="180" cy="181" r="5.5" fill="#14364f"/>
-                        <circle cx="260" cy="181" r="5.5" fill="#14364f"/>
-                        <circle cx="175" cy="170" r="4.5" fill="#ffffff"/>
-                        <circle cx="255" cy="170" r="4.5" fill="#ffffff"/>
-                        <path d="M204 230 Q212 224 220 230 Q228 236 236 230" fill="none" stroke="#a33a56" stroke-width="4" stroke-linecap="round"/>
-                        <path d="M286 150 Q296 172 286 186 Q276 172 286 150 Z" fill="#8ee6ff" opacity="0.9"/>
-                    </g>
-
-                    <g class="face face-503">
-                        <path d="M162 178 Q180 188 198 178" fill="none" stroke="#8b98b8" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M242 178 Q260 188 278 178" fill="none" stroke="#8b98b8" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M212 228 Q220 232 228 228" fill="none" stroke="#a33a56" stroke-width="3" stroke-linecap="round"/>
-                    </g>
-
-                    <!-- Реквизит -->
-                    <g class="prop prop-404">
-                        <g transform="translate(96 326) rotate(-9)">
-                            <rect x="0" y="0" width="122" height="88" rx="8" fill="#f5e6c8" stroke="#8d6b4a" stroke-width="3"/>
-                            <path d="M12 66 C28 48 40 60 52 46 C63 32 74 40 82 33 C91 26 100 40 112 34" fill="none" stroke="#c08457" stroke-width="3" stroke-linecap="round"/>
-                            <path d="M16 18 h32 m-32 10 h22" stroke="#a9855f" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
-                            <path d="M88 18 l20 20 m0 -20 l-20 20" stroke="#e11d48" stroke-width="5" stroke-linecap="round"/>
-                        </g>
-                        <circle cx="112" cy="392" r="14" fill="url(#skin)" opacity="0.95"/>
-                    </g>
-
-                    <g class="prop prop-403">
-                        <circle cx="334" cy="120" r="30" fill="#ef4444" stroke="#ffffff" stroke-width="5"/>
-                        <path d="M313 99 L355 141" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/>
-                    </g>
-
-                    <g class="prop prop-500">
-                        <g transform="translate(296 352) rotate(26)">
-                            <path d="M0 18 C0 2 10 -10 24 -10 C36 -10 46 2 49 14 L33 19 C31 14 28 11 23 11 C17 11 13 15 13 21 C13 26 15 29 19 32 L14 49 C4 41 0 31 0 18 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
-                            <rect x="11" y="34" width="20" height="52" rx="9" fill="#cbd5e1" stroke="#64748b" stroke-width="3"/>
-                            <circle cx="20" cy="78" r="17" fill="#94a3b8" stroke="#64748b" stroke-width="3"/>
-                        </g>
-                        <circle cx="282" cy="360" r="14" fill="url(#skin)"/>
-                    </g>
-
-                    <g class="prop prop-503">
-                        <path d="M180 74 L220 34 L260 74 Z" fill="#8ee6ff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-                        <path d="M180 74 L220 88 L260 74" fill="#f8fbff" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
-                        <circle cx="220" cy="32" r="7" fill="#ffffff"/>
-                    </g>
-
-                    <!-- Эффекты -->
-                    <g class="fx fx-404" fill="#c4b5fd" font-family="Segoe UI, sans-serif" font-weight="800">
-                        <text x="56" y="140" font-size="44" opacity="0.9">?</text>
-                        <text x="366" y="196" font-size="28" opacity="0.6">?</text>
-                        <text x="84" y="258" font-size="22" opacity="0.45">?</text>
-                        <path d="M350 92 l4 13 13 4 -13 4 -4 13 -4 -13 -13 -4 13 -4z" opacity="0.7"/>
-                    </g>
-                    <g class="fx fx-403" fill="#ff5a6e">
-                        <path d="M300 96 l4 14 14 4 -14 4 -4 14 -4 -14 -14 -4 14 -4z"/>
-                        <path d="M336 74 l3 10 10 3 -10 3 -3 10 -3 -10 -10 -3 10 -3z" opacity="0.85"/>
-                    </g>
-                    <g class="fx fx-500" fill="#fbbf24">
-                        <path d="M80 150 l5 15 15 5 -15 5 -5 15 -5 -15 -15 -5 15 -5z"/>
-                        <path d="M356 268 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z" opacity="0.8"/>
-                        <path d="M332 116 l3 9 9 3 -9 3 -3 9 -3 -9 -9 -3 9 -3z" opacity="0.6"/>
-                    </g>
-                    <g class="fx fx-503" fill="#fde68a">
-                        <path d="M70 200 l4 12 12 4 -12 4 -4 12 -4 -12 -12 -4 12 -4z"/>
-                        <text x="300" y="122" font-family="Segoe UI, sans-serif" font-size="30" font-weight="700">z</text>
-                        <text x="322" y="104" font-family="Segoe UI, sans-serif" font-size="22" font-weight="700" opacity="0.75">z</text>
-                        <text x="340" y="90" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" opacity="0.55">z</text>
-                    </g>
-                </svg>
+                <img id="mascot" src="mascots/500.png" alt="Кошко-девушка с гаечным ключом" />
             </div>
         </section>
     </main>
 
     <footer class="footer">
         <span>© 2026 Larabooru · error_page</span>
-        <span>design preview · кошко-девушка, четыре состояния</span>
+        <span>design preview · маскот Larabooru</span>
     </footer>
 </div>
 
@@ -271,48 +76,54 @@
     const ERRORS = {
         '404': {
             eyebrow: 'Страница не найдена',
-            title: 'Страница <em>ушла в исекай</em>',
-            lead: 'Такой страницы не существует — возможно, её призвали в другой мир. Проверь адрес или вернись в ленту.',
+            title: 'Ты куда-то <em>не туда</em> свернула',
+            lead: 'Такой страницы нет — возможно, ссылка устарела или пост удалили. Проверь адрес или вернись в ленту.',
             primary: 'На главную',
             secondary: 'Назад',
-            bubble: 'Может, она просто в другом мире?',
+            bubble: 'Может, поищем вместе?',
             sticker: 'route_not_found <b>/ 404</b>',
             hint: 'код <b>404</b> · проверь адрес или вернись в ленту',
+            alt: 'Кошко-девушка разводит руками, вокруг вопросительные знаки',
         },
         '403': {
             eyebrow: 'Доступ запрещён',
-            title: 'Тебе сюда <em>нельзя</em>, бака!',
-            lead: 'Уровень доступа недостаточен. Войди под нужным аккаунтом или вернись на главную.',
+            title: 'Не для <em>твоих глаз</em>',
+            lead: 'Уровень доступа недостаточен. Войди под аккаунтом с нужными правами или вернись на главную.',
             primary: 'Войти',
             secondary: 'На главную',
-            bubble: 'Сюда нельзя. Даже не смотри.',
+            bubble: 'Сюда нельзя. Пока что.',
             sticker: 'access_denied <b>/ 403</b>',
             hint: 'код <b>403</b> · проверь аккаунт и права',
+            alt: 'Кошко-девушка со скрещёнными руками смотрит недовольно',
         },
         '500': {
             eyebrow: 'Ошибка сервера',
-            title: 'Сервер-кун <em>сломался</em>',
-            lead: 'Что-то упало на нашей стороне. Уже чиню — обнови страницу через минуту.',
+            title: 'Сервер <em>засмотрелся</em>',
+            lead: 'Что-то сломалось на нашей стороне. Уже чиню — попробуй обновить страницу через минуту.',
             primary: 'Обновить',
             secondary: 'На главную',
             bubble: 'Сейчас всё починим!',
             sticker: 'server_error <b>/ 500</b>',
             hint: 'код <b>500</b> · если повторяется, напиши в поддержку',
+            alt: 'Кошко-девушка с гаечным ключом, вокруг дым и искры',
         },
         '503': {
             eyebrow: 'Технический перерыв',
-            title: 'Сервер <em>отдыхает</em>',
-            lead: 'Идёт обслуживание или перегрузка. Вернёмся через пару минут — обнови позже.',
+            title: 'Сервис <em>прилёг</em>',
+            lead: 'Идёт обслуживание или перегрузка. Мы вернёмся через несколько минут — обнови страницу позже.',
             primary: 'Обновить',
             secondary: 'На главную',
             bubble: 'Дай мне пять минут…',
             sticker: 'maintenance <b>/ 503</b>',
             hint: 'код <b>503</b> · обслуживание, скоро вернёмся',
+            alt: 'Кошко-девушка спит стоя со скрещёнными руками',
         },
     };
 
     const code = new URLSearchParams(location.search).get('e') || '500';
     const data = ERRORS[code] || ERRORS['500'];
+    const mascot = document.getElementById('mascot');
+
     document.body.dataset.error = code;
     document.getElementById('top-code').textContent = code;
     document.getElementById('ghost-code').textContent = code;
@@ -324,6 +135,8 @@
     document.getElementById('bubble').textContent = data.bubble;
     document.getElementById('sticker').innerHTML = data.sticker;
     document.getElementById('hint').innerHTML = data.hint;
+    mascot.src = `mascots/${ERRORS[code] ? code : '500'}.png`;
+    mascot.alt = data.alt;
     document.title = `Larabooru — ${code}`;
 </script>
 </body>
