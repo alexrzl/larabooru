@@ -1085,7 +1085,7 @@
         {#if can.edit}
             <button
                 type="button"
-                class="text-left text-sm text-primary hover:underline"
+                class="cursor-pointer text-left text-sm text-primary hover:underline"
                 onclick={() => openModal('edit')}
             >
                 {$t('common.edit')}
@@ -1095,7 +1095,7 @@
         {#if can.transfer_children}
             <button
                 type="button"
-                class="text-left text-sm text-primary hover:underline"
+                class="cursor-pointer text-left text-sm text-primary hover:underline"
                 data-test="transfer-children"
                 onclick={() => (transferOpen = true)}
             >
@@ -1106,7 +1106,7 @@
         {#if post.downloads?.full}
             <button
                 type="button"
-                class="text-left text-sm text-primary hover:underline"
+                class="cursor-pointer text-left text-sm text-primary hover:underline"
                 data-test="download-full"
                 onclick={() => (downloadOpen = true)}
             >
@@ -1119,7 +1119,7 @@
 
         {#if post.downloads?.png}
             <a
-                class="text-sm text-primary hover:underline"
+                class="cursor-pointer text-sm text-primary hover:underline"
                 href={withDownload(post.downloads.png.url)}
                 data-test="download-png"
             >
@@ -1135,7 +1135,7 @@
                     {#snippet children(triggerProps)}
                         <button
                             type="button"
-                            class="text-left text-sm text-destructive hover:underline"
+                            class="cursor-pointer text-left text-sm text-destructive hover:underline"
                             {...triggerProps}
                         >
                             {$t('posts.flag')}
@@ -1171,7 +1171,7 @@
         {#if can.add_note}
             <button
                 type="button"
-                class="text-left text-sm text-primary hover:underline"
+                class="cursor-pointer text-left text-sm text-primary hover:underline"
                 data-test="notes-option"
                 onclick={() => (notesOpen = !notesOpen)}
             >
