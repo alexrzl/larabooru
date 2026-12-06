@@ -1,0 +1,15 @@
+@include('errors.page', [
+    'code' => 403,
+    'mascot' => 403,
+    'eyebrow' => __('errors.403.eyebrow'),
+    'title' => __('errors.403.title'),
+    'lead' => __('errors.403.lead'),
+    'primary' => __('errors.403.primary'),
+    'secondary' => __('errors.403.secondary'),
+    'primaryHref' => url('/login'),
+    'secondaryHref' => url('/'),
+    'bubble' => __('errors.403.bubble'),
+    'sticker' => __('errors.403.sticker'),
+    'hint' => __('errors.403.hint'),
+    'alt' => __('errors.403.alt'),
+])
