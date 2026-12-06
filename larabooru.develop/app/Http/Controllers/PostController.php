@@ -123,9 +123,11 @@ final class PostController extends Controller
 
         abort_if($post === null, 404);
 
-        // ADR-0020: невидимый пост не должен раскрывать факт своего существования,
-        // поэтому 404, а не 403 (403 отвечал бы «пост есть, но вам нельзя»).
-        abort_if(Gate::denies('view', $post), 404);
+        // Решение владельца 2026-12-06: существующий пост, который политика не
+        // пускает (private/pending/flagged/18+), отдаёт 403 — в том числе гостю.
+        // 404 остаётся для несуществующих и неканонических числовых адресов:
+        // числовой id по-прежнему резолвит только public+active (D-1).
+        abort_if(Gate::denies('view', $post), 403);
 
         // user.profile нужен для аватара автора в блоке информации.
         $post->load(['user.profile', 'files', 'tagHistories.user']);

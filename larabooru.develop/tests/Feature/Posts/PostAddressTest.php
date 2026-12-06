@@ -45,7 +45,7 @@ test('ulid resolves any post the policy allows', function () {
     $stranger = User::factory()->create(['email_verified_at' => now()]);
     $stranger->assignRole('user');
 
-    $this->actingAs($stranger)->get("/posts/{$private->ulid}")->assertNotFound();
+    $this->actingAs($stranger)->get("/posts/{$private->ulid}")->assertForbidden();
 });
 
 test('post url helper follows the hybrid rule', function () {

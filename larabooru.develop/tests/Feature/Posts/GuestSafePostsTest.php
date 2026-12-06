@@ -44,14 +44,29 @@ test('guest list hides non-safe posts while a user sees them', function () {
         ->assertInertia(fn ($page) => $page->has('posts.data', 3));
 });
 
-test('guest gets no access to a non-safe post page', function () {
+test('guest gets 403 on a non-safe active public post and can log in', function () {
     $post = guestSafePost('explicit');
 
-    $this->get("/posts/{$post->id}")->assertNotFound();
+    $this->get("/posts/{$post->id}")
+        ->assertForbidden()
+        ->assertSee('Не для', false)
+        ->assertSee('/login', false);
 
     $this->actingAs($this->user)
         ->get("/posts/{$post->id}")
         ->assertOk();
+});
+
+test('guest gets 403 for a private or pending post', function () {
+    $private = guestSafePost('safe', null, Post::VISIBILITY_PRIVATE);
+    $pending = Post::factory()->create([
+        'rating' => Post::RATING_EXPLICIT,
+        'visibility' => Post::VISIBILITY_PUBLIC,
+        'status' => Post::STATUS_PENDING,
+    ]);
+
+    $this->get("/posts/{$private->ulid}")->assertForbidden();
+    $this->get("/posts/{$pending->ulid}")->assertForbidden();
 });
 
 test('guest neighbors skip non-safe posts', function () {
