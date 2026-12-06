@@ -252,8 +252,11 @@ body[data-error="500"] .character img {
     top: 38px;
     z-index: 3;
     max-width: 200px;
+    min-height: 64px;
+    display: flex;
+    align-items: center;
     padding: 12px 18px 13px;
-    border-radius: 22px;
+    border-radius: 20px;
     border: 1px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
     background: color-mix(in srgb, var(--panel) 86%, transparent);
     color: var(--text);
@@ -269,18 +272,27 @@ body[data-error="500"] .character img {
 .bubble::before {
     content: "";
     position: absolute;
-    left: -7px;
-    bottom: 12px;
+    left: -12px;
+    bottom: 22px;
     z-index: 1;
-    width: 13px;
-    height: 13px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--panel) 90%, #000000);
-    border-left: 1px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
-    border-bottom: 1px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
-    transform: rotate(45deg);
+    width: 0;
+    height: 0;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-right: 12px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
 }
-.bubble::after { display: none; }
+.bubble::after {
+    content: "";
+    position: absolute;
+    left: -11px;
+    bottom: 23px;
+    z-index: 2;
+    width: 0;
+    height: 0;
+    border-top: 7px solid transparent;
+    border-bottom: 7px solid transparent;
+    border-right: 11px solid color-mix(in srgb, var(--panel) 90%, #000000);
+}
 
 /* Выравниваем левый край бабла по правому краю головы для каждого кода. */
 body[data-error="404"] .bubble { right: -69px; }
