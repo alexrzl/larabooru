@@ -71,6 +71,7 @@ return [
     'previous' => 'Previous',
     'next' => 'Next',
     'download_full' => 'Show larger version',
+    'show_full' => 'Show full size',
     'download_full_hint' => 'Click the image to show it at its real size — 1:1.',
     'download_zoom_in' => 'Show at 1:1',
     'download_zoom_out' => 'Fit to screen',

@@ -861,27 +861,43 @@
         </div>
     </div>
 
-    {#if can.favorite}
-        <div class="flex">
-            <Button
-                variant="outline"
-                size="icon"
-                class="size-11"
-                data-test="post-favorite"
-                aria-pressed={favorited}
-                aria-label={$t(
-                    favorited ? 'posts.unfavorite' : 'posts.favorite',
-                )}
-                disabled={favoritePending}
-                onclick={toggleFavorite}
-            >
-                <!-- Иконка вместо «♥/♡»: текстовый символ зависел от шрифта/эмодзи-набора. -->
-                <Heart
-                    class="size-5"
-                    fill={favorited ? 'currentColor' : 'none'}
-                    aria-hidden="true"
-                />
-            </Button>
+    {#if can.favorite || post.downloads?.full}
+        <div class="flex items-center justify-between gap-2">
+            {#if can.favorite}
+                <Button
+                    variant="outline"
+                    size="icon"
+                    class="size-11 cursor-pointer"
+                    data-test="post-favorite"
+                    aria-pressed={favorited}
+                    aria-label={$t(
+                        favorited ? 'posts.unfavorite' : 'posts.favorite',
+                    )}
+                    disabled={favoritePending}
+                    onclick={toggleFavorite}
+                >
+                    <!-- Иконка вместо «♥/♡»: текстовый символ зависел от шрифта/эмодзи-набора. -->
+                    <Heart
+                        class="size-5"
+                        fill={favorited ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                    />
+                </Button>
+            {/if}
+
+            {#if post.downloads?.full}
+                <Button
+                    variant="outline"
+                    size="icon"
+                    class="ml-auto size-11 cursor-pointer"
+                    data-test="download-full-icon"
+                    aria-label={$t('posts.show_full')}
+                    title={$t('posts.show_full')}
+                    onclick={() => (downloadOpen = true)}
+                >
+                    <Maximize2 class="size-5" aria-hidden="true" />
+                </Button>
+            {/if}
         </div>
     {/if}
 
