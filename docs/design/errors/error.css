@@ -348,6 +348,10 @@ body[data-error="503"] .fx-503 { display: block; }
 body[data-error="403"] .arms-down { display: none; }
 body[data-error="403"] .arms-crossed { display: block; }
 
+@media (max-width: 1300px) {
+    body[data-error] .bubble { right: 0; top: 8px; }
+}
+
 @media (max-width: 920px) {
     .stage { grid-template-columns: 1fr; padding-top: 30px; gap: 8px; }
     .art { min-height: 430px; order: -1; }
