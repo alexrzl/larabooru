@@ -300,6 +300,12 @@ body[data-error="503"] .face-503,
 body[data-error="503"] .prop-503,
 body[data-error="503"] .fx-503 { display: block; }
 
+/* Поза 403 — руки скрещены вместо опущенных. */
+.arms-down { display: block; }
+.arms-crossed { display: none; }
+body[data-error="403"] .arms-down { display: none; }
+body[data-error="403"] .arms-crossed { display: block; }
+
 @media (max-width: 920px) {
     .stage { grid-template-columns: 1fr; padding-top: 30px; gap: 8px; }
     .art { min-height: 430px; order: -1; }
