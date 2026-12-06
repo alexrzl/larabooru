@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -32,4 +33,25 @@ test('unknown route uses the custom 404 page', function (): void {
         ->assertNotFound()
         ->assertSee('не туда', false)
         ->assertSee('images/errors/404.png', false);
+});
+
+test('an authenticated 403 page offers home and profile instead of login', function (): void {
+    Route::get('/_test/error-403-authed', static fn () => abort(403));
+
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/_test/error-403-authed')
+        ->assertForbidden()
+        ->assertSee('На главную')
+        ->assertSee('Профиль')
+        ->assertDontSee('Войти');
+});
+
+test('an authenticated user visiting login is redirected home, not to dashboard', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get('/login')
+        ->assertRedirect('/');
 });

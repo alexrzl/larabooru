@@ -21,6 +21,8 @@ return [
         'lead' => 'Your access level is too low. Sign in with the right account or go back home.',
         'primary' => 'Sign in',
         'secondary' => 'Home',
+        'primary_authed' => 'Home',
+        'secondary_authed' => 'Profile',
         'bubble' => "Not allowed.\nFor now.",
         'sticker' => 'ACCESS_DENIED / 403',
         'hint' => 'code <b>403</b> · check your account and permissions',

@@ -22,6 +22,7 @@ use App\Services\Media\LocalMediaStorage;
 use App\Support\Security\PasswordPolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -73,6 +74,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        // Авторизованного гостя со страниц входа/регистрации ведём домой, а не
+        // на `/dashboard`: он доступен только стаффу и давал обычному юзеру 403.
+        RedirectIfAuthenticated::redirectUsing(static fn (): string => '/');
         $this->configureMorphMap();
         $this->configureEvents();
         $this->configureRateLimiting();
