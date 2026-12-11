@@ -272,7 +272,7 @@ services:
                 condition: service_healthy
 
     postgres:
-        image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
+        image: postgres:19@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
         restart: unless-stopped
         environment:
             POSTGRES_DB: ${DB_DATABASE:-larabooru_develop}
@@ -301,7 +301,7 @@ services:
             retries: 5
 
     redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         restart: unless-stopped
         # Пароль обязателен (Д7): в Redis лежат сессии, кэш, очередь и состояние Horizon.
         # D1 ревью 2026-11-28: в dev персистентность не нужна — после жёсткого
@@ -338,7 +338,7 @@ services:
     # а видны в браузере. Альтернатива файловой ловушке (`MAIL_MAILER=file`).
     # Доступ только с loopback; аутентификация не отключается (Д7).
     mailpit:
-        image: axllent/mailpit:v1.34.0@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         restart: unless-stopped
         ports:
             - '127.0.0.1:1025:1025' # SMTP для приложения
