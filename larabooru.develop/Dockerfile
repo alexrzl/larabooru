@@ -11,7 +11,7 @@
 #            entrypoint (ожидание БД, миграции, кэши) и CMD php-fpm
 # ==============================================================================
 
-FROM php:8.4-fpm-bookworm@sha256:54ce0ded7582385bf6b522aff920d2eff5ec60da9476d8c52ce6aa69c9c5c7cb AS base
+FROM php:8.6-fpm-bookworm@sha256:ca011d23187931fef48cac15c66a298cf16ee0bc3b83830ccaa5f0daa699dab3 AS base
 
 # Версии расширений пиннуются (С24 пост-ревью): `pecl install imagick redis` без
 # версии зависел от канала pecl.php.net и делал образ невоспроизводимым — в сборке
