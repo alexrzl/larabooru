@@ -4,7 +4,9 @@ namespace App\Jobs;
 
 use App\Models\Tag;
 use App\Models\TagImplication;
+use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
+use App\Services\Tags\RelatedTagsService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,7 +31,7 @@ final class ApplyTagImplicationJob implements ShouldQueue
         $this->onQueue('default');
     }
 
-    public function handle(CountersService $counters): void
+    public function handle(CountersService $counters, RelatedTagsService $related, PostRepository $postsRepo): void
     {
         $implication = TagImplication::query()->find($this->implicationId);
 
@@ -44,7 +46,11 @@ final class ApplyTagImplicationJob implements ShouldQueue
             return;
         }
 
-        $predicate->posts()->chunkById(500, static function ($posts) use ($consequentId): void {
+        $added = false;
+
+        $predicate->posts()->chunkById(500, static function ($posts) use ($consequentId, $postsRepo, &$added): void {
+            $postIds = [];
+
             foreach ($posts as $post) {
                 if ($post->tags()->whereKey($consequentId)->exists()) {
                     continue;
@@ -52,9 +58,30 @@ final class ApplyTagImplicationJob implements ShouldQueue
 
                 $post->tags()->attach($consequentId);
                 PostTagArrays::sync($post);
+                $postIds[] = (int) $post->getKey();
+                $added = true;
             }
+
+            $postsRepo->invalidateCacheForMany($postIds);
         });
 
-        $counters->recomputeTags([(int) $predicate->getKey(), $consequentId]);
+        // Постов с предикатом не было (или консеквент уже стоял у всех) —
+        // пересчитывать и инвалидировать нечего.
+        if (! $added) {
+            return;
+        }
+
+        // Состав предиката не изменился — пересчитываем только консеквент.
+        $counters->recomputeTags([$consequentId]);
+
+        $consequent = Tag::query()->find($consequentId);
+        $relatedIds = $related->invalidateByNames(array_values(array_filter(
+            [$predicate->name, $consequent?->name],
+            static fn (mixed $name): bool => is_string($name) && $name !== '',
+        )));
+
+        if ($relatedIds !== []) {
+            RecomputeRelatedTagsJob::dispatch($relatedIds);
+        }
     }
 }

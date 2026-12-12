@@ -3,6 +3,8 @@
 namespace App\Jobs;
 
 use App\Models\Tag;
+use App\Repositories\PostRepository;
+use App\Services\Tags\RelatedTagsService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,10 +36,29 @@ final class RewriteTagArraysJob implements ShouldQueue
             return;
         }
 
-        $tag->posts()->chunkById(500, static function ($posts): void {
+        $postsRepo = app(PostRepository::class);
+
+        $tag->posts()->chunkById(500, static function ($posts) use ($postsRepo): void {
+            $postIds = [];
+
             foreach ($posts as $post) {
                 PostTagArrays::sync($post);
+                $postIds[] = (int) $post->getKey();
             }
+
+            // `saveQuietly` в PostTagArrays не сбрасывает `post:{id}`-кэш.
+            $postsRepo->invalidateCacheForMany($postIds);
         });
+
+        // Состав `post_tag` не менялся — счётчики не трогаем. Но имя тега
+        // изменилось: сбрасываем его `cached_related` и пересчитываем.
+        //
+        // У соседей в `cached_related` остаётся старое имя до истечения TTL
+        // (24 ч) — осознанно: перебирать все теги, со-встречающиеся с
+        // переименованным, на большом теге дороже выгоды; ночной пересчёт
+        // связанных тегов выравнивает.
+        $related = app(RelatedTagsService::class);
+        $related->invalidate((int) $tag->getKey());
+        RecomputeRelatedTagsJob::dispatch([(int) $tag->getKey()]);
     }
 }

@@ -76,6 +76,18 @@ final class PostRepository
         Cache::forget($this->countersKey($id));
     }
 
+    /**
+     * Сброс кэша пачки постов (тихие массовые операции с тегами).
+     *
+     * @param  list<int>  $postIds
+     */
+    public function invalidateCacheForMany(array $postIds): void
+    {
+        foreach ($postIds as $postId) {
+            $this->invalidateCache($postId);
+        }
+    }
+
     public function invalidateCounters(Post|int $post): void
     {
         $id = $post instanceof Post ? (int) $post->id : $post;

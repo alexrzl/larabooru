@@ -14,7 +14,10 @@ use Illuminate\Queue\SerializesModels;
 /**
  * Пересчёт кэша связанных тегов (TZ_DEVELOPER.md 4.2, Фаза 4).
  *
- * Запускается слушателем `PostTagsUpdated` после сброса кэша затронутых тегов.
+ * Запускается слушателем `PostTagsUpdated` после сброса кэша затронутых тегов,
+ * а также напрямую массовыми путями, которые обновляют кэш одним проходом
+ * (`ApplyTagAliasJob`, `ApplyTagImplicationJob`, `RewriteTagArraysJob`,
+ * `MassEditTagsAction`).
  */
 #[Tries(3)]
 final class RecomputeRelatedTagsJob implements ShouldQueue

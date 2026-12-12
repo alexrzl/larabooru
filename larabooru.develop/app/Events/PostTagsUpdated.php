@@ -11,8 +11,11 @@ use Illuminate\Foundation\Events\Dispatchable;
  * Слушатель сбрасывает кэш связанных тегов (`tags.cached_related`) для затронутых
  * тегов и запускает `RecomputeRelatedTagsJob`.
  *
- * В обычном потоке событие отправляет `UpdatePostTagsAction` (Фаза 6); до её
- * появления — наблюдатель `PostObserver` при изменении `tags_array`.
+ * В обычном потоке событие отправляет `UpdatePostTagsAction` после коммита
+ * транзакции (B1 ревью 2026-12-12; `PostTagArrays` сохраняет пост «тихо»).
+ * Наблюдатель `PostObserver` отправляет его только при прямой записи
+ * `tags_array` в обход Action — чтобы не оставлять кэш связанных тегов
+ * протухшим (сидеры, служебные скрипты).
  */
 final class PostTagsUpdated
 {

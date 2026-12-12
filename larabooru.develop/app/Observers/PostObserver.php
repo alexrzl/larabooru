@@ -13,11 +13,17 @@ use App\Services\Counters\CountersService;
  * Счётчики тегов и кэш поста при изменении поста (TZ_DEVELOPER.md 4.2–4.4, Фаза 4).
  *
  * Реагирует на `created`/`updated`/`deleted`/`restored`:
- * - пересчитывает `post_count` и `safe_post_count` затронутых тегов (текущий
- *   `tags_array` плюс прежний — на случай смены набора тегов);
+ * - пересчитывает `post_count` и `safe_post_count` затронутых тегов — **только
+ *   когда меняется поле, влияющее на счётчик** (`tags_array`, `status`, `rating`,
+ *   `deleted_at`; A3 ревью 2026-12-12). Сохранение ширины/размера/md5/кадров/
+ *   скачиваний тяжёлый `COUNT(*)` не запускает;
  * - сбрасывает кэш поста (`PostRepository`);
- * - при смене набора тегов отправляет `PostTagsUpdated` (сброс кэша связанных
- *   тегов). В обычном потоке это событие отправляет `UpdatePostTagsAction` (Фаза 6).
+ * - `PostStatusChanged` при смене статуса.
+ *
+ * `PostTagsUpdated` на штатной правке тегов шлёт `UpdatePostTagsAction` (B1
+ * ревью 2026-12-12): `PostTagArrays` сохраняет пост «тихо», поэтому здесь
+ * события нет. Observer отправляет его только при прямой записи `tags_array`
+ * в обход Action — чтобы не оставлять протухшим кэш связанных тегов.
  */
 final class PostObserver
 {
@@ -33,9 +39,19 @@ final class PostObserver
 
     public function updated(Post $post): void
     {
-        $this->counters->recomputeTags($this->affectedTagIds($post, withOriginal: true));
+        // `deleted_at` в гейт не входит: soft delete и restore пересчитывают
+        // счётчики через события `deleted`/`restored`. Иначе `restore()`
+        // (save + restored) считал бы один и тот же набор дважды.
+        if ($post->wasChanged(['tags_array', 'status', 'rating'])) {
+            $this->counters->recomputeTags($this->affectedTagIds($post, withOriginal: true));
+        }
+
         $this->posts->invalidateCache($post);
 
+        // Прямая запись `tags_array` в обход `UpdatePostTagsAction` (тесты,
+        // сидеры, служебные скрипты) — сохраняем инвалидацию кэша связанных
+        // тегов. Штатный путь идёт через `saveQuietly()` и событие шлёт Action,
+        // поэтому двойного события нет (B1 ревью 2026-12-12).
         $previous = $this->tagNames($post->getOriginal('tags_array'));
         $current = $this->tagNames($post->tags_array);
 

@@ -4,7 +4,9 @@ namespace App\Jobs;
 
 use App\Models\Tag;
 use App\Models\TagAlias;
+use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
+use App\Services\Tags\RelatedTagsService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -32,7 +34,7 @@ final class ApplyTagAliasJob implements ShouldQueue
         $this->onQueue('default');
     }
 
-    public function handle(CountersService $counters): void
+    public function handle(CountersService $counters, RelatedTagsService $related, PostRepository $postsRepo): void
     {
         $alias = TagAlias::query()->find($this->aliasId);
 
@@ -49,15 +51,33 @@ final class ApplyTagAliasJob implements ShouldQueue
 
         $sourceId = (int) $source->getKey();
 
-        $source->posts()->chunkById(500, static function ($posts) use ($sourceId, $targetId): void {
+        $source->posts()->chunkById(500, static function ($posts) use ($sourceId, $targetId, $postsRepo): void {
+            $postIds = [];
+
             foreach ($posts as $post) {
                 $post->tags()->syncWithoutDetaching([$targetId]);
                 $post->tags()->detach($sourceId);
                 PostTagArrays::sync($post);
+                $postIds[] = (int) $post->getKey();
             }
+
+            // `saveQuietly` в PostTagArrays не сбрасывает `post:{id}`-кэш.
+            $postsRepo->invalidateCacheForMany($postIds);
         });
 
         $counters->recomputeTags([$sourceId, $targetId]);
+
+        // A3/B1: per-post `PostTagsUpdated` больше не летит (нет событий модели
+        // из `saveQuietly`) — кэш связанных тегов обновляем один раз на пачку.
+        $target = Tag::query()->find($targetId);
+        $relatedIds = $related->invalidateByNames(array_values(array_filter(
+            [$source->name, $target?->name],
+            static fn (mixed $name): bool => is_string($name) && $name !== '',
+        )));
+
+        if ($relatedIds !== []) {
+            RecomputeRelatedTagsJob::dispatch($relatedIds);
+        }
 
         if ($source->posts()->doesntExist()) {
             $source->delete();

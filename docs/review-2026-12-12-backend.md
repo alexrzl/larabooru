@@ -216,3 +216,37 @@ ID отсортированы). Для массовых джоб отключа�
   `/health` = `3ad3351`. Живьём через API: PNG → 201, после обработки `GET` → 200
   (`status=active`, `visibility=public` — restore после `unlisted`); дубль файла soft-deleted
   поста → **422** `errors.file` (в старом API был бы 500). Тестовые данные убраны.
+
+### Шаг 2 (A3+B1) — сделано 2026-12-12 (локально, стенд — следующим шагом)
+- **A3 (гейт):** `PostObserver::updated()` пересчитывает счётчики только при
+  `wasChanged(['tags_array','status','rating'])`; soft delete/restore идут через события
+  `deleted`/`restored` (без двойного пересчёта). Сохранения ширины/размера/md5/кадров/
+  скачиваний тяжёлый `COUNT(*)` больше не запускают.
+- **A3 (массовые):** `ApplyTagAliasJob` — один `recomputeTags([source,target])` на пачку;
+  `ApplyTagImplicationJob` — только консеквент, и только если был хоть один `attach`;
+  `RewriteTagArraysJob` — счётчики не трогает (состав `post_tag` не меняется);
+  `MassEditTagsAction` — `executeQuietly` по постам, множества затронутых тегов и **один**
+  общий `recomputeTags` в конце. `CountersService::recomputeTags()` — ранний выход на `[]`,
+  дедуп и сортировка ID (детерминированный порядок блокировок).
+- **B1 (единая точка):** `PostTagArrays::sync()` → `saveQuietly()`; `PostTagsUpdated` и пересчёт
+  на штатной правке шлёт только `UpdatePostTagsAction` (новый `executeQuietly()`; `execute()` =
+  quiet + recompute + `invalidateCache` + событие; ранний выход при `before === after`).
+  Observer по-прежнему шлёт событие только при прямой записи `tags_array` в обход Action
+  (спека `RelatedTagsCacheTest`), поэтому двойного события нет.
+- **Кэш:** тихие массовые пути явно сбрасывают `post:{id}`/`post:{id}:counters`
+  (`PostRepository::invalidateCacheForMany` по чанкам); кэш связанных тегов обновляется одной
+  инвалидацией на пачку (`ApplyTagAliasJob`/`ApplyTagImplicationJob`/`RewriteTagArraysJob`/
+  `MassEditTagsAction`).
+- **Отклонение от ревью (осознанное):** дельты `post_count ± 1` не вводились — Pro-дизайн
+  показал, что основной выигрыш даёт гейт и батчинг, а дельты добавляют класс ошибок (дрейф от
+  второго источника истины `tags_array` vs `post_tag`). Интерактивная правка пересчитывает
+  ≤ ~30 тегов; ночной `RecomputeAllCountersJob` остаётся страховкой. Если профайлинг покажет
+  горячий интерактивный путь — дельты добавим точечно в `UpdatePostTagsAction`.
+- **Тесты:** `CountersTriggerTest` (гейт: width/downloads/frames не пересчитывают; rating
+  пересчитывает; ровно одно `PostTagsUpdated` на правку и повтор тем же набором; пустой
+  `recomputeTags`; alias и mass-edit — один `UPDATE tags` на пачку; rewrite не трогает
+  счётчики; delete/restore — по одному пересчёту; alias сбрасывает `post:*`; счётчики после
+  загрузки). Смежные: `CountersTest`, `TagPipelineTest`, `RelatedTagsCacheTest` — зелёные.
+- **Pro-ревью диффа:** блокеров нет; закрыты medium (кэш поста в тихих путях, честный комментарий
+  про соседей при rename) и low/nit (двойной пересчёт на restore, холостой пересчёт у implication,
+  docblock’и, память в `MassEditTagsAction`).

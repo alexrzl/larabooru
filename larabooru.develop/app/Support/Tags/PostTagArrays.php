@@ -50,10 +50,13 @@ final class PostTagArrays
 
         $list = array_map(static fn (array $tag): string => $tag['name'], $names);
 
+        // B1 ревью 2026-12-12: `saveQuietly`, чтобы наблюдатель не пересчитывал
+        // счётчики и не слал `PostTagsUpdated` внутри транзакции. Единственная
+        // точка пересчёта/события — `UpdatePostTagsAction` (или массовая джоба).
         $post->forceFill([
             'tags_array' => $list,
             'tags_string' => implode(' ', $list),
-        ])->save();
+        ])->saveQuietly();
 
         return $list;
     }

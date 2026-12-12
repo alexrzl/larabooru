@@ -137,7 +137,8 @@ final class RelatedTagsService
     }
 
     /**
-     * Сброс кэша для тегов поста (используется слушателем `PostTagsUpdated`).
+     * Сброс кэша для тегов поста (слушатель `PostTagsUpdated`, а также
+     * массовые джобы/действия, которые обновляют кэш напрямую).
      *
      * @param  list<string>  $names
      * @return list<int> идентификаторы затронутых тегов

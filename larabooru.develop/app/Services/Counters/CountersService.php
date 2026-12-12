@@ -24,6 +24,17 @@ final class CountersService
      */
     public function recomputeTags(?array $tagIds = null): int
     {
+        if ($tagIds !== null) {
+            // A3 ревью 2026-12-12: пустой список — не «пересчитать всё», а
+            // ничего не делать (иначе каждый save без тегов гонял пустой UPDATE).
+            $tagIds = array_values(array_unique($tagIds));
+            sort($tagIds);
+
+            if ($tagIds === []) {
+                return 0;
+            }
+        }
+
         return DB::table('tags')
             ->when($tagIds !== null, fn (Builder $query): Builder => $query->whereIn('id', $tagIds))
             ->update([

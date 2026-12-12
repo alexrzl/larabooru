@@ -7,6 +7,7 @@ use App\Models\Post;
 use App\Models\PostTagHistory;
 use App\Models\Tag;
 use App\Models\User;
+use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
 use App\Services\Tags\TagResolverService;
 use App\Support\Tags\PostTagArrays;
@@ -18,8 +19,14 @@ use Illuminate\Support\Facades\DB;
  *
  * Делает: нормализацию имён → алиасы → создание отсутствующих тегов →
  * импликации → синхронизацию `post_tag` → канонический `tags_array`/`tags_string`
- * (ADR-0010) → историю (`post_tag_histories`) → счётчики тегов → broadcast
- * `PostTagsUpdated` (по нему инвалидируется кэш связанных тегов).
+ * (ADR-0010) → историю (`post_tag_histories`).
+ *
+ * B1 ревью 2026-12-12: единственная точка пересчёта счётчиков и события
+ * `PostTagsUpdated`. `PostTagArrays::sync()` сохраняет пост «тихо»
+ * (`saveQuietly`), поэтому наблюдатель не дублирует пересчёт и не шлёт событие
+ * внутри транзакции. Тихий вариант `executeQuietly()` используют массовые
+ * джобы — они агрегируют затронутые теги и делают один пересчёт в конце.
+ *
  * Прямая правка `posts.tags_array` в обход этого действия запрещена.
  *
  * @see docs/pseudocode/Tags/UpdatePostTagsAction.md
@@ -29,12 +36,38 @@ final class UpdatePostTagsAction
     public function __construct(
         private readonly TagResolverService $resolver,
         private readonly CountersService $counters,
+        private readonly PostRepository $posts,
     ) {}
 
     /**
      * @param  list<string>  $tags  имена как ввёл пользователь
      */
     public function execute(User $user, Post $post, array $tags): Post
+    {
+        $result = $this->executeQuietly($user, $post, $tags);
+
+        // Состав не изменился — нечего пересчитывать и не о чем уведомлять.
+        if ($result['before'] === $result['after']) {
+            return $post;
+        }
+
+        $this->counters->recomputeTags($result['tag_ids']);
+        $this->posts->invalidateCache($post);
+
+        PostTagsUpdated::dispatch($post->refresh(), $result['after'], $result['before']);
+
+        return $post;
+    }
+
+    /**
+     * Применяет теги без пересчёта счётчиков, инвалидации кэша и события.
+     *
+     * Для массовых джоб: они копят затронутые теги и делают один общий пересчёт.
+     *
+     * @param  list<string>  $tags
+     * @return array{before: list<string>, after: list<string>, tag_ids: list<int>}
+     */
+    public function executeQuietly(User $user, Post $post, array $tags): array
     {
         $names = $this->resolver->resolve(array_map(static fn (mixed $tag): string => (string) $tag, $tags));
 
@@ -67,11 +100,11 @@ final class UpdatePostTagsAction
             }
         });
 
-        $this->counters->recomputeTags(array_values(array_unique([...$beforeIds, ...$ids])));
-
-        PostTagsUpdated::dispatch($post->refresh(), $after, $before);
-
-        return $post;
+        return [
+            'before' => $before,
+            'after' => $after,
+            'tag_ids' => array_values(array_unique([...$beforeIds, ...$ids])),
+        ];
     }
 
     /**
