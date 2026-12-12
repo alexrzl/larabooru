@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
 use App\Services\Tags\TagResolverService;
+use App\Support\Database\AfterCommit;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +53,9 @@ final class UpdatePostTagsAction
         }
 
         $this->counters->recomputeTags($result['tag_ids']);
-        $this->posts->invalidateCache($post);
+        // Действие могут звать внутри внешней транзакции (`UpdatePostAction`):
+        // кэш сбрасываем после её коммита (B2 ревью 2026-12-12).
+        AfterCommit::run(fn () => $this->posts->invalidateCache($post));
 
         PostTagsUpdated::dispatch($post->refresh(), $result['after'], $result['before']);
 

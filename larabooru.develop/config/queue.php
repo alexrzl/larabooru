@@ -45,7 +45,9 @@ return [
             // Как у redis, значение обязано быть больше самого долгого
             // horizon-таймаута (video — 1800 с).
             'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 1860),
-            'after_commit' => false,
+            // B2 ревью 2026-12-12: джобы (включая broadcast-события) не уходят
+            // до коммита транзакции и не отправляются по откаченной.
+            'after_commit' => true,
         ],
 
         'beanstalkd' => [
@@ -56,7 +58,9 @@ return [
             // Соединение проектом не используется, но инвариант общий.
             'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 1860),
             'block_for' => 0,
-            'after_commit' => false,
+            // B2 ревью 2026-12-12: соединение проектом не используется, но
+            // инвариант общий — после коммита.
+            'after_commit' => true,
         ],
 
         'sqs' => [
@@ -67,7 +71,8 @@ return [
             'queue' => env('SQS_QUEUE', 'default'),
             'suffix' => env('SQS_SUFFIX'),
             'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-            'after_commit' => false,
+            // B2 ревью 2026-12-12: после коммита (соединение не используется).
+            'after_commit' => true,
         ],
 
         'redis' => [
@@ -79,7 +84,8 @@ return [
             // Значение обязано быть больше самого долгого horizon-таймаута.
             'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 1860),
             'block_for' => null,
-            'after_commit' => false,
+            // B2 ревью 2026-12-12: см. `database` — стенд работает на Redis.
+            'after_commit' => true,
         ],
 
         'deferred' => [

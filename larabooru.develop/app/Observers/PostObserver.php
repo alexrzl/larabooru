@@ -8,6 +8,7 @@ use App\Models\Post;
 use App\Models\Tag;
 use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
+use App\Support\Database\AfterCommit;
 
 /**
  * Счётчики тегов и кэш поста при изменении поста (TZ_DEVELOPER.md 4.2–4.4, Фаза 4).
@@ -46,7 +47,9 @@ final class PostObserver
             $this->counters->recomputeTags($this->affectedTagIds($post, withOriginal: true));
         }
 
-        $this->posts->invalidateCache($post);
+        // Кэш поста сбрасываем после коммита: иначе параллельный читатель успеет
+        // перезаполнить его старыми данными (B2 ревью 2026-12-12).
+        AfterCommit::run(fn () => $this->posts->invalidateCache($post));
 
         // Прямая запись `tags_array` в обход `UpdatePostTagsAction` (тесты,
         // сидеры, служебные скрипты) — сохраняем инвалидацию кэша связанных
@@ -68,19 +71,19 @@ final class PostObserver
     public function deleted(Post $post): void
     {
         $this->counters->recomputeTags($this->affectedTagIds($post, withOriginal: true));
-        $this->posts->invalidateCache($post);
+        AfterCommit::run(fn () => $this->posts->invalidateCache($post));
     }
 
     public function forceDeleted(Post $post): void
     {
         $this->counters->recomputeTags($this->affectedTagIds($post, withOriginal: true));
-        $this->posts->invalidateCache($post);
+        AfterCommit::run(fn () => $this->posts->invalidateCache($post));
     }
 
     public function restored(Post $post): void
     {
         $this->counters->recomputeTags($this->affectedTagIds($post));
-        $this->posts->invalidateCache($post);
+        AfterCommit::run(fn () => $this->posts->invalidateCache($post));
     }
 
     /**

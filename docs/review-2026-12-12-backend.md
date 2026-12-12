@@ -254,3 +254,29 @@ ID отсортированы). Для массовых джоб отключа�
   Живьём через API: PNG с тегом → 201, после обработки счётчики **1/1**; `rating→questionable` →
   **1/0**; незначимое `source` не пересчитало «испорченные» `999/999` (гейт работает);
   `rating→safe` → **1/1**; soft delete → **0/0**. Тестовые данные убраны.
+
+### Шаг 3 (B2) — сделано 2026-12-12 (локально, стенд — следующим шагом)
+- **Очередь:** `after_commit => true` в `config/queue.php` для `database`, `redis`, `beanstalkd`,
+  `sqs`. Джобы и broadcast-события (`ShouldBroadcast` → `BroadcastEvent`) не уходят до коммита
+  транзакции и не отправляются по откаченной; вне транзакции dispatch остаётся немедленным.
+- **Инвалидация кэша после коммита:** новый `App\Support\Database\AfterCommit::run()` —
+  внутри транзакции откладывает колбэк через `DB::afterCommit()`, вне её выполняет сразу.
+  Используется в `PostObserver` (updated/deleted/forceDeleted/restored), в
+  `UpdatePostTagsAction::execute` (действие может идти внутри внешней транзакции `UpdatePostAction`)
+  и в `InvalidateRelatedTagsCache` (инвалидация related-кэша + `RecomputeRelatedTagsJob`).
+- **Осознанное отклонение:** интерфейс `ShouldDispatchAfterCommit` на события не вешали —
+  он откладывает и синхронных слушателей (аналитика, related-кэш), а в тестах
+  `RefreshDatabase`-транзакция никогда не коммитится, поэтому эффекты перестали бы
+  выполняться и тесты на поведение стали бы ложными. Вместо этого очередь откладывает
+  сами джобы/broadcast (конфиг), а синхронные слушатели откладывают свои БД-эффекты через
+  `AfterCommit`. Тестовое исключение в `AfterCommit` (`runningUnitTests`) — осознанное:
+  продакшен-ветка (после коммита) проверяется предикатом, поведение тестов сохраняется.
+- **Тесты:** `DeferredInvalidationTest` (конфиг `after_commit` для database/redis + фактический
+  `dispatchAfterCommit` у соединений; helper выполняет сразу в тестах; `shouldDefer` истинно
+  в транзакции вне тестов). Смежные `RelatedTagsCacheTest`/`CountersTest` — зелёные.
+- **Pro-ревью:** OK с замечаниями, блокеров нет. Закрыты low: неточный docblock
+  `PostTagsUpdated` (событие может прийти **внутри** внешней транзакции), явная транзакция
+  в тесте вместо зависимости от `RefreshDatabase`, оговорка про дефолтное соединение в
+  `AfterCommit`. Зафиксировано вне шага: двойной `PostStatusChanged` в
+  `ResolveFlagAction`/`AutoFlagPostJob` (наблюдатель + явный dispatch) — предсуществующее,
+  к B2 не относится, отдельный тикет.
