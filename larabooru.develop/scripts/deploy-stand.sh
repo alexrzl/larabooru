@@ -307,7 +307,9 @@ fi
 # -------------------------------------------------------- maintenance down
 log "3/10 Maintenance mode + подтягиваю ${TARGET_REF}"
 
-artisan down --retry=60 || warn "artisan down не сработал — продолжаю, но стенд будет отдавать ошибки"
+# --refresh даёт заголовок Refresh, а страница 503 показывает отсчёт и обновляется сама
+# (Retry-After читается в resources/views/errors/page.blade.php).
+artisan down --retry=60 --refresh=60 || warn "artisan down не сработал — продолжаю, но стенд будет отдавать ошибки"
 
 # fetch выполняем и в dry-run: иначе целевой коммит считается по устаревшему origin/main.
 info "git -C ${APP_DIR} fetch --prune origin"

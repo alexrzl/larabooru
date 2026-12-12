@@ -32,6 +32,17 @@ body[data-error="503"] { --accent: #fbbf24; --accent-2: #f472b6; --accent-soft: 
 body[data-error="401"] { --accent: #38bdf8; --accent-2: #818cf8; --accent-soft: #7dd3fc; }
 body[data-error="419"] { --accent: #fbbf24; --accent-2: #f472b6; --accent-soft: #fde68a; }
 body[data-error="429"] { --accent: #fb7185; --accent-2: #f97316; --accent-soft: #fda4af; }
+/* Фолбэк-коды (errors::4xx / errors::5xx) наследуют семью своего класса. */
+body[data-error="400"],
+body[data-error="402"],
+body[data-error="405"],
+body[data-error="408"],
+body[data-error="410"],
+body[data-error="413"],
+body[data-error="422"] { --accent: #38bdf8; --accent-2: #818cf8; --accent-soft: #7dd3fc; }
+body[data-error="501"],
+body[data-error="502"],
+body[data-error="504"] { --accent: #fb7185; --accent-2: #f97316; --accent-soft: #fda4af; }
 
 .bg-grid {
     position: fixed;
@@ -202,10 +213,16 @@ h1 em {
 .hint b { color: var(--accent-soft); font-weight: 500; }
 
 .art { position: relative; display: flex; justify-content: center; align-items: center; min-height: 520px; }
+
+/* Фон за маскотом: D4 «дождь из цифр кода». Слои живут в CSS — в PNG только персонаж. */
+.bg { position: absolute; inset: 0; pointer-events: none; }
 .halo {
     position: absolute;
+    left: 50%;
+    top: 50%;
     width: 430px;
     height: 430px;
+    margin: -215px 0 0 -215px;
     border-radius: 999px;
     background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 68%);
     filter: blur(22px);
@@ -213,34 +230,98 @@ h1 em {
 }
 .ring {
     position: absolute;
+    left: 50%;
+    top: 50%;
     width: 440px;
     height: 440px;
+    margin: -220px 0 0 -220px;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+    border: 1px dotted color-mix(in srgb, var(--accent) 34%, transparent);
     box-shadow: inset 0 0 60px color-mix(in srgb, var(--accent-2) 12%, transparent);
 }
-.ring::after {
-    content: "";
+.rain {
     position: absolute;
-    inset: 24px;
-    border-radius: inherit;
-    border: 1px dashed color-mix(in srgb, var(--text) 12%, transparent);
+    left: 50%;
+    top: 50%;
+    width: 360px;
+    height: 380px;
+    margin: -190px 0 0 -180px;
+    overflow: hidden;
+    border-radius: 999px;
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 56%, transparent 74%);
+    mask-image: radial-gradient(circle at 50% 50%, #000 56%, transparent 74%);
 }
+.rain b {
+    position: absolute;
+    top: -48px;
+    font: 700 34px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: color-mix(in srgb, var(--accent) 58%, transparent);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+    animation: rain-fall 6s linear infinite;
+}
+.rain b:nth-child(1) { left: 6%; }
+.rain b:nth-child(2) { left: 24%; animation-delay: -1.6s; }
+.rain b:nth-child(3) { left: 44%; animation-delay: -3.1s; }
+.rain b:nth-child(4) { left: 62%; animation-delay: -4.2s; }
+.rain b:nth-child(5) { left: 82%; animation-delay: -5s; }
+.rain b:nth-child(6) { left: 34%; animation-delay: -2.4s; font-size: 24px; }
+@keyframes rain-fall { to { transform: translateY(440px); } }
+
+/* Реквизит по кодам: 503/419 — «z», 500 — дым и искры, 429 — линии скорости,
+   403/405/413 — искры. 404 ничего не получает: вопросы уже в PNG. */
+.props { position: absolute; inset: 0; }
+.props > i { position: absolute; display: none; }
+.zz { font: 700 22px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: color-mix(in srgb, var(--accent-soft) 85%, #ffffff 15%); opacity: 0.9; }
+/* «Zz» — слева от головы: справа живёт бабл (в прототипе 503 они тоже слева). */
+.zz.z1 { left: 16%; top: 20%; }
+.zz.z2 { left: 10%; top: 12%; font-size: 28px; }
+.zz.z3 { left: 22%; top: 27%; font-size: 16px; }
+.smoke { width: 54px; height: 54px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 38%, transparent); filter: blur(8px); opacity: 0.35; }
+.smoke.k1 { left: 10%; bottom: 24%; }
+.smoke.k2 { left: 20%; bottom: 38%; width: 40px; height: 40px; }
+.smoke.k3 { right: 12%; bottom: 28%; width: 46px; height: 46px; }
+.spark { width: 14px; height: 14px; background: var(--accent-soft); opacity: 0.8; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.spark.p1 { left: 12%; top: 30%; }
+.spark.p2 { left: 20%; bottom: 26%; }
+.spark.p3 { right: 14%; bottom: 16%; }
+.spark.p4 { left: 6%; top: 56%; }
+.dash { width: 34px; height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--accent-soft) 80%, transparent); opacity: 0.6; }
+.dash.h1 { left: 6%; top: 44%; }
+.dash.h2 { left: 10%; top: 54%; width: 24px; }
+body[data-error="503"] .zz,
+body[data-error="419"] .zz { display: block; animation: props-float 4s ease-in-out infinite; }
+body[data-error="503"] .z2,
+body[data-error="419"] .z2 { animation-delay: -1.3s; }
+body[data-error="503"] .z3,
+body[data-error="419"] .z3 { animation-delay: -2.6s; }
+body[data-error="500"] .smoke { display: block; animation: props-rise 5s ease-in-out infinite; }
+body[data-error="500"] .k2 { animation-delay: -1.6s; }
+body[data-error="500"] .k3 { animation-delay: -3.2s; }
+body[data-error="500"] .spark,
+body[data-error="403"] .spark,
+body[data-error="405"] .spark,
+body[data-error="413"] .spark { display: block; animation: props-twinkle 1.8s ease-in-out infinite; }
+body[data-error="500"] .p2, body[data-error="403"] .p2, body[data-error="405"] .p2, body[data-error="413"] .p2 { animation-delay: -0.5s; }
+body[data-error="500"] .p3, body[data-error="403"] .p3, body[data-error="405"] .p3, body[data-error="413"] .p3 { animation-delay: -1s; }
+body[data-error="500"] .p4, body[data-error="403"] .p4, body[data-error="405"] .p4, body[data-error="413"] .p4 { animation-delay: -1.4s; }
+body[data-error="429"] .dash { display: block; animation: props-dash 1.6s ease-in-out infinite; }
+body[data-error="429"] .h2 { animation-delay: -0.8s; }
+@keyframes props-float { 0% { transform: translateY(8px); opacity: 0; } 30% { opacity: 0.9; } 100% { transform: translateY(-16px); opacity: 0; } }
+@keyframes props-rise { 0% { transform: translateY(10px) scale(0.9); opacity: 0; } 40% { opacity: 0.5; } 100% { transform: translateY(-30px) scale(1.15); opacity: 0; } }
+@keyframes props-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 50% { opacity: 0.95; transform: scale(1.25); } }
+@keyframes props-dash { 0%, 100% { transform: translateX(0); opacity: 0.3; } 50% { transform: translateX(-10px); opacity: 0.9; } }
+
+/* Бокс = бокс картинки: бабл и стикер держатся у маскота, а не у края колонки. */
 .character {
     position: relative;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    width: min(84%, 430px);
-    height: min(66vh, 600px);
+    width: fit-content;
     filter: drop-shadow(0 22px 34px rgba(0, 0, 0, 0.5));
 }
 .character img {
     display: block;
-    max-width: 100%;
-    max-height: 100%;
+    height: min(66vh, 600px);
     width: auto;
-    height: auto;
+    max-width: min(84vw, 430px);
 }
 /* У 404/500 исходник обрезан по бёдрам — мягко уводим низ в фон. */
 body[data-error="404"] .character img,
@@ -249,67 +330,35 @@ body[data-error="500"] .character img {
     mask-image: linear-gradient(to bottom, #000 86%, transparent 100%);
 }
 
+/* «Манга-вспышка» (B3): рваный край, без хвоста. Привязка к .character — реплика
+   держится у головы на любой ширине колонки, поэтому правок `right` под каждый
+   код больше нет. */
 .bubble {
     position: absolute;
-    right: -49px;
-    top: 38px;
+    right: -78px;
+    top: -22px;
     z-index: 3;
     max-width: 200px;
     min-height: 64px;
     display: flex;
     align-items: center;
-    padding: 12px 18px 13px;
-    border-radius: 20px;
-    border: 1px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
-    background: color-mix(in srgb, var(--panel) 86%, transparent);
+    padding: 14px 20px 15px;
+    border: 2px solid color-mix(in srgb, var(--accent) 82%, #ffffff 18%);
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
     color: var(--text);
     font-size: 14px;
+    font-weight: 700;
     line-height: 1.45;
     letter-spacing: 0.01em;
     white-space: pre-line;
-    box-shadow:
-        0 14px 34px rgba(0, 0, 0, 0.38),
-        0 0 22px color-mix(in srgb, var(--accent) 14%, transparent);
-    backdrop-filter: blur(10px);
+    clip-path: polygon(0 14%, 7% 2%, 22% 6%, 38% 0, 55% 7%, 72% 1%, 88% 6%, 100% 18%, 95% 36%, 100% 56%, 93% 74%, 99% 90%, 80% 96%, 62% 89%, 44% 99%, 26% 92%, 9% 98%, 2% 78%, 7% 58%, 0 38%);
+    filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.38));
 }
-.bubble::before {
-    content: "";
-    position: absolute;
-    left: -12px;
-    bottom: 22px;
-    z-index: 1;
-    width: 0;
-    height: 0;
-    border-top: 8px solid transparent;
-    border-bottom: 8px solid transparent;
-    border-right: 12px solid color-mix(in srgb, var(--accent) 78%, #ffffff 22%);
-}
-.bubble::after {
-    content: "";
-    position: absolute;
-    left: -11px;
-    bottom: 23px;
-    z-index: 2;
-    width: 0;
-    height: 0;
-    border-top: 7px solid transparent;
-    border-bottom: 7px solid transparent;
-    border-right: 11px solid color-mix(in srgb, var(--panel) 90%, #000000);
-}
-
-/* Выравниваем левый край бабла по правому краю головы для каждого кода. */
-body[data-error="404"] .bubble { right: -69px; }
-body[data-error="403"] .bubble { right: 6px; }
-body[data-error="500"] .bubble { right: -48px; }
-body[data-error="503"] .bubble { right: -49px; }
-body[data-error="401"] .bubble { right: 6px; }
-body[data-error="419"] .bubble { right: -49px; }
-body[data-error="429"] .bubble { right: -48px; }
 
 .sticker {
     position: absolute;
-    left: 6px;
-    bottom: 42px;
+    left: -12px;
+    bottom: 34px;
     z-index: 3;
     padding: 7px 10px;
     border: 1px solid var(--line);
@@ -333,40 +382,19 @@ body[data-error="429"] .bubble { right: -48px; }
 }
 .footer span:last-child { text-align: right; }
 
-/* Выражения и реквизит: видим только нужный слой. */
-.face, .prop, .fx { display: none; }
-body[data-error="404"] .face-404,
-body[data-error="404"] .prop-404,
-body[data-error="404"] .fx-404,
-body[data-error="403"] .face-403,
-body[data-error="403"] .prop-403,
-body[data-error="403"] .fx-403,
-body[data-error="500"] .face-500,
-body[data-error="500"] .prop-500,
-body[data-error="500"] .fx-500,
-body[data-error="503"] .face-503,
-body[data-error="503"] .prop-503,
-body[data-error="503"] .fx-503 { display: block; }
-
-/* Поза 403 — руки скрещены вместо опущенных. */
-.arms-down { display: block; }
-.arms-crossed { display: none; }
-body[data-error="403"] .arms-down { display: none; }
-body[data-error="403"] .arms-crossed { display: block; }
-
 @media (max-width: 1300px) {
-    /* Inertia-модалка с ошибкой бывает уже окна: не даём баблу выехать. */
-    body[data-error] .bubble { right: 0; top: 8px; }
+    /* Узкое окно: бабл прижимаем к маскоту, чтобы не вылез за экран. */
+    .bubble { right: -26px; top: -14px; }
 }
 
 @media (max-width: 920px) {
     .stage { grid-template-columns: 1fr; padding-top: 30px; gap: 8px; }
     .art { min-height: 430px; order: -1; }
-    .ring { width: 340px; height: 340px; }
-    .halo { width: 330px; height: 330px; }
-    .character { width: min(78%, 350px); height: min(44vh, 390px); }
-    body[data-error] .bubble { right: 0; top: 8px; max-width: 180px; }
-    .bubble { top: 14px; right: 0; }
+    .ring { width: 340px; height: 340px; margin: -170px 0 0 -170px; }
+    .halo { width: 330px; height: 330px; margin: -165px 0 0 -165px; }
+    .rain { width: 280px; height: 300px; margin: -150px 0 0 -140px; }
+    .character img { height: min(44vh, 390px); max-width: 78vw; }
+    .bubble { right: -14px; top: 14px; max-width: 180px; }
     .ghost-code { top: -40px; left: 0; font-size: 180px; }
     .copy { padding-bottom: 28px; }
 }
@@ -377,11 +405,11 @@ body[data-error="403"] .arms-crossed { display: block; }
     .top-meta { display: none; }
     .stage { padding: 20px 0 20px; }
     .art { min-height: 330px; }
-    .character { width: min(70%, 285px); height: min(40vh, 330px); }
-    body[data-error] .bubble { right: 0; top: 0; max-width: 150px; font-size: 12px; }
-    .ring { width: 270px; height: 270px; }
-    .halo { width: 260px; height: 260px; }
-    .bubble { max-width: 150px; font-size: 12px; padding: 9px 11px; }
+    .ring { width: 270px; height: 270px; margin: -135px 0 0 -135px; }
+    .halo { width: 260px; height: 260px; margin: -130px 0 0 -130px; }
+    .rain { width: 220px; height: 240px; margin: -120px 0 0 -110px; }
+    .character img { height: min(40vh, 330px); max-width: 70vw; }
+    .bubble { right: -6px; top: 0; max-width: 150px; font-size: 12px; padding: 10px 14px; }
     .sticker { display: none; }
     .ghost-code { font-size: 140px; top: -20px; }
     h1 { font-size: 34px; }
@@ -390,6 +418,27 @@ body[data-error="403"] .arms-crossed { display: block; }
     .footer span:last-child { text-align: left; }
 }
 
+/* «Сколько ждать»: 429 (Retry-After от троттлера) и 503 (artisan down --retry). */
+.retry-block { margin: 0 0 24px; }
+.retry { margin: 0 0 10px; font-size: 26px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; color: var(--accent-soft); }
+.retry span { margin-left: 8px; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.retry-bar { display: block; height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--text) 12%, transparent); }
+.retry-bar > i {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    animation: retry-drain var(--t, 60s) linear forwards;
+}
+.retry-note { margin: 10px 0 0; font: 500 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+@keyframes retry-drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
 @media (prefers-reduced-motion: reduce) {
-    .petals i { animation: none; }
+    .petals i,
+    .rain b,
+    .props > i,
+    .retry-bar > i { animation: none; }
+    /* Цифры остаются видимыми статично, полоса — полной. */
+    .rain b { top: 24%; }
+    .retry-bar > i { transform: scaleX(1); }
 }
