@@ -3,7 +3,9 @@
 use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Intervention\Image\Format;
@@ -129,4 +131,51 @@ test('a file of a soft-deleted post is rejected without a server error', functio
 
     expect(Post::query()->withTrashed()->count())->toBe(1)
         ->and(Post::query()->withTrashed()->firstOrFail()->trashed())->toBeTrue();
+});
+
+test('a racing duplicate upload is a validation error on the web', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $source = uploadedPng();
+    $md5 = (string) md5_file((string) $source->getRealPath());
+
+    // Гонка: между пре-чеком `exists()` и INSERT конкурент успевает вставить
+    // строку с тем же md5 — сработает `catch` уникального индекса. Это должна
+    // быть ошибка валидации, а не 500 (A1 ревью 2026-12-12).
+    Post::creating(function () use ($md5): void {
+        Post::withoutEvents(fn () => Post::factory()->create(['md5' => $md5]));
+    });
+
+    try {
+        $this->actingAs($user)
+            ->post(route('posts.store'), ['file' => $source])
+            ->assertSessionHasErrors('file');
+    } finally {
+        // Model-события не сбрасываются между тестами: разовый listener снимаем,
+        // иначе он «стреляет» в следующих тестах того же процесса.
+        Event::forget('eloquent.creating: '.Post::class);
+    }
+
+    // БД после абортированного INSERT в тестовой транзакции недоступна
+    // («current transaction is aborted»), поэтому подтверждаем только
+    // пользовательский контракт: ошибка валидации вместо 500.
+});
+
+test('a failed temp-file write leaves no orphan post', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $disk = Mockery::mock(FilesystemAdapter::class);
+    $disk->shouldReceive('putFileAs')->once()->andReturn(false);
+    Storage::shouldReceive('disk')->with('media')->andReturn($disk);
+
+    $this->actingAs($user)
+        ->post(route('posts.store'), ['file' => uploadedPng()])
+        ->assertStatus(500);
+
+    // Файл пишется раньше строки поста: при сбое записи поста не остаётся.
+    expect(Post::query()->count())->toBe(0);
 });

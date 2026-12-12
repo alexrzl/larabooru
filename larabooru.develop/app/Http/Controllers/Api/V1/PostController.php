@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Moderation\FlagPostAction;
 use App\Actions\Posts\CreatePostAction;
-use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\TransferPostChildrenAction;
+use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchPostsRequest;
@@ -142,6 +142,12 @@ final class PostController extends Controller
     {
         Gate::authorize('create', Post::class);
 
+        $user = $request->user();
+
+        if ($user === null) {
+            abort(403);
+        }
+
         // Д5 пост-ревью: API использует те же правила, что и веб-загрузка
         // (`max:`, `mimes:`, `ImageFileRule`/`VideoFileRule`) — раньше здесь было
         // только `required,file`, и через API на публично раздаваемый диск
@@ -154,9 +160,10 @@ final class PostController extends Controller
             throw ValidationException::withMessages(['file' => __('validation.required', ['attribute' => 'file'])]);
         }
 
-        $tags = array_values(array_filter((array) preg_split('/\s+/', (string) ($data['tags'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)));
-
-        $post = $action->execute($request->user(), $data, $file, $tags);
+        // Единственная реализация загрузки — `CreatePostAction` (A1 ревью
+        // 2026-12-12): дедуп с `withTrashed`, схема `unlisted→public` и
+        // определение видео теперь совпадают с вебом.
+        $post = $action->execute($user, $data, $file);
 
         return response()->json(['data' => (new PostResource($post))->resolve()], 201);
     }

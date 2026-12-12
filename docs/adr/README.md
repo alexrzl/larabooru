@@ -32,6 +32,8 @@
 | [0022](0022-themes-and-color-schemes.md) | Темы: `appearance` (день/ночь) + `data-theme` (7 палитр: Nord, Dracula, Solarized, Gruvbox, Catppuccin, Tokyo Night, Rosé Pine + базовая), cookie/localStorage, Blade без мигания | Новая фича (запрошено 2026-11-18) |
 | [0023](0023-user-handles.md) | Публичный `handle` пользователя (уникальный, 3–32 символа) для поиска получателя и упоминаний; внутренний `id` в публичных событиях не отдаётся | Нужен для DMail/упоминаний (AI-Фаза 7) |
 | [0024](0024-api-v1-format-deviation.md) | API v1: плоский JSON `{data}` вместо JSON:API-документов (отклонение от ADR-0009, решение D-6); курсорная пагинация «горячих» списков, детерминированная сортировка (`score DESC, id DESC`), одна группа `v1` | Ревью 2026-11-28, B18/B8, решение владельца D-6 |
+| [0025](0025-downloads-counter.md) | Счётчик скачиваний: `posts.downloads_count`, только `?download=1`, одно число на пост | Волна 14, решение владельца 2026-12-04 |
+| [0026](0026-failed-upload-status-and-md5-release.md) | Сбойная обработка загрузки: статус `failed`, `md5` nullable (NULL = слот свободен), `preservingOriginal()` + temp до конца | A2 внешнего ревью 2026-12-12, решение владельца 2026-12-12 |
 
 ## Связанные документы
 

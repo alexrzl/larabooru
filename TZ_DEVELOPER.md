@@ -908,13 +908,13 @@ id                bigserial PK
 ulid              char(26) unique not null
 user_id           bigint FK users(id) null on delete set null
 source            varchar(255) null
-md5               char(32) unique not null
+md5               char(32) unique null  -- ADR-0026: NULL = слот освобождён после сбоя обработки
 file_ext          varchar(10) not null
 file_size         bigint not null
 width             int not null
 height            int not null
 rating            varchar(16) not null check (rating in ('safe','questionable','explicit'))
-status            varchar(16) not null default 'pending' check (status in ('pending','active','flagged','deleted'))
+status            varchar(16) not null default 'pending' check (status in ('pending','active','flagged','deleted','failed'))  -- 'failed' — ADR-0026
 visibility        varchar(16) not null default 'public' check (visibility in ('public','unlisted','private'))  -- ADR-0020
 parent_id         bigint FK posts(id) null on delete set null
 has_children      boolean not null default false
@@ -935,6 +935,8 @@ updated_at        timestamp not null
 **Видимость поста (ADR-0020):** `public` — в листингах/поиске и по ссылке; `unlisted` — только по прямой ссылке (не в листингах/поиске); `private` — виден автору, модераторам и админам, остальным 404.
 
 **Счётчик скачиваний (ADR-0025):** `downloads_count` растёт только на `GET /media/{path}?download=1` и только для выдаваемых версий (`post_files` типов `original`, `original_jpg`, `sample`). Inline-просмотр, `HEAD`, `Range` и ответы 404 не считаются; гость считается наравне с авторизованным, персональных данных нет.
+
+**Сбойная обработка загрузки (ADR-0026):** после исчерпания ретраев `ProcessUploadedPostJob`/`ProcessUploadedVideoJob` пост переходит в `status = 'failed'`, а `md5` обнуляется — уникальный слот освобождается, и тот же файл можно загрузить снова. В лентах/поиске failed-пост не участвует; автор видит его по ULID, остальным — 403 (как `pending`). Temp-файл в `tmp/` переживает сбои до конца обработки (Media Library копирует его через `preservingOriginal()`) и удаляется на успехе или в `failed()`.
 
 **Формат `tags_array` / `tags_string` (ADR-0010):**
 - имена тегов в БД — нижний регистр, разделитель слов — `_` (`1girl`, `cat_ears`); пробелы внутри имён в БД не используются;

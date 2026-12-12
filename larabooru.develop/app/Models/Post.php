@@ -58,6 +58,12 @@ class Post extends Model implements HasMedia
     public const STATUS_DELETED = 'deleted';
 
     /**
+     * Обработка загрузки не удалась после всех ретраев (A2 ревью 2026-12-12,
+     * ADR-0026): `md5` освобождён, в лентах/поиске пост не участвует.
+     */
+    public const STATUS_FAILED = 'failed';
+
+    /**
      * Видимость поста (ADR-0020).
      */
     public const VISIBILITY_PUBLIC = 'public';

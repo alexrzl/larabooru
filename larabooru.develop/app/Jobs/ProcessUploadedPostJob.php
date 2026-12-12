@@ -80,14 +80,30 @@ final class ProcessUploadedPostJob implements ShouldQueue
     public function handle(ImageService $images): void
     {
         $disk = Storage::disk($this->mediaDisk());
-        $absolutePath = $disk->path($this->tempPath);
         $post = Post::query()->findOrFail($this->postId);
+
+        // Повторная доставка уже обработанного поста не должна плодить медиа:
+        // файлы на месте — только подчищаем брошенный temp (best-effort). Проверяем
+        // ЛЮБЫЕ `post_files`, а не только `original`: при выключенном «сохранять
+        // оригинал» после успеха остаются preview/sample, а temp уже удалён —
+        // иначе редоливери снова ушёл бы в обработку и `failed()` снёс живой пост.
+        if ($this->publish
+            && $post->status === Post::STATUS_ACTIVE
+            && $post->files()->exists()) {
+            $this->deleteTempBestEffort($disk);
+
+            return;
+        }
+
+        $absolutePath = $disk->path($this->tempPath);
 
         $data = $images->process(new UploadedFile($absolutePath, basename($absolutePath), null, null, true));
 
+        // MD5 не перезаписываем: он записан при загрузке по содержимому файла и
+        // служит ключом дедупликации. Temp-файл — та же побайтовая копия, поэтому
+        // повторный `md5_file` ничего не меняет, а `UPDATE` уникального индекса —
+        // лишний путь к нарушению уникальности (A2 ревью 2026-12-12).
         $post->update([
-            'md5' => $data->md5,
-            'file_ext' => $data->extension,
             'file_size' => $data->size,
             'width' => $data->width,
             'height' => $data->height,
@@ -112,8 +128,13 @@ final class ProcessUploadedPostJob implements ShouldQueue
         // Дубликат по MD5 отсекается уникальным индексом `posts.md5`
         // (DuplicatePostException — CreatePostAction, Фаза 6), поэтому здесь
         // просто сохраняем оригинал и конверсии.
+        //
+        // `preservingOriginal()` — ключ к идемпотентности (A2 ревью 2026-12-12):
+        // без него Media Library удаляет temp-источник сразу после копирования,
+        // и любой сбой дальше по конвейеру делал ретраи `#[Tries(3)]` бесполезными.
         $media = $post->addMedia($absolutePath)
-            ->usingFileName($data->md5.'.'.$data->extension)
+            ->preservingOriginal()
+            ->usingFileName($post->md5.'.'.$post->file_ext)
             ->toMediaCollection('original');
 
         $this->stripConversions($media);
@@ -122,25 +143,26 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
         // PNG: дополнительно JPG полного размера — пункт «Скачать увеличенную
         // версию» (согласовано 2026-11-27, фон белый).
-        if (in_array($data->extension, MediaSettings::fullFormats(), true)) {
+        if (in_array($post->file_ext, MediaSettings::fullFormats(), true)) {
             $this->writeOriginalJpg($post, $images, (string) $media->getPathRelativeToRoot());
         }
 
         if ($data->animated) {
             // У анимированных постов конверсий Media Library нет вообще
             // (см. `Post::registerMediaConversions`) — производные пишем сами.
-            // Источник — уже перемещённый в Media Library файл: `addMedia()`
-            // переносит его, временного пути после этого не существует.
-            $this->writeAnimatedDerivatives($post, $data->md5, $images, $media->getPath());
+            // Источник — копия внутри Media Library (temp сохранён до конца
+            // обработки благодаря `preservingOriginal()`).
+            $this->writeAnimatedDerivatives($post, (string) $post->md5, $images, $media->getPath());
         } else {
             $this->writeConversionRows($post, $media, [PostFile::TYPE_PREVIEW, PostFile::TYPE_SAMPLE]);
         }
 
         $this->writeFrames($post, $media, $images, $data->animated);
-        $disk->delete($this->tempPath);
 
-        // Настройка «сохранять оригинал» (админка → «Медиа»).
-        if (! MediaSettings::keepOriginalImages()) {
+        // Настройка «сохранять оригинал» (админка → «Медиа»). Только на публикации:
+        // перегенерация (`publish = false`) читает оригинал как источник и не
+        // должна его удалять (риск найден Pro-ревью 2026-12-12).
+        if ($this->publish && ! MediaSettings::keepOriginalImages()) {
             $post->files()
                 ->whereIn('type', [PostFile::TYPE_ORIGINAL, PostFile::TYPE_ORIGINAL_JPG])
                 ->delete();
@@ -158,6 +180,25 @@ final class ProcessUploadedPostJob implements ShouldQueue
                 'status' => Post::STATUS_ACTIVE,
                 ...$this->restoredVisibility($post),
             ]);
+        }
+
+        // Temp удаляем только в самом конце обработки: любой сбой выше оставляет
+        // файл для ретрая, а финальный `failed()` чистит его сам.
+        $this->deleteTempBestEffort($disk);
+    }
+
+    /**
+     * Best-effort удаление temp-файла: успешная обработка не должна падать из-за
+     * чистки, а повторный вызов (guard/`failed()`) безопасен.
+     */
+    private function deleteTempBestEffort(FilesystemAdapter $disk): void
+    {
+        try {
+            if ($disk->exists($this->tempPath)) {
+                $disk->delete($this->tempPath);
+            }
+        } catch (Throwable) {
+            // Чистка tmp — не повод валить пост: файл подберёт `media:prune-temporary`.
         }
     }
 
@@ -207,11 +248,49 @@ final class ProcessUploadedPostJob implements ShouldQueue
 
     public function failed(?Throwable $exception): void
     {
+        $this->releaseFailedPost();
+
         app(JobFailureReporter::class)->report(
             $this->jobTaskId,
             'ProcessUploadedPostJob (post '.$this->postId.')',
             $exception,
         );
+    }
+
+    /**
+     * A2 ревью 2026-12-12: после исчерпания ретраев пост не должен «висеть»
+     * `pending`+`unlisted` и занимать MD5. Явный статус `failed` + `md5 = null`
+     * (nullable, ADR-0026) освобождают слот — тот же файл можно загрузить снова.
+     */
+    private function releaseFailedPost(): void
+    {
+        $disk = Storage::disk($this->mediaDisk());
+        $post = Post::query()->find($this->postId);
+
+        if ($post !== null) {
+            // Файлы производных (preview/sample/кадры) часто пишутся напрямую
+            // на диск мимо Media Library — удаляем по `post_files`, иначе они
+            // останутся сиротами до `media:prune-orphans`.
+            foreach ($post->files()->pluck('path')->all() as $path) {
+                if (is_string($path) && $path !== '') {
+                    try {
+                        $disk->delete($path);
+                    } catch (Throwable) {
+                        // Сирота на диске не должна мешать освободить слот.
+                    }
+                }
+            }
+
+            $post->clearMediaCollection('original');
+            $post->clearMediaCollection('frames');
+            $post->files()->delete();
+            $post->update([
+                'status' => Post::STATUS_FAILED,
+                'md5' => null,
+            ]);
+        }
+
+        $this->deleteTempBestEffort($disk);
     }
 
     /**

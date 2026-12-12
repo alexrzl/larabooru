@@ -8,6 +8,7 @@ use App\Models\PostFrame;
 use App\Services\ImageProcessing\ImageService;
 use App\Services\ImageProcessing\VideoService;
 use App\Services\Media\JobFailureReporter;
+use App\Support\Media\MediaSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -88,7 +89,7 @@ final class RegeneratePreviewsJob implements ShouldQueue
     {
         $isVideo = in_array(
             strtolower((string) pathinfo($tempPath, PATHINFO_EXTENSION)),
-            (array) config('media.allowed.video_extensions', []),
+            MediaSettings::videoFormats(),
             true,
         );
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Moderation\FlagPostAction;
+use App\Actions\Posts\CreatePostAction;
 use App\Actions\Posts\DeletePostAction;
 use App\Actions\Posts\TransferPostChildrenAction;
 use App\Actions\Posts\UpdatePostAction;
@@ -19,8 +20,6 @@ use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Http\Resources\JsonApi\PostTagHistoryResource;
 use App\Http\Resources\JsonApi\TagResource;
-use App\Jobs\ProcessUploadedPostJob;
-use App\Jobs\ProcessUploadedVideoJob;
 use App\Models\Comment;
 use App\Models\Note;
 use App\Models\Post;
@@ -33,11 +32,9 @@ use App\Services\Tags\RelatedTagsService;
 use App\Services\Tags\SidebarTagsBuilder;
 use App\Support\Inertia\PaginationProps;
 use App\Support\Media\MediaSettings;
-use App\Support\Media\MediaType;
 use App\Support\Posts\PostUrl;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -45,7 +42,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -246,8 +242,14 @@ final class PostController extends Controller
         return back()->with('success', __('common.flag_sent'));
     }
 
-    public function store(StorePostRequest $request): RedirectResponse
+    public function store(StorePostRequest $request, CreatePostAction $action): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user === null) {
+            abort(403);
+        }
+
         $data = $request->validated();
 
         $file = $request->file('file');
@@ -256,57 +258,10 @@ final class PostController extends Controller
             throw ValidationException::withMessages(['file' => __('validation.required', ['attribute' => 'file'])]);
         }
 
-        $extension = MediaType::extensionFor($file);
-        $isVideo = in_array($extension, MediaSettings::videoFormats(), true);
-
-        $md5 = (string) md5_file((string) $file->getRealPath());
-
-        // Уникальный индекс `posts.md5` держится и для мягко удалённых постов,
-        // поэтому проверяем и их: иначе повторная загрузка ранее удалённого
-        // файла пройдёт проверку и упадёт 500 на индексе.
-        if (Post::query()->withTrashed()->where('md5', $md5)->exists()) {
-            throw ValidationException::withMessages([
-                'file' => __('common.upload_duplicate'),
-            ]);
-        }
-
-        // Во время обработки публичный пост прячем в `unlisted`, а после
-        // успешной обработки job вернёт ему `public` (согласовано 2026-11-27).
-        $requestedVisibility = (string) ($data['visibility'] ?? Post::VISIBILITY_PUBLIC);
-        $isProcessingPublic = $requestedVisibility === Post::VISIBILITY_PUBLIC;
-
-        try {
-            $post = Post::query()->create([
-                'user_id' => $request->user()?->getKey(),
-                'md5' => $md5,
-                'file_ext' => $extension,
-                'file_size' => (int) $file->getSize(),
-                'width' => 0,
-                'height' => 0,
-                'rating' => $data['rating'] ?? Post::RATING_SAFE,
-                'visibility' => $isProcessingPublic ? Post::VISIBILITY_UNLISTED : $requestedVisibility,
-                'status' => Post::STATUS_PENDING,
-                'source' => $data['source'] ?? null,
-            ]);
-        } catch (UniqueConstraintViolationException) {
-            // Гонка: проверка `exists()` не атомарна, а `posts.md5` — уникальный
-            // индекс. Два параллельных аплоада одного файла не должны давать 500.
-            throw ValidationException::withMessages([
-                'file' => __('common.upload_duplicate'),
-            ]);
-        }
-
-        $tempPath = 'tmp/'.Str::uuid().'.'.$extension;
-        $file->storeAs('tmp', basename($tempPath), ['disk' => (string) config('media.disk', 'media')]);
-
-        $tags = $this->parseTags($data['tags'] ?? null);
-        $restoreVisibility = $isProcessingPublic ? Post::VISIBILITY_PUBLIC : null;
-
-        if ($isVideo) {
-            ProcessUploadedVideoJob::dispatch($post->id, $tempPath, $tags, null, $restoreVisibility);
-        } else {
-            ProcessUploadedPostJob::dispatch($post->id, $tempPath, $tags, null, $restoreVisibility);
-        }
+        // Единственная реализация загрузки — `CreatePostAction` (A1 ревью
+        // 2026-12-12): веб и API больше не расходятся в дедупе, схеме
+        // `unlisted→public` и определении видео.
+        $post = $action->execute($user, $data, $file);
 
         // Во время обработки пост `unlisted`, поэтому редирект — по ULID
         // (числовой id непубличный пост не резолвит, см. PostUrl/D-1).
@@ -446,22 +401,5 @@ final class PostController extends Controller
             'transfer_children' => (bool) $user?->can('transferChildren', $post)
                 && $post->children()->exists(),
         ];
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function parseTags(?string $raw): array
-    {
-        if ($raw === null || trim($raw) === '') {
-            return [];
-        }
-
-        $tags = preg_split('/\s+/', trim(mb_strtolower($raw))) ?: [];
-
-        return array_values(array_unique(array_map(
-            static fn (string $tag): string => str_replace(' ', '_', trim($tag)),
-            array_filter($tags, static fn (string $tag): bool => $tag !== ''),
-        )));
     }
 }

@@ -3,6 +3,7 @@
 use App\Events\PostStatusChanged;
 use App\Jobs\ProcessUploadedPostJob;
 use App\Jobs\RegeneratePreviewsJob;
+use App\Models\AppSetting;
 use App\Models\Post;
 use App\Models\PostFile;
 use Illuminate\Support\Facades\Event;
@@ -113,6 +114,24 @@ test('regeneration does not change unlisted visibility', function () {
     expect($post->status)->toBe(Post::STATUS_ACTIVE)
         ->and($post->visibility)->toBe(Post::VISIBILITY_UNLISTED);
 
+    cleanupRegenStatusPost($post);
+});
+
+test('regeneration keeps the original even when originals are disabled', function () {
+    // Настройка «не сохранять оригинал» относится к публикации загрузки, а не к
+    // перегенерации: regenerate читает оригинал как источник (риск Pro-ревью).
+    AppSetting::set('media_keep_original_images', '0');
+
+    $post = regenStatusPost(Post::STATUS_ACTIVE);
+
+    RegeneratePreviewsJob::dispatch($post->id);
+
+    $post->refresh();
+
+    expect($post->files()->where('type', PostFile::TYPE_ORIGINAL)->exists())->toBeTrue()
+        ->and($post->getMedia('original'))->toHaveCount(1);
+
+    AppSetting::set('media_keep_original_images', '1');
     cleanupRegenStatusPost($post);
 });
 

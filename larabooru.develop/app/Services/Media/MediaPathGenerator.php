@@ -50,8 +50,8 @@ final class MediaPathGenerator implements PathGenerator
     {
         $model = $media->model;
 
-        if ($model instanceof Post && $model->md5 !== '') {
-            return $model->md5;
+        if ($model instanceof Post && filled($model->md5)) {
+            return (string) $model->md5;
         }
 
         return (string) pathinfo($media->file_name, PATHINFO_FILENAME);

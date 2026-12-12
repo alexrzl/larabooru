@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -135,4 +136,70 @@ test('upload without the posts.write ability is forbidden', function () {
 test('guest upload is rejected', function () {
     $this->postJson('/api/v1/posts', ['file' => UploadedFile::fake()->image('x.png', 5, 5)])
         ->assertUnauthorized();
+});
+
+test('uploading the file of a soft-deleted post is a validation error, not a 500', function () {
+    Bus::fake([ProcessUploadedPostJob::class]);
+
+    [, $token] = uploaderUser();
+    $path = pngFixturePath();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/posts', ['file' => uploadFixture($path, 'one.png', 'image/png')])
+        ->assertCreated();
+
+    // Уникальный индекс `posts.md5` держится и для мягко удалённых строк.
+    Post::query()->firstOrFail()->delete();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/posts', ['file' => uploadFixture($path, 'dup.png', 'image/png')])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('file');
+});
+
+test('a racing duplicate upload is a validation error, not a server error', function () {
+    Bus::fake([ProcessUploadedPostJob::class]);
+
+    [, $token] = uploaderUser();
+    $path = pngFixturePath();
+    $md5 = (string) md5_file($path);
+
+    // Гонка: пока Action проверяет дубли, конкурент уже вставил строку с тем же
+    // md5. Пре-чек `exists()` её не увидел, значит сработает `catch` уникального
+    // индекса — пользователь должен получить 422, а не 500.
+    Post::creating(function () use ($md5): void {
+        Post::withoutEvents(fn () => Post::factory()->create(['md5' => $md5]));
+    });
+
+    try {
+        $this->withToken($token)
+            ->postJson('/api/v1/posts', ['file' => uploadFixture($path, 'race.png', 'image/png')])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+    } finally {
+        // Model-события не сбрасываются между тестами: разовый listener снимаем.
+        Event::forget('eloquent.creating: '.Post::class);
+    }
+});
+
+test('a public api upload is unlisted while processing and asks to restore public', function () {
+    Bus::fake([ProcessUploadedPostJob::class]);
+
+    [, $token] = uploaderUser();
+
+    $this->withToken($token)
+        ->postJson('/api/v1/posts', [
+            'file' => UploadedFile::fake()->image('art.png', 100, 100),
+            'visibility' => 'public',
+        ])
+        ->assertCreated();
+
+    $post = Post::query()->firstOrFail();
+
+    expect($post->visibility)->toBe(Post::VISIBILITY_UNLISTED)
+        ->and($post->status)->toBe(Post::STATUS_PENDING);
+
+    Bus::assertDispatched(ProcessUploadedPostJob::class, function (ProcessUploadedPostJob $job): bool {
+        return $job->visibility === Post::VISIBILITY_PUBLIC;
+    });
 });

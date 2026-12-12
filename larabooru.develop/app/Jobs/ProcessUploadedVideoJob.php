@@ -11,6 +11,7 @@ use App\Services\Media\JobFailureReporter;
 use App\Support\Media\MediaSettings;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\Attributes\Backoff;
 use Illuminate\Queue\Attributes\MaxExceptions;
@@ -75,14 +76,23 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         $disk = Storage::disk($this->mediaDisk());
         $post = Post::query()->findOrFail($this->postId);
 
-        $extension = strtolower((string) pathinfo($this->tempPath, PATHINFO_EXTENSION));
-        $md5 = (string) md5_file($disk->path($this->tempPath));
+        // Повторная доставка уже обработанного поста не должна плодить медиа:
+        // файлы на месте — только подчищаем брошенный temp (best-effort). Проверяем
+        // ЛЮБЫЕ `post_files`, а не только `original`: при выключенном «сохранять
+        // оригинал» после успеха остаются preview/sample, а temp уже удалён.
+        if ($this->publish
+            && $post->status === Post::STATUS_ACTIVE
+            && $post->files()->exists()) {
+            $this->deleteTempBestEffort($disk);
+
+            return;
+        }
 
         $data = $videos->process($this->tempPath);
 
+        // MD5 не перезаписываем: он записан при загрузке по содержимому файла и
+        // служит ключом дедупликации (A2 ревью 2026-12-12).
         $post->update([
-            'md5' => $md5,
-            'file_ext' => $extension,
             'file_size' => (int) $disk->size($this->tempPath),
             'width' => $data->width ?? 0,
             'height' => $data->height ?? 0,
@@ -99,15 +109,18 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         // трогает, поэтому `post_files` остаётся рабочим при падении дальше.
         $post->media()->whereIn('collection_name', ['original'])->delete();
 
+        // `preservingOriginal()` — temp живёт до конца обработки, поэтому ретраи
+        // `#[Tries(3)]` не падают на отсутствующем файле (A2 ревью 2026-12-12).
         $media = $post->addMedia($disk->path($this->tempPath))
-            ->usingFileName($md5.'.'.$extension)
+            ->preservingOriginal()
+            ->usingFileName($post->md5.'.'.$post->file_ext)
             ->toMediaCollection('original');
 
         $this->writeFileRow($post, PostFile::TYPE_ORIGINAL, $media->getPathRelativeToRoot(), $data->width, $data->height);
 
         // Кадр-обложка и WebM-транскод (на диске `media`).
-        $previewPath = 'previews/'.$md5.'/'.$md5.'-preview.jpg';
-        $samplePath = 'samples/'.$md5.'/'.$md5.'-sample.webm';
+        $previewPath = 'previews/'.$post->md5.'/'.$post->md5.'-preview.jpg';
+        $samplePath = 'samples/'.$post->md5.'/'.$post->md5.'-sample.webm';
 
         $atSecond = $data->duration > 1 ? 1.0 : max(0.0, $data->duration / 2);
         $videos->generateThumbnail($media->getPathRelativeToRoot(), $previewPath, $atSecond);
@@ -116,10 +129,9 @@ final class ProcessUploadedVideoJob implements ShouldQueue
         $videos->transcodeToWebm($media->getPathRelativeToRoot(), $samplePath);
         $this->writeFileRow($post, PostFile::TYPE_SAMPLE, $samplePath);
 
-        $disk->delete($this->tempPath);
-
-        // Настройка «сохранять оригинал» (админка → «Медиа»).
-        if (! MediaSettings::keepOriginalVideos()) {
+        // Настройка «сохранять оригинал» — только на публикации: перегенерация
+        // (`publish = false`) читает оригинал как источник (риск Pro-ревью).
+        if ($this->publish && ! MediaSettings::keepOriginalVideos()) {
             $post->files()->where('type', PostFile::TYPE_ORIGINAL)->delete();
             $post->clearMediaCollection('original');
         }
@@ -133,14 +145,68 @@ final class ProcessUploadedVideoJob implements ShouldQueue
                 ...$this->restoredVisibility($post),
             ]);
         }
+
+        // Temp удаляем только в самом конце: любой сбой выше оставляет файл для
+        // ретрая, а финальный `failed()` чистит его сам.
+        $this->deleteTempBestEffort($disk);
+    }
+
+    /**
+     * Best-effort удаление temp-файла: успешная обработка не должна падать из-за
+     * чистки, а повторный вызов (guard/`failed()`) безопасен.
+     */
+    private function deleteTempBestEffort(FilesystemAdapter $disk): void
+    {
+        try {
+            if ($disk->exists($this->tempPath)) {
+                $disk->delete($this->tempPath);
+            }
+        } catch (Throwable) {
+            // Чистка tmp — не повод валить пост: файл подберёт `media:prune-temporary`.
+        }
     }
 
     public function failed(?Throwable $exception): void
     {
+        $this->releaseFailedPost();
+
         app(JobFailureReporter::class)->report(
             $this->jobTaskId,
             'ProcessUploadedVideoJob (post '.$this->postId.')',
             $exception,
         );
+    }
+
+    /**
+     * A2 ревью 2026-12-12: явный статус `failed` + `md5 = null` освобождают
+     * уникальный слот — тот же файл можно загрузить снова (ADR-0026).
+     */
+    private function releaseFailedPost(): void
+    {
+        $disk = Storage::disk($this->mediaDisk());
+        $post = Post::query()->find($this->postId);
+
+        if ($post !== null) {
+            // Обложка и WebM-транскод пишутся напрямую на диск мимо Media
+            // Library — удаляем по `post_files`, чтобы не оставлять сирот.
+            foreach ($post->files()->pluck('path')->all() as $path) {
+                if (is_string($path) && $path !== '') {
+                    try {
+                        $disk->delete($path);
+                    } catch (Throwable) {
+                        // Сирота на диске не должна мешать освободить слот.
+                    }
+                }
+            }
+
+            $post->clearMediaCollection('original');
+            $post->files()->delete();
+            $post->update([
+                'status' => Post::STATUS_FAILED,
+                'md5' => null,
+            ]);
+        }
+
+        $this->deleteTempBestEffort($disk);
     }
 }
