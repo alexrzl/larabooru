@@ -168,7 +168,8 @@ test('an empty comment filter is saved as an empty string', function () {
         ->and(MediaSettings::fullFormats())->toContain('webp');
 });
 
-test('combined settings form validates both sections', function () {    $this->actingAs($this->admin)
+test('combined settings form validates both sections', function () {
+    $this->actingAs($this->admin)
         ->patch('/admin/settings/all', [
             'per_page' => 5,
             'default_image_size' => 'huge',
