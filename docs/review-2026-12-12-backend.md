@@ -380,3 +380,21 @@ ID отсортированы). Для массовых джоб отключа�
   (Pest с покрытием, E2E, образ); E2E поймал баг раскладки соединений до выкладки.
 - **Осталось:** 6.3 (G1 N+1 + G7 тип файла), 6.4 (G2 переводы once + G3 буфер
   аналитики), 6.5 (G6 разгрузка `PostController` + ADR).
+
+### Шаг 6.3 (G1 + G7) — сделано 2026-12-13
+
+- **G1 (N+1):** `PREVENT_LAZY_LOADING=true` в `phpunit.xml` (блоки `<env>` и
+  `<server>`) — гард работает на всём прогоне, а не только в `LazyLoadingTest`.
+  Флаг `preventAccessingMissingAttributes` отделён от него
+  (`config/performance.php`, `PREVENT_ACCESSING_MISSING_ATTRIBUTES=false`): раньше
+  именно из-за склейки гард держали выключенным (`$user->locale` и подобное).
+  `LazyLoadingTest` больше не выключает гард насовсем, а восстанавливает значение
+  из конфига. API `show()` грузит `user.profile` и `files` заранее. Добавлен
+  `LazyLoadingGuardTest` (гард реально бросает `LazyLoadingViolationException`
+  на выборке из нескольких моделей — Laravel 13 ставит per-model флаг в `hydrate()`
+  только для коллекций).
+- **G7 (тип файла):** `StorePostRequest`, `ImageFileRule`, `VideoFileRule`
+  определяют расширение через `MediaType::extensionFor()` (по содержимому/MIME),
+  а не по имени от клиента. PNG с именем `clip.mp4`/`clip.webm` проходит
+  image-валидацию и сохраняется как `png` (тест в вебе и API).
+- **Гейты:** полный Pest — см. PROGRESS; Pint/PHPStan — 0.
