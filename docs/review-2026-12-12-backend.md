@@ -398,3 +398,25 @@ ID отсортированы). Для массовых джоб отключа�
   а не по имени от клиента. PNG с именем `clip.mp4`/`clip.webm` проходит
   image-валидацию и сохраняется как `png` (тест в вебе и API).
 - **Гейты:** полный Pest — см. PROGRESS; Pint/PHPStan — 0.
+
+### Шаг 6.4 (G2 + G3) — сделано 2026-12-13
+
+- **G2 (переводы):** `HandleInertiaRequests` отдаёт `translations` как
+  `Inertia::once(fn () => ...)` (Inertia 3 `OnceProp`): словарь больше не
+  пересылается на каждом Inertia-визите, клиент кэширует его сам. Серверный кэш
+  (`Cache::rememberForever` + версия по mtime) не менялся. Тест: проп приходит
+  как `OnceProp`; значения по-прежнему в `LocalizationTest`.
+- **G3 (аналитика):** новый `AnalyticsBuffer` (интерфейс `AnalyticsBufferContract`
+  + Redis-реализация): `track()` делает `RPUSH` одной командой на событие;
+  `FlushAnalyticsBufferJob` (`ShouldBeUnique`, `#[Timeout(120)]`, соединение
+  `analytics`) раз в минуту забирает до `analytics.buffer.chunk` (500) событий
+  и вставляет пачкой, до 10 пачек за проход. Если Redis недоступен, `push()`
+  возвращает `false`, и `AnalyticsService` откатывается на прежний
+  `RecordAnalyticsEventJob` — события не теряются. В тестах буфер выключен
+  (`ANALYTICS_BUFFER_ENABLED=false` в `phpunit.xml`), чтобы проверки оставались
+  детерминированными; логика буфера проверяется с моком Redis.
+- **Тесты:** `AnalyticsBufferTest` (push/drain/битые записи/недоступный Redis),
+  `AnalyticsBufferFlushTest` (пачечная вставка, расписание, буфер vs fallback),
+  тест once-пропа в `LocalizationTest`.
+- **Гейты:** Analytics+Localization — 29 passed; EnvExample/SharedProps/Pages — 121;
+  Pint — 702; PHPStan L7 — 0. Полный Pest и CI — по PROGRESS.
