@@ -9,9 +9,9 @@
 | Место | Веб | API v1 |
 |---|---|---|
 | `GET /posts` | `parseTagList` + `searchByTags` (И, `-тег`), `active()->listed()`, `guestSafe`, `rating` по белому списку, `period`/`sort` | `tags_array &&` (это **ИЛИ**, а не И), хардкод `active+public`, `rating` без проверки, `period` нет |
-| `GET /posts/{ulid}` | `PostPolicy::view` (гость — только `safe`; автор видит свой `private`/`unlisted`/`pending`; стафф — любой) | хардкод `active+public` + «гость только safe» — автор **не видит через API свой** `private`/`unlisted` |
+| `GET /posts/{ulid}` | `PostPolicy::view` (гость — только `safe`; автор видит свой `private`/`unlisted`/`pending`; стафф — любой), скрытый → 403 | хардкод `active+public` + «гость только safe», автор **не видит через API свой** `private`/`unlisted` |
 | `DELETE /posts/{ulid}` | `DeletePostAction` + `DeletePostRequest`: судьба детей (`keep`/`reparent`), действия по пулам | своя транзакция: дети отделяются, пулы не трогаются, тела нет |
-| `API_PUBLIC_READ=false` | — | закрывает только `posts/search`, `tags/autocomplete`, `tags/resolve` |
+| `API_PUBLIC_READ=false` | — | фактически уже закрывает всё чтение (`EnsureApiReadAccess` в группе `api`, С8 от 2026-11-23); в `routes/api.php` под флагом только три «поисковых» — отсюда ложное впечатление ревью |
 
 ## 2. Шаги
 
@@ -32,7 +32,8 @@
 
 `Api/V1/PostController::show`:
 
-- проверка через `Gate::forUser($request->user())->denies('view', $post)` → **404** (API не раскрывает существование скрытого поста; веб, по решению волны 29, отдаёт 403 — расхождение осознанное и документируется в `docs/api-v1.md`);
+- проверка через `Gate::authorize('view', $post)` → **403** на существующий скрытый пост
+  (решение владельца 2026-12-13: как в вебе; несуществующий — по-прежнему 404);
 - следствие: автор и стафф видят через API то же, что в вебе; гость по-прежнему только `safe`+`public`+`active`.
 
 Лента (`index`) остаётся публичной: скрытые посты в неё не попадают ни у веба, ни у API.
@@ -47,23 +48,21 @@
 
 Контракт `DELETE /api/v1/posts/{ulid}` в `docs/api-v1.md` дополняется телом (опционально).
 
-### 5.4. `API_PUBLIC_READ` — честный флаг (B6)
+### 5.4. `API_PUBLIC_READ` — честный флаг (B6) — уже работает
 
-В `routes/api.php` чтение выносится в одну группу:
+Проверка показала: флаг закрывает всё чтение ещё с С8 пост-ревью 2026-11-23.
+`App\Http\Middleware\EnsureApiReadAccess` добавлен в **группу `api`** (`bootstrap/app.php`),
+пропускает `GET` при `api.public_read = true` и требует `$request->user()` (его ставит
+`ResolveOptionalApiUser`, который идёт раньше) при `false`; без токена — 401.
+В `routes/api.php` под флагом три «поисковых» маршрута — поэтому чтение `routes/api.php`
+без `bootstrap/app.php` даёт ложное впечатление «флаг закрывает три эндпоинта».
 
-```php
-$read = config('api.public_read')
-    ? ['throttle:api']
-    : ['auth:sanctum', 'not-banned', 'throttle:api'];
-```
-
-Под неё попадают **все** read-маршруты: `posts`, `posts/{ulid}`, `posts/{ulid}/comments`, `tags`, `tags/{slug}`, `tags/{slug}/related`, `tag-aliases`, `tag-implications`, `notes`, `notes/{ulid}/versions`, `forum_topics`, `forum_topics/{ulid}`, `pools`, `pools/{ulid}`, `artists` (+urls), `openapi.json`.
-
-Токен без специальных ability (любой `auth:sanctum`) даёт чтение — как и остальные публичные read сейчас; ability `posts.write`/`admin` для чтения не требуются.
+Остаётся: расширить тест на все read-маршруты (сейчас в `ApiVisibilityTest` проверены
+`posts` и `pools`) и дописать это в `docs/api-v1.md`.
 
 ## 3. Файлы
 
-- `routes/api.php` — группы чтения + `$read`;
+- `routes/api.php` — не меняется (флаг уже глобальный, см. 5.4);
 - `app/Http/Controllers/Api/V1/PostController.php` — `index`, `show`, `destroy`;
 - `app/Http/Requests/SearchPostsRequest.php` — правила `rating`/`sort`/`period`;
 - `app/Http/Requests/DeletePostRequest.php` — переиспользуется как есть (проверить `authorize()` для API-пользователя);
@@ -75,8 +74,9 @@ $read = config('api.public_read')
 Pest полный, PHPStan L7, Pint, переводы, `vp check`/Prettier (фронт не меняется).
 Живая проверка на стенде: `GET /api/v1/posts?tags=a -b` совпадает с вебом; автор видит свой `private` через API; `DELETE` с `new_parent_ulid` переводит детей; временно `API_PUBLIC_READ=false` — гость получает 401 на чтение, с токеном — 200 (после проверки флаг вернуть).
 
-## 5. Открытые вопросы (нужно решение владельца)
+## 5. Решения владельца (2026-12-13)
 
-1. **404 или 403 для скрытого поста в API?** Предлагаю 404 (не раскрывать существование), как сейчас в API; веб оставляет 403.
-2. **Расширять `DELETE /api/v1/posts/{ulid}` телом** (паритет с вебом) или оставить только «дети отделяются, пулы остаются»? Предлагаю расширить — иначе API не может то же, что веб.
-3. **`API_PUBLIC_READ=false`**: любой валидный токен или отдельная ability `read`? Предлагаю любой (не менять модель токенов).
+1. **Скрытый пост в API — 403**, как в вебе (не 404).
+2. **`DELETE /api/v1/posts/{ulid}` принимает тело** (`family_action`, `new_parent_ulid`,
+   `pool_actions`), как веб; без тела — прежнее поведение.
+3. **`API_PUBLIC_READ=false`**: любой валидный токен Sanctum, без отдельной ability.

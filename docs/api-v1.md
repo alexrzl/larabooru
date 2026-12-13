@@ -17,15 +17,20 @@
 `posts.write`, `tags.write`, `notes.write`, `dmail`, `admin` (последняя — только стаффу).
 Лимиты: `api` — 60/мин по IP, `api-authenticated` — 300/мин, `api-upload` — 10/мин.
 
+При `API_PUBLIC_READ=false` **всё чтение** (`GET` по `/api/v1/*`) требует любой валидный
+токен Sanctum (ability не важна); без токена — 401. Флаг проверяется в
+`App\Http\Middleware\EnsureApiReadAccess`, который стоит в группе `api`, поэтому закрывает
+не только три «поисковых» эндпоинта, а все read-маршруты.
+
 ## Посты
 
 | Метод | Путь | Доступ | Примечание |
 |---|---|---|---|
-| GET | `/api/v1/posts` | публично | `rating`, `tags`, `sort`, `per_page`; cursor-пагинация (`meta.next_cursor`) |
-| GET | `/api/v1/posts/{ulid}` | публично | только `active` + `public`, иначе 404; в detail есть `downloads_count` (ADR-0025) |
+| GET | `/api/v1/posts` | публично | `tags` — как в вебе: пробел = «И», `-тег` исключает, алиасы разворачиваются; `rating` ∈ `safe/questionable/explicit`, `period` ∈ `week/month`, `sort` ∈ `id/score`, мусор → **422**; cursor-пагинация (`meta.next_cursor`) |
+| GET | `/api/v1/posts/{ulid}` | публично | видимость — `PostPolicy::view`, как в вебе: автор видит свой пост в любом статусе, гость — только `safe`; существующий скрытый → **403** (решение 2026-12-13), несуществующий → 404; в detail есть `downloads_count` (ADR-0025) |
 | POST | `/api/v1/posts` | `posts.write`, `api-upload` | multipart `file` + `tags`, `rating`; md5-дубль → 422 |
 | PATCH | `/api/v1/posts/{ulid}` | `posts.write` + политика | теги через единую точку, `rating`/`visibility`/`source` |
-| DELETE | `/api/v1/posts/{ulid}` | `posts.write` + политика | 204 |
+| DELETE | `/api/v1/posts/{ulid}` | `posts.write` + политика | 204; тело как в вебе — `family_action` (`keep`/`reparent`), `new_parent_ulid`, `pool_actions[]`; без тела дети отделяются, пулы остаются |
 | POST/DELETE | `/api/v1/posts/{ulid}/vote` | `posts.write` | свой/повторный → 422; возвращает `score` |
 | POST/DELETE | `/api/v1/posts/{ulid}/favorite` | `posts.write` | `is_favorited`, `favorites_count` |
 | POST | `/api/v1/posts/{ulid}/flag` | `posts.write` | жалоба → `moderation.queue` + автофлаг |
@@ -79,7 +84,9 @@
 - `id` поста — числовой (канонический адрес публичного поста, гибрид D-1); непубличные
   адресуются только ULID, поэтому API-эндпоинты, принимающие пост, используют `{ulid}`.
 - Ошибки — стандартный Laravel JSON (`message`, `errors`), 401 без токена,
-  403 без ability, 404 для скрытых сущностей (не 403 — ADR-0020).
+  403 без ability. По умолчанию скрытые сущности отдают 404 (ADR-0020), но
+  `GET /api/v1/posts/{ulid}` — **403**, как в вебе (решение владельца 2026-12-13,
+  шаг 5 ревью бэкенда).
   Валидация — 422 с `errors` по полям; лимиты — 429 с `Retry-After`.
 
 ### Пагинация
@@ -102,7 +109,7 @@
 
 ## Тесты
 
-`tests/Feature/Api/`: `AuthApiTest` (8), `PostsApiTest` (6), `PostUploadApiTest` (4),
+`tests/Feature/Api/`: `AuthApiTest` (8), `PostsApiTest` (7), `ApiPostParityTest` (6), `PostUploadApiTest` (4),
 `TagsApiTest` (4), `TagAliasesApiTest` (3), `TagModerationApiTest` (4),
 `DmailsApiTest` (4), `CommentsApiTest` (4), `NotesApiTest` (4), `ForumApiTest` (3),
 `PoolsApiTest` (3), `ArtistsApiTest` (3), `UsersApiTest` (3).

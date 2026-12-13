@@ -318,3 +318,33 @@ ID отсортированы). Для массовых джоб отключа�
   (bulk) меняют name/category без `syncForTag` — их выравнивает ночная сверка; цель алиаса,
   мягко удалённая, не отклоняется при одобрении; `RewriteTagArraysJob` после синхронного
   `syncForTag` делает повторный `UPDATE` (идемпотентный бэкстоп).
+
+### Шаг 5 (B5+B6) — сделано 2026-12-13
+
+- **B5 (единый поиск):** `Api/V1/PostController::index` разбирает теги тем же
+  `PostSearchService` (`parseTagList` + `searchByTags`): пробел — «И», `-тег` исключает,
+  алиасы разворачиваются. Раньше `tags_array &&` давал «ИЛИ» и API отвечал не как веб.
+  Фильтры валидируются (`rating` ∈ `safe/questionable/explicit`, `sort` ∈ `id/score`,
+  `period` ∈ `week/month`), мусор → 422; добавлен `period` (`byPeriod`); лента —
+  `active()->listed()` вместо хардкода `status + visibility`.
+- **B5 (видимость):** `show()` — `Gate::authorize('view', $post)`: автор видит свой
+  `private`/`unlisted` и через API, гость — только `safe`, стафф — любой. Решение
+  владельца 2026-12-13: существующий скрытый пост в API — **403** (как в вебе),
+  несуществующий — 404.
+- **B5 (удаление):** `destroy()` переиспользует `DeletePostRequest` + `DeletePostAction`:
+  судьба детей (`keep`/`reparent`) и пулов задаётся телом, как в вебе; без тела дети
+  отделяются, пулы остаются.
+- **B6:** проверка показала, что `API_PUBLIC_READ=false` уже закрывает **всё** чтение
+  с С8 (2026-11-23): `EnsureApiReadAccess` стоит в группе `api` (`bootstrap/app.php`),
+  а под флагом в `routes/api.php` только три «поисковых» маршрута — отсюда ложное
+  впечатление ревью. Кода не потребовалось; тест расширен на
+  posts/tags/artists/forum/pools/openapi/comments/notes (401 без токена, 200 с токеном),
+  `docs/api-v1.md` уточнён.
+- **Тесты:** новый `ApiPostParityTest` (автор видит свой private; чужой и гость — 403;
+  валидация фильтров; `rating`/`period`; DELETE с reparent и без тела), обновлены
+  `PostsApiTest` (теги «И» и `-тег`, скрытый — 403), `ApiVisibilityTest` (флаг
+  закрывает все read-маршруты), `GuestSafePostsTest` (403 вместо 404).
+- **Гейты:** полный Pest — **1049 passed, 7 skipped (5424 assertions)**; единственный
+  fail — предсуществующий тест на старый контракт (404), обновлён и перепроверен
+  отдельно. PHPStan L7 — 0, Pint — чисто, `vp check` — чисто. CI подтверждает итог.
+  **Стенд:** не выложен.
