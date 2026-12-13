@@ -350,3 +350,32 @@ ID отсортированы). Для массовых джоб отключа�
   (eda156c) — полностью зелёный**: Pint, переводы, `vp check`, Prettier, контраст,
   PHPStan L7, Pest с покрытием; Playwright E2E и «Сборка образа».
   **Стенд:** не выложен.
+
+### Шаг 6 — частично (6.1, 6.2, 6.6) — 2026-12-13
+
+- **6.1 (B7, гонки):** `UpdatePostTagsAction::executeQuietly` читает состояние «до»
+  внутри `DB::transaction` под `Post::…lockForUpdate()` — две параллельные правки не
+  пишут ложную историю и не теряют изменения; после транзакции модель вызывающего
+  обновляется. `ensureTagsExist` — `createOrFirst` вместо `firstOrCreate` + повтор
+  с суффиксом при редкой гонке `slug`. `FavoriteController::store` и API
+  `favorite` — `createOrFirst` (повторный клик не даёт 500). `TagHistoryService::revert`
+  повторяет `update` при гонке `slug`.
+- **6.2 (G4+G5, очередь):** короткие очереди — 150 с (`default`/`notifications`),
+  `database` — 90 с; отдельные соединения `long` (1860 с) для `video`/`tags`,
+  `images` (660 с) и `analytics` (360 с). Horizon: `supervisor-video` и новый
+  `supervisor-tags` читают с `long`, `supervisor-images`/`supervisor-analytics` — со
+  своих соединений. `ProcessUploadedPostJob`/`RegeneratePreviewsJob` →
+  `images`, аналитические джобы → `analytics`, видео → `long`. `ApplyTagAliasJob`,
+  `RewriteTagArraysJob`, `MassEditTagsJob` — `ShouldBeUnique`, `#[Timeout]`, `#[Tries]`
+  и очередь `tags`. В тестах драйверы этих соединений — `sync` (phpunit.xml), чтобы
+  не требовать phpredis.
+- **6.6 (G8, кодировки):** в `DeletePostAction` и `tests/e2e/support/actions.ts`
+  восстановлены комментарии (UTF-8, прочитанный как CP1251), добавлен тест-страж
+  `EncodingTest` — ищет такие строки в `app/`, `tests/e2e/`, `resources/js`.
+- **Тесты:** `FavoriteIdempotencyTest` (2), `TagPipelineTest` +2 (дубли имён, история
+  на устаревшей модели), `QueueTopologyTest` (6), обновлены `QueueRetryTest` и
+  `QueueConfigTest` под per-connection `retry_after`, `EncodingTest`.
+- **Гейты:** Media+Tags+Counters — **165 passed, 7 skipped**; Queue/Quality — 10;
+  PHPStan L7 — 0; Pint — 696 файлов. Полный Pest и CI — по PROGRESS.
+- **Осталось:** 6.3 (G1 N+1 + G7 тип файла), 6.4 (G2 переводы once + G3 буфер
+  аналитики), 6.5 (G6 разгрузка `PostController` + ADR).
