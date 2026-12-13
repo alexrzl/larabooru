@@ -93,6 +93,11 @@ final class PostController extends Controller
         // в API отдаёт 403, как в вебе.
         Gate::authorize('view', $post);
 
+        // G1: ресурс читает автора и файлы — грузим заранее, без ленивых запросов
+        // (заодно не зависим от того, выставил ли фреймворк флаг lazy-guard
+        // односоставной модели).
+        $post->load(['user.profile', 'files']);
+
         return response()->json(['data' => (new PostDetailResource($post))->resolve()]);
     }
 

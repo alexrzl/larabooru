@@ -6,7 +6,9 @@ use App\Models\Post;
 use App\Rules\ImageFileRule;
 use App\Rules\VideoFileRule;
 use App\Support\Media\MediaSettings;
+use App\Support\Media\MediaType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 
 /**
@@ -27,7 +29,13 @@ final class StorePostRequest extends FormRequest
      */
     public function rules(): array
     {
-        $extension = strtolower((string) $this->file('file')?->getClientOriginalExtension());
+        // G7 ревью 2026-12-12: тип файла — по содержимому (как в
+        // `CreatePostAction`/`MediaType`), а не по расширению от клиента.
+        // Иначе PNG с именем `.mp4` проверялся бы видео-правилами и отклонялся
+        // (или наоборот), хотя обработчик определил бы его иначе.
+        $file = $this->file('file');
+
+        $extension = $file instanceof UploadedFile ? MediaType::extensionFor($file) : '';
 
         $isVideo = in_array($extension, MediaSettings::videoFormats(), true);
 

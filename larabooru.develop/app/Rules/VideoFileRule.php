@@ -3,6 +3,7 @@
 namespace App\Rules;
 
 use App\Exceptions\VideoLimitExceededException;
+use App\Support\Media\MediaType;
 use App\Support\Media\VideoProbe;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -31,7 +32,8 @@ final class VideoFileRule implements ValidationRule
             return;
         }
 
-        $extension = strtolower($value->getClientOriginalExtension());
+        // G7 ревью 2026-12-12: расширение — по содержимому, а не по имени.
+        $extension = MediaType::extensionFor($value);
 
         if (! in_array($extension, (array) config('media.allowed.video_extensions', []), true)) {
             $fail('Недопустимое расширение видео.');

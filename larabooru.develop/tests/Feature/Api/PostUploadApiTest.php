@@ -100,13 +100,18 @@ test('upload rejects a file that is not an image', function () {
         ->assertJsonValidationErrors('file');
 });
 
-test('an image named like a video is rejected', function () {
+test('an image named like a video is accepted by content', function () {
     [, $token] = uploaderUser();
 
+    // G7 ревью 2026-12-12: тип определяет содержимое, а не имя/клиентский MIME —
+    // PNG с именем `clip.webm` идёт по image-пути и сохраняется как `png`.
     $this->withToken($token)
         ->postJson('/api/v1/posts', ['file' => uploadFixture(pngFixturePath(), 'clip.webm', 'video/webm')])
-        ->assertStatus(422)
-        ->assertJsonValidationErrors('file');
+        ->assertCreated();
+
+    $post = Post::query()->latest('id')->firstOrFail();
+
+    expect($post->file_ext)->toBe('png');
 });
 
 test('the stored extension comes from the content, not from the file name', function () {

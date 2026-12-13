@@ -255,7 +255,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configurePerformanceGuards(): void
     {
         Model::preventLazyLoading((bool) config('performance.prevent_lazy_loading', false));
-        Model::preventAccessingMissingAttributes((bool) config('performance.prevent_lazy_loading', false));
+        Model::preventAccessingMissingAttributes(
+            (bool) config('performance.prevent_accessing_missing_attributes', false),
+        );
 
         $threshold = (int) config('performance.slow_query_ms', 200);
 

@@ -179,3 +179,27 @@ test('a failed temp-file write leaves no orphan post', function () {
     // Файл пишется раньше строки поста: при сбое записи поста не остаётся.
     expect(Post::query()->count())->toBe(0);
 });
+
+test('file type is chosen by content, not by the client file name', function () {
+    $this->seed(RoleAndPermissionSeeder::class);
+    $user = User::factory()->create();
+    $user->assignRole('user');
+
+    $path = sys_get_temp_dir().'/larabooru-mismatch-'.uniqid().'.png';
+    app(ImageManager::class)->createImage(64, 64)->fill('#000000')->encodeUsingFormat(Format::PNG)->save($path);
+
+    // G7 ревью 2026-12-12: клиент называет файл видео (`clip.mp4`), но
+    // содержимое — PNG. Валидация должна идти по содержимому, как обработка.
+    $file = new UploadedFile($path, 'clip.mp4', 'video/mp4', null, true);
+
+    $this->actingAs($user)
+        ->post(route('posts.store'), ['file' => $file, 'tags' => 'queuecheck'])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    $post = Post::query()->latest('id')->first();
+
+    expect($post)->not->toBeNull()
+        ->and($post->file_ext)->toBe('png')
+        ->and($post->tags_array)->toContain('queuecheck');
+});

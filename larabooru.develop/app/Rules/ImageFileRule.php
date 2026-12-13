@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\Media\MediaType;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Http\UploadedFile;
@@ -37,7 +38,9 @@ final class ImageFileRule implements ValidationRule
             return;
         }
 
-        $extension = strtolower($value->getClientOriginalExtension());
+        // G7 ревью 2026-12-12: расширение — по содержимому (как обработка),
+        // имя файла от клиента может не совпадать (PNG с именем `.mp4`).
+        $extension = MediaType::extensionFor($value);
 
         if (! in_array($extension, (array) config('media.allowed.image_extensions', []), true)) {
             $fail('Недопустимое расширение изображения.');

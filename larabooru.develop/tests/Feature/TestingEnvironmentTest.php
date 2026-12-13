@@ -33,7 +33,8 @@ test('drivers, mail and performance flags are forced for tests', function () {
         ->and(config('cache.default'))->toBe('array')
         ->and(config('session.driver'))->toBe('array')
         ->and(config('mail.default'))->toBe('array')
-        // Выключен осознанно: флаг включает и `preventAccessingMissingAttributes`,
-        // а N+1 проверяет `LazyLoadingTest`, включая его точечно.
-        ->and(config('performance.prevent_lazy_loading'))->toBeFalse();
+        // G1 ревью 2026-12-12: N+1-гард включён на весь прогон, а доступ к
+        // непрочитанным атрибутам — отдельный флаг и остаётся выключенным.
+        ->and(config('performance.prevent_lazy_loading'))->toBeTrue()
+        ->and(config('performance.prevent_accessing_missing_attributes'))->toBeFalse();
 });

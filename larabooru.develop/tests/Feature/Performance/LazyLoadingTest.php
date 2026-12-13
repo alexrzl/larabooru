@@ -25,7 +25,9 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    Model::preventLazyLoading(false);
+    // Не выключаем насовсем: в CI флаг включён через phpunit.xml, и выключение
+    // здесь протекло бы на остальные тесты в том же процессе.
+    Model::preventLazyLoading((bool) config('performance.prevent_lazy_loading'));
 });
 
 function pageUser(string $role = 'user'): User

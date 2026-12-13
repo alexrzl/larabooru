@@ -28,10 +28,11 @@
         в CI — 127.0.0.1 с другими кредами; эти значения задаёт окружение.
         APP_KEY фиксирован, чтобы тесты не шли под ключом разработчика (Н24).
 
-        PREVENT_LAZY_LOADING=false — как в `.env` и CI: флаг включает не только
-        `preventLazyLoading`, но и `preventAccessingMissingAttributes`, а доступ
-        к непрочитанным атрибутам (например, `$user->locale`) в коде есть.
-        N+1 на ключевых маршрутах проверяет `LazyLoadingTest` — он включает флаг сам.
+        PREVENT_LAZY_LOADING=true — G1 ревью 2026-12-12: N+1 ловим на всём
+        прогоне, а не только в `LazyLoadingTest`. `preventAccessingMissingAttributes`
+        теперь отдельный флаг (`PREVENT_ACCESSING_MISSING_ATTRIBUTES=false`):
+        в коде есть доступ к непрочитанным атрибутам (например, `$user->locale`),
+        и склеивать его с N+1-гардом больше не нужно.
 
         Блок `<server>` дублирует значения: PHPUnit с `force="true"` пишет только
         `putenv()` и `$_ENV`, а Laravel читает `$_SERVER` ПЕРВЫМ (phpdotenv:
@@ -59,7 +60,9 @@
         <env name="DB_URL" value="" force="true"/>
         <env name="FORTIFY_EMAIL_VERIFICATION" value="true" force="true"/>
         <env name="MAIL_MAILER" value="array" force="true"/>
-        <env name="PREVENT_LAZY_LOADING" value="false" force="true"/>
+        <!-- G1 ревью 2026-12-12: ловим N+1 в CI, а не только при APP_ENV=local. -->
+        <env name="PREVENT_LAZY_LOADING" value="true" force="true"/>
+        <env name="PREVENT_ACCESSING_MISSING_ATTRIBUTES" value="false" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false" force="true"/>
@@ -78,7 +81,8 @@
         <server name="DB_URL" value=""/>
         <server name="FORTIFY_EMAIL_VERIFICATION" value="true"/>
         <server name="MAIL_MAILER" value="array"/>
-        <server name="PREVENT_LAZY_LOADING" value="false"/>
+        <server name="PREVENT_LAZY_LOADING" value="true"/>
+        <server name="PREVENT_ACCESSING_MISSING_ATTRIBUTES" value="false"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
         <server name="PULSE_ENABLED" value="false"/>
