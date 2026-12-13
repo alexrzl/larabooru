@@ -27,6 +27,8 @@ final class PruneAnalyticsEventsJob implements ShouldQueue
 
     public function __construct(public readonly ?int $days = null)
     {
+        // G4 ревью 2026-12-12: чистка событий — соединение `analytics`.
+        $this->onConnection('analytics');
         $this->onQueue('analytics');
     }
 

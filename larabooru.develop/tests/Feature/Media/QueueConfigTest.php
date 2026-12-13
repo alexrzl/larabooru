@@ -7,26 +7,19 @@ use Illuminate\Queue\Attributes\Timeout;
  * С32 пост-ревью 2026-11-23: `retry_after` обязан быть больше самого долгого
  * horizon-таймаута, иначе Redis вернёт выполняющуюся задачу в очередь.
  */
-test('redis retry_after is greater than every horizon supervisor timeout', function () {
+test('redis retry_after outlives every supervisor on the redis connection', function () {
     $retryAfter = (int) config('queue.connections.redis.retry_after');
 
-    $timeouts = [];
-
     foreach ((array) config('horizon.defaults', []) as $supervisor) {
-        if (is_array($supervisor)) {
-            $timeouts[] = (int) ($supervisor['timeout'] ?? 0);
+        if (! is_array($supervisor) || ($supervisor['connection'] ?? 'redis') !== 'redis') {
+            continue;
         }
+
+        expect($retryAfter)->toBeGreaterThan((int) ($supervisor['timeout'] ?? 0));
     }
 
-    foreach ((array) config('horizon.environments', []) as $environment) {
-        foreach ((array) $environment as $supervisor) {
-            if (is_array($supervisor)) {
-                $timeouts[] = (int) ($supervisor['timeout'] ?? 0);
-            }
-        }
-    }
-
-    expect($retryAfter)->toBeGreaterThan(max($timeouts));
+    // Длинные задачи читает соединение `long` — у него свой, длинный retry_after.
+    expect((int) config('queue.connections.long.retry_after'))->toBe(1860);
 });
 
 test('the video timeout chain is consistent', function () {

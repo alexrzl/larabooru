@@ -10,8 +10,10 @@ use App\Services\Tags\RelatedTagsService;
 use App\Services\Tags\TagResolverService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -25,14 +27,23 @@ use Illuminate\Queue\SerializesModels;
  * (`ApproveTagAliasAction`), поэтому резолвер разворачивает имя и без джобы —
  * джоба нужна для старых постов.
  */
-#[Tries(3)]
-final class ApplyTagAliasJob implements ShouldQueue
+#[Tries(2)]
+#[Timeout(900)]
+final class ApplyTagAliasJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function __construct(public readonly int $aliasId)
     {
-        $this->onQueue('default');
+        // G5 ревью 2026-12-12: тяжёлая джоба — длинное соединение и своя
+        // очередь `tags` (supervisor-tags), иначе её убивает таймаут default.
+        $this->onConnection('long');
+        $this->onQueue('tags');
+    }
+
+    public function uniqueId(): string
+    {
+        return (string) $this->aliasId;
     }
 
     public function handle(

@@ -98,6 +98,8 @@ return [
 
     'waits' => [
         'redis:default' => 60,
+        'long:video' => 180,
+        'long:tags' => 60,
     ],
 
     /*
@@ -216,7 +218,7 @@ return [
 
         // Изображения: preview/sample, извлечение кадров (Imagick), CPU-heavy
         'supervisor-images' => [
-            'connection' => 'redis',
+            'connection' => 'images',
             'queue' => ['images'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'size',
@@ -231,7 +233,9 @@ return [
 
         // Видео: ffmpeg-транскод в WebM + кадр-обложка, самый долгий и тяжёлый
         'supervisor-video' => [
-            'connection' => 'redis',
+            // G4 ревью 2026-12-12: длинные задачи — отдельное соединение `long`
+            // с retry_after 1860, чтобы Redis не дублировал выполняющуюся джобу.
+            'connection' => 'long',
             'queue' => ['video'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'size',
@@ -247,9 +251,24 @@ return [
             'nice' => 10,
         ],
 
+        // Теги: переименование/алиасы/массовая правка на десятках тысяч постов.
+        'supervisor-tags' => [
+            'connection' => 'long',
+            'queue' => ['tags'],
+            'balance' => 'auto',
+            'autoScalingStrategy' => 'size',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 512,
+            'tries' => 1,
+            'timeout' => 900,
+            'nice' => 10,
+        ],
+
         // Аналитика: запись событий и ночная агрегация
         'supervisor-analytics' => [
-            'connection' => 'redis',
+            'connection' => 'analytics',
             'queue' => ['analytics'],
             'balance' => 'auto',
             'maxProcesses' => 1,
@@ -293,6 +312,11 @@ return [
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 5,
             ],
+            'supervisor-tags' => [
+                'maxProcesses' => 1,
+                'balanceMaxShift' => 1,
+                'balanceCooldown' => 5,
+            ],
             'supervisor-analytics' => [
                 'maxProcesses' => 2,
                 'balanceMaxShift' => 1,
@@ -309,6 +333,7 @@ return [
             'supervisor-default' => ['maxProcesses' => 1],
             'supervisor-images' => ['maxProcesses' => 1],
             'supervisor-video' => ['maxProcesses' => 1],
+            'supervisor-tags' => ['maxProcesses' => 1],
             'supervisor-analytics' => ['maxProcesses' => 1],
             'supervisor-notifications' => ['maxProcesses' => 1],
         ],

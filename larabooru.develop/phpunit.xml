@@ -61,6 +61,11 @@
         <env name="MAIL_MAILER" value="array" force="true"/>
         <env name="PREVENT_LAZY_LOADING" value="false" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <!-- Джобы с явным соединением (`long`/`images`/`analytics`) тоже идут sync:
+             иначе тестам нужен phpredis, а поведение отличалось бы от прежнего. -->
+        <env name="LONG_QUEUE_DRIVER" value="sync" force="true"/>
+        <env name="IMAGES_QUEUE_DRIVER" value="sync" force="true"/>
+        <env name="ANALYTICS_QUEUE_DRIVER" value="sync" force="true"/>
         <env name="SESSION_DRIVER" value="array" force="true"/>
         <env name="PULSE_ENABLED" value="false" force="true"/>
         <env name="TELESCOPE_ENABLED" value="false" force="true"/>

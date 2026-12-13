@@ -59,6 +59,9 @@ final class ProcessUploadedPostJob implements ShouldQueue
          */
         public readonly bool $publish = true,
     ) {
+        // G4 ревью 2026-12-12: Imagick — на соединении `images` (retry 660 с),
+        // чтобы Redis не дублировал выполняющуюся джобу.
+        $this->onConnection('images');
         $this->onQueue('images');
     }
 

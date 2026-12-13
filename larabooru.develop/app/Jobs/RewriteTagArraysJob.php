@@ -7,8 +7,10 @@ use App\Repositories\PostRepository;
 use App\Services\Tags\RelatedTagsService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -25,14 +27,22 @@ use Illuminate\Support\Facades\DB;
  * `UPDATE`, наблюдатель модели не срабатывает, поэтому кэш сбрасываем здесь.
  * Счётчики тегов не трогаем — состав `post_tag` не менялся.
  */
-#[Tries(3)]
-final class RewriteTagArraysJob implements ShouldQueue
+#[Tries(2)]
+#[Timeout(600)]
+final class RewriteTagArraysJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public function __construct(public readonly int $tagId)
     {
-        $this->onQueue('default');
+        // G5 ревью 2026-12-12: длинная джоба — соединение `long`, очередь `tags`.
+        $this->onConnection('long');
+        $this->onQueue('tags');
+    }
+
+    public function uniqueId(): string
+    {
+        return (string) $this->tagId;
     }
 
     public function handle(): void

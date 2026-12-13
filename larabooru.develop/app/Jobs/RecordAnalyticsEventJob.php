@@ -33,6 +33,8 @@ final class RecordAnalyticsEventJob implements ShouldQueue
         public readonly ?string $sessionHash = null,
         public readonly ?string $ipHash = null,
     ) {
+        // G4 ревью 2026-12-12: аналитика — соединение `analytics` (retry 360 с).
+        $this->onConnection('analytics');
         $this->onQueue('analytics');
     }
 

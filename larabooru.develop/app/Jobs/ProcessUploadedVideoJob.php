@@ -53,6 +53,9 @@ final class ProcessUploadedVideoJob implements ShouldQueue
          */
         public readonly bool $publish = true,
     ) {
+        // G4 ревью 2026-12-12: видео — на соединении `long` (retry_after 1860),
+        // чтобы Redis не возвращал выполняющуюся джобу в очередь.
+        $this->onConnection('long');
         $this->onQueue('video');
     }
 

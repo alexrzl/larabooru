@@ -7,8 +7,10 @@ use App\Models\JobTask;
 use App\Models\User;
 use App\Support\Errors\ErrorText;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\Attributes\Timeout;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
@@ -22,7 +24,8 @@ use Throwable;
  * поэтому страница загрузки получает обновления через `user.{id}.jobs`.
  */
 #[Tries(1)]
-final class MassEditTagsJob implements ShouldQueue
+#[Timeout(1800)]
+final class MassEditTagsJob implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -38,7 +41,14 @@ final class MassEditTagsJob implements ShouldQueue
         public readonly array $add,
         public readonly array $remove,
     ) {
-        $this->onQueue('default');
+        // G5 ревью 2026-12-12: массовая правка — соединение `long`, очередь `tags`.
+        $this->onConnection('long');
+        $this->onQueue('tags');
+    }
+
+    public function uniqueId(): string
+    {
+        return sha1(implode(',', $this->postIds).'|'.implode(',', $this->add).'|'.implode(',', $this->remove));
     }
 
     public function handle(MassEditTagsAction $action): void

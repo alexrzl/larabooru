@@ -44,6 +44,8 @@ final class RegeneratePreviewsJob implements ShouldQueue
 
     public function __construct(public readonly int $postId)
     {
+        // G4 ревью 2026-12-12: перегенерация превью — соединение `images`.
+        $this->onConnection('images');
         $this->onQueue('images');
     }
 

@@ -40,11 +40,11 @@ return [
             'connection' => env('DB_QUEUE_CONNECTION'),
             'table' => env('DB_QUEUE_TABLE', 'jobs'),
             'queue' => env('DB_QUEUE', 'default'),
-            // B21 пост-ревью 2026-11-28: при 90 с задача возвращалась в очередь,
-            // пока ещё выполнялась (video-транскод до 1800 с) — дубли и гонки.
-            // Как у redis, значение обязано быть больше самого долгого
-            // horizon-таймаута (video — 1800 с).
-            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 1860),
+            // G4 ревью 2026-12-12: длинные задачи (видео, тяжёлые операции с
+            // тегами) переехали на соединение `long` со своим `retry_after`.
+            // Здесь — только короткие задачи: 90 с, чтобы упавший воркер
+            // повторял их через полторы минуты, а не через 31.
+            'retry_after' => (int) env('DB_QUEUE_RETRY_AFTER', 90),
             // B2 ревью 2026-12-12: джобы (включая broadcast-события) не уходят
             // до коммита транзакции и не отправляются по откаченной.
             'after_commit' => true,
@@ -54,9 +54,8 @@ return [
             'driver' => 'beanstalkd',
             'host' => env('BEANSTALKD_QUEUE_HOST', 'localhost'),
             'queue' => env('BEANSTALKD_QUEUE', 'default'),
-            // То же требование, что у database/redis: 90 с < таймаута видео-джобы.
-            // Соединение проектом не используется, но инвариант общий.
-            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 1860),
+            // Соединение проектом не используется, но инвариант общий с database.
+            'retry_after' => (int) env('BEANSTALKD_QUEUE_RETRY_AFTER', 90),
             'block_for' => 0,
             // B2 ревью 2026-12-12: соединение проектом не используется, но
             // инвариант общий — после коммита.
@@ -79,12 +78,53 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            // С32 пост-ревью 2026-11-23: при 90 с Redis возвращал задачу в очередь,
-            // пока она ещё выполнялась (video-транскод до 1800 с) — дубли и гонки.
-            // Значение обязано быть больше самого долгого horizon-таймаута.
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 1860),
+            // G4 ревью 2026-12-12: короткие очереди (default/notifications) —
+            // 150 с (больше таймаута их супервизоров — 120 с); images и
+            // analytics живут на своих соединениях, длинные — на `long`.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 150),
             'block_for' => null,
             // B2 ревью 2026-12-12: см. `database` — стенд работает на Redis.
+            'after_commit' => true,
+        ],
+
+        /*
+         * Длинные очереди: видео-транскод и тяжёлые операции с тегами.
+         * `retry_after` обязан быть больше таймаута джобы, иначе Redis вернёт
+         * задачу в очередь, пока она ещё выполняется (дубли и гонки).
+         */
+        'long' => [
+            // Драйвер переопределяется в тестах (`sync`), чтобы локальный прогон
+            // не требовал phpredis: джоба с явным соединением иначе полезла бы
+            // в Redis даже при QUEUE_CONNECTION=sync.
+            'driver' => env('LONG_QUEUE_DRIVER', 'redis'),
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => env('LONG_QUEUE', 'video'),
+            'retry_after' => (int) env('LONG_QUEUE_RETRY_AFTER', 1860),
+            'block_for' => null,
+            'after_commit' => true,
+        ],
+
+        /*
+         * Картинки: Imagick-обработка, таймаут супервизора 600 с.
+         */
+        'images' => [
+            'driver' => env('IMAGES_QUEUE_DRIVER', 'redis'),
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'images',
+            'retry_after' => (int) env('IMAGES_QUEUE_RETRY_AFTER', 660),
+            'block_for' => null,
+            'after_commit' => true,
+        ],
+
+        /*
+         * Аналитика: батч-вставки и ночная агрегация, таймаут 300 с.
+         */
+        'analytics' => [
+            'driver' => env('ANALYTICS_QUEUE_DRIVER', 'redis'),
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => 'analytics',
+            'retry_after' => (int) env('ANALYTICS_QUEUE_RETRY_AFTER', 360),
+            'block_for' => null,
             'after_commit' => true,
         ],
 

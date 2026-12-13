@@ -28,6 +28,8 @@ final class AggregateDailyAnalyticsJob implements ShouldQueue
 
     public function __construct(public readonly ?string $date = null)
     {
+        // G4 ревью 2026-12-12: ночная агрегация — соединение `analytics`.
+        $this->onConnection('analytics');
         $this->onQueue('analytics');
     }
 
