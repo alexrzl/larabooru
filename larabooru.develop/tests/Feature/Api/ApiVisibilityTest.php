@@ -166,10 +166,19 @@ test('public reads can be closed with the api.public_read flag', function () {
     $user = User::factory()->create();
     $token = $user->createToken('tests', ['posts.read'])->plainTextToken;
 
-    Post::factory()->create();
+    $post = Post::factory()->create();
 
+    // B6 ревью 2026-12-12: флаг закрывает ВСЁ чтение (middleware в группе `api`),
+    // а не только `posts/search`, `tags/autocomplete`, `tags/resolve`.
     $this->getJson('/api/v1/posts')->assertUnauthorized();
     $this->getJson('/api/v1/pools')->assertUnauthorized();
+    $this->getJson('/api/v1/tags')->assertUnauthorized();
+    $this->getJson('/api/v1/artists')->assertUnauthorized();
+    $this->getJson('/api/v1/forum_topics')->assertUnauthorized();
+    $this->getJson('/api/v1/openapi.json')->assertUnauthorized();
+    $this->getJson("/api/v1/posts/{$post->ulid}/comments")->assertUnauthorized();
+    $this->getJson("/api/v1/posts/{$post->ulid}/notes")->assertUnauthorized();
 
     $this->withToken($token)->getJson('/api/v1/posts')->assertOk();
+    $this->withToken($token)->getJson('/api/v1/tags')->assertOk();
 });

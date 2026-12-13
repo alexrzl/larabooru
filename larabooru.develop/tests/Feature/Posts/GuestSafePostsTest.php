@@ -110,7 +110,8 @@ test('api hides non-safe posts from guests', function () {
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.ulid', $safe->ulid);
 
-    $this->getJson("/api/v1/posts/{$explicit->ulid}")->assertNotFound();
+    // Решение владельца 2026-12-13 (шаг 5 ревью): скрытый пост в API — 403, как в вебе.
+    $this->getJson("/api/v1/posts/{$explicit->ulid}")->assertForbidden();
 
     Sanctum::actingAs($this->user, ['*']);
 

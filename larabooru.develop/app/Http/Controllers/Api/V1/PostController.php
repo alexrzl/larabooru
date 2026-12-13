@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Actions\Moderation\FlagPostAction;
 use App\Actions\Posts\CreatePostAction;
+use App\Actions\Posts\DeletePostAction;
 use App\Actions\Posts\TransferPostChildrenAction;
 use App\Actions\Posts\UpdatePostAction;
 use App\Actions\Posts\VotePostAction;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DeletePostRequest;
 use App\Http\Requests\SearchPostsRequest;
 use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\TransferPostChildrenRequest;
@@ -15,13 +17,11 @@ use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\JsonApi\PostDetailResource;
 use App\Http\Resources\JsonApi\PostResource;
 use App\Models\Post;
-use App\Services\Posts\PostHierarchyService;
+use App\Services\Search\PostSearchService;
 use App\Support\Postgres\StatementTimeout;
-use App\Support\Postgres\TextArray;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -38,29 +38,37 @@ final class PostController extends Controller
 
     private const MAX_PER_PAGE = 100;
 
-    public function index(SearchPostsRequest $request): JsonResponse
+    public function index(SearchPostsRequest $request, PostSearchService $search): JsonResponse
     {
         // С11 пост-ревью: потолки тегов и длины строки — в SearchPostsRequest.
         // B24: предел времени — только вокруг самого поискового запроса и
         // снимается сразу после него, а не остаётся на соединении.
         $perPage = min(self::MAX_PER_PAGE, max(1, (int) $request->query('per_page', self::PER_PAGE)));
 
-        // Фильтр по тегам: `?tags=tag1 tag2` — пересечение с `tags_array`.
-        // PDO не умеет биндить массив в `?::text[]` (получался литерал «Array»,
-        // и фильтр молча отдавал пустой список) — передаём литерал PostgreSQL.
-        $tags = $this->tagsArray((string) $request->query('tags', ''));
+        // B5 ревью 2026-12-12: теги разбирает тот же `PostSearchService`, что и веб —
+        // пробелы означают «И», префикс `-` — исключение, алиасы разворачиваются.
+        // Раньше здесь был `tags_array &&` (любой из тегов), и API отвечал не как веб.
+        $tags = $search->parseTagList((string) $request->query('tags', ''));
+
+        // Мусор в фильтрах раньше молча игнорировался — теперь это 422, как и
+        // требует B5: «rating» только из списка рейтингов.
+        $filters = $request->validate([
+            'rating' => ['nullable', 'string', 'in:'.Post::RATING_SAFE.','.Post::RATING_QUESTIONABLE.','.Post::RATING_EXPLICIT],
+            'sort' => ['nullable', 'string', 'in:id,score'],
+            'period' => ['nullable', 'string', 'in:week,month'],
+        ]);
 
         // §3.6 ревью 2026-11-28: курсор по неуникальной `score` без tie-breaker
         // давал недетерминированный порядок и потерю/дубли постов между
         // страницами (ADR-0009 требует детерминизма). Второй ключ — `id`.
-        $sort = (string) $request->query('sort', 'id');
+        $sort = $filters['sort'] ?? 'id';
 
-        $query = Post::query()
-            ->where('status', Post::STATUS_ACTIVE)
-            ->where('visibility', Post::VISIBILITY_PUBLIC)
-            ->guestSafe($request->user())
-            ->when($request->query('rating') !== null, fn ($query) => $query->where('rating', (string) $request->query('rating')))
-            ->when($tags !== [], fn ($query) => $query->whereRaw('tags_array && ?::text[]', [TextArray::literal($tags)]))
+        $query = $search->byPeriod(
+            ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
+                ->guestSafe($request->user())
+                ->when($filters['rating'] ?? null, fn ($query) => $query->where('rating', $filters['rating'])),
+            $filters['period'] ?? null,
+        )
             ->withCardRelations($request->user())
             ->orderByDesc($sort === 'score' ? 'score' : 'id')
             ->when($sort === 'score', static fn ($query) => $query->orderByDesc('id'));
@@ -77,12 +85,13 @@ final class PostController extends Controller
         ]);
     }
 
-    public function show(Request $request, Post $post): JsonResponse
+    public function show(Post $post): JsonResponse
     {
-        abort_unless($post->status === Post::STATUS_ACTIVE && $post->visibility === Post::VISIBILITY_PUBLIC, 404);
-
-        // Гость не видит посты с рейтингом кроме safe (согласовано 2026-11-28).
-        abort_if($request->user() === null && $post->rating !== Post::RATING_SAFE, 404);
+        // B5 ревью 2026-12-12: видимость решает та же политика, что и в вебе
+        // (`PostPolicy::view`): гость — только `safe`, автор — свой пост в любом
+        // статусе, стафф — любой. Решение владельца 2026-12-13: скрытый пост
+        // в API отдаёт 403, как в вебе.
+        Gate::authorize('view', $post);
 
         return response()->json(['data' => (new PostDetailResource($post))->resolve()]);
     }
@@ -190,52 +199,27 @@ final class PostController extends Controller
         return response()->json(null, 204);
     }
 
-    public function destroy(Post $post, PostHierarchyService $hierarchy): JsonResponse
+    public function destroy(DeletePostRequest $request, Post $post, DeletePostAction $action): JsonResponse
     {
-        Gate::authorize('delete', $post);
+        $user = $request->user();
 
-        // Те же шаги, тот же порядок блокировок и тот же повтор транзакции, что в
-        // вебе (волна 11): заблокировать пост с родителем и детьми, отсоединить
-        // детей, мягко удалить, пересчитать флаг у родителя. Перечитывание под
-        // блокировкой делает повтор безопасным: после откатанной попытки исходная
-        // модель считает себя удалённой.
-        DB::transaction(function () use ($post, $hierarchy): void {
-            $target = $hierarchy->lockForDeletion(
-                (int) $post->getKey(),
-                $post->parent_id === null ? null : (int) $post->parent_id,
-            );
+        if ($user === null) {
+            abort(403);
+        }
 
-            if (! $target instanceof Post) {
-                return;
-            }
+        $options = $request->options();
 
-            $parentId = $target->parent_id === null ? null : (int) $target->parent_id;
-
-            $hierarchy->detachChildren((int) $target->getKey());
-
-            $target->delete();
-
-            // Мягкое удаление ребёнка снимает `has_children` у родителя и в API-пути:
-            // иначе флаг расходится с реальностью до ручного вмешательства.
-            $hierarchy->refresh($parentId);
-        }, 3);
+        // B5: удаление идёт через тот же `DeletePostAction`, что и в вебе (судьба
+        // детей и пулов — в теле запроса). Раньше здесь была своя транзакция:
+        // API не умел reparent и действия по пулам, а код дублировал веб.
+        $action->execute(
+            $user,
+            $post,
+            $options['family_action'],
+            $options['new_parent_ulid'],
+            $options['pool_actions'],
+        );
 
         return response()->json(null, 204);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function tagsArray(string $tags): array
-    {
-        $names = array_values(array_filter(array_map(
-            static fn (string $tag): string => trim($tag),
-            array_values(array_filter(
-                (array) preg_split('/\s+/', $tags, -1, PREG_SPLIT_NO_EMPTY),
-                static fn (mixed $tag): bool => is_string($tag),
-            )),
-        )));
-
-        return $names;
     }
 }

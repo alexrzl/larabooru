@@ -33,8 +33,8 @@ test('public list returns only active and public posts', function () {
 });
 
 test('the post list can be filtered by tags', function () {
-    // Регресс: массив биндился в `?::text[]` напрямую, и фильтр по тегам всегда
-    // отдавал пустой список (найдено E2E-прогоном, Dev-Фаза 11).
+    // B5 ревью 2026-12-12: семантика как у веба — пробел между тегами значит «И»,
+    // `-тег` исключает. Раньше `tags_array &&` давал «ИЛИ», и API отвечал не как веб.
     Post::factory()->create(['tags_array' => ['alpha'], 'tags_string' => 'alpha']);
     Post::factory()->create(['tags_array' => ['beta'], 'tags_string' => 'beta']);
     Post::factory()->create(['tags_array' => ['alpha', 'gamma'], 'tags_string' => 'alpha gamma']);
@@ -43,15 +43,21 @@ test('the post list can be filtered by tags', function () {
         ->assertOk()
         ->assertJsonCount(2, 'data');
 
-    // `tags_array && ?::text[]` — пересечение (any-of), как в веб-поиске.
     $this->getJson('/api/v1/posts?tags=gamma')
         ->assertOk()
         ->assertJsonCount(1, 'data')
         ->assertJsonPath('data.0.tags', ['alpha', 'gamma']);
 
+    // «И»: оба тега обязательны — только пост с `alpha` и `gamma`.
     $this->getJson('/api/v1/posts?tags=alpha+gamma')
         ->assertOk()
-        ->assertJsonCount(2, 'data');
+        ->assertJsonCount(1, 'data');
+
+    // Исключение: `-gamma` убирает пост с обоими тегами.
+    $this->getJson('/api/v1/posts?tags=alpha+-gamma')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.tags', ['alpha']);
 
     $this->getJson('/api/v1/posts?tags=missing')
         ->assertOk()
@@ -71,7 +77,8 @@ test('post detail is returned and private posts are not', function () {
         ->assertOk()
         ->assertJsonPath('data.ulid', $post->ulid);
 
-    $this->getJson("/api/v1/posts/{$hidden->ulid}")->assertNotFound();
+    // Решение владельца 2026-12-13: скрытый пост в API — 403, как в вебе.
+    $this->getJson("/api/v1/posts/{$hidden->ulid}")->assertForbidden();
 });
 
 test('voting requires the posts.write ability', function () {
