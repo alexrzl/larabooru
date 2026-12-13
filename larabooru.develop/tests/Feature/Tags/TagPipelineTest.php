@@ -205,3 +205,31 @@ test('editing a post applies tags through the single entry point', function () {
     expect($post->refresh()->tags_array)->toBe(['1girl', 'cat_ears'])
         ->and($post->rating)->toBe(Post::RATING_SAFE);
 });
+
+test('duplicate normalized names create a single tag', function () {
+    $user = poster();
+    $post = Post::factory()->create(['user_id' => $user->id]);
+
+    app(UpdatePostTagsAction::class)->execute($user, $post, ['Cat Ears', ' cat   ears ']);
+
+    expect(Tag::query()->where('name', 'cat_ears')->count())->toBe(1)
+        ->and($post->refresh()->tags_array)->toBe(['cat_ears']);
+});
+
+test('tag history keeps the real previous state even with a stale model', function () {
+    $user = poster();
+    $post = Post::factory()->create(['user_id' => $user->id]);
+    $action = app(UpdatePostTagsAction::class);
+
+    $action->execute($user, $post, ['alpha']);
+
+    // B7: «до» читается под блокировкой из БД, а не из переданной модели.
+    $stale = Post::query()->findOrFail($post->getKey());
+    $action->execute($user, $stale, ['beta']);
+
+    $history = PostTagHistory::query()->latest('id')->first();
+
+    expect($history->tags_before)->toBe(['alpha'])
+        ->and($history->tags_after)->toBe(['beta'])
+        ->and($post->refresh()->tags_array)->toBe(['beta']);
+});

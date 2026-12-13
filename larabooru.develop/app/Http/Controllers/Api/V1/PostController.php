@@ -122,7 +122,8 @@ final class PostController extends Controller
     {
         Gate::authorize('favorite', $post);
 
-        $post->favorites()->firstOrCreate(['user_id' => $request->user()->getKey()]);
+        // B7 ревью 2026-12-12: повторное избранное идемпотентно (createOrFirst).
+        $post->favorites()->createOrFirst(['user_id' => $request->user()->getKey()]);
 
         return response()->json(['data' => ['is_favorited' => true, 'favorites_count' => $post->refresh()->favorites_count]], 201);
     }

@@ -5,6 +5,8 @@ namespace App\Services\Tags;
 use App\Models\Tag;
 use App\Models\TagHistory;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Str;
 
 /**
  * Журнал изменений тега (ADR-0010) и откат к прежнему состоянию.
@@ -79,7 +81,18 @@ final class TagHistoryService
         }
 
         if ($attributes !== []) {
-            $tag->update($attributes);
+            try {
+                $tag->update($attributes);
+            } catch (UniqueConstraintViolationException $exception) {
+                // B7 ревью 2026-12-12: редкая гонка по `slug` — пока считали
+                // уникальный slug, его занял другой тег. Повторяем с суффиксом.
+                if (! isset($attributes['slug'])) {
+                    throw $exception;
+                }
+
+                $attributes['slug'] = (string) $attributes['slug'].'-'.Str::lower(Str::random(6));
+                $tag->update($attributes);
+            }
         }
 
         // Мягкое удаление/восстановление из истории.

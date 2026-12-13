@@ -44,7 +44,9 @@ final class FavoriteController extends Controller
     #[Authorize('favorite', 'post')]
     public function store(Request $request, Post $post): RedirectResponse
     {
-        $post->favorites()->firstOrCreate(['user_id' => $request->user()?->getKey()]);
+        // B7 ревью 2026-12-12: `createOrFirst` — двойной клик/параллельный
+        // запрос не даёт 500 на unique(user_id, post_id), а возвращает запись.
+        $post->favorites()->createOrFirst(['user_id' => $request->user()?->getKey()]);
 
         return back();
     }

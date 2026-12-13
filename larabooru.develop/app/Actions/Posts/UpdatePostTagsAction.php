@@ -12,8 +12,10 @@ use App\Services\Counters\CountersService;
 use App\Services\Tags\TagResolverService;
 use App\Support\Database\AfterCommit;
 use App\Support\Tags\PostTagArrays;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Установка тегов поста (TZ_DEVELOPER.md 6.2, AI-Фаза 6) — единая точка.
@@ -83,30 +85,41 @@ final class UpdatePostTagsAction
         $tagsById = Tag::query()->whereIn('id', $ids)->get()->keyBy('id');
         $after = Tag::sortCanonical($tagsById->values());
 
-        $beforeTags = $post->tags()->get();
-        $before = Tag::sortCanonical($beforeTags);
-        $beforeIds = $beforeTags->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
+        // B7 ревью 2026-12-12: состояние «до» читаем под блокировкой поста.
+        // Без блокировки две параллельные правки видят одно и то же «до»,
+        // пишут ложную историю и могут потерять изменения друг друга.
+        $state = DB::transaction(function () use ($post, $user, $ids, $after): array {
+            $locked = Post::query()->whereKey($post->getKey())->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($post, $user, $ids, $before, $after): void {
-            $post->tags()->sync($ids);
+            $beforeTags = $locked->tags()->get();
+            $before = Tag::sortCanonical($beforeTags);
+            $beforeIds = $beforeTags->pluck('id')->map(static fn (mixed $id): int => (int) $id)->all();
 
-            PostTagArrays::sync($post);
+            $locked->tags()->sync($ids);
+
+            PostTagArrays::sync($locked);
 
             if ($before !== $after) {
                 PostTagHistory::query()->create([
-                    'post_id' => $post->getKey(),
+                    'post_id' => $locked->getKey(),
                     'user_id' => $user->getKey(),
                     'tags_before' => $before,
                     'tags_after' => $after,
                     'created_at' => now(),
                 ]);
             }
+
+            return ['before' => $before, 'before_ids' => $beforeIds];
         });
 
+        // Вызывающий держит исходную модель: отдаём ей актуальные атрибуты
+        // (`tags_array` записан тихо в заблокированной копии).
+        $post->refresh();
+
         return [
-            'before' => $before,
+            'before' => $state['before'],
             'after' => $after,
-            'tag_ids' => array_values(array_unique([...$beforeIds, ...$ids])),
+            'tag_ids' => array_values(array_unique([...$state['before_ids'], ...$ids])),
         ];
     }
 
@@ -123,10 +136,24 @@ final class UpdatePostTagsAction
                 continue;
             }
 
-            $tag = Tag::query()->firstOrCreate(
-                ['name' => $name],
-                ['slug' => Tag::generateUniqueSlug($name), 'category' => Tag::CATEGORY_GENERAL],
-            );
+            // B7: `createOrFirst` вместо `firstOrCreate` — при гонке на
+            // уникальном `tags.name` второй запрос не падает 500, а получает
+            // уже созданный тег. Отдельный catch — редкая гонка по `slug`
+            // у разных имён: повторяем со случайным суффиксом.
+            try {
+                $tag = Tag::query()->createOrFirst(
+                    ['name' => $name],
+                    ['slug' => Tag::generateUniqueSlug($name), 'category' => Tag::CATEGORY_GENERAL],
+                );
+            } catch (UniqueConstraintViolationException) {
+                $tag = Tag::query()->createOrFirst(
+                    ['name' => $name],
+                    [
+                        'slug' => Tag::generateUniqueSlug($name).'-'.Str::lower(Str::random(6)),
+                        'category' => Tag::CATEGORY_GENERAL,
+                    ],
+                );
+            }
 
             $existing->put($tag->name, $tag);
         }
