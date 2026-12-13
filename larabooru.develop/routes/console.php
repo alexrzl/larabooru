@@ -17,6 +17,15 @@ Schedule::job(new RecomputeAllCountersJob)
     ->name('recompute-all-counters')
     ->withoutOverlapping();
 
+// Сверка денормализованных тегов (B3 ревью 2026-12-12): ночной пересчёт
+// счётчиков чинит только `tags.post_count`, а `posts.tags_array` после
+// упавших/пропущенных джоб мог разъехаться с `post_tag`. Запуск после
+// пересчёта счётчиков, только `--fix`.
+Schedule::command('tags:reconcile-arrays --fix')
+    ->dailyAt('04:15')
+    ->name('reconcile-tag-arrays')
+    ->withoutOverlapping();
+
 // Аналитика (ФАЗА 8.2): агрегация прошедшего дня и чистка сырых событий.
 Schedule::job(new AggregateDailyAnalyticsJob)
     ->dailyAt((string) config('analytics.aggregate_at', '03:00'))

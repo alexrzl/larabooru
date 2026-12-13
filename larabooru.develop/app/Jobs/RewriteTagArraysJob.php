@@ -12,11 +12,18 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\Attributes\Tries;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Пересчёт `posts.tags_array`/`tags_string` у постов с изменённым тегом
  * (TZ_DEVELOPER.md 6.2, AI-Фаза 6): после переименования тега состав `post_tag`
- * не меняется, но канонический порядок (ADR-0010) — может. История не пишется.
+ * не меняется, но канонический порядок (ADR-0010) — может.
+ *
+ * B3 ревью 2026-12-12: сама денормализация теперь обновляется синхронно в
+ * `RenameTagAction` (одним SQL `PostTagArrays::syncForTag`). Эта джоба остаётся
+ * бэкстопом/ремонтом и отвечает за `post:*`/related-кэш: `syncForTag` — сырой
+ * `UPDATE`, наблюдатель модели не срабатывает, поэтому кэш сбрасываем здесь.
+ * Счётчики тегов не трогаем — состав `post_tag` не менялся.
  */
 #[Tries(3)]
 final class RewriteTagArraysJob implements ShouldQueue
@@ -36,27 +43,25 @@ final class RewriteTagArraysJob implements ShouldQueue
             return;
         }
 
+        // Идемпотентно: при переименовании это уже сделано синхронно (no-op).
+        PostTagArrays::syncForTag((int) $tag->getKey());
+
         $postsRepo = app(PostRepository::class);
 
-        $tag->posts()->chunkById(500, static function ($posts) use ($postsRepo): void {
-            $postIds = [];
+        // Сброс `post:{id}`-кэша чанками: на большом теге не держим все id в памяти.
+        DB::table('post_tag')
+            ->where('tag_id', (int) $tag->getKey())
+            ->select('post_id')
+            ->orderBy('post_id')
+            ->chunkById(500, static function ($rows) use ($postsRepo): void {
+                $postIds = array_values(array_map(static fn (mixed $row): int => (int) $row->post_id, $rows->all()));
 
-            foreach ($posts as $post) {
-                PostTagArrays::sync($post);
-                $postIds[] = (int) $post->getKey();
-            }
+                $postsRepo->invalidateCacheForMany($postIds);
+            }, 'post_id', 'post_id');
 
-            // `saveQuietly` в PostTagArrays не сбрасывает `post:{id}`-кэш.
-            $postsRepo->invalidateCacheForMany($postIds);
-        });
-
-        // Состав `post_tag` не менялся — счётчики не трогаем. Но имя тега
-        // изменилось: сбрасываем его `cached_related` и пересчитываем.
-        //
-        // У соседей в `cached_related` остаётся старое имя до истечения TTL
-        // (24 ч) — осознанно: перебирать все теги, со-встречающиеся с
-        // переименованным, на большом теге дороже выгоды; ночной пересчёт
-        // связанных тегов выравнивает.
+        // Имя тега изменилось — его `cached_related` и ключ кэша сбрасываем.
+        // У соседей в `cached_related` останется старое имя до TTL/ночного
+        // пересчёта (осознанно: перебор всех со-встречающихся тегов дорог).
         $related = app(RelatedTagsService::class);
         $related->invalidate((int) $tag->getKey());
         RecomputeRelatedTagsJob::dispatch([(int) $tag->getKey()]);

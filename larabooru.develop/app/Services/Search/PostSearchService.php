@@ -3,9 +3,12 @@
 namespace App\Services\Search;
 
 use App\Models\Post;
+use App\Services\Tags\TagResolverService;
 use App\Support\Postgres\TextArray;
 use App\Support\Postgres\TsQuery;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Поиск постов (TZ_DEVELOPER.md 4.1, Фаза 4).
@@ -19,9 +22,15 @@ use Illuminate\Database\Eloquent\Builder;
  * собственный базовый запрос.
  *
  * Булева логика тегов: `-тег` — исключить, `+тег` и `тег` — обязательны (AND).
+ *
+ * B4 ревью 2026-12-12: имена разворачиваются по одобренным алиасам
+ * (`TagResolverService::resolve`) — иначе после слияния тега поиск по старому
+ * имени (ссылки, закладки) отдавал пустой список.
  */
 final class PostSearchService
 {
+    public function __construct(private readonly TagResolverService $resolver) {}
+
     /**
      * @param  list<string>  $tags
      * @param  Builder<Post>|null  $query
@@ -33,15 +42,35 @@ final class PostSearchService
 
         $parsed = $this->parseTags($tags);
 
-        if ($parsed['required'] !== []) {
-            $query->whereRaw('tags_array @> ?::text[]', [TextArray::literal($parsed['required'])]);
+        $required = $this->resolveForSearch($parsed['required']);
+        $excluded = $this->resolveForSearch($parsed['excluded']);
+
+        if ($required !== []) {
+            $query->whereRaw('tags_array @> ?::text[]', [TextArray::literal($required)]);
         }
 
-        if ($parsed['excluded'] !== []) {
-            $query->whereRaw('NOT (tags_array && ?::text[])', [TextArray::literal($parsed['excluded'])]);
+        if ($excluded !== []) {
+            $query->whereRaw('NOT (tags_array && ?::text[])', [TextArray::literal($excluded)]);
         }
 
         return $query;
+    }
+
+    /**
+     * Разворот алиасов best-effort: цикл в данных не должен ронять ленту/поиск.
+     *
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    private function resolveForSearch(array $names): array
+    {
+        try {
+            return $this->resolver->resolve($names);
+        } catch (ValidationException) {
+            Log::warning('tag_alias_cycle_in_search', ['tags' => $names]);
+
+            return array_values(array_unique($names));
+        }
     }
 
     /**

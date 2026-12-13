@@ -284,3 +284,37 @@ ID отсортированы). Для массовых джоб отключа�
   Живьём: `QUEUE_CONNECTION=redis`, `after_commit=true` у database/redis; job, отправленный
   внутри `DB::transaction`, до коммита в очереди отсутствовал (0), после коммита появился (1);
   тестовая очередь очищена.
+
+### Шаг 4 (B3+B4) — сделано 2026-12-13 (локально, стенд — следующим шагом)
+- **B3 (переименование):** `RenameTagAction` — одна транзакция: name/slug/category/flags и
+  `posts.tags_array`/`tags_string` всех постов тега через новый
+  `PostTagArrays::syncForTag()` (один `UPDATE … FROM` с `array_agg`/`string_agg` и тем же
+  `ORDER BY`, что и `Tag::sortCanonical`); триггер `search_vector` пересобирается сам.
+  `UniqueConstraintViolationException` → `ValidationException('name')` вместо 500. `RewriteTagArraysJob`
+  оставлен как бэкстоп и для инвалидации `post:*`/related, но больше не единственный путь.
+  `TagController::update` отдаёт category/флаги действию (история — одним диффом после).
+- **B3 (сверка):** команда `tags:reconcile-arrays` (dry-run по умолчанию, `--fix`,
+  `--chunk`, `--limit`) сравнивает `tags_array`/`tags_string` с каноническим набором из
+  `post_tag` (LATERAL + `IS DISTINCT FROM`), чинит `syncForPosts` + сбрасывает `post:*`/related;
+  exit 1 при найденном drift без `--fix`; расписание — ежедневно 04:15 с `--fix`.
+- **B4 (поиск):** `PostSearchService` разворачивает одобренные алиасы для обязательных и
+  исключённых тегов; pending-алиасы не разворачиваются, цикл алиасов деградирует к сырым
+  именам с `Log::warning` (поиск не падает).
+- **B4 (алиас-job):** `ApplyTagAliasJob` применяет целевой тег **и его транзитивные импликации**
+  (`applyImplications` до цикла), пересчитывает счётчики по source+targets, инвалидирует
+  related по всем затронутым; историю массово не пишет (как и другие массовые джобы).
+- **B4 (одобрение):** `ApproveTagAliasAction` и `ApproveTagImplicationAction` — `DB::transaction`
+  + атомарный `UPDATE … WHERE is_pending = true` с проверкой числа строк; журнал и dispatch
+  внутри транзакции (очередь `after_commit` из Шага 3). Двойное одобрение — одна запись журнала,
+  одна джоба, проигравший получает 422.
+- **Схема:** частичный индекс `tag_aliases (name) WHERE is_pending = false` под `resolve()` в
+  горячем поисковом пути (миграция `2026_12_13_000000`).
+- **Тесты:** `AliasSearchTest` (алиас/исключение/pending/цикл + HTTP-эндпоинт поиска), `TagRenameSyncTest`
+  (синхронный `tags_array`, пересортировка при смене категории, гонка имени), `ApproveTagAliasAtomicTest`
+  (двойное одобрение, защита), `AliasJobImplicationsTest`, `ReconcileTagArraysTest`
+  (dry-run/`--fix`/чистый повтор/`--limit`/расписание); в `TagPipelineTest` добавлен ассерт немедленного
+  `tags_array` до запуска джобы.
+- **Известное вне шага (follow-up):** `TagHistoryService::revert` и `TagManagementService::changeCategory`
+  (bulk) меняют name/category без `syncForTag` — их выравнивает ночная сверка; цель алиаса,
+  мягко удалённая, не отклоняется при одобрении; `RewriteTagArraysJob` после синхронного
+  `syncForTag` делает повторный `UPDATE` (идемпотентный бэкстоп).

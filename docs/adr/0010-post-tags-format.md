@@ -21,7 +21,7 @@
 4. **Пример:**
    - `tags_array = ['1girl','cat_ears','blue_eyes','original']`
    - `tags_string = '1girl cat_ears blue_eyes original'`
-5. **Источник истины:** `UpdatePostTagsAction` (единая точка: resolve + implications + history + observers) заполняет оба поля; `TagResolverService::normalizeName()` приводит пользовательский ввод к формату БД (`Cat Ears` → `cat_ears`: lower case, пробелы → `_`).
+5. **Источник истины:** поля заполняет `UpdatePostTagsAction` (пользовательские правки: resolve + implications + history + observers), а массовые пути — `App\Support\Tags\PostTagArrays` (`sync`/`syncForTag`/`syncForPosts`: переименование тега, применение алиаса/импликации, ремонт денормализации; B3 ревью 2026-12-12). `TagResolverService::normalizeName()` приводит пользовательский ввод к формату БД (`Cat Ears` → `cat_ears`: lower case, пробелы → `_`).
 6. **Роли полей:** `tags_array` — для точного/булева поиска и GIN; `tags_string` — источник веса A в `search_vector` и отображение.
 7. **Правка мастер-документов выполнена 2026-11-13** (подтверждена на Фазе 0): в `TZ_DEVELOPER.md` 6.2 `normalizeName()` описан как приведение ввода к формату БД (пробелы → `_`), в 4.2 добавлен явный формат `tags_array`/`tags_string`, обновлён чек-лист Фазы 6 (`docs/dev-phase-06.md`). Приоритет — за этим ADR.
 

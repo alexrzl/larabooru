@@ -7,6 +7,7 @@ use App\Models\TagAlias;
 use App\Repositories\PostRepository;
 use App\Services\Counters\CountersService;
 use App\Services\Tags\RelatedTagsService;
+use App\Services\Tags\TagResolverService;
 use App\Support\Tags\PostTagArrays;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -34,8 +35,12 @@ final class ApplyTagAliasJob implements ShouldQueue
         $this->onQueue('default');
     }
 
-    public function handle(CountersService $counters, RelatedTagsService $related, PostRepository $postsRepo): void
-    {
+    public function handle(
+        CountersService $counters,
+        RelatedTagsService $related,
+        PostRepository $postsRepo,
+        TagResolverService $resolver,
+    ): void {
         $alias = TagAlias::query()->find($this->aliasId);
 
         if ($alias === null) {
@@ -51,11 +56,16 @@ final class ApplyTagAliasJob implements ShouldQueue
 
         $sourceId = (int) $source->getKey();
 
-        $source->posts()->chunkById(500, static function ($posts) use ($sourceId, $targetId, $postsRepo): void {
+        // B4 ревью 2026-12-12: целевой тег и его транзитивные импликации —
+        // один раз до цикла, чтобы посты через алиас не отличались от
+        // отредактированных руками (раньше импликации не применялись).
+        $targetTagIds = $resolver->applyImplications([$targetId]);
+
+        $source->posts()->chunkById(500, static function ($posts) use ($sourceId, $targetTagIds, $postsRepo): void {
             $postIds = [];
 
             foreach ($posts as $post) {
-                $post->tags()->syncWithoutDetaching([$targetId]);
+                $post->tags()->syncWithoutDetaching($targetTagIds);
                 $post->tags()->detach($sourceId);
                 PostTagArrays::sync($post);
                 $postIds[] = (int) $post->getKey();
@@ -65,15 +75,16 @@ final class ApplyTagAliasJob implements ShouldQueue
             $postsRepo->invalidateCacheForMany($postIds);
         });
 
-        $counters->recomputeTags([$sourceId, $targetId]);
+        // Источник потерял посты; цель и консеквенты — получили.
+        $affectedIds = array_values(array_unique([$sourceId, ...$targetTagIds]));
+        $counters->recomputeTags($affectedIds);
 
-        // A3/B1: per-post `PostTagsUpdated` больше не летит (нет событий модели
-        // из `saveQuietly`) — кэш связанных тегов обновляем один раз на пачку.
-        $target = Tag::query()->find($targetId);
-        $relatedIds = $related->invalidateByNames(array_values(array_filter(
-            [$source->name, $target?->name],
-            static fn (mixed $name): bool => is_string($name) && $name !== '',
-        )));
+        $affectedTags = Tag::query()->whereIn('id', $affectedIds)->get();
+        $affectedNames = array_values($affectedTags
+            ->pluck('name')
+            ->map(static fn (mixed $name): string => (string) $name)
+            ->all());
+        $relatedIds = $related->invalidateByNames($affectedNames);
 
         if ($relatedIds !== []) {
             RecomputeRelatedTagsJob::dispatch($relatedIds);

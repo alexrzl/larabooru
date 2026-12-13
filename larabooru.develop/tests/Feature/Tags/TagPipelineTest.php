@@ -126,6 +126,10 @@ test('renaming a tag rewrites denormalized arrays', function () {
 
     Bus::assertDispatched(RewriteTagArraysJob::class);
 
+    // B3 ревью 2026-12-12: `tags_array` обновляется синхронно в действии,
+    // ещё до запуска джобы (она осталась для кэша/бэкстопа).
+    expect($post->refresh()->tags_array)->toBe(['new_name']);
+
     (new RewriteTagArraysJob($tag->id))->handle();
 
     expect($post->refresh()->tags_array)->toBe(['new_name']);

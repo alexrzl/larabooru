@@ -26,7 +26,9 @@ use Throwable;
 /**
  * Пост — эталонная модель (TZ_DEVELOPER.md 4.2, docs/ai-phase-03.md).
  *
- * `tags_array`/`tags_string` заполняет только `UpdatePostTagsAction` (6.2, ADR-0010);
+ * `tags_array`/`tags_string` заполняют `UpdatePostTagsAction` (пользовательские
+ * правки) и `App\Support\Tags\PostTagArrays` (массовые пути: переименование,
+ * алиасы, импликации); прямая правка в обход этих точек запрещена (6.2, ADR-0010);
  * `search_vector` — `tsvector`, не кастится (заполняется триггером на Фазе 4).
  *
  * @property list<string>|null $tags_array

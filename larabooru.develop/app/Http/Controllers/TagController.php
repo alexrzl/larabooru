@@ -134,20 +134,7 @@ final class TagController extends Controller
 
         $action->execute($request->user(), $tag, $request->validated());
 
-        $data = $request->validated();
-
-        // Категория и «неоднозначность» правятся здесь же; историю пишем одним
-        // дифом, переименование добавляется в него же.
-        $attributes = array_filter([
-            'category' => $data['category'] ?? null,
-            'is_ambiguous' => array_key_exists('is_ambiguous', $data) ? (bool) $data['is_ambiguous'] : null,
-            'is_protected' => array_key_exists('is_protected', $data) ? (bool) $data['is_protected'] : null,
-        ], static fn (mixed $value): bool => $value !== null);
-
-        if ($attributes !== []) {
-            $tag->update($attributes);
-        }
-
+        // Имя, категория и флаги применяет действие; здесь — один диф в истории.
         $changes = app(TagHistoryService::class)->diff($before, [
             'name' => $tag->name,
             'category' => $tag->category,
