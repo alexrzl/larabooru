@@ -280,3 +280,7 @@ ID отсортированы). Для массовых джоб отключа�
   `AfterCommit`. Зафиксировано вне шага: двойной `PostStatusChanged` в
   `ResolveFlagAction`/`AutoFlagPostJob` (наблюдатель + явный dispatch) — предсуществующее,
   к B2 не относится, отдельный тикет.
+- **Стенд `60c0614`** (13.12, 09:35 MSK): миграций нет, smoke 8/8, `/health` = `60c0614`.
+  Живьём: `QUEUE_CONNECTION=redis`, `after_commit=true` у database/redis; job, отправленный
+  внутри `DB::transaction`, до коммита в очереди отсутствовал (0), после коммита появился (1);
+  тестовая очередь очищена.
