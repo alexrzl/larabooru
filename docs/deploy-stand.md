@@ -292,3 +292,12 @@ sudo -u www-data env HOME=/tmp bash scripts/test-stand.sh --list
   483 с**, включая `TestingEnvironmentTest`).
 - Параллельно с прогоном не выкладывать стенд: тесты используют тестовую БД, но
   нагрузка на 1 vCPU заметна.
+
+## 12. Sentry и мониторинг стенда (план волны 37 §1.4)
+
+- DSN и `SENTRY_RELEASE` — в `.env` стенда; release совпадает с `/health`
+  (deploy-скрипт пишет `SENTRY_RELEASE=<sha>`).
+- Проверка после выкладки: `php artisan sentry:test`, затем событие в Sentry с тем же release.
+- Frontend — `VITE_SENTRY_DSN`/`VITE_SENTRY_RELEASE` в `.env` **до** `npm run build`
+  (Vite подставляет значения на сборке); без DSN блок не грузится.
+- Алерты/uptime — общий чек-лист в `docs/deploy.md` §«Sentry и мониторинг».

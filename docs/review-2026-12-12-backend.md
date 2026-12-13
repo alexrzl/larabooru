@@ -442,3 +442,17 @@ ID отсортированы). Для массовых джоб отключа�
   мусор → null, гостю cookie не читается, массив-cookie игнорируется);
   `Posts` — 109 passed, `Pages` + фильтры — 137 passed. Pint — 710 файлов,
   PHPStan L7 — 0. Полный Pest и CI — по PROGRESS.
+
+### Follow-up'ы шагов 3–4 закрыты (волна 37, 2026-12-13)
+
+- **`TagHistoryService::revert` и `TagManagementService::changeCategory`** теперь
+  синхронизируют `posts.tags_array`/`tags_string` сразу (`PostTagArrays::syncForTag`
+  в транзакции) и ставят `RewriteTagArraysJob` для кэша — ночная сверка больше не
+  единственный выравниватель. Тесты: откат переименования и bulk-категория
+  (порядок пересобирается без `tags:reconcile-arrays`).
+- **`ApproveTagAliasAction`**: мягко удалённая цель отклоняется (422
+  `common.alias_target_missing`), алиас остаётся `pending`, журнал и
+  `ApplyTagAliasJob` не создаются.
+- **`PostStatusChanged`**: убраны явные `dispatch()` из `ResolveFlagAction` и
+  `AutoFlagPostJob` — единственный источник наблюдатель `PostObserver`; тесты
+  проверяют ровно одно событие.

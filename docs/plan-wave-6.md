@@ -65,6 +65,8 @@
 - [x] Realtime — доставка подтверждена (CLI→Horizon→Reverb→подписчик, браузерный
       Echo, e2e), `test.fixme` в `realtime.spec.ts` снят; первопричина прежнего
       отказа не установлена (2026-11-30)
-- [ ] Тач-цели < 44px: `Input` (h-9), `SidebarTags` (25/20px), `SidebarTrigger`
-      (33×44), `sm`-кнопки (32px) — ждёт решения владельца (вопросы в AUDIT.md §4)
-- [ ] D14 (gzip VPS) / D16 (TLS/backup) — за владельцем
+- [x] Тач-цели < 44px — закрыто волнами 6–7 (`84cc4bb`, `eca58ea`): `Input` 44px,
+      компактный `SidebarTags` закреплён в `SPEC.md` §2.6, `SidebarTrigger` 44px,
+      `sm`-кнопки оставлены исключением осознанно
+- [ ] D14 (gzip VPS) / D16 (TLS/backup) — перенесено в план следующего захода
+      (gzip и HTTPS — `docs/plan-wave-37.md`/`TODO.md`; бэкапы — план следующего захода)

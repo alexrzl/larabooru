@@ -185,3 +185,16 @@ Desktop — иначе запись AOF обрывается.
 | `redis` в `Restarting` | повреждён AOF — см. раздел «Redis: цикл рестартов» (D1) |
 | Счётчики тегов нулевые, ночью ничего не происходит | не запущен `scheduler`-сервис: `docker compose … logs scheduler`, `php artisan schedule:list` (D2) |
 | `version` в `/health` старее ожидаемого | стейл-образ: пересобрать `--no-cache --pull` или запустить по digest (D3) |
+
+## Sentry и мониторинг (план волны 37 §1.4)
+
+- **Backend:** `SENTRY_LARAVEL_DSN` (секрет окружения), `SENTRY_ENVIRONMENT=production`,
+  `SENTRY_RELEASE` (deploy пишет sha — совпадает с `/health`),
+  `SENTRY_TRACES_SAMPLE_RATE=0.1`, `SENTRY_SEND_DEFAULT_PII=false` (e-mail/IP не отправляем).
+- **Проверка:** `php artisan sentry:test`; событие в Sentry должно иметь тот же
+  `release`, что `GET /health`.
+- **Frontend:** `VITE_SENTRY_DSN` (пусто → SDK не грузится вообще),
+  `VITE_SENTRY_TRACES_SAMPLE_RATE`, `VITE_SENTRY_RELEASE`; после сборки проверить
+  консоль и тестовую JS-ошибку.
+- **Алерты Sentry:** new issue, error rate > 1% за 5 минут, 5xx, failed jobs.
+- **Внешний uptime:** `GET /health` раз в минуту, алерт при не-200; получатель — владелец.

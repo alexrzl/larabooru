@@ -5,15 +5,17 @@
 
 ### ФАЗА 12. Production deployment
 
-- [ ] Multi-stage Docker-образ (без dev-зависимостей, PHP 8.3+, с медиа-бинарниками)
+- [x] Multi-stage Docker-образ (без dev-зависимостей, PHP 8.3+, с медиа-бинарниками) — волна 5 (`68d8a37`)
 - [x] Nginx: gzip/brotli, WebSocket-proxy, кэш статики — gzip включён в `docker/nginx/default.conf`
       (волна 5); на VPS-стенде — отдельный чек-лист ниже
-- [ ] Supervisor: Horizon + Reverb + queue workers
+- [x] Supervisor: Horizon + Reverb + queue workers — на VPS системный Supervisor,
+      в Docker-контуре — отдельные контейнеры (решение зафиксировано в батче 3.1)
 - [ ] **Backup PostgreSQL:** `pg_dump` ежедневно + WAL-архивация (или managed PG с авто-бэкапами)
 - [ ] Backup `storage/app/media` — rsync / rclone
 - [x] `docs/deploy.md` + runbook инцидентов — **сделано в батче 3.1 пост-ревью (2026-11-24)**
-- [ ] Sentry + health-check + алерты
-- [ ] SSL: Let's Encrypt (certbot) или Traefik auto-TLS
+- [ ] Sentry + health-check + алерты — интеграция есть (`sentry/sentry-laravel`,
+      `@sentry/svelte`), DSN и правила алертов — `docs/plan-wave-37.md` §1.4
+- [ ] SSL: Let's Encrypt (certbot) или Traefik auto-TLS — `TODO.md`, план следующего захода
 
 **Приёмка фазы 12:** staging идентичен prod, деплой из CI одной командой, откат — по тегу.
 
@@ -32,9 +34,10 @@
   решение «оставить так или перейти на Supervisor» — за владельцем);
 - медиа — том `media` (в проде заменяется на диск/сетевой том).
 
-**Осталось по фазе:** Sentry-алерты, SSL, бэкапы PG и медиа по расписанию, деплой из CI и
-«staging идентичен prod» — после решения по хостингу (ADR-0015). Пиннинг образов, security-слой
-Debian и gzip в Docker-контуре закрыты волной 5 (2026-11-29, `68d8a37`), Trivy — 0 HIGH/CRITICAL.
+**Осталось по фазе:** DSN/алерты Sentry (интеграция уже в коде — `docs/plan-wave-37.md` §1.4),
+SSL, ежедневные бэкапы PG и медиа, внешний uptime-монитор, деплой из CI и «staging идентичен prod» —
+после решения по хостингу (ADR-0015). Пиннинг образов, security-слой Debian и gzip в Docker-контуре
+закрыты волной 5 (2026-11-29, `68d8a37`), Trivy — 0 HIGH/CRITICAL.
 
 ---
 
@@ -60,8 +63,10 @@ Debian и gzip в Docker-контуре закрыты волной 5 (2026-11-2
 - [ ] **gzip на VPS-nginx:** в `server {}` — `gzip on; gzip_vary on; gzip_min_length 1024;
       gzip_types text/css application/javascript application/json image/svg+xml;` →
       `nginx -t && systemctl reload nginx`; проверка — `curl -H 'Accept-Encoding: gzip' -D - -o /dev/null
-      http://lb.antipin.net/build/assets/app-*.js | grep -i content-encoding`
-- [ ] Бэкапы PostgreSQL и медиа — вне задачи стенда
-- [ ] Sentry и алерты — вне задачи стенда
+      http://lb.antipin.net/build/assets/app-*.js | grep -i content-encoding`.
+      **2026-12-13: проверено — gzip на стенде не включён** (план следующего захода)
+- [ ] Бэкапы PostgreSQL и медиа — вне задачи стенда (сейчас только дамп при выкладке;
+      ежедневные бэкапы — план следующего захода)
+- [ ] Sentry и алерты — вне задачи стенда (DSN пуст, SDK выключен; план — `docs/plan-wave-37.md` §1.4)
 
 ---
