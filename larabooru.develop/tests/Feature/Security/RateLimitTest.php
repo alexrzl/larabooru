@@ -76,6 +76,18 @@ test('login attempts are throttled after five tries', function () {
     $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertStatus(429);
 });
 
+test('login limit follows the security config', function () {
+    config(['security.rate_limits.login_per_minute' => 2]);
+
+    $user = User::factory()->create(['email' => 'configured-limit@example.com', 'password' => Hash::make('secret-password')]);
+
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
+    }
+
+    $this->post('/login', ['email' => $user->email, 'password' => 'wrong-password'])->assertStatus(429);
+});
+
 test('search endpoint returns 429 after the limit', function () {
     RateLimiter::clear('search');
 

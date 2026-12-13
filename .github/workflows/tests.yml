@@ -287,6 +287,10 @@ jobs:
       # E2E регистрирует ~6 пользователей с одного IP (127.0.0.1), боевой лимит
       # `SECURITY_REGISTER_PER_HOUR=3` блокировал бы прогон (FortifyServiceProvider).
       SECURITY_REGISTER_PER_HOUR: 100
+      # Вход выполняется 6+ раз за прогон (`test@example.com` в 6 спеках) с одного
+      # IP; боевой лимит 5/мин срабатывал на `pools-modal` (форк `clickUntil`
+      # отправляет форму повторно) — прогон падал с «слишком много попыток».
+      SECURITY_LOGIN_PER_MINUTE: 100
       # Браузер ходит на тот же loopback, где слушает `php artisan serve`.
       E2E_BASE_URL: 'http://127.0.0.1:8000'
       # Страницы открываются по 127.0.0.1, а APP_URL в .env.example — `localhost`.

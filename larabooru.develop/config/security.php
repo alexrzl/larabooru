@@ -43,6 +43,7 @@ return [
      * боевые 3/час: дефолты совпадают с прежними жёсткими значениями.
      */
     'rate_limits' => [
+        'login_per_minute' => (int) env('SECURITY_LOGIN_PER_MINUTE', 5),
         'register_per_hour' => (int) env('SECURITY_REGISTER_PER_HOUR', 3),
         'password_email_per_hour' => (int) env('SECURITY_PASSWORD_EMAIL_PER_HOUR', 3),
     ],
