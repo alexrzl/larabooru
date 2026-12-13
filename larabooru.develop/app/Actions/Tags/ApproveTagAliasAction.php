@@ -31,9 +31,17 @@ final class ApproveTagAliasAction
         $approved = DB::transaction(function () use ($user, $alias): bool {
             // Защита цели — внутри транзакции: `is_protected` мог измениться
             // между проверкой в валидации и этим моментом.
-            $target = Tag::query()->whereKey($alias->alias_id)->first();
+            // Follow-up шага 4: цель может быть мягко удалена — тогда одобрение
+            // увело бы алиас «в пустоту» (резолвер не найдёт тег). Требуем
+            // живую цель; `withTrashed()` нужен, чтобы отличить «нет цели» от
+            // «цель удалена».
+            $target = Tag::withTrashed()->whereKey($alias->alias_id)->first();
 
-            if ($target instanceof Tag && $target->is_protected) {
+            if ($target === null || $target->trashed()) {
+                throw ValidationException::withMessages(['alias' => __('common.alias_target_missing')]);
+            }
+
+            if ($target->is_protected) {
                 throw ValidationException::withMessages(['alias' => __('common.tag_protected')]);
             }
 

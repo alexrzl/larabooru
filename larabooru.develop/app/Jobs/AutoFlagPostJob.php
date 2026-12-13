@@ -2,7 +2,6 @@
 
 namespace App\Jobs;
 
-use App\Events\PostStatusChanged;
 use App\Models\FlaggedPostDetail;
 use App\Models\ModerationAction;
 use App\Models\Post;
@@ -75,6 +74,5 @@ final class AutoFlagPostJob implements ShouldQueue
             'metadata' => ['pending_flags' => $pending, 'threshold' => $threshold],
         ]);
 
-        PostStatusChanged::dispatch($post);
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Actions\Moderation;
 
-use App\Events\PostStatusChanged;
 use App\Models\FlaggedPostDetail;
 use App\Models\ModerationAction;
 use App\Models\Post;
@@ -39,7 +38,6 @@ final class ResolveFlagAction
 
             if ($deletePost && $post !== null) {
                 $post->update(['status' => Post::STATUS_DELETED]);
-                PostStatusChanged::dispatch($post);
             }
 
             ModerationAction::query()->create([

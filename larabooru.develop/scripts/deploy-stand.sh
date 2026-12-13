@@ -379,6 +379,8 @@ log "7/10 .env: ASSET_URL и APP_VERSION"
 
 env_set ASSET_URL "/"
 env_set APP_VERSION "$NEW_SHA"
+# План волны 37 §1.4: релиз в Sentry совпадает с /health.
+env_set SENTRY_RELEASE "$NEW_SHA"
 
 # --------------------------------------------------------------- кэши
 log "8/10 optimize:clear → optimize"

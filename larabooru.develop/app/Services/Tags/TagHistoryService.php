@@ -2,10 +2,13 @@
 
 namespace App\Services\Tags;
 
+use App\Jobs\RewriteTagArraysJob;
 use App\Models\Tag;
 use App\Models\TagHistory;
 use App\Models\User;
+use App\Support\Tags\PostTagArrays;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -80,6 +83,11 @@ final class TagHistoryService
             }
         }
 
+        $nameChanged = array_key_exists('name', $attributes)
+            && (string) $attributes['name'] !== (string) $before['name'];
+        $categoryChanged = array_key_exists('category', $attributes)
+            && (string) $attributes['category'] !== (string) $before['category'];
+
         if ($attributes !== []) {
             try {
                 $tag->update($attributes);
@@ -93,6 +101,15 @@ final class TagHistoryService
                 $attributes['slug'] = (string) $attributes['slug'].'-'.Str::lower(Str::random(6));
                 $tag->update($attributes);
             }
+        }
+
+        // Шаг 4 ревью, follow-up: откат меняет имя/категорию так же, как
+        // `RenameTagAction`, поэтому денормализация обновляется сразу, а не
+        // ночной сверкой. `post:*`/related-кэш сбрасывает джоба (raw SQL
+        // не поднимает события модели).
+        if ($nameChanged || $categoryChanged) {
+            DB::transaction(static fn (): int => PostTagArrays::syncForTag((int) $tag->getKey()));
+            RewriteTagArraysJob::dispatch((int) $tag->getKey());
         }
 
         // Мягкое удаление/восстановление из истории.

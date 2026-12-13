@@ -1,5 +1,6 @@
 <?php
 
+use App\Events\PostStatusChanged;
 use App\Jobs\AutoFlagPostJob;
 use App\Models\FlaggedPostDetail;
 use App\Models\ModerationAction;
@@ -7,6 +8,7 @@ use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 
 /**
  * B20, батч 1.4: один пользователь не должен автоскрывать пост своими жалобами.
@@ -46,6 +48,8 @@ test('three unresolved flags from one user do not hide the post', function () {
 });
 
 test('three flags from three different users hide the post', function () {
+    Event::fake([PostStatusChanged::class]);
+
     $post = Post::factory()->create();
 
     foreach (range(1, 3) as $number) {
@@ -60,6 +64,9 @@ test('three flags from three different users hide the post', function () {
 
     expect($post->refresh()->status)->toBe(Post::STATUS_FLAGGED)
         ->and(ModerationAction::query()->where('action', 'auto_flag')->count())->toBe(1);
+
+    // Follow-up: событие шлёт только наблюдатель, дубля из джобы нет.
+    Event::assertDispatchedTimes(PostStatusChanged::class, 1);
 });
 
 test('flags from the post author are not counted', function () {

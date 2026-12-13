@@ -118,7 +118,8 @@ test('resolving with delete removes the post and broadcasts the status', functio
     expect($post->refresh()->status)->toBe(Post::STATUS_DELETED)
         ->and(ModerationAction::query()->value('action'))->toBe('flag_delete');
 
-    Event::assertDispatched(PostStatusChanged::class);
+    // Follow-up: одно событие на смену статуса (наблюдатель), без дубля из Action.
+    Event::assertDispatchedTimes(PostStatusChanged::class, 1);
 });
 
 test('resolving twice is rejected', function () {

@@ -137,6 +137,7 @@ return [
     'tag_name_taken' => 'Тег с таким именем уже существует.',
     'tag_alias_cycle' => 'Цикл алиасов: тег не может ссылаться сам на себя по цепочке.',
     'alias_already_approved' => 'Алиас уже одобрен.',
+    'alias_target_missing' => 'Целевой тег не найден или удалён.',
     'implication_already_approved' => 'Импликация уже одобрена.',
     'alias_created' => 'Алиас предложен',
     'implication_created' => 'Импликация предложена',

@@ -71,3 +71,21 @@ test('a protected target leaves the alias pending', function () {
     expect($alias->refresh()->is_pending)->toBeTrue()
         ->and(ModerationAction::query()->where('action', 'tag_alias_approve')->count())->toBe(0);
 });
+
+test('a soft-deleted target leaves the alias pending', function () {
+    Bus::fake([ApplyTagAliasJob::class]);
+
+    $source = atomicAliasTag('nekomimi_trashed');
+    $target = atomicAliasTag('cat_ears_trashed');
+    $alias = atomicAlias($source, $target, $this->admin);
+
+    $target->delete();
+
+    expect(fn () => app(ApproveTagAliasAction::class)->execute($this->admin, $alias))
+        ->toThrow(ValidationException::class);
+
+    expect($alias->refresh()->is_pending)->toBeTrue()
+        ->and(ModerationAction::query()->where('action', 'tag_alias_approve')->count())->toBe(0);
+
+    Bus::assertNotDispatched(ApplyTagAliasJob::class);
+});

@@ -136,6 +136,7 @@ return [
     'tag_name_taken' => 'A tag with this name already exists.',
     'tag_alias_cycle' => 'Alias cycle: a tag cannot point to itself through a chain.',
     'alias_already_approved' => 'This alias is already approved.',
+    'alias_target_missing' => 'The target tag is missing or deleted.',
     'implication_already_approved' => 'This implication is already approved.',
     'alias_created' => 'Alias suggested',
     'implication_created' => 'Implication suggested',

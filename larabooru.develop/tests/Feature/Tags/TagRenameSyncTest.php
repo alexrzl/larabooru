@@ -3,6 +3,7 @@
 use App\Jobs\RewriteTagArraysJob;
 use App\Models\Post;
 use App\Models\Tag;
+use App\Models\TagHistory;
 use App\Models\User;
 use App\Support\Tags\PostTagArrays;
 use Database\Seeders\RoleAndPermissionSeeder;
@@ -90,4 +91,62 @@ test('renaming into a taken name returns a validation error, not a 500', functio
     }
 
     expect($tag->refresh()->name)->toBe('race_old');
+});
+
+test('reverting a rename rewrites post arrays synchronously', function () {
+    Bus::fake([RewriteTagArraysJob::class]);
+
+    $tag = renameSyncTag('revert_old');
+    $post = Post::factory()->create();
+    $post->tags()->attach($tag->id);
+    PostTagArrays::sync($post);
+
+    $this->actingAs($this->admin)
+        ->patch("/tags/{$tag->slug}", ['name' => 'revert_new'])
+        ->assertRedirect();
+
+    expect($post->refresh()->tags_array)->toBe(['revert_new']);
+
+    $entry = TagHistory::query()
+        ->where('tag_id', $tag->id)
+        ->where('action', 'update')
+        ->latest('id')
+        ->firstOrFail();
+
+    $this->actingAs($this->admin)
+        ->post("/tags/{$tag->fresh()->slug}/history/{$entry->id}/revert")
+        ->assertRedirect();
+
+    // Follow-up шага 4: откат не ждёт ночной сверки.
+    expect($post->refresh()->tags_array)->toBe(['revert_old'])
+        ->and($tag->fresh()->name)->toBe('revert_old');
+
+    Bus::assertDispatched(RewriteTagArraysJob::class);
+});
+
+test('a bulk category change re-sorts post arrays synchronously', function () {
+    Bus::fake([RewriteTagArraysJob::class]);
+
+    $general = renameSyncTag('bulk_aaa', Tag::CATEGORY_GENERAL);
+    $other = renameSyncTag('bulk_zzz', Tag::CATEGORY_GENERAL);
+
+    $post = Post::factory()->create();
+    $post->tags()->attach([$general->id, $other->id]);
+    PostTagArrays::sync($post);
+
+    expect($post->refresh()->tags_array)->toBe(['bulk_aaa', 'bulk_zzz']);
+
+    $this->actingAs($this->admin)
+        ->patch('/tags/bulk', [
+            'ids' => [$general->id],
+            'action' => 'category',
+            'category' => Tag::CATEGORY_ARTIST,
+        ])
+        ->assertRedirect();
+
+    // artist идёт после general — порядок пересобран сразу (follow-up шага 4).
+    expect($post->refresh()->tags_array)->toBe(['bulk_zzz', 'bulk_aaa'])
+        ->and($post->tags_string)->toBe('bulk_zzz bulk_aaa');
+
+    Bus::assertDispatched(RewriteTagArraysJob::class);
 });

@@ -2,8 +2,11 @@
 
 namespace App\Services\Tags;
 
+use App\Jobs\RewriteTagArraysJob;
 use App\Models\Tag;
 use App\Models\User;
+use App\Support\Tags\PostTagArrays;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Одиночные операции над тегом: отключение, включение, мягкое удаление,
@@ -98,7 +101,15 @@ final class TagManagementService
 
         $previous = (string) $tag->category;
 
-        $tag->update(['category' => $category]);
+        // Follow-up шага 4: категория задаёт канонический порядок `tags_array`,
+        // поэтому синхронизируем сразу (как `RenameTagAction`), а не ждём
+        // ночную сверку. `TagBulkService` уже держит транзакцию и блокировку.
+        DB::transaction(function () use ($tag, $category): void {
+            $tag->update(['category' => $category]);
+            PostTagArrays::syncForTag((int) $tag->getKey());
+        });
+
+        RewriteTagArraysJob::dispatch((int) $tag->getKey());
 
         $this->history->record($tag, $user, 'update', [
             'category' => ['from' => $previous, 'to' => $category],
