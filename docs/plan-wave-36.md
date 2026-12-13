@@ -54,9 +54,11 @@ ULID → любой (политику решает вызывающий). Исп
 `for(Post $post, ?User $user): array<string, bool>` — карта `can.*` (edit/delete/vote/
 favorite/flag/comment/add_note/transfer_children), одна точка для страницы и API.
 
-### `App\Services\Posts\PostIndexService` (опционально)
-Если после `PostFeedService` в `index()` останется больше ~20 строк сборки props —
-вынести их сюда; иначе достаточно `PostListFilters` + `PostFeedService`.
+### `App\Services\Posts\PostIndexPageService`
+`props(Request $request): array` — полная сборка props `posts/Index`. Одна точка
+для двух входов: `/posts` (`PostController::index`) и главная в режиме `latest`
+(`HomeController`). Раньше главная вызывала метод контроллера напрямую — после
+разгрузки это была бы зависимость контроллера от контроллера.
 
 ## 3. ADR-0027 «Границы слоёв»
 
@@ -79,7 +81,8 @@ favorite/flag/comment/add_note/transfer_children), одна точка для с
 ## 4. Порядок работ (батчи)
 
 1. **6.5.1 — лента:** `PostListFilters`, `PostFeedService` (+ related tags),
-   `RelatedPostsService`; `PostController::index` худеет; убрать `app()` в `index`.
+   `RelatedPostsService`, `PostIndexPageService`; `PostController::index` худеет,
+   `HomeController` больше не вызывает контроллер; `app()` убран.
    Тесты: `QuickFilterCookieTest`, `QuickFiltersTest`, `RatingFilterCookieTest`,
    `RatingFilterTest`, `PostPagesTest` (лента), новые unit-тесты фильтров.
 2. **6.5.2 — страница поста:** `PostResolver`, `PostPageService`, `PostPermissions`;
@@ -88,9 +91,7 @@ favorite/flag/comment/add_note/transfer_children), одна точка для с
    `GuestSafePostsTest`.
 3. **6.5.3 — ADR-0027** + докблоки классов, чистка неиспользуемых импортов.
    Гейты: полный Pest, PHPStan L7, Pint, `vp check`/Prettier (фронт не меняется).
-4. **6.5.4 — опционально:** вынести записи в `PostInteractionController`
-   (URL не меняются, routes правим). Делать только если после 6.5.1–6.5.3
-   контроллер всё ещё >250 строк.
+4. **6.5.4 — не делаем:** владелец выбрал вариант A — один тонкий контроллер.
 
 ## 5. Риски и контроль
 
@@ -109,3 +110,15 @@ favorite/flag/comment/add_note/transfer_children), одна точка для с
 вся логика — в сервисах; записи остаются в нём.
 **Вариант B:** дополнительно разделить контроллеры на `PostController` (чтение) и
 `PostInteractionController` (загрузка/правка/удаление/голоса/жалобы/перенос детей).
+
+## 7. Статус (2026-12-13)
+
+Владелец выбрал **вариант A** — один тонкий контроллер.
+
+- [x] 6.5.1 — `PostListFilters`, `PostFeedService`, `RelatedPostsService`,
+  `PostIndexPageService`; `HomeController` больше не вызывает `PostController`.
+- [x] 6.5.2 — `PostResolver`, `PostPageService`, `PostPermissions`; `show()` — 12 строк.
+- [x] 6.5.3 — ADR-0027 + докблоки, `app()` в контроллерах не осталось.
+- [x] 6.5.4 — не требуется (вариант A).
+
+`PostController`: **405 → 175 строк**; `HomeController` — 79.

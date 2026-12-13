@@ -420,3 +420,25 @@ ID отсортированы). Для массовых джоб отключа�
   тест once-пропа в `LocalizationTest`.
 - **Гейты:** Analytics+Localization — 29 passed; EnvExample/SharedProps/Pages — 121;
   Pint — 702; PHPStan L7 — 0. Полный Pest и CI — по PROGRESS.
+
+### Шаг 6.5 (G6) — сделано 2026-12-13
+
+- **Контроллеры:** `PostController` — **405 → 175 строк**, только HTTP-адаптер;
+  `HomeController` больше не вызывает метод контроллера, а использует общий сервис.
+  `app()` в контроллерах постов не осталось.
+- **Новые сервисы:** `PostListFilters` (cookie/URL-правила), `PostFeedService`
+  (лента, сортировка, пагинация, related tags), `PostIndexPageService` (props
+  `posts/Index` для `/posts` и главной), `RelatedPostsService`, `PostResolver`
+  (гибридный адрес D-1), `PostPageService` (props `posts/Show`), `PostPermissions`
+  (карта `can.*`).
+- **ADR-0027 «Границы слоёв»:** Controllers — HTTP-адаптеры; Actions — одна
+  операция записи; Services — чтение и доменная логика; Repositories — только
+  кэш-чтение; Support — чистые хелперы; Requests — валидация; Resources —
+  сериализация; Jobs — асинхронная идемпотентная операция. Зафиксировано
+  направление зависимостей и правило выбора слоя для нового кода.
+- **props не менялись** — `docs/props-contract.md` правок не требует;
+  `assertInertia`-тесты страниц остаются стражем формы.
+- **Тесты:** `PostListFiltersTest` (7: URL > cookie, пустой `rating` = сброс,
+  мусор → null, гостю cookie не читается, массив-cookie игнорируется);
+  `Posts` — 109 passed, `Pages` + фильтры — 137 passed. Pint — 710 файлов,
+  PHPStan L7 — 0. Полный Pest и CI — по PROGRESS.
