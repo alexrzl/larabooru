@@ -367,8 +367,8 @@ ID отсортированы). Для массовых джоб отключа�
   своих соединений. `ProcessUploadedPostJob`/`RegeneratePreviewsJob` →
   `images`, аналитические джобы → `analytics`, видео → `long`. `ApplyTagAliasJob`,
   `RewriteTagArraysJob`, `MassEditTagsJob` — `ShouldBeUnique`, `#[Timeout]`, `#[Tries]`
-  и очередь `tags`. В тестах драйверы этих соединений — `sync` (phpunit.xml), чтобы
-  не требовать phpredis.
+  и очередь `tags`. Явные соединения наследуют драйвер от `QUEUE_CONNECTION`:
+  при `sync` (тесты, e2e) джобы выполняются сразу, в проде — Redis.
 - **6.6 (G8, кодировки):** в `DeletePostAction` и `tests/e2e/support/actions.ts`
   восстановлены комментарии (UTF-8, прочитанный как CP1251), добавлен тест-страж
   `EncodingTest` — ищет такие строки в `app/`, `tests/e2e/`, `resources/js`.
@@ -376,6 +376,7 @@ ID отсортированы). Для массовых джоб отключа�
   на устаревшей модели), `QueueTopologyTest` (6), обновлены `QueueRetryTest` и
   `QueueConfigTest` под per-connection `retry_after`, `EncodingTest`.
 - **Гейты:** Media+Tags+Counters — **165 passed, 7 skipped**; Queue/Quality — 10;
-  PHPStan L7 — 0; Pint — 696 файлов. Полный Pest и CI — по PROGRESS.
+  PHPStan L7 — 0; Pint — 696 файлов. **CI `49097671159` (c92e648) — зелёный**
+  (Pest с покрытием, E2E, образ); E2E поймал баг раскладки соединений до выкладки.
 - **Осталось:** 6.3 (G1 N+1 + G7 тип файла), 6.4 (G2 переводы once + G3 буфер
   аналитики), 6.5 (G6 разгрузка `PostController` + ADR).
