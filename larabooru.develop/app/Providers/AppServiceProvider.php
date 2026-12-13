@@ -18,6 +18,8 @@ use App\Models\Pool;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Analytics\AnalyticsBuffer;
+use App\Services\Analytics\AnalyticsBufferContract;
 use App\Services\Media\LocalMediaStorage;
 use App\Support\Security\PasswordPolicy;
 use Carbon\CarbonImmutable;
@@ -66,6 +68,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MediaStorage::class, fn (): LocalMediaStorage => new LocalMediaStorage(
             (string) config('media.disk', 'media'),
         ));
+
+        // G3 ревью 2026-12-12: буфер аналитики — интерфейс, реализация в Redis.
+        $this->app->bind(AnalyticsBufferContract::class, AnalyticsBuffer::class);
     }
 
     /**

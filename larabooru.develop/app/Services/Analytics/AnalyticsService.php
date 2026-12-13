@@ -20,12 +20,32 @@ use Illuminate\Support\Str;
  */
 final class AnalyticsService
 {
+    public function __construct(private readonly AnalyticsBufferContract $buffer) {}
+
     /**
      * @param  array<string, mixed>  $properties
      */
     public function track(string $event, array $properties = [], ?Model $subject = null): void
     {
         if (! (bool) config('analytics.enabled', true)) {
+            return;
+        }
+
+        $row = [
+            'event_type' => $event,
+            'user_id' => $this->resolveUserId($subject),
+            'subject_type' => $this->subjectType($subject),
+            'subject_id' => $subject?->getKey(),
+            'properties' => $properties,
+            'session_hash' => $this->sessionHash(),
+            'ip_hash' => $this->ipHash(),
+            'created_at' => now()->toDateTimeString(),
+        ];
+
+        // G3 ревью 2026-12-12: сначала в Redis-буфер (одна команда на событие),
+        // в БД — пачкой из `FlushAnalyticsBufferJob`. Если Redis недоступен,
+        // откатываемся на прежний путь через очередь, чтобы не терять события.
+        if ((bool) config('analytics.buffer.enabled', true) && $this->buffer->push($row)) {
             return;
         }
 

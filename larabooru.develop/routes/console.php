@@ -1,6 +1,7 @@
 <?php
 
 use App\Jobs\AggregateDailyAnalyticsJob;
+use App\Jobs\FlushAnalyticsBufferJob;
 use App\Jobs\PruneAnalyticsEventsJob;
 use App\Jobs\RecomputeAllCountersJob;
 use Illuminate\Foundation\Inspiring;
@@ -35,6 +36,12 @@ Schedule::job(new AggregateDailyAnalyticsJob)
 Schedule::job(new PruneAnalyticsEventsJob)
     ->dailyAt((string) config('analytics.prune_at', '04:30'))
     ->name('prune-analytics-events')
+    ->withoutOverlapping();
+
+// G3 ревью 2026-12-12: сброс Redis-буфера аналитики — пачкой раз в минуту.
+Schedule::job(new FlushAnalyticsBufferJob)
+    ->everyMinute()
+    ->name('flush-analytics-buffer')
     ->withoutOverlapping();
 
 // Медиа (Д1 пост-ревью): брошенные `tmp/*` после падений job обработки.

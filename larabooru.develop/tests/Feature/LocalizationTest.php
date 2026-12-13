@@ -1,5 +1,6 @@
 <?php
 
+use Inertia\OnceProp;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('root page is served in Russian', function () {
@@ -26,6 +27,14 @@ test('translations come from lang files of the current locale', function () {
         ->toHaveKey('common.save', 'Сохранить')
         ->toHaveKey('validation.required', 'Поле :attribute обязательно для заполнения.')
         ->toHaveKey('auth.failed', 'Неверный e-mail или пароль.');
+});
+
+test('translations are shared as an Inertia once prop', function () {
+    $this->get(route('home'))->assertOk();
+
+    // G2 ревью 2026-12-12: словарь отдаётся один раз и кэшируется клиентом,
+    // а не пересылается на каждом Inertia-визите.
+    expect(Inertia\Inertia::getShared('translations'))->toBeInstanceOf(OnceProp::class);
 });
 
 test('unknown translation key falls back to the key itself', function () {

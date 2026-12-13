@@ -23,6 +23,17 @@ return [
     'prune_at' => (string) env('ANALYTICS_PRUNE_AT', '04:30'),
 
     /*
+     * G3 ревью 2026-12-12: события сначала копятся в Redis-списке, а раз в минуту
+     * `FlushAnalyticsBufferJob` пишет их пачкой. Иначе на каждый просмотр —
+     * отдельная джоба и отдельный INSERT.
+     */
+    'buffer' => [
+        'enabled' => (bool) env('ANALYTICS_BUFFER_ENABLED', true),
+        'key' => (string) env('ANALYTICS_BUFFER_KEY', 'analytics:buffer'),
+        'chunk' => (int) env('ANALYTICS_BUFFER_CHUNK', 500),
+    ],
+
+    /*
      * Внешняя аналитика (Plausible/Umami) — скрипт подключается только в prod
      * и только если `enabled` (ТЗ 8.4).
      */

@@ -55,6 +55,8 @@
         <env name="BCRYPT_ROUNDS" value="4" force="true"/>
         <env name="BROADCAST_CONNECTION" value="null" force="true"/>
         <env name="CACHE_STORE" value="array" force="true"/>
+        <!-- G3: в тестах буфер выключен, события пишутся сразу (детерминизм). -->
+        <env name="ANALYTICS_BUFFER_ENABLED" value="false" force="true"/>
         <env name="DB_CONNECTION" value="pgsql" force="true"/>
         <env name="DB_DATABASE" value="larabooru_develop_test" force="true"/>
         <env name="DB_URL" value="" force="true"/>
@@ -76,6 +78,7 @@
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="BROADCAST_CONNECTION" value="null"/>
         <server name="CACHE_STORE" value="array"/>
+        <server name="ANALYTICS_BUFFER_ENABLED" value="false"/>
         <server name="DB_CONNECTION" value="pgsql"/>
         <server name="DB_DATABASE" value="larabooru_develop_test"/>
         <server name="DB_URL" value=""/>

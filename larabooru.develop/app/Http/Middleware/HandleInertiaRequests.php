@@ -72,7 +72,9 @@ class HandleInertiaRequests extends Middleware
             // Сайдбар: глобальный блок «популярные теги» (виден на любой странице).
             'sidebarTagsGlobal' => fn (): array => $this->sidebarTagsGlobal($request),
             'locale' => app()->getLocale(),
-            'translations' => fn (): array => $this->translations(app()->getLocale()),
+            // G2 ревью 2026-12-12: словарь не пересылается на каждом Inertia-визите —
+            // Inertia 3 отдаёт once-проп один раз, клиент кэширует его сам.
+            'translations' => Inertia::once(fn (): array => $this->translations(app()->getLocale())),
             // Внешняя аналитика (ФАЗА 8.4): скрипт подключается только в prod
             // и только если включено конфигом.
             'analytics' => [
