@@ -204,9 +204,7 @@ export async function waitForPost(
         await new Promise((resolve) => setTimeout(resolve, 1_500));
     }
 
-    throw new Error(
-        `Пост с тегом «${tag}» не стал видимым за ${timeoutMs} мс`,
-    );
+    throw new Error(`Пост с тегом «${tag}» не стал видимым за ${timeoutMs} мс`);
 }
 
 export async function openPost(page: Page, ulid: string): Promise<void> {
