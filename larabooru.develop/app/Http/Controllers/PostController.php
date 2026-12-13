@@ -15,31 +15,14 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\TransferPostChildrenRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Http\Requests\VotePostRequest;
-use App\Http\Resources\JsonApi\NoteResource;
-use App\Http\Resources\JsonApi\PostDetailResource;
-use App\Http\Resources\JsonApi\PostResource;
-use App\Http\Resources\JsonApi\PostTagHistoryResource;
-use App\Http\Resources\JsonApi\TagResource;
-use App\Models\Comment;
-use App\Models\Note;
 use App\Models\Post;
-use App\Models\Tag;
-use App\Services\Comments\CommentThreads;
-use App\Services\Posts\PostNeighborsService;
-use App\Services\Posts\PostRailService;
-use App\Services\Search\PostSearchService;
-use App\Services\Tags\RelatedTagsService;
-use App\Services\Tags\SidebarTagsBuilder;
-use App\Support\Inertia\PaginationProps;
-use App\Support\Media\MediaSettings;
+use App\Services\Posts\PostIndexPageService;
+use App\Services\Posts\PostPageService;
+use App\Services\Posts\PostResolver;
 use App\Support\Posts\PostUrl;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Routing\Attributes\Controllers\Authorize;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -49,118 +32,38 @@ use Inertia\Response;
 /**
  * Страницы постов (TZ_AI.md Фаза 7.3, props — docs/props-contract.md).
  *
- * Контроллер тонкий (TZ_AI.md 0.4): чтение — Eloquent-скоупы и готовые сервисы
- * (`PostSearchService`, `RelatedTagsService`), запись — заготовки Actions
- * (`// TODO`, Фаза 6). Авторизация — атрибутом `#[Authorize]` и Policies Фазы 2.
+ * Контроллер — только HTTP-адаптер (G6 ревью 2026-12-12, ADR-0027):
+ * фильтры — `PostListFilters`, лента — `PostFeedService`, страница —
+ * `PostPageService`, резолв адреса — `PostResolver`, запись — Actions.
+ * Ни `whereRaw`, ни cookie-парсинга, ни `app()` здесь нет.
  *
- * @phpstan-type SidebarTag array{name: string, slug: string, count: int, href: string, only_href: string, include_href: string, exclude_href: string, selected: bool, excluded: bool}
- * @phpstan-type SidebarTagGroup array{category: string, label: string, tags: list<SidebarTag>}
- * @phpstan-type SidebarTags array{page: list<SidebarTagGroup>, popular: list<SidebarTag>, show_popular: bool}
+ * @see docs/adr/0027-layer-boundaries.md
  */
 final class PostController extends Controller
 {
-    private const PER_PAGE = 40;
-
-    private const RELATED_LIMIT = 12;
-
-    public function index(SearchPostsRequest $request, PostSearchService $search, RelatedTagsService $related): Response
-    {
-        $filters = $this->filters($request);
-        $tags = $search->parseTagList($filters['tags']);
-
-        $query = ($tags === [] ? Post::query()->active()->listed() : $search->searchByTags($tags))
-            ->guestSafe($request->user());
-
-        // Быстрые фильтры главной: свежее / лучшее за неделю / за месяц.
-        $query = $search->byPeriod($query, $filters['period']);
-
-        // Фильтр по рейтингу (safe/questionable/explicit) — раньше не применялся.
-        if ($filters['rating'] !== null) {
-            $query->where('rating', $filters['rating']);
-        }
-
-        $paginator = $this->paginate($this->sorted($query, $filters['sort']));
-
-        // Сайдбар: теги постов текущей страницы (4.5 — вынесено в сервис).
-        $sidebar = app(SidebarTagsBuilder::class);
-
-        return Inertia::render('posts/Index', [
-            'posts' => PaginationProps::wrap($paginator, PostResource::class),
-            'filters' => $filters,
-            'sidebarTags' => [
-                'page' => $sidebar->page(
-                    $sidebar->namesFromPosts($paginator->getCollection()),
-                    $tags,
-                    false,
-                    $request->user(),
-                ),
-            ],
-            'relatedTags' => $this->relatedTags($related, $tags),
-            'can' => ['create_post' => (bool) $request->user()?->can('create', Post::class)],
-            'limits' => [
-                'image' => MediaSettings::imageLimit(),
-                'video' => MediaSettings::videoLimit(),
-            ],
-            'extensions' => [
-                'image' => (array) config('media.allowed.image_extensions', []),
-                'video' => (array) config('media.allowed.video_extensions', []),
-            ],
-        ]);
+    public function index(
+        SearchPostsRequest $request,
+        PostIndexPageService $page,
+    ): Response {
+        return Inertia::render('posts/Index', $page->props($request));
     }
 
-    public function show(string $post, Request $request, PostSearchService $search, PostNeighborsService $neighborsService, PostRailService $rail): Response
-    {
-        // Гибридный адрес (решение D-1): числовой id резолвит только публичный
-        // активный пост, ULID — любой (дальше решает политика). Числовой id
-        // непубличного поста отдаёт 404 и не раскрывает факт существования.
-        $post = ctype_digit($post)
-            ? Post::query()->listed()->active()->whereKey((int) $post)->first()
-            : Post::query()->where('ulid', $post)->first();
+    public function show(
+        string $post,
+        Request $request,
+        PostResolver $resolver,
+        PostPageService $page,
+    ): Response {
+        $post = $resolver->resolve($post);
 
         abort_if($post === null, 404);
 
         // Решение владельца 2026-12-06: существующий пост, который политика не
         // пускает (private/pending/flagged/18+), отдаёт 403 — в том числе гостю.
-        // 404 остаётся для несуществующих и неканонических числовых адресов:
-        // числовой id по-прежнему резолвит только public+active (D-1).
+        // 404 остаётся для несуществующих и неканонических числовых адресов (D-1).
         abort_if(Gate::denies('view', $post), 403);
 
-        // user.profile нужен для аватара автора в блоке информации.
-        $post->load(['user.profile', 'files', 'tagHistories.user']);
-
-        // B1: первые 50 комментариев (корни + их ответы), остальное — по курсору
-        // через `GET /posts/{post}/comments?cursor=…` (кнопка «Показать ещё»).
-        $comments = app(CommentThreads::class)->page($post, $request->user());
-
-        // Волна 9: полоса пула (±12 вокруг поста) и родство (родитель/дети).
-        $railPool = $rail->pool($post, $request);
-
-        // `resolve()` — props без JSON:API-обёртки `data` (docs/props-contract.md 10.1).
-        return Inertia::render('posts/Show', [
-            'post' => (new PostDetailResource($post))->resolve(),
-            // Переходы «предыдущий/следующий» в рамках текущего поиска (4.5 — сервис).
-            'neighbors' => $neighborsService->neighbors($post, $request),
-            'searchLabel' => $neighborsService->searchLabel($post, $request),
-            // Полоса пула и родственные посты (docs/design/pools/SPEC.md §6).
-            'pool' => $railPool['pool'],
-            'pools' => $railPool['pools'],
-            'kinship' => $rail->kinship($post, $request),
-            // На странице поста показываем статистику по всем постам (не по текущему).
-            'sidebarTags' => [
-                'page' => app(SidebarTagsBuilder::class)->page(
-                    array_map('strval', $post->tags_array ?? []),
-                    [],
-                    true,
-                    $request->user(),
-                ),
-            ],
-            'comments' => $comments['data'],
-            'commentsMeta' => $comments['meta'],
-            'notes' => NoteResource::collection($post->notes()->where('is_active', true)->get())->resolve(),
-            'relatedPosts' => PostResource::collection($this->relatedPosts($post))->resolve(),
-            'tagHistory' => PostTagHistoryResource::collection($post->tagHistories)->resolve(),
-            'can' => $this->abilities($post),
-        ]);
+        return Inertia::render('posts/Show', $page->props($post, $request));
     }
 
     /**
@@ -268,138 +171,5 @@ final class PostController extends Controller
         return redirect()
             ->to(PostUrl::path($post))
             ->with('success', __('common.upload_queued'));
-    }
-
-    /**
-     * Фильтры списка. Если `period`/`sort` не переданы в URL, берём выбор из
-     * cookie `posts_quick` (`fresh` | `week` | `month`) — так последний быстрый
-     * фильтр запоминается и для гостя, и для авторизованного (согласовано 2026-11-27).
-     * Рейтинг запоминается так же, в cookie `posts_rating` (2026-12-02): пустое
-     * значение `rating` в URL («Любой») — это явный сброс, cookie не применяется.
-     * Гостю cookie не читаем: он видит только `safe` (`guestSafe`).
-     *
-     * @return array{tags: string, rating: string|null, sort: string, period: string|null}
-     */
-    private function filters(Request $request): array
-    {
-        $quickCookie = $request->cookie('posts_quick', '');
-        // Cookie должна быть строкой: массив (подделка или старый формат) игнорируем.
-        $quick = is_string($quickCookie) ? $quickCookie : '';
-        $period = (string) $request->query('period', '');
-
-        if ($period === '' && $request->query('sort') === null) {
-            $period = in_array($quick, ['week', 'month'], true) ? $quick : '';
-        }
-
-        $period = in_array($period, ['week', 'month'], true) ? $period : null;
-
-        $sort = (string) $request->query('sort', '');
-
-        if ($sort === '') {
-            $sort = $period === null ? 'newest' : 'score';
-        }
-
-        // Рейтинг: приоритет у явного параметра в URL (даже пустого), иначе —
-        // сохранённый выбор из cookie. Гостю cookie не применяем: он и так видит
-        // только `safe` (`guestSafe`), а сохранённый `explicit` дал бы пустой
-        // список, который нечем сбросить (ревью 8.2, 2026-12-02).
-        $rating = (string) $request->query('rating', '');
-
-        if ($request->user() !== null && ! $request->query->has('rating')) {
-            $ratingCookie = $request->cookie('posts_rating', '');
-            $rating = is_string($ratingCookie) ? $ratingCookie : '';
-        }
-
-        return [
-            'tags' => (string) $request->query('tags', ''),
-            'rating' => in_array($rating, ['safe', 'questionable', 'explicit'], true)
-                ? $rating
-                : null,
-            'sort' => $sort,
-            'period' => $period,
-        ];
-    }
-
-    /**
-     * @param  Builder<Post>  $query
-     * @return Builder<Post>
-     */
-    private function sorted(Builder $query, string $sort): Builder
-    {
-        return match ($sort) {
-            'score' => $query->orderByDesc('score')->orderByDesc('id'),
-            'favorites' => $query->orderByDesc('favorites_count')->orderByDesc('id'),
-            default => $query->orderByDesc('created_at')->orderByDesc('id'),
-        };
-    }
-
-    /**
-     * @param  Builder<Post>  $query
-     * @return LengthAwarePaginator<int, Post>
-     */
-    private function paginate(Builder $query): LengthAwarePaginator
-    {
-        return $query->with('user')->withCardRelations(request()->user())->paginate(self::PER_PAGE)->withQueryString();
-    }
-
-    /**
-     * Связанные теги для текущего фильтра — по первому тегу (кэш `RelatedTagsService`).
-     *
-     * @param  list<string>  $tags
-     * @return AnonymousResourceCollection<int, TagResource>
-     */
-    private function relatedTags(RelatedTagsService $related, array $tags): mixed
-    {
-        $tag = $tags === [] ? null : Tag::query()->where('name', $tags[0])->first();
-
-        if ($tag === null) {
-            return TagResource::collection(collect());
-        }
-
-        $ids = array_column($related->related($tag), 'id');
-
-        return TagResource::collection(Tag::query()->whereIn('id', $ids)->get());
-    }
-
-    /**
-     * Связанные посты — по первым трём тегам через тот же поиск, что и API.
-     *
-     * @return Collection<int, Post>
-     */
-    private function relatedPosts(Post $post): Collection
-    {
-        $tags = array_slice($post->tags_array ?? [], 0, 3);
-
-        if ($tags === []) {
-            return new Collection;
-        }
-
-        return app(PostSearchService::class)
-            ->searchByTags($tags)
-            ->guestSafe(request()->user())
-            ->withCardRelations(request()->user())
-            ->whereKeyNot($post->getKey())
-            ->limit(self::RELATED_LIMIT)
-            ->get();
-    }
-
-    /**
-     * @return array<string, bool>
-     */
-    private function abilities(Post $post): array
-    {
-        $user = request()->user();
-
-        return [
-            'edit' => (bool) $user?->can('update', $post),
-            'delete' => (bool) $user?->can('delete', $post),
-            'vote' => (bool) $user?->can('vote', $post),
-            'favorite' => (bool) $user?->can('favorite', $post),
-            'flag' => (bool) $user?->can('flag', $post),
-            'comment' => (bool) $user?->can('create', Comment::class),
-            'add_note' => (bool) $user?->can('create', Note::class),
-            'transfer_children' => (bool) $user?->can('transferChildren', $post)
-                && $post->children()->exists(),
-        ];
     }
 }

@@ -8,15 +8,14 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Tag;
 use App\Models\User;
-use App\Services\Search\PostSearchService;
-use App\Services\Tags\RelatedTagsService;
+use App\Services\Posts\PostIndexPageService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * Стартовая страница: режим задаётся в админке (`home_mode`).
  *
- * - `latest`  — сразу список последних постов (делегируем `PostController::index`);
+ * - `latest`  — сразу список последних постов (`PostIndexPageService`, общий с `/posts`);
  * - `counter` — буру-счётчик со строкой поиска (как на классических бордах).
  */
 final class HomeController extends Controller
@@ -27,12 +26,10 @@ final class HomeController extends Controller
 
     public function index(
         SearchPostsRequest $request,
-        PostSearchService $search,
-        RelatedTagsService $related,
-        PostController $posts,
+        PostIndexPageService $postsIndex,
     ): Response {
         if (AppSetting::get('home_mode', self::MODE_LATEST) !== self::MODE_COUNTER) {
-            return $posts->index($request, $search, $related);
+            return Inertia::render('posts/Index', $postsIndex->props($request));
         }
 
         // Очередь модерации — служебная информация: числа считаем и отдаём только
