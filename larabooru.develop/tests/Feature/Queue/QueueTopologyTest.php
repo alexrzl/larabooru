@@ -22,7 +22,12 @@ test('short queues retry fast while long jobs use a dedicated connection', funct
         ->and(config('queue.connections.long.retry_after'))->toBe(1860)
         ->and(config('queue.connections.long.after_commit'))->toBeTrue()
         ->and(config('queue.connections.images.retry_after'))->toBe(660)
-        ->and(config('queue.connections.analytics.retry_after'))->toBe(360);
+        ->and(config('queue.connections.analytics.retry_after'))->toBe(360)
+        // В тестах и e2e приложение работает на `sync` — явные соединения тоже
+        // sync, иначе джобы ушли бы в Redis без воркера.
+        ->and(config('queue.connections.long.driver'))->toBe('sync')
+        ->and(config('queue.connections.images.driver'))->toBe('sync')
+        ->and(config('queue.connections.analytics.driver'))->toBe('sync');
 });
 
 test('horizon consumes long queues from the long connection', function () {

@@ -1,5 +1,10 @@
 <?php
 
+// Явные соединения (`long`/`images`/`analytics`) повторяют режим по умолчанию:
+// если приложение работает на `sync` (тесты, e2e), джобы должны выполняться
+// сразу, иначе они уйдут в Redis без воркера и «зависнут».
+$explicitDriver = env('QUEUE_CONNECTION', 'database') === 'sync' ? 'sync' : 'redis';
+
 return [
 
     /*
@@ -93,10 +98,7 @@ return [
          * задачу в очередь, пока она ещё выполняется (дубли и гонки).
          */
         'long' => [
-            // Драйвер переопределяется в тестах (`sync`), чтобы локальный прогон
-            // не требовал phpredis: джоба с явным соединением иначе полезла бы
-            // в Redis даже при QUEUE_CONNECTION=sync.
-            'driver' => env('LONG_QUEUE_DRIVER', 'redis'),
+            'driver' => $explicitDriver,
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('LONG_QUEUE', 'video'),
             'retry_after' => (int) env('LONG_QUEUE_RETRY_AFTER', 1860),
@@ -108,7 +110,7 @@ return [
          * Картинки: Imagick-обработка, таймаут супервизора 600 с.
          */
         'images' => [
-            'driver' => env('IMAGES_QUEUE_DRIVER', 'redis'),
+            'driver' => $explicitDriver,
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => 'images',
             'retry_after' => (int) env('IMAGES_QUEUE_RETRY_AFTER', 660),
@@ -120,7 +122,7 @@ return [
          * Аналитика: батч-вставки и ночная агрегация, таймаут 300 с.
          */
         'analytics' => [
-            'driver' => env('ANALYTICS_QUEUE_DRIVER', 'redis'),
+            'driver' => $explicitDriver,
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => 'analytics',
             'retry_after' => (int) env('ANALYTICS_QUEUE_RETRY_AFTER', 360),
