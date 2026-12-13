@@ -185,8 +185,12 @@ class TestDataSeeder extends Seeder
      */
     private function seedInteractions(Collection $users, Collection $posts): void
     {
+        $first = true;
+
         foreach ($posts as $post) {
-            $commentCount = random_int(0, 2);
+            // Первый пост всегда получает хотя бы одну интеракцию: иначе демо-данные
+            // (и тест сидера) могли случайно остаться без комментариев/избранного.
+            $commentCount = $first ? max(1, random_int(0, 2)) : random_int(0, 2);
 
             for ($i = 0; $i < $commentCount; $i++) {
                 Comment::factory()->create([
@@ -195,10 +199,14 @@ class TestDataSeeder extends Seeder
                 ]);
             }
 
-            foreach ($users->random(min($users->count(), random_int(0, 4))) as $user) {
+            $favoriteCount = $first ? max(1, random_int(0, 4)) : random_int(0, 4);
+
+            foreach ($users->random(min($users->count(), $favoriteCount)) as $user) {
                 Favorite::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
                 PostVote::factory()->create(['post_id' => $post->id, 'user_id' => $user->id]);
             }
+
+            $first = false;
 
             $post->update([
                 'favorites_count' => $post->favorites()->count(),
