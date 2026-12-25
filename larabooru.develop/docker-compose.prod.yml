@@ -152,7 +152,7 @@ services:
             start_period: 20s
 
     nginx:
-        image: nginx:1.29-alpine@sha256:5616878291a2eed594aee8db4dade5878cf7edcb475e59193904b198d9b830de
+        image: nginx:1.31-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e723398c513093cdc2c8
         restart: unless-stopped
         ports:
             # Наружу — только он. 8001 по умолчанию, чтобы не конфликтовать с dev-стеком.
@@ -176,7 +176,7 @@ services:
             start_period: 20s
 
     postgres:
-        image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
+        image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
         restart: unless-stopped
         environment:
             POSTGRES_DB: ${DB_DATABASE:-larabooru}
@@ -197,7 +197,7 @@ services:
             retries: 10
 
     redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         restart: unless-stopped
         # D1: `appendfsync everysec` + запас на остановку — при обрыве записи AOF
         # больше не теряется целиком; процедура восстановления — docs/deploy.md.
